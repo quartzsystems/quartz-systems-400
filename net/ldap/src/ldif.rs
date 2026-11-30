@@ -212,6 +212,11 @@ fn split(l: &Line) -> Result<(String, Value), LdifError> {
     if ty.is_empty() {
         return err(l.no, "empty attribute type");
     }
+    // RFC 2849: a type is a name (a letter first) or an OID (a digit
+    // first). Anything else, `#` above all, would not read back.
+    if !ty.as_bytes()[0].is_ascii_alphanumeric() {
+        return err(l.no, "attribute type must begin with a letter or digit");
+    }
     let rest = &t[colon + 1..];
     let value = match rest.first() {
         Some(b':') => {
