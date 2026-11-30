@@ -508,6 +508,16 @@ Every operation runs as the signed-on profile and does what the command named be
 
 Statuses as `ListSchemas` to `ListColumns`: `Ok`; `NotFound`; `NotAuthorized`. Both read the catalog (`QSYS2.SYSROUTINES`, `SYSINDEXES`, `SYSKEYS`) with the user's authority, keep no state and run concurrently, as operations 9 to 11 do.
 
+### `Sql` addition (version 13, draft)
+
+Where a statement failed, so a client can put its cursor there (QS/400 Access for Desktop's Run SQL asked for it).
+
+- `SqlPosition` = { `line` u32 (from 1), `column` u32 (from 1) }: a place in the statement's text as the client sent it. Lines end at LF, CR LF or CR; a column counts characters (Unicode scalar values) from the start of its line.
+- `SqlFailure` from version 13 = { `sqlstate` String, `sqlcode` i32, `row` Option of u32, `position` Option of `SqlPosition` }: version 4's fields, then `position`, the place the database stopped. It is given when the statement does not parse (`SQL0104`, `SQL0007`, `SQL0010` and the other syntax errors: the token the parser stopped at, or the end of the text); otherwise none. A later version may give it for more failures without a new field.
+- The SQL message from version 13 is the message description formatted with its own substitution data (for `SQL0104`: line, column and token), and the message's `data` is that substitution data. Versions 4 to 12 keep the engine's text in its place, as today.
+- A peer at version 12 or below gets `SqlFailure` in version 4's form (three fields) and the message as before: Wire structs are positional, so the server encodes `SqlFailure` by the connection's version.
+- No new operation, status or event. `Prepare`, `Execute`, `Fetch`, `Commit` and `Rollback` all answer the new form at version 13; a dynamic statement's text is the one `Prepare` was given.
+
 ### Service 11 `Debug`: the source debugger (version 9, draft)
 
 **Draft until QS/400 ships it.** Version 9 is the debugger Code for QS/400 needs: the system's own source debugger (`STRDBG`), its stops reported over QAP instead of on a display. Nothing in versions 1 to 8 changes; a peer that negotiates 8 or less never sees `Debug`, its bodies or its events.
@@ -851,6 +861,10 @@ Version 11 is `Nfs` (service 13) operations 1 `ListExports` to 13 `SetNfsOptions
 ### Version 12 (draft)
 
 Version 12 is `Dirsrv` (service 14) operations 1 `ListDirInstances` to 24 `GetDirCounters`, with the types and rules above. It introduces no status and no event: every status these operations answer exists in an earlier version (`Exists` is version 5's). A version 1 to 11 peer never receives the `Dirsrv` service or any of its bodies, and its requests for them get `InvalidRequest`; `Hello` lists service 14 only at version 12 and above. The server accepts versions 1 to 12 and picks the highest both sides support. Until QS/400 ships version 12 its operations and bodies may still change.
+
+### Version 13 (draft)
+
+Version 13 is the `Sql` addition above: `SqlFailure`'s `position` and the SQL message formatted from its substitution data. It introduces no service, operation, status or event. A version 1 to 12 peer gets `SqlFailure` and the SQL message as version 4 defined them. The server accepts versions 1 to 13 and picks the highest both sides support. Until QS/400 ships version 13 its bodies may still change. Not built: waiting for Cody's decision.
 
 ## Open questions
 
