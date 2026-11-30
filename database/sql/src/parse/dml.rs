@@ -57,6 +57,7 @@ impl Parser {
         self.expect_word("UPDATE")?;
         let table = self.object_name()?;
         let alias = self.alias()?;
+        self.expose(&table, alias.as_ref());
         self.expect_word("SET")?;
         let mut set = vec![self.assignment()?];
         while self.eat_sym(",") {
@@ -111,6 +112,7 @@ impl Parser {
         self.expect_word("FROM")?;
         let table = self.object_name()?;
         let alias = self.alias()?;
+        self.expose(&table, alias.as_ref());
         let where_clause = self.where_clause()?;
         let isolation = self.isolation();
         Ok(Statement::Delete(Delete {
@@ -126,6 +128,7 @@ impl Parser {
         self.expect_word("INTO")?;
         let target = self.object_name()?;
         let alias = self.alias()?;
+        self.expose(&target, alias.as_ref());
         self.expect_word("USING")?;
         let source = self.merge_source()?;
         self.expect_word("ON")?;

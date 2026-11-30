@@ -491,10 +491,23 @@ impl Parser {
                     _ => {}
                 }
             }
-            if self.is_sym(".") {
-                return Err(crate::error::SqlError::ThreePartName {
-                    name: format!("{first}.{column}..."),
-                });
+            // SCHEMA.TABLE.COLUMN: the table as `FROM` exposes it.
+            if self.eat_sym(".") {
+                let third = self.ident()?;
+                if self.is_sym(".") {
+                    let written =
+                        self.rest_of_name(format!("{first}.{column}.{third}"), ".")?;
+                    return Err(crate::error::SqlError::ThreePartName { name: written });
+                }
+                self.three_part.push((
+                    first.clone(),
+                    column.clone(),
+                    format!("{first}.{column}.{third}"),
+                ));
+                return Ok(Expr::Column(ColumnRef {
+                    table: Some(column),
+                    column: third,
+                }));
             }
             return Ok(Expr::Column(ColumnRef {
                 table: Some(first),

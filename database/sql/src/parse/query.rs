@@ -315,6 +315,22 @@ impl Parser {
             self.advance();
             return Ok(SelectItem::TableStar(t));
         }
+        // SCHEMA.TABLE.*: the table as `FROM` exposes it.
+        if matches!(self.tok(), Tok::Word(_) | Tok::Delimited(_))
+            && matches!(self.tok_at(1), Tok::Sym("."))
+            && matches!(self.tok_at(2), Tok::Word(_) | Tok::Delimited(_))
+            && matches!(self.tok_at(3), Tok::Sym("."))
+            && matches!(self.tok_at(4), Tok::Sym("*"))
+        {
+            let schema = self.ident()?;
+            self.advance();
+            let t = self.ident()?;
+            self.advance();
+            self.advance();
+            self.three_part
+                .push((schema.clone(), t.clone(), format!("{schema}.{t}.*")));
+            return Ok(SelectItem::TableStar(t));
+        }
         let e = self.expr()?;
         let alias = self.alias()?;
         Ok(SelectItem::Expr(e, alias))
@@ -407,6 +423,7 @@ impl Parser {
         }
         let name = self.object_name()?;
         let alias = self.alias()?;
+        self.expose(&name, alias.as_ref());
         let columns = if alias.is_some() {
             self.optional_ident_list()?
         } else {

@@ -114,6 +114,10 @@ pub struct Parser {
     depth: u16,
     /// The statement text, for the parts kept as written (a view's query).
     src: String,
+    /// Tables named without a correlation name: their exposed names.
+    exposed: Vec<ObjectName>,
+    /// `schema.table.column` references, checked once the statement parses.
+    three_part: Vec<(Ident, Ident, String)>,
 }
 
 impl Parser {
@@ -129,6 +133,8 @@ impl Parser {
             skip_locked: false,
             depth: 0,
             src: text.to_string(),
+            exposed: Vec::new(),
+            three_part: Vec::new(),
         })
     }
 
@@ -333,14 +339,52 @@ impl Parser {
         }
         let second = self.ident()?;
         if self.is_sym(sep) {
-            return Err(SqlError::ThreePartName {
-                name: format!("{first}{sep}{second}{sep}..."),
-            });
+            let written = self.rest_of_name(format!("{first}{sep}{second}"), sep)?;
+            return Err(SqlError::ThreePartName { name: written });
         }
         Ok(ObjectName {
             schema: Some(first),
             name: second,
         })
+    }
+
+    /// A name refused for its parts: `written` and every `sep part` after it.
+    fn rest_of_name(&mut self, mut written: String, sep: &str) -> Result<String> {
+        while self.eat_sym(sep) {
+            if self.eat_sym("*") {
+                written.push_str(sep);
+                written.push('*');
+                break;
+            }
+            let part = self.ident()?;
+            written.push_str(sep);
+            written.push_str(&part.to_string());
+        }
+        Ok(written)
+    }
+
+    /// A table named in `FROM` or as a change's target: without a
+    /// correlation name its qualified name is exposed.
+    fn expose(&mut self, name: &ObjectName, alias: Option<&Ident>) {
+        if alias.is_none() {
+            self.exposed.push(name.clone());
+        }
+    }
+
+    /// Each `schema.table.column` names a table the statement exposes under
+    /// that schema (or names unqualified). Scope is the resolver's: the
+    /// reference keeps `table.column`.
+    fn check_three_part(&mut self) -> Result<()> {
+        for (schema, table, written) in std::mem::take(&mut self.three_part) {
+            let found = self.exposed.iter().any(|n| {
+                n.name.value == table.value
+                    && n.schema.as_ref().is_none_or(|s| s.value == schema.value)
+            });
+            if !found {
+                return Err(SqlError::ColumnNotFound { name: written });
+            }
+        }
+        Ok(())
     }
 
     /// A list of identifiers in parentheses.
@@ -705,10 +749,13 @@ impl Parser {
 
     /// A statement, then any clause it holds that is refused.
     fn checked_body(&mut self) -> Result<Statement> {
+        self.exposed.clear();
+        self.three_part.clear();
         let s = self.statement_body()?;
         if let Some(e) = self.refused.take() {
             return Err(e);
         }
+        self.check_three_part()?;
         if std::mem::take(&mut self.skip_locked) {
             return Err(Self::unsupported(
                 "SKIP LOCKED DATA on a statement that is not a query",

@@ -484,7 +484,7 @@ Generated from the tables above; the rows are the authority.
 - LOB file reference variables: declared; any use refused SQL0084: BLOCKED(rel), the job's runtime has no IFS access
 - `CONNECT TO [USER ... USING ...]`, `CONNECT RESET`, `SET CONNECTION`, `RELEASE`, `DISCONNECT` (DRDA client, DUW): partial: programs' embedded SQL and the job-side requesters; queries, cursors, immediate statements and `PREPARE`/`EXECUTE` run remotely; remote input values, scrolling `FETCH`, `DESCRIBE`, `GET DIAGNOSTICS` refused SQL0084; SQL0842, 0843, 0752, 0950, 30080, 30082
 - `RDBCNNMTH(*RUW)`: refused SQL0084 (accepted and ignored before)
-- Three-part names, `CREATE ALIAS` over a remote table: refused SQL0104
+- Three-part object names (`rdb.schema.table`), column names of four parts, `CREATE ALIAS` over a remote table: refused SQL0104 naming the whole reference; `schema.table.column` and `schema.table.*` are supported where `FROM` exposes the table under that name (no correlation name)
 - `TRUNCATE` (all options): supported; SQL0100 on an empty table; `RESTART IDENTITY` on an identity table refused SQL0084 (BLOCKED(rel), joins identity state)
 - `REFRESH TABLE`: refused SQL0084
 - `CREATE TABLE/VIEW/INDEX/ALIAS` in QTEMP: supported; sequences and variables in QTEMP SQL0707; types, routines and triggers there refused SQL0084; a permanent view over a QTEMP table SQL7008
@@ -630,8 +630,8 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/view.rs:232` | an expression column has no type until the |
 | `BLOCKED(rel)` | `database/sql/src/options.rs:110` | the job's connections follow the distributed unit |
 | `BLOCKED(rel)` | `database/sql/src/parse/ddl.rs:296` | derived keys need key expressions in the |
-| `BLOCKED(rel)` | `database/sql/src/parse/mod.rs:582` | an XML column needs a stored field type (DB_FORMAT |
-| `BLOCKED(rel)` | `database/sql/src/parse/mod.rs:596` | a distinct type is a column's or a CAST's |
+| `BLOCKED(rel)` | `database/sql/src/parse/mod.rs:626` | an XML column needs a stored field type (DB_FORMAT |
+| `BLOCKED(rel)` | `database/sql/src/parse/mod.rs:640` | a distinct type is a column's or a CAST's |
 | `BLOCKED(rel)` | `database/sql/src/parse/trigger.rs:44` | one trigger for several events, with the |
 | `BLOCKED(rel)` | `database/sql/src/pl/compile.rs:693` | a CALL passes values, and an array |
 | `BLOCKED(rel)` | `database/sql/tests/trigger.rs:266` | in exec::reads); every row its scan keeps here. |

@@ -375,7 +375,9 @@ fn naming_modes() {
     ));
     // Three parts are refused either way.
     let e = parse("SELECT * FROM a.b.c", Naming::Sql).unwrap_err();
-    assert!(matches!(e, SqlError::ThreePartName { .. }));
+    assert!(matches!(&e, SqlError::ThreePartName { name } if name == "A.B.C"));
+    let e = parse("SELECT A.B.C.D FROM T", Naming::Sql).unwrap_err();
+    assert!(matches!(&e, SqlError::ThreePartName { name } if name == "A.B.C.D"));
     assert_eq!(
         (e.sqlcode(), e.sqlstate(), e.msgid().as_str()),
         (-104, "42601", "SQL0104")

@@ -1180,6 +1180,33 @@ fn netstat_views() {
 }
 
 #[test]
+fn three_part_column_names() {
+    let mut db = Db::new(true);
+    assert_eq!(
+        db.rows("SELECT QSYS2.NETSTAT_INFO.LOCAL_PORT FROM QSYS2.NETSTAT_INFO WHERE QSYS2.NETSTAT_INFO.PROTOCOL = 'TCP' ORDER BY QSYS2.NETSTAT_INFO.LOCAL_PORT"),
+        vec![row(&["21"])]
+    );
+    assert_eq!(
+        db.rows("SELECT QSYS2.NETSTAT_JOB_INFO.* FROM QSYS2.NETSTAT_JOB_INFO")[0].len(),
+        db.rows("SELECT * FROM QSYS2.NETSTAT_JOB_INFO")[0].len()
+    );
+    // A correlation name hides the qualified name.
+    assert_eq!(
+        db.code("SELECT QSYS2.NETSTAT_INFO.LOCAL_PORT FROM QSYS2.NETSTAT_INFO N"),
+        -206
+    );
+    // Another schema's table of that name is not in FROM.
+    assert_eq!(
+        db.code("SELECT QGPL.NETSTAT_INFO.LOCAL_PORT FROM QSYS2.NETSTAT_INFO"),
+        -206
+    );
+    // Four parts stay refused, named whole.
+    let (ca, _) = db.run("SELECT A.B.C.D FROM QSYS2.NETSTAT_INFO");
+    assert_eq!(ca.sqlcode, -104);
+    assert!(ca.line().contains("A.B.C.D"), "{}", ca.line());
+}
+
+#[test]
 fn products_and_ptfs() {
     let mut db = Db::new(true);
     assert_eq!(
