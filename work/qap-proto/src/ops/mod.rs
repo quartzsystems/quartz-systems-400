@@ -19,6 +19,7 @@ pub mod nfs;
 pub mod signon;
 pub mod spool;
 pub mod sql;
+pub mod sqlfail;
 pub mod system;
 
 use crate::envelope::Service;

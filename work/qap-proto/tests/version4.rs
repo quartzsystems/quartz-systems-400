@@ -130,11 +130,13 @@ fn sql_bodies() {
     });
     same(&CursorRef { cursor: 1 });
     same(&StatementRef { statement: 3 });
-    same(&SqlFailure {
+    let f = SqlFailure {
         sqlstate: "23505".into(),
         sqlcode: -803,
         row: Some(4),
-    });
+        position: None,
+    };
+    assert_eq!(SqlFailure::decode_for(&f.encode_for(4), 4).unwrap(), f);
     same(&ListSchemas {
         pattern: "HL%".into(),
         start: 0,

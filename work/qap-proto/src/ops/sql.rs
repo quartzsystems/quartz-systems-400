@@ -150,7 +150,8 @@ wire_struct!(Column {
     ccsid
 });
 
-/// The body of an `SqlError` reply.
+/// The body of an `SqlError` reply. Its encoding depends on the
+/// connection's version ([`SqlFailure::encode_for`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SqlFailure {
     /// SQLSTATE, five characters.
@@ -159,13 +160,11 @@ pub struct SqlFailure {
     pub sqlcode: i32,
     /// The failing parameter row of an `Execute`, 0-based.
     pub row: Option<u32>,
+    /// Where the database stopped (version 13).
+    pub position: Option<SqlPosition>,
 }
 
-wire_struct!(SqlFailure {
-    sqlstate,
-    sqlcode,
-    row
-});
+pub use super::sqlfail::SqlPosition;
 
 /// What a catalog entry is.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -2,9 +2,9 @@
 // licensed under the terms of the MIT license which can be found in the
 // root directory of this project.
 
-//! The Quartz Access Protocol, versions 1 to 12 (docs/QAP.md; versions 7
-//! to 12, `Manage`, `Develop`, `Jobs`, `Debug`, `NetServer`, `Nfs` and
-//! `Dirsrv`, are drafts until they ship): how QS/400
+//! The Quartz Access Protocol, versions 1 to 13 (docs/QAP.md; versions 7
+//! to 13, `Manage`, `Develop`, `Jobs`, `Debug`, `NetServer`, `Nfs`,
+//! `Dirsrv` and `SqlFailure`'s position, are drafts until they ship): how QS/400
 //! Access talks to QS/400. Every frame is one Wire-encoded [`Envelope`]
 //! in an `ipc` length-prefixed frame of at most [`MAX_FRAME`] bytes.
 //!
@@ -17,7 +17,8 @@
 //! Every value is defined from one protocol version (docs/QAP.md,
 //! "Compatibility of new values"): [`Op::since`], [`Service::since`],
 //! [`Status::since`], [`ops::event::since`]. A peer is sent only what
-//! its negotiated version defines.
+//! its negotiated version defines; a body whose form changed is
+//! encoded by it ([`ops::sql::SqlFailure::encode_for`]).
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -38,7 +39,7 @@ use std::time::Duration;
 
 /// The newest protocol version this crate speaks; the server accepts 1
 /// to it.
-pub const VERSION: u16 = 12;
+pub const VERSION: u16 = 13;
 /// The oldest.
 pub const MIN_VERSION: u16 = 1;
 /// The server's port unless configured otherwise.

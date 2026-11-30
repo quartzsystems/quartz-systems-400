@@ -318,6 +318,16 @@ doc = "docs/QAP.md"
 version = ["work/qap-proto/src/lib.rs::VERSION"]
 files = ["work/qap-proto/src/ops/dirsrv.rs"]
 
+# Version 13's SqlFailure by version and its position: a draft until QS/400
+# ships it. The field added to sql.rs moved the frozen hash with VERSION 13.
+[[format]]
+name = "qap-v13"
+frozen_at = "V1R1M0"
+draft = true
+doc = "docs/QAP.md"
+version = ["work/qap-proto/src/lib.rs::VERSION"]
+files = ["work/qap-proto/src/ops/sqlfail.rs"]
+
 [[format]]
 name = "host-servers"
 frozen_at = "V1R1M0"

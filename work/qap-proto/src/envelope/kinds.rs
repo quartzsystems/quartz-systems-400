@@ -164,7 +164,8 @@ pub enum Status {
     Exists,
     /// Another job holds the object (version 3).
     InUse,
-    /// An SQL statement failed; the body is `SqlFailure` (version 4).
+    /// An SQL statement failed; the body is `SqlFailure` (version 4; its
+    /// form by the connection's version).
     SqlError,
 }
 
