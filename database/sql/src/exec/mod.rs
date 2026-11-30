@@ -1273,6 +1273,17 @@ impl Prepared {
         ctx: &mut SqlContext,
         params: &[Value],
     ) -> (crate::sqlca::Sqlca, Option<Outcome>) {
+        let (ca, o, _) = self.run_failed(txn, ctx, params);
+        (ca, o)
+    }
+
+    /// [`Prepared::run`], with the error behind a failure.
+    pub(crate) fn run_failed(
+        &self,
+        txn: &mut Txn<'_>,
+        ctx: &mut SqlContext,
+        params: &[Value],
+    ) -> (crate::sqlca::Sqlca, Option<Outcome>, Option<SqlError>) {
         ctx.mapping_warning = None;
         ctx.map_errors = matches!(self.statement, Statement::Select(_));
         let _ = warn::take();
@@ -1293,9 +1304,9 @@ impl Prepared {
                 if let Some(w) = warn::take() {
                     warn::apply(w, &mut ca);
                 }
-                (ca, Some(o))
+                (ca, Some(o), None)
             }
-            Err(e) => (crate::sqlca::Sqlca::from_error(&e), None),
+            Err(e) => (crate::sqlca::Sqlca::from_error(&e), None, Some(e)),
         }
     }
 }

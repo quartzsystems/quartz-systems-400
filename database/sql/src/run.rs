@@ -81,6 +81,9 @@ pub struct RunEntry {
     pub msgid: String,
     /// The failure's text.
     pub text: String,
+    /// The failure message's values, `&1` first, as its description
+    /// declares them (SQL0204: the object, then its schema).
+    pub values: Vec<String>,
     /// Rows changed.
     pub count: u64,
     /// The object a change or a `DROP` names, as written: schema (when
@@ -106,7 +109,7 @@ fn show_rows(listing: &mut String, outcome: Option<&Outcome>, n: usize) {
 fn entry(
     index: usize,
     name: &str,
-    ca: &Sqlca,
+    (ca, err): (&Sqlca, Option<&SqlError>),
     outcome: Option<&Outcome>,
     target: Option<(Option<String>, String)>,
 ) -> RunEntry {
@@ -121,11 +124,66 @@ fn entry(
         } else {
             String::new()
         },
+        values: if failed {
+            err.map(values).unwrap_or_default()
+        } else {
+            Vec::new()
+        },
         count: match outcome {
             Some(Outcome::Count(c)) => *c,
             _ => 0,
         },
         target,
+    }
+}
+
+/// A failure's message values, `&1` first, in the order and meaning
+/// its description in `QSQLMSG` declares; none where the message has
+/// none or the error does not hold them.
+#[must_use]
+pub fn values(e: &SqlError) -> Vec<String> {
+    use SqlError as E;
+    match e {
+        E::Syntax {
+            line, col, found, ..
+        } => vec![line.to_string(), col.to_string(), found.clone()],
+        E::NameTooLong { name, max } => vec![name.clone(), max.to_string()],
+        E::ObjectNotFound { name, kind: "schema" } => vec![name.clone(), "*N".into()],
+        E::ObjectNotFound { name, .. } => qualified(name, "*LIBL"),
+        E::Exists { name, kind } => {
+            let mut v = qualified(name, "*N");
+            v.push((*kind).into());
+            v
+        }
+        E::Restrict { name, .. }
+        | E::PrivilegeNotValid { name }
+        | E::CannotGrant { name }
+        | E::CheckOption { view: name } => qualified(name, "*N"),
+        E::SchemaNotValid { schema, name } => vec![schema.clone(), name.clone()],
+        E::ColumnNotFound { name }
+        | E::AmbiguousColumn { name }
+        | E::SystemName { name }
+        | E::NullNotAllowed { column: name }
+        | E::IdentityValue { column: name }
+        | E::CursorState { cursor: name, .. }
+        | E::Keyword { word: name, .. }
+        | E::RowComparison { op: name }
+        | E::OrderByNumber { n: name } => vec![name.clone()],
+        // Messages whose one value is the detail.
+        E::Unsupported { what }
+        | E::Literal { what, .. }
+        | E::Conversion { what }
+        | E::Database { what, .. } => vec![what.clone()],
+        _ => Vec::new(),
+    }
+}
+
+/// A name as an error gives it, `schema.name` or `schema/name`: the
+/// object, then its schema or `none` when it has none.
+fn qualified(name: &str, none: &str) -> Vec<String> {
+    match name.rsplit_once(['.', '/']) {
+        Some((s, n)) if !s.is_empty() && !n.is_empty() => vec![n.into(), s.into()],
+        _ => vec![name.into(), none.into()],
     }
 }
 
@@ -206,6 +264,7 @@ pub fn runsqlstm_lent(
                 sqlcode: ca.sqlcode,
                 msgid: ca.msgid(),
                 text: ca.sqlerrmc,
+                values: values(&e),
                 ..RunEntry::default()
             });
             report.errors = 1;
@@ -306,9 +365,9 @@ fn run_statements<'l>(
         let target = target_of(&p.statement);
         let mut t = begin()?;
         let yields = ctx.yields();
-        let (ca, outcome) = match check(&p.statement, opts) {
-            Ok(()) => p.run(&mut t, ctx, &[]),
-            Err(e) => (Sqlca::from_error(&e), None),
+        let (ca, outcome, err) = match check(&p.statement, opts) {
+            Ok(()) => p.run_failed(&mut t, ctx, &[]),
+            Err(e) => (Sqlca::from_error(&e), None, Some(e)),
         };
         ctx.release_held(&mut t);
         if ca.is_error() && ctx.yields() == yields {
@@ -318,14 +377,14 @@ fn run_statements<'l>(
         }
         // A `CALL`'s program, made by the requester through the mid-call
         // path, the statement's outcome its answer.
-        let ca = match ctx.routine.pending.take() {
-            Some(plan) if !ca.is_error() => call_made(ctx, &plan),
-            _ => ca,
+        let (ca, err) = match ctx.routine.pending.take() {
+            Some(plan) if !ca.is_error() => (call_made(ctx, &plan), None),
+            _ => (ca, err),
         };
         let _ = writeln!(report.listing, "{name}: {}", ca.line());
         report
             .entries
-            .push(entry(n, name, &ca, outcome.as_ref(), target));
+            .push(entry(n, name, (&ca, err.as_ref()), outcome.as_ref(), target));
         show_rows(&mut report.listing, outcome.as_ref(), opts.show_rows);
         let sev = severity(&ca);
         report.severity = report.severity.max(sev);

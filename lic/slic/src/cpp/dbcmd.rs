@@ -423,6 +423,7 @@ fn syntax_report(text: &str, naming: sql::Naming) -> RunReport {
                     sqlcode: ca.sqlcode,
                     msgid: ca.msgid(),
                     text: ca.sqlerrmc,
+                    values: sql::run::values(&e),
                     ..sql::RunEntry::default()
                 }],
             }
@@ -488,20 +489,47 @@ fn runsql(system: &mut System, parms: &Parms) -> CmdReply {
     };
     let report = crate::svc::db::db(system)
         .and_then(|(store, ctx)| runsqlstm(store, ctx, &text, &opts).map_err(|e| e.to_string()));
-    runsql_reply(report)
+    runsql_reply(report, &mut msg_data(system))
 }
 
-fn runsql_reply(report: Result<RunReport, String>) -> CmdReply {
+/// Message data from values, laid out as the message's description in
+/// the file its prefix names declares.
+fn msg_data(system: &mut System) -> impl FnMut(&str, &[String]) -> Vec<u8> + '_ {
+    |id, values| {
+        let file = (sysapi::param::file_of(id).to_string(), "*LIBL".to_string());
+        crate::stgsvc::msgs::description(system, id, &file)
+            .map(|d| d.data_of(values))
+            .unwrap_or_default()
+    }
+}
+
+/// `RUNSQL`'s reply: when the statement failed, its SQL message as a
+/// diagnostic, then `SQL9010`. `data` lays out a message's values.
+fn runsql_reply(
+    report: Result<RunReport, String>,
+    data: &mut dyn FnMut(&str, &[String]) -> Vec<u8>,
+) -> CmdReply {
     let report = match report {
         Ok(r) => r,
         Err(e) => return failed("RUNSQL", &e),
     };
     if report.errors > 0 {
-        return escape(
+        let mut reply = escape(
             "SQL9010",
             "RUNSQL",
             &format!("the statement failed\n{}", report.listing),
         );
+        reply.messages = report
+            .entries
+            .iter()
+            .filter(|e| e.sqlcode < 0)
+            .map(|e| stg::proto::CmdMsg {
+                msgid: e.msgid.clone(),
+                kind: 2,
+                data: data(&e.msgid, &e.values),
+            })
+            .collect();
+        return reply;
     }
     plain(report.listing)
 }
@@ -736,7 +764,7 @@ pub(super) fn runsql_long(
             sql::runsqlstm_lent(w.lender(), &mut ctx, &text, &opts).map_err(|e| e.to_string());
         Box::new(move |system: &mut System| {
             if runsql {
-                return runsql_reply(report);
+                return runsql_reply(report, &mut msg_data(system));
             }
             runsqlstm_done(system, &parms, &text, report, opts.errlvl)
         })
@@ -807,4 +835,49 @@ fn wrkjrna(system: &mut System, parms: &Parms) -> Result<String, String> {
         }
         Ok(out)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The shipped description of `id`.
+    fn shipped(id: &str) -> msgf::MsgDesc {
+        msgf::MsgLookup::describe(
+            &mut msgf::BuiltinMsgs::new(),
+            id,
+            sysapi::param::file_of(id),
+            "*LIBL",
+        )
+        .expect("shipped")
+    }
+
+    #[test]
+    fn runsql_failure_sends_its_sql_message_before_sql9010() {
+        let e = sql::SqlError::ObjectNotFound {
+            name: "QTEMP.NOSUCH".into(),
+            kind: "table",
+        };
+        let ca = sql::Sqlca::from_error(&e);
+        let report = RunReport {
+            statements: 1,
+            errors: 1,
+            severity: 30,
+            entries: vec![sql::RunEntry {
+                sqlcode: ca.sqlcode,
+                msgid: ca.msgid(),
+                text: ca.sqlerrmc,
+                values: sql::run::values(&e),
+                ..sql::RunEntry::default()
+            }],
+            ..RunReport::default()
+        };
+        let mut data = |id: &str, v: &[String]| shipped(id).data_of(v);
+        let r = runsql_reply(Ok(report), &mut data);
+        assert_eq!(r.messages.len(), 1, "{r:?}");
+        let m = &r.messages[0];
+        assert_eq!((m.msgid.as_str(), m.kind), ("SQL0204", 2));
+        assert_eq!(shipped("SQL0204").format(&m.data), "NOSUCH in QTEMP not found.");
+        assert_eq!(r.escape.expect("escape").msgid, "SQL9010");
+    }
 }

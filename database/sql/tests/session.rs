@@ -369,6 +369,27 @@ fn cursors_and_sqlca() {
     );
 }
 
+/// A failing statement's entry carries its message's values: SQL0204's
+/// object and schema, for the diagnostic `RUNSQL` sends.
+#[test]
+fn failure_carries_message_values() {
+    let mut db = Db::new();
+    let opts = RunOpts {
+        naming: Naming::Sys,
+        command: true,
+        ..RunOpts::default()
+    };
+    for (script, values) in [
+        ("DROP TABLE QSTEST/NOSUCH", ["NOSUCH", "QSTEST"]),
+        ("DROP TABLE NOSUCH", ["NOSUCH", "*LIBL"]),
+    ] {
+        let report = runsqlstm(&mut db.store, &mut db.ctx, script, &opts).unwrap();
+        let e = &report.entries[0];
+        assert_eq!(e.msgid, "SQL0204", "{}", report.listing);
+        assert_eq!(e.values, values, "{}", report.listing);
+    }
+}
+
 /// The RUNSQLSTM and RUNSQL commands refuse a query SQL0084 (severity
 /// 30), as pub400 does; the run goes on under ERRLVL(30).
 #[test]
