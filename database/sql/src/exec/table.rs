@@ -164,7 +164,7 @@ pub(crate) fn set_volatile(
 
 /// The fields of a query's result: each column's field, its SQL name the
 /// one the query gives it.
-fn fields_of(given: &[Ident], cols: &[ColInfo]) -> Result<Vec<FieldDef>> {
+pub(crate) fn fields_of(given: &[Ident], cols: &[ColInfo]) -> Result<Vec<FieldDef>> {
     let mut sql = Vec::with_capacity(cols.len());
     let mut fields = Vec::with_capacity(cols.len());
     for (i, c) in cols.iter().enumerate() {
@@ -275,7 +275,7 @@ fn insert_rows(
 }
 
 /// A file's first member and format as a table.
-fn table_info(txn: &mut Txn<'_>, id: ObjectId) -> Result<super::TableInfo> {
+pub(crate) fn table_info(txn: &mut Txn<'_>, id: ObjectId) -> Result<super::TableInfo> {
     let desc = file::describe(txn, id)?;
     let member = *desc
         .members

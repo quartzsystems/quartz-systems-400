@@ -569,7 +569,14 @@ pub fn cpyf_in(
     opts.torcd = p.num("TORCD")?;
     opts.nbrrcds = p.num("NBRRCDS")?;
     {
-        let from_id = file_id(txn, ctx, &from)?;
+        let from_file = super::fromview::from_file(txn, ctx, &from)?;
+        let from_id = from_file.id;
+        // A view's scratch file is never committed part way.
+        let pause: db::Pause<'_> = if from_file.is_view() {
+            &mut db::no_pause
+        } else {
+            pause
+        };
         let to_name = object_name(&to)?;
         let target = match ctx.resolve_file(txn, &to_name) {
             Ok(id) => Target::File(id),
@@ -599,6 +606,7 @@ pub fn cpyf_in(
             )?;
         sql::exec::routine::midcall::fire_deferred(txn, ctx.midcall.as_ref(), &later)
             .map_err(|e| format!("CPF2972 {e}"))?;
+        from_file.done(txn, ctx)?;
         Ok(format!(
             "{} records copied to member {}, {} excluded, {} not copied{}.",
             r.copied,
@@ -694,8 +702,15 @@ pub fn cpytoimpf_in(
     let mbr = member_spec(p, "FROMMBR")?;
     let opts = impf_opts(p)?;
     stmf_target(p)?;
-    let id = file_id(txn, ctx, &from)?;
-    let bytes = util::cpytoimpf_paused(txn, job, id, mbr, &opts, pause).map_err(|e| db_err(&e))?;
+    let file = super::fromview::from_file(txn, ctx, &from)?;
+    let pause: db::Pause<'_> = if file.is_view() {
+        &mut db::no_pause
+    } else {
+        pause
+    };
+    let bytes =
+        util::cpytoimpf_paused(txn, job, file.id, mbr, &opts, pause).map_err(|e| db_err(&e))?;
+    file.done(txn, ctx)?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 

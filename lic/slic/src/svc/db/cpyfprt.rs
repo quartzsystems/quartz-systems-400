@@ -11,7 +11,8 @@ use ::db::dsp::RecordView;
 use sql::SqlContext;
 use store::txn::Txn;
 
-use super::{Params, db, db_err, file_id, member_spec, with_txn};
+use super::fromview::from_file;
+use super::{Params, db, db_err, member_spec, with_txn};
 use crate::ipl::system::{System, now_unix};
 
 /// Characters of a record on one line of the listing.
@@ -57,7 +58,8 @@ pub fn read(txn: &mut Txn<'_>, ctx: &SqlContext, p: &Params) -> Result<Listing, 
     let fromrcd = rcd(p, "FROMRCD")?.unwrap_or(1);
     let torcd = rcd(p, "TORCD")?;
     let max = rcd(p, "NBRRCDS")?.map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX));
-    let id = file_id(txn, ctx, &from)?;
+    let file = from_file(txn, ctx, &from)?;
+    let id = file.id;
     let desc = ::db::file::describe(txn, id).map_err(|e| db_err(&e))?;
     let member = ::db::util::member_of(&desc, spec).map_err(|e| db_err(&e))?;
     let mut views =
@@ -65,7 +67,11 @@ pub fn read(txn: &mut Txn<'_>, ctx: &SqlContext, p: &Params) -> Result<Listing, 
     if let Some(to) = torcd {
         views.retain(|v| v.rrn <= to);
     }
-    let title = format!("{}/{}", desc.library_name, desc.name());
+    let title = file
+        .title
+        .clone()
+        .unwrap_or_else(|| format!("{}/{}", desc.library_name, desc.name()));
+    file.done(txn, ctx)?;
     Ok(listing(&title, &member.name.to_string(), &views, hex))
 }
 
@@ -315,6 +321,107 @@ mod tests {
             crate::cpp::leading_msgid(&e).is_some_and(|id| id.starts_with("CPF")),
             "{e}"
         );
+        assert!(spooled(&mut system).is_empty());
+    }
+
+    /// The rows of `q` as text, through the console's SQL.
+    fn query(system: &mut System, q: &str) -> String {
+        let (store, ctx) = crate::svc::db::db(system).unwrap();
+        let mut txn = store.begin().unwrap();
+        let out = sql::prepare(q, sql::Naming::Sql)
+            .unwrap()
+            .execute(&mut txn, ctx, &[])
+            .unwrap();
+        txn.abort();
+        match out {
+            sql::Outcome::Rows(rs) => rs.render(),
+            o => panic!("{o:?}"),
+        }
+    }
+
+    /// The files QTEMP holds.
+    fn qtemp_files(system: &mut System) -> Vec<String> {
+        let (store, ctx) = crate::svc::db::db(system).unwrap();
+        let mut txn = store.begin().unwrap();
+        let n = ctx.qtemp_library(&mut txn).map_or(Vec::new(), |lib| {
+            store::obj::library::Library::load(&mut txn, lib)
+                .unwrap()
+                .list(&mut txn, Some(store::obj::types::FILE))
+                .unwrap()
+                .iter()
+                .map(|(k, _)| format!("{k:?}"))
+                .collect()
+        });
+        txn.abort();
+        n
+    }
+
+    #[test]
+    fn a_catalog_view_copies_to_print() {
+        let mut system = system();
+        let out = files::cpyf(
+            &mut system,
+            &Params::parse("cpyf FROMFILE(QSYS2/SYSTABLES) TOFILE(*PRINT)"),
+        )
+        .unwrap();
+        assert!(out.contains("records copied"), "{out}");
+        let s = spooled(&mut system);
+        assert_eq!(s.len(), 1, "{s:?}");
+        let (name, user, text) = &s[0];
+        assert_eq!((name.as_str(), user.as_str()), ("QSYSPRT", "BOB"));
+        assert!(text.contains("QSYS2/SYSTABLES member SYSTABLES"), "{text}");
+        assert!(
+            text.lines().any(|l| l.contains("QGPL") && l.contains('T')),
+            "{text}"
+        );
+        assert_eq!(qtemp_files(&mut system), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_catalog_view_copies_to_a_new_file() {
+        let mut system = system();
+        let out = files::cpyf(
+            &mut system,
+            &Params::parse(
+                "cpyf FROMFILE(QSYS2/SYSTABLES) TOFILE(QGPL/TABS) CRTFILE(*YES) \
+                 TOMBR(*FROMMBR)",
+            ),
+        )
+        .unwrap();
+        assert!(out.contains("file created"), "{out}");
+        assert!(!out.starts_with("0 "), "{out}");
+        let rows = query(
+            &mut system,
+            "SELECT TABLE_NAME FROM QGPL.TABS WHERE TABLE_SCHEMA = 'QGPL'",
+        );
+        assert!(rows.lines().any(|l| l.trim() == "T"), "{rows}");
+        assert_eq!(qtemp_files(&mut system), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_catalog_view_copies_to_an_import_file() {
+        let mut system = system();
+        files::cpytoimpf(
+            &mut system,
+            &Params::parse("cpytoimpf FROMFILE(QSYS2/SYSTABLES) TOSTMF(OUT)"),
+        )
+        .unwrap();
+        let text = &system.svc.xfer["OUT"];
+        assert!(text.lines().any(|l| l.contains("QGPL")), "{text}");
+        assert_eq!(qtemp_files(&mut system), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_name_that_is_no_file_or_view_is_an_escape() {
+        let mut system = system();
+        for to in ["TOFILE(*PRINT)", "TOFILE(QGPL/X) CRTFILE(*YES)"] {
+            let e = files::cpyf(
+                &mut system,
+                &Params::parse(&format!("cpyf FROMFILE(QSYS2/NOSUCH) {to}")),
+            )
+            .unwrap_err();
+            assert!(crate::cpp::leading_msgid(&e).is_some(), "{e}");
+        }
         assert!(spooled(&mut system).is_empty());
     }
 }

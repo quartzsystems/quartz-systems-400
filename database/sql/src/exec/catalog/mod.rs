@@ -6,6 +6,7 @@
 //! provider answers for its own names; [`PROVIDERS`] lists them in the
 //! order they are asked.
 
+pub mod asfile;
 pub mod auth;
 pub mod cst;
 pub mod objects2;

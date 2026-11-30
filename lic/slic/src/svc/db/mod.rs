@@ -12,6 +12,7 @@ pub(crate) mod cpyfprt;
 pub(crate) mod ddmf;
 pub(crate) mod dspf;
 pub mod files;
+pub(crate) mod fromview;
 pub(crate) mod journal;
 pub(crate) mod prtf;
 mod rla;
