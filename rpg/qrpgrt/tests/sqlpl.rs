@@ -27,13 +27,14 @@ const NOW: u64 = 1_767_225_600;
 struct StoreSource {
     store: Rc<RefCell<Store>>,
     lib: ObjectId,
+    qtemp: sql::exec::qtemp::Qtemp,
 }
 
 impl ObjectSource for StoreSource {
     fn program(
         &mut self,
         name: &str,
-        _lib: &str,
+        lib: &str,
         kind: PgmKind,
     ) -> Option<(Arc<ProgramObject>, String)> {
         let mut st = self.store.borrow_mut();
@@ -43,13 +44,18 @@ impl ObjectSource for StoreSource {
         } else {
             types::SRVPGM
         };
-        let id = Library::load(&mut txn, self.lib)
+        let in_lib = if lib == "QTEMP" {
+            self.qtemp.library(&mut txn)?
+        } else {
+            self.lib
+        };
+        let id = Library::load(&mut txn, in_lib)
             .ok()?
             .lookup(&mut txn, ty, Name::parse(name).ok()?)
             .ok()??;
         let p = ile::store::load_program(&mut txn, id).ok()?;
         txn.abort();
-        Some((Arc::new(p), "QSTEST".into()))
+        Some((Arc::new(p), lib.into()))
     }
 }
 
@@ -102,10 +108,12 @@ fn env() -> Env {
     let mut ctx = SqlContext::new(qsys, JobHandle(1), names);
     ctx.now = Some(NOW);
     ctx.current_schema = Some(Name::parse("QSTEST").unwrap());
+    let qtemp = ctx.qtemp.clone();
     let session = Session::with_ctx(Box::new(Rc::clone(&store)), ctx);
     let mut job = mi::Job::boxed(Box::new(StoreSource {
         store: Rc::clone(&store),
         lib,
+        qtemp,
     }));
     qrpgrt::install(&mut job);
     job.sql = Some(Box::new(session));
@@ -537,4 +545,83 @@ L0:
     e.ok("CREATE PROCEDURE QSTEST.NOSUCH (INOUT A INTEGER) LANGUAGE RPGLE EXTERNAL NAME 'QSTEST/SRV8(NOSUCH)' PARAMETER STYLE GENERAL");
     let (r, _) = e.run_with("CALL QSTEST.NOSUCH(?)", vec![Value::int(1)]);
     assert_eq!(r.sqlca.sqlcode, -204, "{:?}", r.sqlca);
+}
+
+#[test]
+fn a_compound_statement_runs_on_its_own() {
+    let mut e = env();
+    e.ok("CREATE TABLE QSTEST.C (N INTEGER NOT NULL PRIMARY KEY, NOTE VARCHAR(10))");
+    let r = e.run(
+        "BEGIN
+           DECLARE I INTEGER DEFAULT 0;
+           DECLARE DUPS INTEGER DEFAULT 0;
+           DECLARE CONTINUE HANDLER FOR SQLSTATE '23505' SET DUPS = DUPS + 1;
+           L1: LOOP
+             SET I = I + 1;
+             IF MOD(I, 2) = 0 THEN
+               INSERT INTO QSTEST.C VALUES (I, 'even');
+             ELSE
+               INSERT INTO QSTEST.C VALUES (I, 'odd');
+             END IF;
+             IF I >= 4 THEN
+               LEAVE L1;
+             END IF;
+           END LOOP;
+           INSERT INTO QSTEST.C VALUES (1, 'again');
+           INSERT INTO QSTEST.C VALUES (100 + DUPS, 'dups');
+         END",
+    );
+    assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
+    // The same through EXECUTE IMMEDIATE.
+    let req = Request {
+        scope: "1:TEST".into(),
+        desc: Desc {
+            op: Op::ExecImm,
+            sql_naming: true,
+            ..Desc::default()
+        },
+        inputs: vec![Value::Str(
+            "BEGIN DECLARE V VARCHAR(10) DEFAULT 'imm'; INSERT INTO QSTEST.C VALUES (200, V); END"
+                .into(),
+        )],
+    };
+    let (r, _) = qrpgrt::sqlcall::run_request(&mut e.job, req);
+    assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
+    let rows = e.rows("SELECT N, NOTE FROM QSTEST.C ORDER BY N");
+    let got: Vec<String> = rows
+        .iter()
+        .map(|r| r.iter().map(text).collect::<Vec<_>>().join(","))
+        .collect();
+    assert_eq!(
+        got,
+        ["1,odd", "2,even", "3,odd", "4,even", "101,dups", "200,imm"]
+    );
+    // An exception no handler takes ends it with that error.
+    let r = e.run("BEGIN INSERT INTO QSTEST.C VALUES (1, 'x'); END");
+    assert_eq!(r.sqlca.sqlcode, -803, "{:?}", r.sqlca);
+}
+
+#[test]
+fn an_atomic_compound_statement_is_undone_on_an_error() {
+    let mut e = env();
+    e.ok("CREATE SCHEMA CMPSCH");
+    e.ok("CREATE TABLE CMPSCH.A (N INTEGER NOT NULL PRIMARY KEY)");
+    let r = e.run(
+        "BEGIN ATOMIC
+           INSERT INTO CMPSCH.A VALUES (1);
+           INSERT INTO CMPSCH.A VALUES (1);
+         END",
+    );
+    assert_eq!(r.sqlca.sqlcode, -803, "{:?}", r.sqlca);
+    assert!(e.rows("SELECT N FROM CMPSCH.A").is_empty());
+    // NOT ATOMIC keeps what was done before the error.
+    let r = e.run(
+        "BEGIN NOT ATOMIC
+           INSERT INTO CMPSCH.A VALUES (2);
+           INSERT INTO CMPSCH.A VALUES (2);
+         END",
+    );
+    assert_eq!(r.sqlca.sqlcode, -803, "{:?}", r.sqlca);
+    let rows = e.rows("SELECT N FROM CMPSCH.A");
+    assert_eq!(rows.iter().map(|r| text(&r[0])).collect::<Vec<_>>(), ["2"]);
 }

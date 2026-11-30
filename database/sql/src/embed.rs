@@ -932,6 +932,7 @@ impl Session {
         let Some(c) = crate::exec::routine::Called::from_inputs(&req.inputs) else {
             return Reply::of(code(-84, "42612"));
         };
+        crate::exec::routine::compound::returned(&self.ctx, &c.routine);
         let mut sets: Vec<(String, Cursor)> = Vec::new();
         for sc in self.scopes.values_mut() {
             let names: Vec<String> = sc

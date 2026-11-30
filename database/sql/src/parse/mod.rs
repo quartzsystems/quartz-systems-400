@@ -816,6 +816,10 @@ impl Parser {
             "GRANT" => self.grant(false),
             "REVOKE" => self.grant(true),
             "CALL" => self.call_stmt(),
+            // A dynamic compound statement; `BEGIN DECLARE SECTION` is not one.
+            "BEGIN" if !self.is_words(&["BEGIN", "DECLARE", "SECTION"]) => {
+                Ok(Statement::Compound(Box::new(self.pl_stmt()?)))
+            }
             "SIGNAL" | "RESIGNAL" => Ok(Statement::Signal(self.signal()?)),
             "SAVEPOINT" => self.savepoint(),
             "RELEASE" if self.is_word_at(1, "TO") || self.is_word_at(1, "SAVEPOINT") => {

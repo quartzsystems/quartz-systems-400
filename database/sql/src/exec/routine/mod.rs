@@ -12,6 +12,7 @@
 
 mod alter;
 mod call;
+pub mod compound;
 pub(crate) mod create;
 pub mod extfunc;
 pub mod find;
@@ -212,6 +213,7 @@ pub fn run(
         Statement::DropRoutine(d) => create::drop(txn, ctx, d).map(|()| Outcome::Done),
         Statement::AlterRoutine(a) => alter::alter(txn, ctx, a).map(|()| Outcome::Done),
         Statement::Call(c) => call::call(txn, ctx, c, params),
+        Statement::Compound(body) => compound::run(txn, ctx, body),
         Statement::Signal(s) => signal(txn, ctx, s, params),
         Statement::SetResultSets(names) => {
             for c in ctx.cursors.values_mut() {

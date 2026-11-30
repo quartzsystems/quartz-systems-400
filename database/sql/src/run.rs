@@ -319,6 +319,7 @@ pub fn runsqlstm_lent(
 /// The outcome of a `CALL` whose program the requester made: its
 /// answer (`routine::Called`) as an SQLCA.
 fn call_made(ctx: &SqlContext, plan: &crate::exec::routine::CallPlan) -> Sqlca {
+    crate::exec::routine::compound::returned(ctx, &plan.routine);
     let Some(answer) = ctx.midcall.as_ref().and_then(|m| m(plan.clone())) else {
         return Sqlca::from_error(&crate::error::SqlError::Cancelled);
     };

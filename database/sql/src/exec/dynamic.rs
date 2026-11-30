@@ -98,8 +98,11 @@ pub fn check(text: &str) -> Result<()> {
     let w = words(text, 3);
     let w0 = w.first().map_or("", String::as_str);
     let w1 = w.get(1).map_or("", String::as_str);
-    // A routine's or trigger's body keeps its own variables.
-    if !matches!(w0, "CREATE" | "ALTER")
+    let section = w0 == "BEGIN" && w.get(2).is_some_and(|w| w == "SECTION");
+    // A routine's, trigger's or compound statement's body keeps its own
+    // variables (and its labels, `L1:`).
+    let body = matches!(w0, "CREATE" | "ALTER") || (w0 == "BEGIN" && !section);
+    if !body
         && let Some(h) = first_host(text)
     {
         return Err(host_variable(&h));
@@ -121,9 +124,10 @@ pub fn check(text: &str) -> Result<()> {
             | "INCLUDE" | "ALLOCATE" | "ASSOCIATE",
             _,
         )
-        | ("BEGIN" | "END", "DECLARE")
+        | ("END", "DECLARE")
         | ("FREE" | "HOLD", "LOCATOR")
         | ("GET", "DIAGNOSTICS") => Err(cannot_prepare(format!("{w0} {w1}").trim_end())),
+        ("BEGIN", "DECLARE") if section => Err(cannot_prepare("BEGIN DECLARE")),
         _ => Ok(()),
     }
 }
@@ -171,6 +175,7 @@ mod tests {
         assert_eq!(code("DECLARE C1 CURSOR FOR SELECT 1 FROM T"), -84);
         assert_eq!(code("FETCH C1"), -84);
         assert_eq!(code("BEGIN DECLARE SECTION"), -84);
+        assert_eq!(code("BEGIN DECLARE V INT; L1: LOOP LEAVE L1; END LOOP; END"), 0);
         assert_eq!(code("DEALLOCATE PREPARE S1"), -199);
         assert_eq!(code("SET :X = 1"), -312);
         assert_eq!(code("DECLARE GLOBAL TEMPORARY TABLE T (A INT)"), 0);

@@ -1258,6 +1258,7 @@ impl Prepared {
             st @ (Statement::CreateRoutine(_)
             | Statement::AlterRoutine(_)
             | Statement::Call(_)
+            | Statement::Compound(_)
             | Statement::DropRoutine(_)
             | Statement::Signal(_)
             | Statement::SetResultSets(_)) => routine::run(txn, ctx, st, params),
@@ -1366,6 +1367,7 @@ pub fn statement_name(s: &Statement) -> &'static str {
         }
         Statement::CreateRoutine(_) => "CREATE FUNCTION",
         Statement::Call(_) => "CALL",
+        Statement::Compound(_) => "BEGIN",
         Statement::DropRoutine(_) => "DROP ROUTINE",
         Statement::AlterRoutine(a) if a.target.kind == crate::ast::RoutineKind::Procedure => {
             "ALTER PROCEDURE"

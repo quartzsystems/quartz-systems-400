@@ -472,6 +472,7 @@ Generated from the tables above; the rows are the authority.
 - `ALLOCATE`/`ASSOCIATE`/`DESCRIBE` in routines, `EXECUTE ... INTO`, cursors and handlers in functions, `AS LOCATOR`, `AUTONOMOUS`: refused SQL0084
 - `CALL` from QAP: partial: the first result set only; OUT/INOUT refused SQL0084
 - `CALL` and trigger-firing changes from `RUNSQL`, `RUNSQLSTM`: supported from a job's command line and programs; from the service console and QAP still refused SQL0084
+- Dynamic compound statement (`BEGIN [NOT] ATOMIC ... END` on its own; `NOT ATOMIC` by default) from STRSQL, `RUNSQL`, `RUNSQLSTM`, `EXECUTE IMMEDIATE`, `PREPARE`/`EXECUTE`, QAP, `QSQCLI` and the host servers: compiled to `QTEMP/QCMPDnnnnn` and called as an SQL procedure with no parameters, under the caller's commitment control; a program that returned is deleted at the next one: partial: from the service console refused SQL0084 (as `CALL`); a label before `BEGIN` refused SQL0104; static embedded `EXEC SQL BEGIN` not checked by the precompiler; SQL0775, SQL0780 as in routines
 - External table functions; `GENERAL` style external functions; `DBINFO`; external functions during an in-place scan or from the service console: refused SQL0084: BLOCKED(rel)
 - Array parameters, array arguments in `CALL`: refused SQL0084: BLOCKED(rel)
 - Distinct types as SQL PL variables or parameters, sequence types, in `ALTER TABLE`: refused SQL0084: BLOCKED(rel)
@@ -604,15 +605,15 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/grant.rs:63` | routines, sequences, schemas and packages as |
 | `BLOCKED(rel)` | `database/sql/src/exec/grant.rs:72` | the store keeps no column authorities. |
 | `BLOCKED(rel)` | `database/sql/src/exec/locator.rs:16` | locator host variables (`SQL TYPE IS CLOB_LOCATOR`), |
-| `BLOCKED(rel)` | `database/sql/src/exec/mod.rs:1448` | statements run where no trigger program can |
-| `BLOCKED(rel)` | `database/sql/src/exec/qtemp.rs:447` | routines, types and triggers in QTEMP need their |
+| `BLOCKED(rel)` | `database/sql/src/exec/mod.rs:1450` | statements run where no trigger program can |
+| `BLOCKED(rel)` | `database/sql/src/exec/qtemp.rs:480` | routines, types and triggers in QTEMP need their |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs:15` | the primary reads a join's inner table by the join's |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs:45` | a context with no job (the service console, the |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs:63` | a join or multi-format logical file's rows are |
 | `BLOCKED(rel)` | `database/sql/src/exec/rename.rs:35` | the views over it keep its name in their query. |
 | `BLOCKED(rel)` | `database/sql/src/exec/routine/call.rs:167` | this interface runs statements in the database |
-| `BLOCKED(rel)` | `database/sql/src/exec/routine/create.rs:637` | distinct types need strong typing in the engine. |
-| `BLOCKED(rel)` | `database/sql/src/exec/routine/create.rs:788` | an external table function is called for each row |
+| `BLOCKED(rel)` | `database/sql/src/exec/routine/create.rs:645` | distinct types need strong typing in the engine. |
+| `BLOCKED(rel)` | `database/sql/src/exec/routine/create.rs:796` | an external table function is called for each row |
 | `BLOCKED(rel)` | `database/sql/src/exec/routine/extfunc.rs:52` | PARAMETER STYLE GENERAL gives the result as the |
 | `BLOCKED(rel)` | `database/sql/src/exec/routine/extfunc.rs:78` | an external table function is called once per row |
 | `BLOCKED(rel)` | `database/sql/src/exec/routine/extfunc.rs:173` | a statement run where no program can be called |
@@ -676,41 +677,41 @@ Every marker left in the tree, generated from it.
 | `NEEDS-CODY` | `docs/SECURITY.md:606` | with directory auditing on for a test instance on the |
 | `NEEDS-CODY` | `docs/SQL.md:57` | `sql::objects` |
 | `BLOCKED(rel)` | `docs/SQL.md:60` | when indexes or views depend on the table, and for SET DATA TYPE of a constraint key column \| primary \| `integrity/CSTALTER`, `integrity/IDENTITY` |
-| `BLOCKED(rel)` | `docs/SQL.md:88` | none \| |
-| `BLOCKED(rel)` | `docs/SQL.md:92` | primary \| `sqlpl/ARRAYS` |
-| `BLOCKED(rel)` | `docs/SQL.md:97` | primary \| |
-| `BLOCKED(rel)` | `docs/SQL.md:99` | primary \| `trigger/TRGDEFS` |
-| `BLOCKED(rel)` | `docs/SQL.md:113` | the job's runtime has no IFS access \| pub400 \| `rpg/b11sql/SQL060` |
-| `BLOCKED(rel)` | `docs/SQL.md:118` | joins identity state) \| pub400 \| `query/CHANGES` |
-| `BLOCKED(rel)` | `docs/SQL.md:163` | DROP PRIMARY KEY leaves the path, ALTER TABLE ADD PRIMARY KEY does not make one \| primary \| `integrity/CSTBASIC` |
-| `BLOCKED(rel)` | `docs/SQL.md:169` | `ORDER` kept, without effect on one system \| primary \| `integrity/IDENTITY` |
-| `BLOCKED(rel)` | `docs/SQL.md:175` | queries have no hidden-column flag yet (IBM accepts it) \| pub400 \| `integrity/AUDITCOL` |
-| `BLOCKED(rel)` | `docs/SQL.md:185` | access paths hold no key expressions \| primary \| `ddl/INDEXEXT` |
-| `BLOCKED(rel)` | `docs/SQL.md:253` | the engine's locator table exists; the statements come with dynamic and embedded SQL \| none \| |
-| `BLOCKED(rel)` | `docs/SQL.md:279` | the store keeps no column authorities \| pub400 \| `sql::objects` |
-| `BLOCKED(rel)` | `docs/SQL.md:329` | no column descriptions come back) \| none \| |
-| `BLOCKED(rel)` | `docs/SQL.md:352` | pub400 \| `rpgc::prtsqlinf` |
-| `BLOCKED(rel)` | `docs/SQL.md:432` | when indexes or views depend on the table, and for SET DATA TYPE of a constraint key column |
-| `BLOCKED(rel)` | `docs/SQL.md:442` | External table functions; `GENERAL` style external functions; `DBINFO`; external functions during an in-place scan or from the service console: refused SQL0084: |
-| `BLOCKED(rel)` | `docs/SQL.md:443` | Array parameters, array arguments in `CALL`: refused SQL0084: |
-| `BLOCKED(rel)` | `docs/SQL.md:444` | Distinct types as SQL PL variables or parameters, sequence types, in `ALTER TABLE`: refused SQL0084: |
-| `BLOCKED(rel)` | `docs/SQL.md:445` | `FOR EACH STATEMENT`, `OLD/NEW TABLE`, `INSTEAD OF`, several events (`INSERT OR ...`), `SECURED`: refused SQL0084 after IBM's own checks (SQL0628, SQL0696, SQL0159, SQL0156): |
-| `BLOCKED(rel)` | `docs/SQL.md:451` | the job's runtime has no IFS access |
-| `BLOCKED(rel)` | `docs/SQL.md:455` | joins identity state) |
-| `BLOCKED(rel)` | `docs/SQL.md:476` | `ORDER` kept, without effect on one system |
-| `BLOCKED(rel)` | `docs/SQL.md:477` | queries have no hidden-column flag yet (IBM accepts it) |
-| `BLOCKED(rel)` | `docs/SQL.md:482` | access paths hold no key expressions |
-| `BLOCKED(rel)` | `docs/SQL.md:499` | the engine's locator table exists; the statements come with dynamic and embedded SQL |
-| `BLOCKED(rel)` | `docs/SQL.md:507` | the store keeps no column authorities |
-| `BLOCKED(rel)` | `docs/SQL.md:522` | no column descriptions come back) |
-| `BLOCKED(rel)` | `docs/SQL.md:531` | `PRTSQLINF` of `*PGM`/`*SRVPGM`: supported for programs `CRTSQLRPGI` makes from now on, laid out as pub400's; of `*SQLPKG` and `*JOB` refused SQL9011 ( |
-| `NEEDS-CODY` | `docs/SQL.md:575` | JTOpen `DatabaseMetaData` diff clean; ACS Run SQL Scripts checklist signed off \| `DatabaseMetaData`: met, QEMU step 132 agrees with the primary's `metadata.out` line for line; ACS checklist: |
-| `BLOCKED(rel)` | `docs/SQL.md:608` | in `rpg/sqlpre/src/stmt.rs`); JDBC and the CLI read |
-| `BLOCKED(rel)` | `docs/SQL.md:613` | `COLUMN_NAME`); a LOB column of a table and `WRITE_LOB` are refused SQL0084 ( |
-| `BLOCKED(rel)` | `docs/SQL.md:616` | in `net/hostserver/src/database/catalog.rs`). |
-| `BLOCKED(rel)` | `docs/SQL.md:618` | in `work/qsjob/src/console/drda.rs`). |
-| `NEEDS-CODY` | `docs/SQL.md:619` | ACS Run SQL Scripts checklist ( |
-| `NEEDS-CODY` | `docs/SQL.md:621` | ( |
+| `BLOCKED(rel)` | `docs/SQL.md:89` | none \| |
+| `BLOCKED(rel)` | `docs/SQL.md:93` | primary \| `sqlpl/ARRAYS` |
+| `BLOCKED(rel)` | `docs/SQL.md:98` | primary \| |
+| `BLOCKED(rel)` | `docs/SQL.md:100` | primary \| `trigger/TRGDEFS` |
+| `BLOCKED(rel)` | `docs/SQL.md:114` | the job's runtime has no IFS access \| pub400 \| `rpg/b11sql/SQL060` |
+| `BLOCKED(rel)` | `docs/SQL.md:119` | joins identity state) \| pub400 \| `query/CHANGES` |
+| `BLOCKED(rel)` | `docs/SQL.md:164` | DROP PRIMARY KEY leaves the path, ALTER TABLE ADD PRIMARY KEY does not make one \| primary \| `integrity/CSTBASIC` |
+| `BLOCKED(rel)` | `docs/SQL.md:170` | `ORDER` kept, without effect on one system \| primary \| `integrity/IDENTITY` |
+| `BLOCKED(rel)` | `docs/SQL.md:176` | queries have no hidden-column flag yet (IBM accepts it) \| pub400 \| `integrity/AUDITCOL` |
+| `BLOCKED(rel)` | `docs/SQL.md:186` | access paths hold no key expressions \| primary \| `ddl/INDEXEXT` |
+| `BLOCKED(rel)` | `docs/SQL.md:254` | the engine's locator table exists; the statements come with dynamic and embedded SQL \| none \| |
+| `BLOCKED(rel)` | `docs/SQL.md:280` | the store keeps no column authorities \| pub400 \| `sql::objects` |
+| `BLOCKED(rel)` | `docs/SQL.md:330` | no column descriptions come back) \| none \| |
+| `BLOCKED(rel)` | `docs/SQL.md:353` | pub400 \| `rpgc::prtsqlinf` |
+| `BLOCKED(rel)` | `docs/SQL.md:433` | when indexes or views depend on the table, and for SET DATA TYPE of a constraint key column |
+| `BLOCKED(rel)` | `docs/SQL.md:444` | External table functions; `GENERAL` style external functions; `DBINFO`; external functions during an in-place scan or from the service console: refused SQL0084: |
+| `BLOCKED(rel)` | `docs/SQL.md:445` | Array parameters, array arguments in `CALL`: refused SQL0084: |
+| `BLOCKED(rel)` | `docs/SQL.md:446` | Distinct types as SQL PL variables or parameters, sequence types, in `ALTER TABLE`: refused SQL0084: |
+| `BLOCKED(rel)` | `docs/SQL.md:447` | `FOR EACH STATEMENT`, `OLD/NEW TABLE`, `INSTEAD OF`, several events (`INSERT OR ...`), `SECURED`: refused SQL0084 after IBM's own checks (SQL0628, SQL0696, SQL0159, SQL0156): |
+| `BLOCKED(rel)` | `docs/SQL.md:453` | the job's runtime has no IFS access |
+| `BLOCKED(rel)` | `docs/SQL.md:457` | joins identity state) |
+| `BLOCKED(rel)` | `docs/SQL.md:478` | `ORDER` kept, without effect on one system |
+| `BLOCKED(rel)` | `docs/SQL.md:479` | queries have no hidden-column flag yet (IBM accepts it) |
+| `BLOCKED(rel)` | `docs/SQL.md:484` | access paths hold no key expressions |
+| `BLOCKED(rel)` | `docs/SQL.md:501` | the engine's locator table exists; the statements come with dynamic and embedded SQL |
+| `BLOCKED(rel)` | `docs/SQL.md:509` | the store keeps no column authorities |
+| `BLOCKED(rel)` | `docs/SQL.md:524` | no column descriptions come back) |
+| `BLOCKED(rel)` | `docs/SQL.md:533` | `PRTSQLINF` of `*PGM`/`*SRVPGM`: supported for programs `CRTSQLRPGI` makes from now on, laid out as pub400's; of `*SQLPKG` and `*JOB` refused SQL9011 ( |
+| `NEEDS-CODY` | `docs/SQL.md:577` | JTOpen `DatabaseMetaData` diff clean; ACS Run SQL Scripts checklist signed off \| `DatabaseMetaData`: met, QEMU step 132 agrees with the primary's `metadata.out` line for line; ACS checklist: |
+| `BLOCKED(rel)` | `docs/SQL.md:610` | in `rpg/sqlpre/src/stmt.rs`); JDBC and the CLI read |
+| `BLOCKED(rel)` | `docs/SQL.md:615` | `COLUMN_NAME`); a LOB column of a table and `WRITE_LOB` are refused SQL0084 ( |
+| `BLOCKED(rel)` | `docs/SQL.md:618` | in `net/hostserver/src/database/catalog.rs`). |
+| `BLOCKED(rel)` | `docs/SQL.md:620` | in `work/qsjob/src/console/drda.rs`). |
+| `NEEDS-CODY` | `docs/SQL.md:621` | ACS Run SQL Scripts checklist ( |
+| `NEEDS-CODY` | `docs/SQL.md:623` | ( |
 | `BLOCKED(rel)` | `docs/STORAGE_SERVICE.md:479` | until each can reach its job). DFU |
 | `BLOCKED(rel)` | `docs/STORAGE_SERVICE.md:531` | the service console has no job runtime). `MODE DB2SQL` after |
 | `BLOCKED(rel)` | `docs/STORAGE_SERVICE.md:542` | `ALWREPCHG(*NO)` on an after trigger does not yet |

@@ -52,6 +52,22 @@ struct State {
     declared: Vec<Declared>,
     /// Tables of `CREATE TABLE QTEMP.x`, which `SESSION` does not find.
     plain: Vec<ObjectId>,
+    /// Dynamic compound statements' programs so far (`QCMPDnnnnn`).
+    compounds: u32,
+    /// Their programs that have returned, to delete.
+    returned: Vec<String>,
+}
+
+impl State {
+    /// A new library's state; the compound programs' count goes on.
+    fn renewed(&self, lib: Option<(ObjectId, u64)>) -> Self {
+        Self {
+            lib,
+            compounds: self.compounds,
+            returned: self.returned.clone(),
+            ..Self::default()
+        }
+    }
 }
 
 /// A job's SQL `QTEMP`, shared by its SQL contexts.
@@ -65,7 +81,8 @@ impl Qtemp {
         match ops::read_header(txn, id) {
             Ok((_, h)) if h.temporary && h.library == id && h.created == made => Some(id),
             _ => {
-                *self.0.borrow_mut() = State::default();
+                let s = self.0.borrow().renewed(None);
+                *self.0.borrow_mut() = s;
                 None
             }
         }
@@ -74,10 +91,26 @@ impl Qtemp {
     /// The job's `QTEMP` is `lib`, made at `created` when the job started
     /// (the storage service's one `QTEMP` per job).
     pub fn adopt(&self, lib: ObjectId, created: u64) {
-        *self.0.borrow_mut() = State {
-            lib: Some((lib, created)),
-            ..State::default()
-        };
+        let s = self.0.borrow().renewed(Some((lib, created)));
+        *self.0.borrow_mut() = s;
+    }
+
+    /// The next number of a dynamic compound statement's program, 1 to
+    /// 99999 (`QCMPDnnnnn`), unique for the job until it wraps.
+    pub(crate) fn next_compound(&self) -> u32 {
+        let mut s = self.0.borrow_mut();
+        s.compounds = s.compounds % 99_999 + 1;
+        s.compounds
+    }
+
+    /// A compound statement's program returned: delete it later.
+    pub(crate) fn compound_returned(&self, program: &str) {
+        self.0.borrow_mut().returned.push(program.to_string());
+    }
+
+    /// The compound statements' programs that have returned.
+    pub(crate) fn take_returned(&self) -> Vec<String> {
+        std::mem::take(&mut self.0.borrow_mut().returned)
     }
 
     /// The library made now, if a job's end left one to drop.

@@ -297,6 +297,8 @@ pub enum Statement {
     CreateRoutine(Box<CreateRoutine>),
     /// `CALL`.
     Call(Call),
+    /// A dynamic compound statement, `BEGIN ... END`.
+    Compound(Box<PlStmt>),
     /// `DROP PROCEDURE`, `DROP FUNCTION`, `DROP SPECIFIC ...`.
     DropRoutine(DropRoutine),
     /// `SIGNAL` (inside a routine, as its program runs it).

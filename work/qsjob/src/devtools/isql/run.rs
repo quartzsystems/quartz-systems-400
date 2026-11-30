@@ -194,15 +194,25 @@ fn connection(host: &Host, s: &Session, text: &str) -> Option<IsqlReply> {
     Some(reply(r.sqlca, name))
 }
 
-/// Whether a statement is a `CALL`.
+/// Whether a statement is a `CALL` or a compound statement (`BEGIN`,
+/// not `BEGIN DECLARE SECTION`): both run a program.
 fn is_call(text: &str) -> bool {
-    text.split_whitespace()
-        .next()
-        .is_some_and(|w| w.eq_ignore_ascii_case("CALL"))
+    let w: Vec<String> = text
+        .split(|c: char| c.is_whitespace() || c == ';')
+        .filter(|w| !w.is_empty())
+        .take(3)
+        .map(str::to_ascii_uppercase)
+        .collect();
+    match w.first().map(String::as_str) {
+        Some("CALL") => true,
+        Some("BEGIN") => !(w.get(1).is_some_and(|w| w == "DECLARE")
+            && w.get(2).is_some_and(|w| w == "SECTION")),
+        _ => false,
+    }
 }
 
-/// A `CALL`: run as the job's embedded SQL, the procedure called in a
-/// runtime job of the session's own. Its result sets are not shown, as
+/// A `CALL` or compound statement: run as the job's embedded SQL, the
+/// program called in a runtime job of the session's own. Its result sets are not shown, as
 /// STRSQL shows none; its changes are under the procedure's own
 /// commitment control.
 fn call(host: &Host, s: &mut Session, text: &str) -> IsqlReply {
@@ -234,7 +244,12 @@ fn call(host: &Host, s: &mut Session, text: &str) -> IsqlReply {
         },
         sqlstate: ca.sqlstate,
         text: ca.sqlerrmc,
-        statement: "CALL".into(),
+        statement: if text.trim_start().get(..5).is_some_and(|w| w.eq_ignore_ascii_case("BEGIN")) {
+            "BEGIN"
+        } else {
+            "CALL"
+        }
+        .into(),
         ..IsqlReply::default()
     }
 }

@@ -571,9 +571,17 @@ fn make_object(
     let m = ile::store::crtmod(txn, &c, lib, name, &object, "").map_err(|e| fail(&e))?;
     let mut options = BindOptions::new(&name.to_string(), kind);
     options.attr.actgrp = ActGrpAttr::Caller;
-    let lib_name = ops::read_header(txn, lib)?.1.name;
+    let header = ops::read_header(txn, lib)?.1;
+    // QTEMP is in no library: the module is found as the current library's.
+    let (c, lib_spec) = if header.temporary {
+        let mut names = c.names.clone();
+        names.curlib = Some(lib);
+        (IleCtx { names, ..c }, LibSpec::Curlib)
+    } else {
+        (c, LibSpec::Name(header.name))
+    };
     let spec = ObjSpec {
-        lib: LibSpec::Name(lib_name),
+        lib: lib_spec,
         name,
     };
     let (id, _) =
