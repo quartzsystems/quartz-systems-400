@@ -114,6 +114,13 @@ impl ServerSpec {
     pub fn listener(&self) -> Option<&'static JobSpec> {
         self.jobs.iter().find(|j| j.kind == JobKind::Listener)
     }
+
+    /// Whether `CHGTCPSVR SVRSPCVAL()` changes its autostart: a server
+    /// this release runs that has no `CHGxxxA` command of its own
+    /// (`*NETSVR`, `*HOSTSVR`, `*SSHD`).
+    pub fn chgtcpsvr_autostart(&self) -> bool {
+        self.attrs_cmd.is_none() && self.readiness != Readiness::NotPlanned
+    }
 }
 
 /// The entry for a special value (case does not matter).
@@ -156,6 +163,18 @@ mod tests {
         assert!(of_job("QTFTP0012X").is_none());
         assert_eq!(of_job("qtvdevice").unwrap().1.kind, JobKind::Worker);
         assert_eq!(of_job("ADMIN").unwrap().0.special, "*HTTP");
+    }
+
+    #[test]
+    fn chgtcpsvr_owns_autostart() {
+        let owned: Vec<&str> = SPECS
+            .iter()
+            .filter(|s| s.chgtcpsvr_autostart())
+            .map(|s| s.special)
+            .collect();
+        assert_eq!(owned, ["*SSHD", "*HOSTSVR", "*NETSVR"]);
+        assert!(!lookup("*TELNET").unwrap().chgtcpsvr_autostart());
+        assert!(!lookup("*SMTP").unwrap().chgtcpsvr_autostart());
     }
 
     #[test]

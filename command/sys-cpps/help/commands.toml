@@ -264,3 +264,8 @@ CONSOLE = "The console removed: its name as it gave it when it paired, its finge
 
 [WRKQSICSL]
 about = "Use the Work with QSI Consoles (WRKQSICSL) command to show the system's QSI fingerprint and the management consoles paired with the system, at most two, with when each paired and when it last had a session. Option 4 removes a console, as RMVQSICSL does. Without a display the list is shown as text. You need *ALLOBJ and *SECADM special authority. The command is QS/400's own."
+
+[CHGTCPSVR]
+about = "Use the Change TCP/IP Server (CHGTCPSVR) command to change a server added with the Add TCP/IP Server (ADDTCPSVR) command, or whether a server the system supplies starts with TCP/IP when it has no command of its own to change that, such as NetServer (*NETSVR)."
+SVRSPCVAL = "The special value of the server to change: one added with ADDTCPSVR, or *NETSVR, *HOSTSVR or *SSHD. For those three only AUTOSTART may change; every other parameter must be *SAME."
+AUTOSTART = "Whether the server starts when TCP/IP is started (STRTCP) and with STRTCPSVR SERVER(*AUTOSTART)."

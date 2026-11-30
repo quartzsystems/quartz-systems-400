@@ -67,9 +67,12 @@ once its hooks are registered; `Blocked` names what it waits for;
   HTTP instance first.
 - `ENDTCPSVR SERVER(list) HTTPSVR INSTANCE`. `*ALL` is every running
   server.
-- `CHGTCPSVR` stays what IBM's is: it changes a user-defined server of
-  `ADDTCPSVR` (`tcpcfg`). A standard server's autostart is its `CHG*A`
-  command's `AUTOSTART`.
+- `CHGTCPSVR` changes a user-defined server of `ADDTCPSVR` (`tcpcfg`),
+  and, as on IBM i, the autostart of a standard server with no `CHG*A`
+  command of its own (`ServerSpec::chgtcpsvr_autostart`: `*SSHD`,
+  `*HOSTSVR`, `*NETSVR`); for those any other parameter but `*SAME` is
+  refused with `TCP1D08`. Another standard server's autostart is its
+  `CHG*A` command's `AUTOSTART` (`CHGTCPSVR` answers `TCP1D07`).
 - `STRTCP STRSVR(*YES)` asks the storage service for the autostart list
   (the server table's `QATOCSTART`) and starts each through
   `servers::framework::Starter`; `ENDTCP ENDSVR(*YES)` ends every

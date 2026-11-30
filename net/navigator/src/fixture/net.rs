@@ -275,6 +275,20 @@ fn run_in(st: &mut State, name: &str, p: &BTreeMap<String, String>) -> Result<Me
             s.started = false;
             ok("TCP1A0A", &s.name.clone())
         }
+        "CHGTCPSVR" => {
+            let n = val(p, "SVRSPCVAL");
+            let Some(s) = st
+                .servers
+                .iter_mut()
+                .find(|s| s.name == n && s.attr_cmd.is_empty())
+            else {
+                return Err(msg(Kind::Error, "TCP1D07", &[&n]));
+            };
+            if p.contains_key("AUTOSTART") {
+                s.autostart = val(p, "AUTOSTART") == "*YES";
+            }
+            ok("TCP1D04", "TCP/IP server")
+        }
         n if n.starts_with("CHG") && n.ends_with('A') && p.contains_key("AUTOSTART") => {
             let Some(s) = st.servers.iter_mut().find(|s| s.attr_cmd == n) else {
                 return Err(msg(Kind::Error, "CPD0030", &[n]));

@@ -6,7 +6,8 @@
 //! to make the pending attributes current) and End (`QZLSENDS`,
 //! confirmed at `/netsvr/confirm`); the attributes, current and
 //! pending, and Apply, which makes the values typed pending
-//! (`QZLSCHSN`, `QZLSCHSG`, `QZLSCHSI`).
+//! (`QZLSCHSN`, `QZLSCHSG`, `QZLSCHSI`); whether it starts with TCP/IP
+//! (`CHGTCPSVR SVRSPCVAL(*NETSVR) AUTOSTART()`).
 
 use qsweb::html::esc;
 use qsweb::http::{Form, Response};
@@ -14,8 +15,35 @@ use qsweb::partials::{Button, Cell, Col, List, buttons, form, input, list_table,
 
 use super::{GROUP, answer, call, need, ns_tabs, page, refused, yes};
 use crate::env::netsvr::Settings;
+use crate::env::{Need, Target};
 use crate::routes::Rq;
-use crate::routes::work::{Confirm, confirm_in, pick, strings, word};
+use crate::routes::work::{Confirm, confirm_in, pick, reply, strings, word};
+
+/// The command that sets whether NetServer starts with TCP/IP.
+const AUTOSTART: &str = "CHGTCPSVR SVRSPCVAL(*NETSVR)";
+
+/// Whether NetServer starts with TCP/IP: the server table's `*NETSVR`.
+fn autostarts(rq: &Rq<'_>) -> bool {
+    rq.env()
+        .net
+        .servers(rq.user())
+        .iter()
+        .any(|s| s.name == "*NETSVR" && s.autostart)
+}
+
+/// The autostart setting and its button.
+fn autostart_form(rq: &Rq<'_>) -> String {
+    form(
+        &rq.ctx,
+        "",
+        &format!(
+            "<table class=\"status\" cellspacing=\"0\"><tr><td class=\"lbl\">Start when TCP/IP is started</td><td>{}{}</td></tr></table>{}",
+            pick("autostart", &strings(&["*YES", "*NO"]), yes(autostarts(rq))),
+            hint(&format!("{AUTOSTART} AUTOSTART()")),
+            buttons(&[Button::new("setauto", "Change")])
+        ),
+    )
+}
 
 const DIALECTS: &[&str] = &["2.0.2", "2.1", "3.0", "3.0.2", "3.1.1"];
 
@@ -243,9 +271,10 @@ fn show(rq: &Rq<'_>, typed: Option<&Settings>) -> Response {
         keep: Vec::new(),
     };
     let body = format!(
-        "{}{status}{}<h2>Attributes</h2><p class=\"small grey\">Changes are pending: they take effect when NetServer is started with its pending values, or at the next IPL.</p>{}",
+        "{}{status}{}{}<h2>Attributes</h2><p class=\"small grey\">Changes are pending: they take effect when NetServer is started with its pending values, or at the next IPL.</p>{}",
         ns_tabs(rq, 0),
         form(&rq.ctx, "", &buttons(&control)),
+        autostart_form(rq),
         form(
             &rq.ctx,
             "",
@@ -286,6 +315,25 @@ pub fn page_route(rq: &Rq<'_>) -> Response {
         }
         let r = rq.env().netsvr.start(rq.user(), reset);
         return answer(rq, r, "Start NetServer", "QZLSSTRS", "Server", "/netsvr");
+    }
+    if f.has("setauto") {
+        let mut t = Target::obj("QSYS", "CHGTCPSVR", "*CMD");
+        t.shown = "CHGTCPSVR".into();
+        if let Err(r) = rq.require(
+            Need::IoSysCfg,
+            "Change NetServer autostart",
+            &t,
+            &["NetServer", "Server"],
+        ) {
+            return r;
+        }
+        let auto = if f.str("autostart") == "*YES" {
+            "*YES"
+        } else {
+            "*NO"
+        };
+        let cmd = format!("{AUTOSTART} AUTOSTART({auto})");
+        return reply(rq, rq.env().net.run(rq.user(), &cmd), "/netsvr");
     }
     if f.has("apply") {
         if let Err(r) = need(rq, "Change NetServer attributes", "QZLSCHSI", "Server") {

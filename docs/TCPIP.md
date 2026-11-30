@@ -215,7 +215,7 @@ checks them) with our prompt texts. A change needs `*IOSYSCFG`.
 | `CHGTCPDMN` | the local names, the search list, `*LOCAL`/`*REMOTE`, up to three name servers, port, protocol, retries |
 | `CHGTCPA` | every attribute of the definition; below |
 | `ADDTCPPORT`, `RMVTCPPORT` | port restrictions (at most 100); a range of a protocol may repeat for more profiles but not overlap partly |
-| `ADDTCPSVR`, `CHGTCPSVR`, `RMVTCPSVR` | user-defined servers in `QATOCSTART` |
+| `ADDTCPSVR`, `CHGTCPSVR`, `RMVTCPSVR` | user-defined servers in `QATOCSTART`; `CHGTCPSVR AUTOSTART()` also of a standard server without a `CHGxxxA` (`*NETSVR`, `*HOSTSVR`, `*SSHD`) |
 | `ADDSRVTBLE`, `RMVSRVTBLE`, `ADDPCLTBLE`, `RMVPCLTBLE`, `ADDNETTBLE`, `RMVNETTBLE` | the related tables |
 | `STRTCP`, `ENDTCP`, `ENDTCPABN` | in the job: the service applies or ends the configuration; the job starts and ends the servers |
 | `CFGTCP`, `CFGTCPAPP`, `CFGTCPSNMP`, `CFGTCPRTD`, `CFGTCPBP`, `CFGTCPTELN`, `CFGTCPSMTP`, `CFGTCPPTP`, `WRKSRVTBLE`, `WRKPCLTBLE`, `WRKNETTBLE` | the menus and lists, below |

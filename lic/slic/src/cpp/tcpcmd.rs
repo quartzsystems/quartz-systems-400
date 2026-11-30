@@ -1080,38 +1080,82 @@ fn add_svr(system: &mut System, parms: &Parms) -> Result<CmdReply, Error> {
 }
 
 fn chg_svr(system: &mut System, parms: &Parms) -> Result<CmdReply, Error> {
-    let special = parms.name("SVRSPCVAL");
     let (pgm, lib) = parms.qual("PGM");
-    let name = opt_text(parms, "SVRNAME").filter(|v| !is_same(v));
-    let kind = opt_text(parms, "SVRTYPE").filter(|v| !is_same(v));
     let auto = opt_text(parms, "AUTOSTART").filter(|v| !is_same(v));
-    let auto = auto.map(|a| yes_no(&a, "AUTOSTART")).transpose()?;
-    let text = text_param(parms);
+    let c = SvrChange {
+        special: parms.name("SVRSPCVAL"),
+        pgm: (!pgm.is_empty() && !is_same(&pgm))
+            .then(|| (pgm.to_ascii_uppercase(), lib.to_ascii_uppercase())),
+        name: opt_text(parms, "SVRNAME").filter(|v| !is_same(v)),
+        kind: opt_text(parms, "SVRTYPE").filter(|v| !is_same(v)),
+        auto: auto.map(|a| yes_no(&a, "AUTOSTART")).transpose()?,
+        text: text_param(parms),
+    };
     changed(
         system,
         Table::Servers,
         msg::CHANGED,
         "TCP/IP server",
-        |cfg| {
-            cfg.servers.change_user(&special, |u| {
-                if !pgm.is_empty() && !is_same(&pgm) {
-                    u.pgm = (pgm.to_ascii_uppercase(), lib.to_ascii_uppercase());
-                }
-                if let Some(n) = name {
-                    u.name = n;
-                }
-                if let Some(k) = kind {
-                    u.kind = k;
-                }
-                if let Some(a) = auto {
-                    u.autostart = a;
-                }
-                if let Some(t) = text {
-                    u.text = t;
-                }
-            })
-        },
+        |cfg| change_server(cfg, c),
     )
+}
+
+/// What `CHGTCPSVR` asks for; `None` is `*SAME`.
+struct SvrChange {
+    special: String,
+    pgm: Option<(String, String)>,
+    name: Option<String>,
+    kind: Option<String>,
+    auto: Option<bool>,
+    text: Option<String>,
+}
+
+/// `CHGTCPSVR` against the configuration: a user-defined server, or the
+/// autostart of a standard server with no `CHGxxxA` of its own
+/// (`*NETSVR`), whose other values are not the command's to change.
+fn change_server(cfg: &mut Config, c: SvrChange) -> tcpcfg::Result<()> {
+    let user = cfg
+        .servers
+        .user
+        .iter()
+        .any(|u| u.special.eq_ignore_ascii_case(&c.special));
+    if !user
+        && servers::registry::lookup(&c.special)
+            .is_some_and(servers::ServerSpec::chgtcpsvr_autostart)
+    {
+        let pgm = c.pgm.as_ref().map(|(n, l)| format!("{l}/{n}"));
+        let text = c
+            .text
+            .as_ref()
+            .map(|t| if t.is_empty() { "*BLANK" } else { t.as_str() });
+        let given: Vec<(&str, &str)> = [
+            ("PGM", pgm.as_deref()),
+            ("SVRNAME", c.name.as_deref()),
+            ("SVRTYPE", c.kind.as_deref()),
+            ("TEXT", text),
+        ]
+        .into_iter()
+        .filter_map(|(k, v)| v.map(|v| (k, v)))
+        .collect();
+        return cfg.servers.change_standard(&c.special, c.auto, &given);
+    }
+    cfg.servers.change_user(&c.special, |u| {
+        if let Some(p) = c.pgm {
+            u.pgm = p;
+        }
+        if let Some(n) = c.name {
+            u.name = n;
+        }
+        if let Some(k) = c.kind {
+            u.kind = k;
+        }
+        if let Some(a) = c.auto {
+            u.autostart = a;
+        }
+        if let Some(t) = c.text {
+            u.text = t;
+        }
+    })
 }
 
 fn rmv_svr(system: &mut System, parms: &Parms) -> Result<CmdReply, Error> {
@@ -1305,4 +1349,43 @@ pub fn relay_auth(system: &mut System, host: &str) -> Option<(String, String)> {
     let key = crate::stgsvc::certs::sealer(system)?;
     let plain = key.unseal(&HostAuth::aad(&e.host), &e.sealed).ok()?;
     Some((e.user, String::from_utf8(plain).ok()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn netsvr(auto: Option<bool>) -> SvrChange {
+        SvrChange {
+            special: "*NETSVR".into(),
+            pgm: None,
+            name: None,
+            kind: None,
+            auto,
+            text: None,
+        }
+    }
+
+    #[test]
+    fn chgtcpsvr_netsvr_autostart() {
+        let mut cfg = Config::default();
+        change_server(&mut cfg, netsvr(Some(true))).unwrap();
+        assert!(cfg.servers.autostart().contains(&"*NETSVR".to_string()));
+        change_server(&mut cfg, netsvr(Some(false))).unwrap();
+        assert!(!cfg.servers.autostart().contains(&"*NETSVR".to_string()));
+        let mut c = netsvr(Some(true));
+        c.text = Some(String::new());
+        let e = change_server(&mut cfg, c).unwrap_err();
+        assert_eq!(e.msgid, msg::BAD_VALUE);
+        assert!(e.text.contains("TEXT"), "{}", e.text);
+        assert!(!cfg.servers.get("*NETSVR").unwrap().autostart);
+        // A server with its own command stays its command's.
+        let mut c = netsvr(Some(false));
+        c.special = "*TELNET".into();
+        assert_eq!(
+            change_server(&mut cfg, c).unwrap_err().msgid,
+            msg::NOT_FOUND
+        );
+        assert!(cfg.servers.get("*TELNET").unwrap().autostart);
+    }
 }

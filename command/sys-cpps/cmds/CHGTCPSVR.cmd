@@ -2,7 +2,7 @@
 /* licensed under the terms of the MIT license which can be found in the  */
 /* root directory of this project.                                       */
 
-/* CHGTCPSVR: change a user-defined server. */
+/* CHGTCPSVR: change a user-defined server or a server's autostart. */
              CMD        PROMPT('Change TCP/IP Server') MAXPOS(6) +
                           ALLOW(*ALL) HLPPNLGRP(QHTOCCMD) +
                           HLPID(CHGTCPSVR)

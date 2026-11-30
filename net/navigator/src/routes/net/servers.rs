@@ -6,7 +6,8 @@
 //! (`ENDTCPSVR`) and Restart (`STRTCPSVR RESTART()`) of one, confirmed;
 //! Start all autostart servers (`STRTCPSVR SERVER(*AUTOSTART)`).
 //! `/tcp/servers/<name>`: its autostart attribute (`CHGxxxA
-//! AUTOSTART()`). The `*HTTP` row links to HTTP Server Administration
+//! AUTOSTART()`, or `CHGTCPSVR SVRSPCVAL() AUTOSTART()` for a server
+//! without a command of its own, such as `*NETSVR`). The `*HTTP` row links to HTTP Server Administration
 //! on port 2001 of the same host.
 
 use qsweb::html::esc;
@@ -171,11 +172,22 @@ fn list(rq: &Rq<'_>) -> Response {
     )
 }
 
-/// `/tcp/servers/<name>`: Apply runs the server's `CHGxxxA AUTOSTART()`.
+/// The command that changes a server's autostart and its start:
+/// `CHGTELNA`, or `CHGTCPSVR` with the server's special value.
+fn autostart_cmd(s: &Server) -> (&str, String) {
+    if s.attr_cmd.is_empty() {
+        ("CHGTCPSVR", format!("CHGTCPSVR SVRSPCVAL({})", s.name))
+    } else {
+        (&s.attr_cmd, s.attr_cmd.clone())
+    }
+}
+
+/// `/tcp/servers/<name>`: Apply runs the server's autostart command.
 fn properties(rq: &Rq<'_>, s: &Server) -> Response {
+    let (cmd, start) = autostart_cmd(s);
     if rq.post() {
         let f = rq.form();
-        if f.has("cancel") || s.attr_cmd.is_empty() {
+        if f.has("cancel") {
             return rq.redirect("/tcp/servers");
         }
         let auto = if f.str("auto") == "*YES" {
@@ -183,7 +195,7 @@ fn properties(rq: &Rq<'_>, s: &Server) -> Response {
         } else {
             "*NO"
         };
-        if let Err(r) = need(rq, "Change server attributes", &s.attr_cmd, "Servers") {
+        if let Err(r) = need(rq, "Change server attributes", cmd, "Servers") {
             return r;
         }
         let back = if f.has("ok") {
@@ -195,22 +207,15 @@ fn properties(rq: &Rq<'_>, s: &Server) -> Response {
             rq,
             rq.env()
                 .net
-                .run(rq.user(), &format!("{} AUTOSTART({auto})", s.attr_cmd)),
+                .run(rq.user(), &format!("{start} AUTOSTART({auto})")),
             &back,
         );
     }
-    let auto = if s.attr_cmd.is_empty() {
-        format!(
-            "{} &nbsp; <span class=\"small grey\">Set by the server's own configuration.</span>",
-            mono(yes(s.autostart))
-        )
-    } else {
-        format!(
-            "{} &nbsp; <span class=\"small grey\">{}</span>",
-            pick("auto", &strings(&["*YES", "*NO"]), yes(s.autostart)),
-            esc(&format!("{} AUTOSTART()", s.attr_cmd))
-        )
-    };
+    let auto = format!(
+        "{} &nbsp; <span class=\"small grey\">{}</span>",
+        pick("auto", &strings(&["*YES", "*NO"]), yes(s.autostart)),
+        esc(&format!("{start} AUTOSTART()"))
+    );
     let rows = vec![
         Prop::new("Server", mono(&s.name)),
         Prop::new("Description", esc(&s.text)),
@@ -227,14 +232,11 @@ fn properties(rq: &Rq<'_>, s: &Server) -> Response {
         ),
         Prop::new("Start with TCP/IP", auto),
     ];
-    let mut bs = vec![
+    let bs = [
         Button::new("apply", "Apply"),
         Button::new("ok", "OK"),
         Button::new("cancel", "Cancel"),
     ];
-    if s.attr_cmd.is_empty() {
-        bs = vec![Button::new("cancel", "Cancel")];
-    }
     let body = props(&rq.ctx, &[PropGroup { title: None, rows }], &bs);
     page(
         rq,

@@ -339,6 +339,14 @@ fn servers() {
     b.post("/tcp/servers/TELNET/confirm?op=end", &[("ok", "OK")]);
     b.post("/tcp/servers/SNMP/start", &[("ok", "OK")]);
     b.post("/tcp/servers/SMTP", &[("auto", "*YES"), ("ok", "OK")]);
+    // A server without a command of its own: CHGTCPSVR.
+    let t = ok(&mut b, "/tcp/servers/NETSVR");
+    assert!(
+        t.contains("CHGTCPSVR SVRSPCVAL(*NETSVR) AUTOSTART()"),
+        "{t}"
+    );
+    assert!(t.contains("name=\"ok\""), "{t}");
+    b.post("/tcp/servers/NETSVR", &[("auto", "*NO"), ("ok", "OK")]);
     b.post("/tcp/servers", &[("start", "Start all autostart servers")]);
     assert_eq!(
         net_ran(&b),
@@ -346,11 +354,13 @@ fn servers() {
             "ENDTCPSVR SERVER(*TELNET)",
             "STRTCPSVR SERVER(*SNMP)",
             "CHGSMTPA AUTOSTART(*YES)",
+            "CHGTCPSVR SVRSPCVAL(*NETSVR) AUTOSTART(*NO)",
             "STRTCPSVR SERVER(*AUTOSTART)",
         ]
     );
     let t = ok(&mut b, "/tcp/servers");
     assert!(t.contains("TCP1A07"), "{t}");
+    assert!(ok(&mut b, "/tcp/servers/NETSVR").contains("<option selected>*NO</option>"));
 }
 
 #[test]

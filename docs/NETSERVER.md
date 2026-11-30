@@ -63,7 +63,8 @@ included, and gets these entries added once ("Upgrading from V1R1M0").
 
 **Starting and ending.** `STRTCPSVR SERVER(*NETSVR)`, `QZLSSTRS` and
 `STRTCP`'s autostart (the `*NETSVR` row of the server table,
-`net/servers/src/registry/table.rs`, autostart off by default) all reach
+`net/servers/src/registry/table.rs`, autostart off by default, set with
+`CHGTCPSVR SVRSPCVAL(*NETSVR) AUTOSTART()`) all reach
 the storage service's server control (`lic/slic/src/stgsvc/netsvr.rs`):
 the command through `netsvr` `Start` (`servers::framework::NetSvr`), the
 API through `netsvr_api`. Both run `QZLSSTRS`'s checks (`*IOSYSCFG`, not
@@ -261,7 +262,10 @@ dialect `CPFB68B`), and `QZLSOLST`/`QZLSLSTI` format `QSLL0100` lists
 them (one 20-byte record: allow NetBIOS current and pending, the dialect
 current and pending, log sign-on current and pending;
 `netsvrcfg::fmt::qsl`). Navigator and QAP set them through these.
-Autostart is the server table's (`*NETSVR`).
+Autostart is the server table's (`*NETSVR`), set with `CHGTCPSVR
+SVRSPCVAL(*NETSVR) AUTOSTART(*YES|*NO)` as on IBM i (NetServer has no
+`CHGxxxA` of its own; "Starting and ending" above). Navigator's NetServer
+page and its Servers page run that command.
 
 ### Shares
 

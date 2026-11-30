@@ -177,6 +177,34 @@ fn start_and_end() {
     assert!(b.fx.netsvr.status("QSECOFR").active);
 }
 
+#[test]
+fn autostart_is_chgtcpsvr() {
+    let mut b = Browser::signed_on();
+    let t = ok(&mut b, "/netsvr");
+    assert!(t.contains("Start when TCP/IP is started"), "{t}");
+    assert!(
+        t.contains("<select name=\"autostart\"><option>*YES</option><option>*NO</option>"),
+        "the fixture's NetServer autostarts: {t}"
+    );
+    let r = b.post("/netsvr", &[("setauto", "Change"), ("autostart", "*NO")]);
+    assert_eq!(r.header("Location"), Some("/qs400/navigator/netsvr"));
+    assert_eq!(
+        *b.fx.net.ran.lock().unwrap(),
+        ["CHGTCPSVR SVRSPCVAL(*NETSVR) AUTOSTART(*NO)"]
+    );
+    let t = ok(&mut b, "/netsvr");
+    assert!(t.contains("TCP1D04"), "{t}");
+    assert!(
+        t.contains("<select name=\"autostart\"><option>*YES</option><option selected>*NO</option>"),
+        "{t}"
+    );
+    // Without *IOSYSCFG: the Not authorized page.
+    let mut w = Browser::as_user("QPGMR");
+    let r = w.post("/netsvr", &[("setauto", "Change"), ("autostart", "*YES")]);
+    assert_eq!(r.status, 403);
+    assert!(w.fx.net.ran.lock().unwrap().is_empty());
+}
+
 fn file_fields<'a>(name: &'a str, path: &'a str) -> Vec<(&'a str, &'a str)> {
     vec![
         ("ok", "OK"),

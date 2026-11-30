@@ -1639,11 +1639,15 @@ work-with and display commands next to its name.
 :EPARML.
 :EHELP.
 :HELP NAME=CHGTCPSVR.Change TCP/IP Server (CHGTCPSVR)
-:P.Use the Change TCP/IP Server (CHGTCPSVR) command to change a
-user-defined server.
+:P.Use the Change TCP/IP Server (CHGTCPSVR) command to change a server
+added with the Add TCP/IP Server (ADDTCPSVR) command, or whether a
+server the system supplies starts with TCP/IP when it has no command of
+its own to change that, such as NetServer (*NETSVR).
 :EHELP.
 :HELP NAME='CHGTCPSVR/SVRSPCVAL'.Server special value (SVRSPCVAL)
-:P.The server special value for this command.
+:P.The special value of the server to change&colon. one added with
+ADDTCPSVR, or *NETSVR, *HOSTSVR or *SSHD. For those three only AUTOSTART
+may change; every other parameter must be *SAME.
 :P.A value is required.
 :PARML.
 :PT.:PV.character-value:EPV.
@@ -1685,7 +1689,8 @@ user-defined server.
 :EPARML.
 :EHELP.
 :HELP NAME='CHGTCPSVR/AUTOSTART'.Start with TCP/IP (AUTOSTART)
-:P.The start with TCP/IP for this command.
+:P.Whether the server starts when TCP/IP is started (STRTCP) and with
+STRTCPSVR SERVER(*AUTOSTART).
 :PARML.
 :PT.:PK DEF.*SAME:EPK.
 :PD.The value does not change.

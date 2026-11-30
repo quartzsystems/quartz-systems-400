@@ -200,8 +200,9 @@ and `Net::run` as the user, as in Work management.
 - Servers: Start all autostart servers is `STRTCPSVR
   SERVER(*AUTOSTART)` straight from its POST; End and Restart
   (`STRTCPSVR RESTART()`) are confirmed. Properties changes autostart
-  with the server's own `CHGxxxA AUTOSTART()`; a server without one shows
-  it read-only. `*HTTP` links to `http://<host>:2001/qs400/httpadmin/instances`.
+  with the server's own `CHGxxxA AUTOSTART()`; a server without one
+  (`*NETSVR`, `*HOSTSVR`, `*SSHD`) with `CHGTCPSVR SVRSPCVAL(<special>)
+  AUTOSTART()`. `*HTTP` links to `http://<host>:2001/qs400/httpadmin/instances`.
 - Performance: the refresh select is `a` with Off, 5, 10, 30 and 60
   seconds (the golden pages'; home keeps `auto`); each display ends the
   user's interval. A job's CPU bar spans 0 to 20 %. Units busy 70 % or
@@ -227,8 +228,9 @@ the service's table (`netsvr` `List`), the disabled users
 
 - Routes (in the Network group, tabs Server, File shares, Print
   shares, Sessions, Disabled users): `/netsvr` (status, Start, Start
-  and apply pending values, End..., the attributes current and
-  pending with Apply), `/netsvr/confirm?op=end`, `/netsvr/shares`,
+  and apply pending values, End..., Start when TCP/IP is started with
+  Change (`CHGTCPSVR SVRSPCVAL(*NETSVR) AUTOSTART()`, the current value
+  the server table's), the attributes current and pending with Apply), `/netsvr/confirm?op=end`, `/netsvr/shares`,
   `/netsvr/shares/add`, `/netsvr/shares/<name>[/confirm]` (Remove),
   the same under `/netsvr/prtshr`, `/netsvr/sessions`,
   `/netsvr/sessions/<id>[/confirm]` (connections and open files; End),

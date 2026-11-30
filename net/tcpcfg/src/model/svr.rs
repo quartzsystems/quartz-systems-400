@@ -183,6 +183,32 @@ impl Servers {
         Ok(())
     }
 
+    /// `CHGTCPSVR` of a standard server: only its `AUTOSTART`, and only
+    /// for a server `CHGTCPSVR` owns (one without a `CHGxxxA` command of
+    /// its own; the caller says which). Any other value given (`PGM`,
+    /// `SVRNAME`, `SVRTYPE`, `TEXT`), as `(keyword, value)`, is refused.
+    pub fn change_standard(
+        &mut self,
+        special: &str,
+        autostart: Option<bool>,
+        given: &[(&str, &str)],
+    ) -> Result<()> {
+        if let Some((k, v)) = given.first() {
+            return Err(bad(k, v));
+        }
+        let a = self
+            .attrs
+            .iter_mut()
+            .find(|a| a.server.eq_ignore_ascii_case(special))
+            .ok_or_else(|| {
+                Error::new(msg::NOT_FOUND, format!("Server {special} is not defined."))
+            })?;
+        if let Some(on) = autostart {
+            a.autostart = on;
+        }
+        Ok(())
+    }
+
     /// `RMVTCPSVR`.
     pub fn remove_user(&mut self, special: &str) -> Result<UserServer> {
         let at = self
@@ -233,5 +259,25 @@ mod tests {
         assert_eq!(s.autostart().len(), 1);
         s.remove_user("*MYSVR").unwrap();
         assert!(s.remove_user("*MYSVR").is_err());
+    }
+
+    #[test]
+    fn standard_autostart() {
+        let mut s = Servers::default();
+        s.change_standard("*netsvr", Some(true), &[]).unwrap();
+        assert!(s.autostart().contains(&"*NETSVR".to_string()));
+        let e = s
+            .change_standard("*NETSVR", Some(false), &[("PGM", "QGPL/X")])
+            .unwrap_err();
+        assert_eq!(e.msgid, msg::BAD_VALUE);
+        assert!(s.get("*NETSVR").unwrap().autostart, "refused: unchanged");
+        s.change_standard("*NETSVR", Some(false), &[]).unwrap();
+        assert!(!s.autostart().contains(&"*NETSVR".to_string()));
+        assert_eq!(
+            s.change_standard("*NOPE", Some(true), &[])
+                .unwrap_err()
+                .msgid,
+            msg::NOT_FOUND
+        );
     }
 }
