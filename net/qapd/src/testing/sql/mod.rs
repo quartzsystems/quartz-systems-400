@@ -55,7 +55,7 @@ use std::thread;
 
 use qap_proto::ops::sql::{
     Column, Columns, CommitLevel, Execute, Executed, Fetch, Fetched, ListColumns, ListSchemas,
-    ListTables, Naming, Prepared, Schema, Schemas, SetOptions, SqlFailure, SqlValue,
+    ListTables, Naming, Prepared, Schema, Schemas, SetOptions, SqlFailure, SqlPosition, SqlValue,
     Table as TableEntry, TableKind, Tables,
 };
 use qap_proto::{ServerMessage, Status};
@@ -90,6 +90,8 @@ pub type Msg<'a> = &'a dyn Fn(&str, &[&str]) -> ServerMessage;
 enum Fail {
     /// `SqlError`: SQLSTATE, SQLCODE, message and its data.
     Sql(&'static str, i32, &'static str, Vec<String>),
+    /// `SQL0104` at the token found, and where.
+    Syntax(String, SqlPosition),
     /// Another status, its message and data.
     Refused(Status, &'static str, Vec<String>),
 }
@@ -104,13 +106,54 @@ impl Fail {
                         sqlstate: sqlstate.into(),
                         sqlcode,
                         row,
+                        position: None,
                     },
                     msg(id, &data),
                 )
             }
+            Fail::Syntax(token, at) => SqlStop::failed_formatted(
+                SqlFailure {
+                    sqlstate: "42601".into(),
+                    sqlcode: -104,
+                    row,
+                    position: Some(at),
+                },
+                msg("SQL0104", &[&token]),
+                msg(
+                    "SQL0104",
+                    &[&at.line.to_string(), &at.column.to_string(), &token],
+                ),
+            ),
             Fail::Refused(status, id, data) => SqlStop::Refused(refusal(msg, status, id, &data)),
         }
     }
+}
+
+/// Where `token` first stands in `text`, ignoring case (the end for the
+/// end of the statement): lines end at LF, CR LF or CR, columns count
+/// characters. The test parser keeps no places; this is near enough.
+fn place(text: &str, token: &str) -> SqlPosition {
+    let chars: Vec<char> = text.chars().collect();
+    let want: Vec<char> = token.to_uppercase().chars().collect();
+    let at = (0..chars.len())
+        .find(|&i| {
+            chars[i..]
+                .iter()
+                .take(want.len())
+                .flat_map(|c| c.to_uppercase())
+                .eq(want.iter().copied())
+        })
+        .unwrap_or(chars.len());
+    let mut p = SqlPosition { line: 1, column: 1 };
+    for (i, c) in chars[..at].iter().enumerate() {
+        if *c == '\n' || (*c == '\r' && chars.get(i + 1) != Some(&'\n')) {
+            p.line += 1;
+            p.column = 1;
+        } else if *c != '\r' {
+            p.column += 1;
+        }
+    }
+    p
 }
 
 fn refusal(msg: Msg<'_>, status: Status, id: &str, data: &[String]) -> Refusal {
@@ -322,8 +365,10 @@ impl Conn {
     }
 
     fn prepare_in(&self, db: &Db, me: &str, text: &str) -> Result<Prep, Fail> {
-        let stmt =
-            parse::parse(text).map_err(|tok| Fail::Sql("42601", -104, "SQL0104", vec![tok]))?;
+        let stmt = parse::parse(text).map_err(|tok| {
+            let at = place(text, &tok);
+            Fail::Syntax(tok, at)
+        })?;
         let table = db.resolve(stmt.table(), &self.options, me)?;
         let t = &db.tables[table];
         let mut parameters = Vec::new();

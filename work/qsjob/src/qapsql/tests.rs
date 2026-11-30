@@ -859,3 +859,61 @@ fn a_calls_first_result_set_is_its_cursor() {
     );
     assert_eq!(failed(r).1, -84);
 }
+
+/// The engine with the messages' descriptions, as the job looks them up.
+struct Described(Mem);
+
+impl Engine for Described {
+    fn run(&mut self, req: &Request) -> Reply {
+        self.0.run(req)
+    }
+
+    fn message(&mut self, id: &str, data: &[&str]) -> ServerMessage {
+        let files = msgf::builtin();
+        let d = files.iter().find_map(|f| f.find(id)).expect("described");
+        let bytes = d.data_of(data);
+        ServerMessage {
+            id: id.into(),
+            severity: u8::try_from(d.severity).unwrap_or(99),
+            text: d.format(&bytes),
+            help: String::new(),
+            data: bytes,
+        }
+    }
+}
+
+/// A syntax error's failure carries where the text stopped, columns in
+/// characters (`é` is two bytes), and its message as version 13 sends
+/// it is SQL0104's description over its values.
+#[test]
+fn a_syntax_error_has_its_place() {
+    let mut e = Described(engine());
+    let mut lane = Lane::default();
+    let text = "SELECT ID\r\n  FROM QSTEST.T WHERE NAME = 'é' )";
+    let Err(SqlStop::Failed(f)) = lane.prepare(&mut e, text) else {
+        panic!("not an SqlError")
+    };
+    assert_eq!(f.failure.sqlcode, -104);
+    assert_eq!(
+        f.failure.position,
+        Some(qap_proto::ops::sql::SqlPosition {
+            line: 2,
+            column: 34
+        })
+    );
+    let (_, old) = f.for_version(12);
+    assert_eq!(old, f.message);
+    let (body, new) = f.for_version(13);
+    assert_eq!(
+        qap_proto::ops::sql::SqlFailure::decode_for(&body, 13).unwrap(),
+        f.failure
+    );
+    assert_eq!(new.id, "SQL0104");
+    assert_eq!(new.text, "Syntax error at line 2 column 34: ).");
+    assert_ne!(new.text, old.text);
+    // Not a syntax error: no place.
+    let Err(SqlStop::Failed(f)) = lane.prepare(&mut e, "SELECT * FROM QSTEST.NOSUCH") else {
+        panic!("not an SqlError")
+    };
+    assert_eq!(f.failure.position, None);
+}

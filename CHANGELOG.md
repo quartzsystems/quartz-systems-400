@@ -13,6 +13,10 @@ section (see `docs/releasing.md`). The full notes of a release are
   `caps::RESOURCES`): its processors, processor used, main storage, the
   system ASP and its use, temporary storage, jobs and threads, as
   `WRKSYSSTS` counts them, so a management console shows them.
+- QAP version 13 (draft): an `Sql` failure carries where the statement
+  stopped parsing (line and column, in characters), and its message is
+  formatted from its own values (`SQL0104`: line, column, token), so a
+  client can put its cursor there. Versions 4 to 12 are unchanged.
 
 ## 1.2.0 (2026-11-22)
 

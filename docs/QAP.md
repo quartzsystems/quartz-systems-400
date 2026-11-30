@@ -864,7 +864,7 @@ Version 12 is `Dirsrv` (service 14) operations 1 `ListDirInstances` to 24 `GetDi
 
 ### Version 13 (draft)
 
-Version 13 is the `Sql` addition above: `SqlFailure`'s `position` and the SQL message formatted from its substitution data. It introduces no service, operation, status or event. A version 1 to 12 peer gets `SqlFailure` and the SQL message as version 4 defined them. The server accepts versions 1 to 13 and picks the highest both sides support. Until QS/400 ships version 13 its bodies may still change. Not built: waiting for Cody's decision.
+Version 13 is the `Sql` addition above: `SqlFailure`'s `position` and the SQL message formatted from its substitution data. It introduces no service, operation, status or event. A version 1 to 12 peer gets `SqlFailure` and the SQL message as version 4 defined them. The server accepts versions 1 to 13 and picks the highest both sides support. Until QS/400 ships version 13 its bodies may still change.
 
 ## Open questions
 
@@ -1732,6 +1732,35 @@ Version 12, as built on 2026-11-14 (draft; decisions made in the build, for Cody
   `net/qapd/tests/dirsrv.rs` runs each group of operations, the
   authority refusals, the exit point and version 11 without the
   service.
+
+Version 13, as built on 2026-11-30 (draft; decisions made in the build, for Cody to review):
+
+- `qap-proto` speaks 1 to 13 (`VERSION` 13, the `qap` lock bumped with
+  it for `SqlFailure`'s new field; `ops/sqlfail.rs` the draft format
+  `qap-v13`). `SqlFailure` no longer implements `Wire`: both sides go
+  through `SqlFailure::encode_for(version)` and `decode_for(body,
+  version)`, so neither can send or read it without naming the
+  connection's version. A client that once decoded it with `body_as`
+  now decodes it with the version `Hello` agreed.
+- The engine keeps the place on the SQLCA: `Sqlca::position` (line and
+  column) from a `SQL0104` or `SQL0199` the parser raised, never from a
+  syntax error raised later without a place (line 0), and
+  `Sqlca::values`, the message's values as `sql::run::values` gives
+  them, none when the error does not hold the values its description
+  declares. Both cross between the job and the storage service in the
+  embedded reply. The lexer counts columns in characters, and now ends
+  a line at a CR alone too (a `--` comment as well), as the draft says.
+- The SQL message at version 13 is the description over those values
+  (the job looks it up as for any message, so `data` is laid out as
+  the description declares); when the SQLCA holds no values, the
+  engine's text as before. `SIGNAL`'s text is `SQL0438`'s one value.
+  `qapd::sql::SqlFailed` carries both messages and picks by the
+  connection's version (`for_version`), as it encodes the body.
+- The test system's parser keeps no places; it gives the first place
+  the token stands in the text. `net/qapd/tests/sql.rs` asks the same
+  statement at versions 12 and 13; `work/qsjob/src/qapsql/tests.rs`
+  checks the engine's place (CR LF, a two-byte character before the
+  error) and the formatted text; step 89 checks a place over the wire.
 
 ## Frozen at V1R1M0
 

@@ -8,13 +8,17 @@
 //! module decodes, answers, and keeps the cancel rules: a started
 //! `Execute` ends with its rows changed so far and no cursor, a started
 //! `Fetch` with its rows so far, `end` 0 and the cursor closed, both
-//! with the SQL message for the cancel ([`CANCELLED`]).
+//! with the SQL message for the cancel ([`CANCELLED`]). A failure's
+//! body and message are the connection's version's: from version 13
+//! `SqlFailure` carries its position and the message is formatted from
+//! its substitution data.
 
 use ipc::Wire;
 use qap_proto::ops::sql::{
     CursorRef, Execute, Executed, Fetch, Fetched, ListColumns, ListIndexes, ListRoutines,
     ListSchemas, ListTables, Prepare, Routines, SetOptions, SqlFailure, StatementRef,
 };
+use qap_proto::ops::sqlfail::POSITION_SINCE;
 use qap_proto::{Envelope, Op, ServerMessage, Status};
 
 use crate::conn::Answer;
@@ -27,10 +31,25 @@ pub const CANCELLED: &str = "SQL0952";
 /// message the SQL message.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlFailed {
-    /// SQLSTATE, SQLCODE and the failing row.
+    /// SQLSTATE, SQLCODE, the failing row and the position.
     pub failure: SqlFailure,
-    /// The SQL message (`SQL0803`, ...).
+    /// The SQL message (`SQL0803`, ...) as versions 4 to 12 send it.
     pub message: ServerMessage,
+    /// The message as version 13 sends it, formatted from its own
+    /// substitution data; none to send `message`.
+    pub formatted: Option<ServerMessage>,
+}
+
+impl SqlFailed {
+    /// The body and message for a peer at `version`.
+    #[must_use]
+    pub fn for_version(&self, version: u16) -> (Vec<u8>, ServerMessage) {
+        let message = match &self.formatted {
+            Some(m) if version >= POSITION_SINCE => m.clone(),
+            _ => self.message.clone(),
+        };
+        (self.failure.encode_for(version), message)
+    }
 }
 
 /// How an `Sql` operation ended other than `Ok`.
@@ -50,7 +69,26 @@ impl<T> SqlStop<T> {
     /// `SqlError` with `failure` and the SQL message.
     #[must_use]
     pub fn failed(failure: SqlFailure, message: ServerMessage) -> Self {
-        SqlStop::Failed(Box::new(SqlFailed { failure, message }))
+        SqlStop::Failed(Box::new(SqlFailed {
+            failure,
+            message,
+            formatted: None,
+        }))
+    }
+
+    /// `SqlError` with `failure`, the SQL message as versions 4 to 12
+    /// send it and as version 13 does.
+    #[must_use]
+    pub fn failed_formatted(
+        failure: SqlFailure,
+        message: ServerMessage,
+        formatted: ServerMessage,
+    ) -> Self {
+        SqlStop::Failed(Box::new(SqlFailed {
+            failure,
+            message,
+            formatted: Some(formatted),
+        }))
     }
 
     /// `Cancelled` with the body so far and the message for the cancel.
@@ -63,15 +101,18 @@ impl<T> SqlStop<T> {
 /// An `Sql` operation's result.
 pub type SqlResult<T> = Result<T, SqlStop<T>>;
 
-/// The answer to a result.
-fn answer<T: Wire>(r: SqlResult<T>) -> Answer {
+/// The answer to a result for a peer at `version`.
+fn answer<T: Wire>(version: u16, r: SqlResult<T>) -> Answer {
     match r {
         Ok(b) => Answer::ok(&b),
-        Err(SqlStop::Failed(f)) => Answer {
-            status: Status::SqlError,
-            body: ipc::encode(&f.failure),
-            message: Some(f.message),
-        },
+        Err(SqlStop::Failed(f)) => {
+            let (body, message) = f.for_version(version);
+            Answer {
+                status: Status::SqlError,
+                body,
+                message: Some(message),
+            }
+        }
         Err(SqlStop::Refused(r)) => Answer::refused(r),
         Err(SqlStop::Cancelled(b, m)) => Answer {
             status: Status::Cancelled,
@@ -82,7 +123,7 @@ fn answer<T: Wire>(r: SqlResult<T>) -> Answer {
 }
 
 /// The empty answer to an operation with no reply body.
-fn unit(r: SqlResult<()>) -> Answer {
+fn unit(version: u16, r: SqlResult<()>) -> Answer {
     match r {
         Ok(()) => Answer::status(Status::Ok),
         Err(SqlStop::Cancelled((), m)) => Answer {
@@ -90,7 +131,7 @@ fn unit(r: SqlResult<()>) -> Answer {
             message: Some(*m),
             body: Vec::new(),
         },
-        Err(e) => answer(Err::<(), _>(e)),
+        Err(e) => answer(version, Err::<(), _>(e)),
     }
 }
 
@@ -101,10 +142,12 @@ fn refused(r: Result<(), Refusal>) -> Answer {
     }
 }
 
-/// Run an operation of the lane (`Sql` 1 to 8) on the job's own thread.
-/// `cancelled` says whether the client cancelled this request.
+/// Run an operation of the lane (`Sql` 1 to 8) on the job's own thread
+/// for a peer at `version`. `cancelled` says whether the client
+/// cancelled this request.
 pub(crate) fn lane<H: Host + ?Sized>(
     host: &mut H,
+    version: u16,
     op: Op,
     req: &Envelope,
     cancelled: &dyn Fn() -> bool,
@@ -117,14 +160,16 @@ pub(crate) fn lane<H: Host + ?Sized>(
         Op::SetOptions => {
             body::<SetOptions>(req).map_or_else(bad, |b| refused(host.sql_set_options(&b)))
         }
-        Op::Prepare => body::<Prepare>(req).map_or_else(bad, |b| answer(host.sql_prepare(&b.sql))),
+        Op::Prepare => {
+            body::<Prepare>(req).map_or_else(bad, |b| answer(version, host.sql_prepare(&b.sql)))
+        }
         Op::Execute => body::<Execute>(req).map_or_else(bad, |b| {
             let r = host.sql_execute(&b, cancelled);
-            answer(after_execute(host, r, cancelled))
+            answer(version, after_execute(host, r, cancelled))
         }),
         Op::Fetch => body::<Fetch>(req).map_or_else(bad, |b| {
             let r = host.sql_fetch(&b, cancelled);
-            answer(after_fetch(host, b.cursor, r, cancelled))
+            answer(version, after_fetch(host, b.cursor, r, cancelled))
         }),
         Op::CloseCursor => {
             body::<CursorRef>(req).map_or_else(bad, |b| refused(host.sql_close_cursor(b.cursor)))
@@ -132,8 +177,8 @@ pub(crate) fn lane<H: Host + ?Sized>(
         Op::Release => {
             body::<StatementRef>(req).map_or_else(bad, |b| refused(host.sql_release(b.statement)))
         }
-        Op::Commit => unit(host.sql_commit()),
-        Op::Rollback => unit(host.sql_rollback()),
+        Op::Commit => unit(version, host.sql_commit()),
+        Op::Rollback => unit(version, host.sql_rollback()),
         _ => bad(),
     }
 }

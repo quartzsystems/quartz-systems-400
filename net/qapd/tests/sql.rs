@@ -18,8 +18,8 @@ use qap_proto::ops::command::CommandText;
 use qap_proto::ops::connection::HelloReply;
 use qap_proto::ops::sql::{
     Columns, CommitLevel, CursorRef, Execute, Executed, Fetch, Fetched, ListColumns, ListSchemas,
-    ListTables, Naming, Prepare, Prepared, Schemas, SetOptions, SqlFailure, SqlValue, StatementRef,
-    TableKind, Tables,
+    ListTables, Naming, Prepare, Prepared, Schemas, SetOptions, SqlFailure, SqlPosition, SqlValue,
+    StatementRef, TableKind, Tables,
 };
 use qap_proto::{Envelope, Kind, Op, Status};
 
@@ -27,9 +27,14 @@ use common::{Controls, Run, cfg, start_with};
 
 /// Version 4, signed on as `user`.
 fn signed_on(c: &Arc<Controls>, user: &str, password: &str) -> Run {
+    at_version(c, user, password, 4)
+}
+
+/// Version `v`, signed on as `user`.
+fn at_version(c: &Arc<Controls>, user: &str, password: &str, v: u16) -> Run {
     let mut r = start_with(cfg(), Arc::clone(c));
-    let h: HelloReply = r.client.hello_range(1, 4).body_as().unwrap();
-    assert_eq!(h.version, 4);
+    let h: HelloReply = r.client.hello_range(1, v).body_as().unwrap();
+    assert_eq!(h.version, v);
     r.client.sign_on(user, password);
     r
 }
@@ -102,7 +107,7 @@ fn options(r: &mut Run, commit: CommitLevel, naming: Naming, schema: Option<&str
 fn failure(e: &Envelope) -> (SqlFailure, String) {
     assert_eq!(e.status, Status::SqlError, "{e:?}");
     (
-        e.body_as().unwrap(),
+        SqlFailure::decode_for(&e.body, 4).unwrap(),
         e.message.as_ref().map(|m| m.id.clone()).unwrap_or_default(),
     )
 }
@@ -209,6 +214,29 @@ fn parameters_where_and_the_view() {
     // Too few parameters.
     let e = execute(&mut r, p.statement, vec![Vec::new()]);
     assert_eq!(failure(&e).0.sqlstate, "07001");
+}
+
+/// Version 13: a syntax error's place and its message from its values;
+/// version 12 gets version 4's three fields and message.
+#[test]
+fn a_syntax_error_by_version() {
+    let c = Controls::new();
+    let text = "SELECT A,\r\n \"R\u{e9}\" FRUM HLINV.ASSETS";
+    let mut old = at_version(&c, "BOB", "SECRET1", 12);
+    let e = prepare(&mut old, text);
+    assert_eq!(e.status, Status::SqlError);
+    let f = SqlFailure::decode_for(&e.body, 12).unwrap();
+    assert_eq!((f.sqlcode, f.position), (-104, None));
+    assert!(SqlFailure::decode_for(&e.body, 13).is_err());
+    assert_eq!(e.message.unwrap().data, b"FRUM");
+    let mut new = at_version(&c, "BOB", "SECRET1", 13);
+    let e = prepare(&mut new, text);
+    let f = SqlFailure::decode_for(&e.body, 13).unwrap();
+    assert_eq!(f.position, Some(SqlPosition { line: 2, column: 7 }));
+    let m = e.message.unwrap();
+    assert_eq!(m.id, "SQL0104");
+    assert_eq!(m.data, b"2 7 FRUM");
+    assert!(m.text.starts_with("SQL0104 2 7 FRUM"), "{}", m.text);
 }
 
 #[test]

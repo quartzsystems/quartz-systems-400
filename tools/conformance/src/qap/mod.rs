@@ -10,7 +10,8 @@
 //! `QAPTEST`, `SystemInfo`, `RunCommand`, `CheckCommand`,
 //! `DescribeCommand`; a job log listed and read as SCS (whole, page 1,
 //! from page 2 on) and as text; a second connection attached, its own
-//! job and library list; `Sql`: options, `CREATE SCHEMA` and `TABLE`, a
+//! job and library list; `Sql`: options, a syntax error's place (version
+//! 13), `CREATE SCHEMA` and `TABLE`, a
 //! multi-row `INSERT` failing on its second row, `Prepare`/`Execute`/
 //! `Fetch`, the catalog lists, commit and rollback on a journaled table,
 //! `SQL7008` on an unjournaled one, a long query cancelled; `SignOff` on
@@ -69,7 +70,7 @@ use qap_proto::ops::spool::{
 };
 use qap_proto::ops::sql::{
     Columns, CommitLevel, CursorRef, Executed, Fetch, Fetched, ListColumns, ListSchemas,
-    ListTables, Schemas, SqlFailure, SqlValue, StatementRef, TableKind, Tables,
+    ListTables, Prepare, Schemas, SqlFailure, SqlValue, StatementRef, TableKind, Tables,
 };
 use qap_proto::ops::system::SystemInfo;
 use qap_proto::types::ObjectName;
@@ -1225,6 +1226,21 @@ fn library_lists(a: &mut Conn, b: &mut Conn) -> Result<String, String> {
 #[allow(clippy::too_many_lines)]
 fn sql_service(c: &mut Conn) -> Result<String, String> {
     sql::options(c, CommitLevel::None, None)?;
+    // Version 13: a syntax error's place, columns in characters.
+    let r = c.call(
+        Op::Prepare,
+        &Prepare {
+            sql: "SELECT 1\r\n  FROM SYSIBM.SYSDUMMY1 WHERE 'é' = 'e' )".into(),
+        },
+    )?;
+    let f = c.sql_failure(&r)?;
+    let at = f.position.map(|p| (p.line, p.column));
+    if r.status != Status::SqlError || f.sqlcode != -104 || at != Some((2, 41)) {
+        return Err(format!(
+            "a syntax error's place {at:?}: {}",
+            sql::failure(&r)
+        ));
+    }
     sql::run_or(c, "CREATE SCHEMA QAPSQL", &["42710", "58004"])?;
     sql::run_or(c, "DROP TABLE QAPSQL.ITEMS", &["42704"])?;
     sql::run(
@@ -1262,8 +1278,8 @@ fn sql_service(c: &mut Conn) -> Result<String, String> {
             row(5, "Five", "5"),
         ],
     )?;
-    let dup: SqlFailure = r
-        .body_as()
+    let dup: SqlFailure = c
+        .sql_failure(&r)
         .map_err(|e| format!("{}: {e}", sql::failure(&r)))?;
     if r.status != Status::SqlError || dup.row != Some(1) || dup.sqlcode != -803 {
         return Err(format!("the duplicate key: {}", sql::failure(&r)));
@@ -1400,8 +1416,8 @@ fn commitment(c: &mut Conn) -> Result<String, String> {
     }
     let p = sql::prepare(c, "INSERT INTO QAPLIB.PLAIN VALUES(9)")?;
     let r = sql::execute(c, p.statement, Vec::new())?;
-    let f: SqlFailure = r
-        .body_as()
+    let f: SqlFailure = c
+        .sql_failure(&r)
         .map_err(|e| format!("{}: {e}", sql::failure(&r)))?;
     if r.status != Status::SqlError || f.sqlcode != -7008 {
         return Err(format!(

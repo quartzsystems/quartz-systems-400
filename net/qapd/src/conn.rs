@@ -206,7 +206,8 @@ impl<H: Host> Main<'_, H> {
             }
             op if op.code().0 == Service::Sql => {
                 let (cancels, id) = (&self.shared.cancels, req.request_id);
-                crate::sql::lane(self.host, op, req, &|| cancelled(cancels, id))
+                let v = self.shared.version().unwrap_or(qap_proto::MIN_VERSION);
+                crate::sql::lane(self.host, v, op, req, &|| cancelled(cancels, id))
             }
             _ => Answer::status(Status::InvalidRequest),
         };

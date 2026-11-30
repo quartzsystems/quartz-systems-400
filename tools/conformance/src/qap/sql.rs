@@ -63,10 +63,7 @@ pub fn run(c: &mut Conn, sql: &str) -> Result<Executed, String> {
 pub fn run_or(c: &mut Conn, sql: &str, allowed: &[&str]) -> Result<(), String> {
     let p = prepare(c, sql)?;
     let r = execute(c, p.statement, Vec::new())?;
-    let state = r
-        .body_as::<SqlFailure>()
-        .map(|f| f.sqlstate)
-        .unwrap_or_default();
+    let state = c.sql_failure(&r).map(|f| f.sqlstate).unwrap_or_default();
     if r.status == Status::Ok || (r.status == Status::SqlError && allowed.contains(&state.as_str()))
     {
         return Ok(());
@@ -74,9 +71,12 @@ pub fn run_or(c: &mut Conn, sql: &str, allowed: &[&str]) -> Result<(), String> {
     Err(format!("{sql}: {}", failure(&r)))
 }
 
-/// A failed reply in a line, with its `SqlFailure` when it is one.
+/// A failed reply in a line, with its `SqlFailure` when it is one (in
+/// either form: the newest version's or version 4's).
 pub fn failure(r: &Envelope) -> String {
-    match r.body_as::<SqlFailure>() {
+    let f = SqlFailure::decode_for(&r.body, qap_proto::VERSION)
+        .or_else(|_| SqlFailure::decode_for(&r.body, 4));
+    match f {
         Ok(f) if r.status == Status::SqlError => {
             format!(
                 "{} SQLSTATE {} SQLCODE {} row {:?}",

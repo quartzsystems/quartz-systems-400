@@ -27,6 +27,7 @@ use std::collections::HashMap;
 
 use qap_proto::ops::sql::{
     CommitLevel, Execute, Executed, Fetch, Fetched, Naming, Prepared, SetOptions, SqlFailure,
+    SqlPosition,
 };
 use qap_proto::{ServerMessage, Status};
 use qapd::Refusal;
@@ -70,8 +71,18 @@ pub fn sql_message(e: &mut dyn Engine, ca: &Sqlca) -> ServerMessage {
     m
 }
 
+/// The SQL message of an SQLCA as version 13 sends it: the message
+/// description formatted with the SQLCA's values; none when the SQLCA
+/// does not hold them.
+pub fn formatted_message(e: &mut dyn Engine, ca: &Sqlca) -> Option<ServerMessage> {
+    let values = ca.values.as_ref()?;
+    let data: Vec<&str> = values.iter().map(String::as_str).collect();
+    Some(e.message(&ca.msgid(), &data))
+}
+
 /// How a failed SQLCA ends an operation: `NotAuthorized` for an
-/// authority failure, else `SqlError` with `row`.
+/// authority failure, else `SqlError` with `row` and where the text
+/// stopped parsing.
 pub fn stop<T>(e: &mut dyn Engine, ca: &Sqlca, row: Option<u32>) -> SqlStop<T> {
     let message = sql_message(e, ca);
     if ca.sqlcode == -551 {
@@ -80,14 +91,18 @@ pub fn stop<T>(e: &mut dyn Engine, ca: &Sqlca, row: Option<u32>) -> SqlStop<T> {
             message,
         });
     }
-    SqlStop::failed(
-        SqlFailure {
-            sqlstate: ca.sqlstate.clone(),
-            sqlcode: ca.sqlcode,
-            row,
-        },
-        message,
-    )
+    let failure = SqlFailure {
+        sqlstate: ca.sqlstate.clone(),
+        sqlcode: ca.sqlcode,
+        row,
+        position: ca
+            .position
+            .map(|(line, column)| SqlPosition { line, column }),
+    };
+    match formatted_message(e, ca) {
+        Some(f) => SqlStop::failed_formatted(failure, message, f),
+        None => SqlStop::failed(failure, message),
+    }
 }
 
 /// The engine's SQLCODE for a statement a cancel ended.

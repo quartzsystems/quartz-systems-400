@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use ipc::Wire;
 use qap_proto::ops::connection::{Hello, HelloReply, JobInfoReply};
 use qap_proto::ops::signon::{Attach, SignOn, SignOnReply};
+use qap_proto::ops::sql::SqlFailure;
 use qap_proto::{Envelope, Kind, Op, Reassembly, Status};
 use qapd::frames::FrameReader;
 
@@ -31,6 +32,8 @@ pub struct Conn {
     /// Replies and events read while waiting for something else.
     held: VecDeque<Envelope>,
     closed: bool,
+    /// The version `Hello` agreed; 0 before it.
+    version: u16,
 }
 
 /// Connect to host port `port`; `pin` is the certificate to expect,
@@ -100,6 +103,7 @@ pub fn connect_for(
             next_id: 0,
             held: VecDeque::new(),
             closed: false,
+            version: 0,
         },
         der,
     ))
@@ -237,7 +241,7 @@ impl Conn {
     /// `Hello` for versions 1 to `max`, request ID 1.
     pub fn hello_max(&mut self, max: u16) -> Result<HelloReply, String> {
         self.next_id = 0;
-        self.ok(
+        let h: HelloReply = self.ok(
             Op::Hello,
             &Hello {
                 min_version: 1,
@@ -246,7 +250,14 @@ impl Conn {
                 client_version: "89".into(),
                 capabilities: Vec::new(),
             },
-        )
+        )?;
+        self.version = h.version;
+        Ok(h)
+    }
+
+    /// An `SqlError` reply's body, in the form of the agreed version.
+    pub fn sql_failure(&self, r: &Envelope) -> Result<SqlFailure, String> {
+        SqlFailure::decode_for(&r.body, self.version).map_err(|e| e.to_string())
     }
 
     /// Sign on as `user`.
