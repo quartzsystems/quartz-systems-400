@@ -18,7 +18,7 @@ query/REGISTERS   # oracle: CURRENT DEGREE is pub400's system setting (ANY); eng
 sqlpl/CATALOG   # engine: PARM_SIGNATURE is LONG VARCHAR FOR BIT DATA at IBM (QS/400 has no LONG VARCHAR); EXTERNAL_NAME of an SQL procedure is LIB/SPECIFIC there, its program's name here
 sqlpl/EXTERN   # engine: LANGUAGE JAVA procedures refused SQL0084
 sqlpl/FUNCS   # engine: PARM_SIGNATURE is LONG VARCHAR FOR BIT DATA at IBM (QS/400 has no LONG VARCHAR)
-services/SVCCOLS   # engine: QS/400's catalogs do not list the QSYS2 services (sql tests/service_shapes.rs holds the shapes to it)
+services/SVCCOLS   # engine: QS/400's catalogs list only the services it runs, the routines in SYSROUTINES and SYSPARMS and not the views (sql tests/service_shapes.rs holds the shapes to it)
 services/SVCVALS   # oracle: pub400's own jobs, users and values; the value forms are settled in sql tests/services.rs
 sysibm/SQLMETA   # oracle: DTD identifiers are the system's own counter
 sysibm/SYSIBMLS   # engine: QSYS2.SYSTABLES and SYSROUTINES do not list the computed SYSIBM views and the SYSIBM routines

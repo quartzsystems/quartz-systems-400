@@ -1207,6 +1207,76 @@ fn three_part_column_names() {
 }
 
 #[test]
+fn built_in_routines_in_the_catalog() {
+    let mut db = Db::new(false);
+    let http = db.rows("SELECT ROUTINE_NAME, SPECIFIC_NAME, ROUTINE_TYPE, FUNCTION_TYPE FROM QSYS2.SYSROUTINES WHERE ROUTINE_SCHEMA = 'QSYS2' AND ROUTINE_NAME LIKE 'HTTP_%' ORDER BY ROUTINE_NAME");
+    assert_eq!(http.len(), 20, "{http:?}");
+    assert_eq!(http[0], row(&["HTTP_DELETE", "HTTP_DEL", "FUNCTION", "S"]));
+    assert!(http.contains(&row(&["HTTP_GET_VERBOSE", "HTTP_GETV", "FUNCTION", "T"])));
+    // pub400's SYSPARMS rows of HTTP_GET.
+    assert_eq!(
+        db.rows("SELECT ROW_TYPE, ORDINAL_POSITION, PARAMETER_MODE, PARAMETER_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, CCSID, DEFAULT FROM QSYS2.SYSPARMS WHERE SPECIFIC_SCHEMA = 'QSYS2' AND SPECIFIC_NAME = 'HTTP_GET' ORDER BY ORDINAL_POSITION"),
+        vec![
+            row(&["P", "1", "IN", "URL", "CHARACTER LARGE OBJECT", "1048576", "YES", "1208", "-"]),
+            row(&["P", "2", "IN", "OPTIONS", "CHARACTER LARGE OBJECT", "1048576", "YES", "1208", "NULL"]),
+            row(&["C", "3", "OUT", "-", "CHARACTER LARGE OBJECT", "2147483647", "YES", "1208", "-"]),
+        ]
+    );
+    // QCMDEXC: two procedures and a scalar function, as pub400.
+    assert_eq!(
+        db.rows("SELECT SPECIFIC_NAME, ROUTINE_TYPE, IN_PARMS, ROUTINE_DEFINER, EXTERNAL_LANGUAGE FROM QSYS2.SYSROUTINES WHERE ROUTINE_NAME = 'QCMDEXC' ORDER BY SPECIFIC_NAME"),
+        vec![
+            row(&["QCMDEXC", "PROCEDURE", "2", "QSYS", "C"]),
+            row(&["QCMDEXC1", "PROCEDURE", "1", "QSYS", "C"]),
+            row(&["QCMDEXC2", "FUNCTION", "2", "QSYS", "C"]),
+        ]
+    );
+    assert_eq!(
+        db.rows("SELECT ORDINAL_POSITION, PARAMETER_MODE, PARAMETER_NAME, DATA_TYPE, NUMERIC_PRECISION, NUMERIC_SCALE, IS_NULLABLE FROM QSYS2.SYSPARMS WHERE SPECIFIC_NAME = 'QCMDEXC' AND SPECIFIC_SCHEMA = 'QSYS2' ORDER BY 1"),
+        vec![
+            row(&["1", "IN", "-", "CHARACTER VARYING", "-", "-", "NO"]),
+            row(&["2", "IN", "-", "DECIMAL", "15", "5", "NO"]),
+        ]
+    );
+    // A table function's parameters, then its columns.
+    let jl = db.rows("SELECT ROW_TYPE, ORDINAL_POSITION, PARAMETER_NAME FROM QSYS2.SYSPARMS WHERE SPECIFIC_NAME = 'QSQJOBLOG' ORDER BY ORDINAL_POSITION");
+    assert_eq!(jl[4], row(&["P", "5", "MESSAGE_TIMESTAMP"]));
+    assert_eq!(jl[5], row(&["R", "6", "ORDINAL_POSITION"]));
+    assert_eq!(
+        db.rows("SELECT R.MAX_DYNAMIC_RESULT_SETS, P.RESULT_SETS FROM QSYS2.SYSROUTINES R JOIN QSYS2.SYSPROCS P ON P.SPECIFIC_NAME = R.SPECIFIC_NAME WHERE R.SPECIFIC_NAME = 'QSQGENSQL'"),
+        vec![row(&["1", "1"])]
+    );
+    // SYSFUNCS has no procedures; SYSPROCS no functions.
+    assert_eq!(db.rows("SELECT COUNT(*) FROM QSYS2.SYSFUNCS WHERE ROUTINE_NAME = 'QCMDEXC'"), vec![row(&["1"])]);
+    assert_eq!(db.rows("SELECT COUNT(*) FROM QSYS2.SYSPROCS WHERE ROUTINE_NAME = 'QCMDEXC'"), vec![row(&["2"])]);
+    // Only what the engine runs: pub400's SPLIT is not one.
+    assert_eq!(db.rows("SELECT COUNT(*) FROM QSYS2.SYSROUTINES WHERE ROUTINE_NAME = 'SPLIT'"), vec![row(&["0"])]);
+    // Every built-in once, its parameters as many as the shape has.
+    assert_eq!(
+        db.rows("SELECT COUNT(*) FROM (SELECT SPECIFIC_SCHEMA, SPECIFIC_NAME FROM QSYS2.SYSROUTINES GROUP BY SPECIFIC_SCHEMA, SPECIFIC_NAME HAVING COUNT(*) > 1) X"),
+        vec![row(&["0"])]
+    );
+    assert_eq!(
+        db.rows("SELECT COUNT(*) FROM QSYS2.SYSROUTINES R WHERE IN_PARMS + OUT_PARMS + INOUT_PARMS <> (SELECT COUNT(*) FROM QSYS2.SYSPARMS P WHERE P.SPECIFIC_SCHEMA = R.SPECIFIC_SCHEMA AND P.SPECIFIC_NAME = R.SPECIFIC_NAME AND P.ROW_TYPE = 'P')"),
+        vec![row(&["0"])]
+    );
+}
+
+#[test]
+fn a_routine_of_a_built_in_specific_name_shows_once() {
+    let mut db = Db::new(false);
+    let (ca, _) = db.run("CREATE FUNCTION QSYS2.MINE() RETURNS INTEGER SPECIFIC HTTP_GET LANGUAGE SQL RETURN 1");
+    if ca.is_error() {
+        // The specific name is the built-in's: refused is as good.
+        return;
+    }
+    assert_eq!(
+        db.rows("SELECT ROUTINE_NAME FROM QSYS2.SYSROUTINES WHERE SPECIFIC_SCHEMA = 'QSYS2' AND SPECIFIC_NAME = 'HTTP_GET'"),
+        vec![row(&["HTTP_GET"])]
+    );
+}
+
+#[test]
 fn products_and_ptfs() {
     let mut db = Db::new(true);
     assert_eq!(

@@ -280,6 +280,11 @@ pub fn routine(schema: &str, name: &str, kind: char) -> Option<&'static Shape> {
     routines(schema, name).iter().find(|s| s.kind == kind)
 }
 
+/// Every routine, every overload.
+pub fn all_routines() -> impl Iterator<Item = &'static Shape> {
+    index().routines.values().flatten()
+}
+
 /// The routine with specific name `schema.specific`.
 #[must_use]
 pub fn index_specific(schema: &str, specific: &str) -> Option<&'static Shape> {

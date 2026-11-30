@@ -4,7 +4,8 @@
 
 //! `QSYS2.SYSROUTINES`, `SYSPROCS`, `SYSFUNCS`, `SYSPARMS` and
 //! `SYSROUTINEDEP`: the routines of every library, from the `ROUTINE`,
-//! `PARM` and `DEPENDENCY` entries of their programs' `*SQLINF`. The
+//! `PARM` and `DEPENDENCY` entries of their programs' `*SQLINF`, and the
+//! routines the engine runs itself (`services`) from their shapes. The
 //! columns are the primary's (V7R1M0). IBM's internal `PARSE_TREE` and
 //! `PARM_ARRAY` are empty here.
 
@@ -19,7 +20,8 @@ use super::super::eval::{ColInfo, Row, Schema};
 use super::super::routine::find::{self, Found};
 use super::super::routine::model;
 use super::Table;
-use crate::ast::ObjectName;
+use super::services::shape::{Col, Shape};
+use crate::ast::{DataType as Ty, ObjectName};
 use crate::error::Result;
 use crate::value::{Timestamp, Value};
 
@@ -124,11 +126,21 @@ pub fn virtual_table(
     if !has(name) {
         return Ok(None);
     }
-    let all = routines(txn, ctx)?;
+    let builtins = super::services::builtin_routines();
+    let mut all = routines(txn, ctx)?;
+    // A built-in's specific name is the built-in's: a qualified CALL runs it.
+    all.retain(|f| {
+        !builtins
+            .iter()
+            .any(|b| b.schema == f.schema && b.specific == f.routine.def.specific)
+    });
     Ok(Some(match name.name.value.as_str() {
-        "SYSPARMS" => parms(txn, &all, alias),
+        "SYSPARMS" => parms(&all, builtins, alias),
         "SYSROUTINEDEP" => deps(txn, &all, alias)?,
-        view => routine_rows(txn, &all, alias, view),
+        view => {
+            let created = ops::read_header(txn, ctx.qsys).map_or(0, |(_, h)| h.created);
+            routine_rows(txn, &all, builtins, created, alias, view)
+        }
     }))
 }
 
@@ -287,7 +299,121 @@ fn value(txn: &mut Txn<'_>, f: &Found, col: &str) -> Value {
     }
 }
 
-fn routine_rows(txn: &mut Txn<'_>, all: &[Found], alias: &str, view: &str) -> Table {
+/// `MAX_DYNAMIC_RESULT_SETS` of the built-ins that have any (pub400's
+/// `SYSROUTINES`, tools/conformance/sql/expected/services/SVCCOLS.out).
+const BUILTIN_RESULT_SETS: &[(&str, &str, i64)] =
+    &[("QSYS2", "QSQGENSQL", 1), ("QSYS2", "QSQGENSQLO", 1)];
+
+/// Built-in scalar functions of no state.
+fn pure(b: &Shape) -> bool {
+    b.schema == "QSYS2"
+        && matches!(
+            b.name.as_str(),
+            "BASE64_ENCODE" | "BASE64_DECODE" | "URL_ENCODE" | "URL_DECODE"
+        )
+}
+
+/// A shape's type as a data type, and the catalog's word where the
+/// engine has no such type.
+fn shape_type(c: &Col) -> (Ty, Option<&'static str>) {
+    let len = c.len;
+    let digits = u8::try_from(len).unwrap_or(63);
+    let t = match c.ty.as_str() {
+        "CHAR" => Ty::Char(len),
+        "VARCHAR" => Ty::Varchar(len),
+        "GRAPHIC" => Ty::Graphic(len),
+        "VARG" => Ty::Vargraphic(len),
+        "CLOB" => Ty::Clob(len),
+        "DBCLOB" => Ty::Dbclob(len),
+        "BLOB" => Ty::Blob(len),
+        "BINARY" => Ty::Binary(len),
+        "VARBIN" => Ty::Varbinary(len),
+        "SMALLINT" => Ty::SmallInt,
+        "INTEGER" => Ty::Integer,
+        "BIGINT" => Ty::BigInt,
+        "NUMERIC" => Ty::Numeric(digits, c.scale),
+        "DATE" => Ty::Date,
+        "TIME" => Ty::Time,
+        "TIMESTMP" => Ty::Timestamp(digits),
+        "DOUBLE" | "FLOAT" => Ty::Double,
+        // XML's text, as the engine keeps it.
+        "XML" => return (Ty::Clob(2_147_483_647), Some("XML")),
+        _ => Ty::Decimal(digits, c.scale),
+    };
+    (t, None)
+}
+
+/// One built-in's value of a column. IBM's values for its system
+/// routines beyond names, kinds and parameters are not captured: QS/400
+/// shows an external C routine, `PARAMETER STYLE DB2SQL`, defined by
+/// `QSYS`, with no external name (no program holds it).
+fn builtin_value(b: &Shape, col: &str, created: u64) -> Value {
+    let proc = b.kind == 'P';
+    let count = |m: &str| {
+        Value::int(i64::try_from(b.parms.iter().filter(|p| p.mode == m).count()).unwrap_or(0))
+    };
+    match col {
+        "SPECIFIC_SCHEMA" | "ROUTINE_SCHEMA" => s(b.schema.clone()),
+        "SPECIFIC_NAME" => s(b.specific.clone()),
+        "ROUTINE_NAME" => s(b.name.clone()),
+        "ROUTINE_TYPE" => s(if proc { "PROCEDURE" } else { "FUNCTION" }),
+        "ROUTINE_CREATED" => stamp(created),
+        "ROUTINE_DEFINER" => s("QSYS"),
+        "ROUTINE_BODY" => s("EXTERNAL"),
+        "EXTERNAL_LANGUAGE" => s("C"),
+        "PARAMETER_STYLE" => s("DB2SQL"),
+        "IS_DETERMINISTIC" => yes(pure(b)),
+        "SQL_DATA_ACCESS" => s(if pure(b) {
+            "NONE"
+        } else if proc {
+            "MODIFIES"
+        } else {
+            "READS"
+        }),
+        "PARM_SIGNATURE" => Value::Bin(
+            b.parms
+                .iter()
+                .flat_map(|p| model::sqltype(&shape_type(p).0).to_be_bytes())
+                .collect(),
+        ),
+        "NUMBER_OF_RESULTS" => Value::int(match b.kind {
+            'T' => i64::try_from(b.cols.len()).unwrap_or(0),
+            'S' => 1,
+            _ => 0,
+        }),
+        "MAX_DYNAMIC_RESULT_SETS" | "RESULT_SETS" => Value::int(
+            BUILTIN_RESULT_SETS
+                .iter()
+                .find(|(sc, sp, _)| *sc == b.schema && *sp == b.specific)
+                .map_or(0, |r| r.2),
+        ),
+        "IN_PARMS" => count("IN"),
+        "OUT_PARMS" => count("OUT"),
+        "INOUT_PARMS" => count("INOUT"),
+        "PARSE_TREE" | "PARM_ARRAY" => Value::Bin(Vec::new()),
+        "FUNCTION_ORIGIN" | "FUNCTION_TYPE" if proc => s(" "),
+        "FUNCTION_ORIGIN" | "ROUNDING_MODE" => s("E"),
+        "FUNCTION_TYPE" => s(if b.kind == 'T' { "T" } else { "S" }),
+        "EXTERNAL_ACTION" if !proc => s(if pure(b) { "N" } else { "E" }),
+        "IS_NULL_CALL" if !proc => yes(b.kind == 'T'),
+        "SCRATCH_PAD" if !proc => Value::int(0),
+        "FINAL_CALL" | "PARALLELIZABLE" | "IS_USER_DEFINED_CAST" | "INLINE" if !proc => yes(false),
+        "FENCED" if !proc => yes(true),
+        "DBINFO" | "COMMIT_ON_RETURN" | "NEW_SAVEPOINT_LEVEL" => yes(false),
+        "IASP_NUMBER" => Value::int(0),
+        "DEBUG_MODE" => s("0"),
+        _ => Value::Null,
+    }
+}
+
+fn routine_rows(
+    txn: &mut Txn<'_>,
+    all: &[Found],
+    builtins: &[&Shape],
+    created: u64,
+    alias: &str,
+    view: &str,
+) -> Table {
     let bit = match view {
         "SYSPROCS" => 2,
         "SYSFUNCS" => 4,
@@ -307,11 +433,51 @@ fn routine_rows(txn: &mut Txn<'_>, all: &[Found], alias: &str, view: &str) -> Ta
         }
         rows.push(chosen.iter().map(|(n, ..)| value(txn, f, n)).collect());
     }
+    for b in builtins {
+        if (bit == 2 && b.kind != 'P') || (bit == 4 && b.kind == 'P') {
+            continue;
+        }
+        rows.push(
+            chosen
+                .iter()
+                .map(|(n, ..)| builtin_value(b, n, created))
+                .collect(),
+        );
+    }
     (Schema { cols }, rows)
 }
 
-#[allow(clippy::too_many_lines)]
-fn parms(_txn: &mut Txn<'_>, all: &[Found], alias: &str) -> Table {
+/// One `SYSPARMS` row's own values.
+struct Parm<'a> {
+    schema: &'a str,
+    specific: &'a str,
+    ordinal: i64,
+    /// `IN`, `OUT`, `INOUT`.
+    mode: &'a str,
+    name: Option<&'a str>,
+    ty: &'a Ty,
+    /// The catalog's word where the type is not the engine's.
+    word: Option<&'static str>,
+    ccsid: Value,
+    nullable: bool,
+    /// `P` a parameter, `C` a scalar function's result, `R` a table function's column.
+    row_type: &'a str,
+    default: Option<String>,
+}
+
+/// Whether a type is numeric, has characters (not a date or time), and is binary.
+fn kinds(t: &Ty) -> (bool, bool, bool) {
+    let numeric = crate::pl::types::catalog_type(t).3;
+    let char_like =
+        !numeric && !matches!(t, Ty::Date | Ty::Time | Ty::Timestamp(_));
+    let binary = matches!(
+        t,
+        Ty::Binary(_) | Ty::Varbinary(_) | Ty::Blob(_)
+    );
+    (numeric, char_like, binary)
+}
+
+fn parms(all: &[Found], builtins: &[&Shape], alias: &str) -> Table {
     let cols = vec![
         col(alias, "SPECIFIC_SCHEMA", T::Varchar(128), false),
         col(alias, "SPECIFIC_NAME", T::Varchar(128), false),
@@ -343,97 +509,127 @@ fn parms(_txn: &mut Txn<'_>, all: &[Found], alias: &str) -> Table {
             let Ok(t) = crate::pl::types::parse_type(&p.ty) else {
                 continue;
             };
-            let (_, len, scale, numeric) = crate::pl::types::catalog_type(&t.data_type);
-            let int = |v: i64| Value::int(v);
-            let char_like = !numeric
-                && !matches!(
-                    t.data_type,
-                    crate::ast::DataType::Date
-                        | crate::ast::DataType::Time
-                        | crate::ast::DataType::Timestamp(_)
-                );
-            let octets = match t.data_type {
-                crate::ast::DataType::Graphic(n)
-                | crate::ast::DataType::Vargraphic(n)
-                | crate::ast::DataType::Dbclob(n) => i64::from(n) * 2,
-                _ => len,
-            };
-            let datetime = match t.data_type {
-                crate::ast::DataType::Date | crate::ast::DataType::Time => Some(0),
-                crate::ast::DataType::Timestamp(p) => Some(i64::from(p)),
-                _ => None,
-            };
-            let binary = matches!(
-                t.data_type,
-                crate::ast::DataType::Binary(_)
-                    | crate::ast::DataType::Varbinary(_)
-                    | crate::ast::DataType::Blob(_)
-            );
-            rows.push(vec![
-                s(f.schema.clone()),
-                s(f.routine.def.specific.clone()),
-                int(p.ordinal.into()),
-                s(match (p.role, p.mode) {
+            let (_, char_like, binary) = kinds(&t.data_type);
+            rows.push(parm_row(&Parm {
+                schema: &f.schema,
+                specific: &f.routine.def.specific,
+                ordinal: p.ordinal.into(),
+                mode: match (p.role, p.mode) {
                     (0, 2) => "OUT",
                     (0, 3) => "INOUT",
                     (0, _) => "IN",
                     _ => "OUT",
-                }),
-                if p.name.is_empty() {
-                    Value::Null
-                } else {
-                    s(p.name.clone())
                 },
-                s(model::parm_type_word(&t.data_type)),
-                scale.map_or(Value::Null, int),
-                if numeric { int(len) } else { Value::Null },
-                if char_like && !binary {
-                    int(t.ccsid.map_or(37, i64::from))
+                name: (!p.name.is_empty()).then_some(p.name.as_str()),
+                ty: &t.data_type,
+                word: None,
+                ccsid: if char_like && !binary {
+                    Value::int(t.ccsid.map_or(37, i64::from))
                 } else {
                     Value::Null
                 },
-                // A date's and time's maximum length is its characters, as IBM's.
-                match t.data_type {
-                    _ if char_like => int(len),
-                    crate::ast::DataType::Date => int(10),
-                    crate::ast::DataType::Time => int(8),
-                    crate::ast::DataType::Timestamp(p) => int(19 + i64::from(p) + i64::from(p > 0)),
-                    _ => Value::Null,
-                },
-                if char_like { int(octets) } else { Value::Null },
-                if numeric {
-                    int(
-                        if matches!(
-                            t.data_type,
-                            crate::ast::DataType::Real | crate::ast::DataType::Double
-                        ) {
-                            2
-                        } else {
-                            10
-                        },
-                    )
-                } else {
-                    Value::Null
-                },
-                datetime.map_or(Value::Null, int),
-                s("YES"),
-                Value::Null,
-                // P a parameter, C a scalar function's result, R a table function's column.
-                s(match p.role {
+                nullable: true,
+                row_type: match p.role {
                     0 => "P",
                     1 => "R",
                     _ => "C",
-                }),
-                Value::Null,
-                Value::Null,
-                s("NO"),
-                int(0),
-                s("NO"),
-                p.default.clone().map_or(Value::Null, s),
-            ]);
+                },
+                default: p.default.clone(),
+            }));
+        }
+    }
+    // A built-in's parameters, then its result columns or result, in
+    // one numbering (pub400's SYSPARMS); CCSIDs as recorded.
+    for b in builtins {
+        let parms = b.parms.iter().map(|c| ("P", c.mode.as_str(), c));
+        let results = b
+            .cols
+            .iter()
+            .map(|c| ("R", "OUT", c))
+            .chain(b.result.iter().map(|c| ("C", "OUT", c)));
+        for (n, (row_type, mode, c)) in parms.chain(results).enumerate() {
+            let (ty, word) = shape_type(c);
+            let numeric = kinds(&ty).0;
+            rows.push(parm_row(&Parm {
+                schema: &b.schema,
+                specific: &b.specific,
+                ordinal: i64::try_from(n + 1).unwrap_or(0),
+                mode,
+                // An unnamed parameter is `#n` in the shape.
+                name: (!c.name.is_empty() && !c.name.starts_with('#'))
+                    .then_some(c.name.as_str()),
+                ty: &ty,
+                word,
+                ccsid: if numeric {
+                    Value::Null
+                } else {
+                    Value::int(c.ccsid.into())
+                },
+                nullable: c.nullable,
+                row_type,
+                default: (row_type == "P" && !c.default.is_empty() && c.default != "-")
+                    .then(|| c.default.clone()),
+            }));
         }
     }
     (Schema { cols }, rows)
+}
+
+/// A `SYSPARMS` row.
+fn parm_row(p: &Parm<'_>) -> Row {
+    let (_, len, scale, numeric) = crate::pl::types::catalog_type(p.ty);
+    let char_like = kinds(p.ty).1;
+    let int = |v: i64| Value::int(v);
+    let octets = match p.ty {
+        Ty::Graphic(n) | Ty::Vargraphic(n) | Ty::Dbclob(n) => {
+            i64::from(*n) * 2
+        }
+        _ => len,
+    };
+    let datetime = match p.ty {
+        Ty::Date | Ty::Time => Some(0),
+        Ty::Timestamp(x) => Some(i64::from(*x)),
+        _ => None,
+    };
+    vec![
+        s(p.schema),
+        s(p.specific),
+        int(p.ordinal),
+        s(p.mode),
+        p.name.map_or(Value::Null, s),
+        s(p.word.unwrap_or_else(|| model::parm_type_word(p.ty))),
+        scale.map_or(Value::Null, int),
+        if numeric { int(len) } else { Value::Null },
+        p.ccsid.clone(),
+        // A date's and time's maximum length is its characters, as IBM's.
+        match p.ty {
+            _ if char_like => int(len),
+            Ty::Date => int(10),
+            Ty::Time => int(8),
+            Ty::Timestamp(x) => int(19 + i64::from(*x) + i64::from(*x > 0)),
+            _ => Value::Null,
+        },
+        if char_like { int(octets) } else { Value::Null },
+        if numeric {
+            int(if matches!(p.ty, Ty::Real | Ty::Double) {
+                2
+            } else {
+                10
+            })
+        } else {
+            Value::Null
+        },
+        datetime.map_or(Value::Null, int),
+        yes(p.nullable),
+        Value::Null,
+        s(p.row_type),
+        Value::Null,
+        Value::Null,
+        s("NO"),
+        int(0),
+        s("NO"),
+        p.default.clone().map_or(Value::Null, s),
+    ]
 }
 
 fn deps(txn: &mut Txn<'_>, all: &[Found], alias: &str) -> Result<Table> {

@@ -48,6 +48,11 @@ const PROCEDURES: &[(&str, &str, ProcFn)] = &[
     ("QSYS2", "CHANGE_PC", super::plancache::change_size),
 ];
 
+/// The engine's procedures: schema and specific name.
+pub(crate) fn specifics() -> impl Iterator<Item = (&'static str, &'static str)> {
+    PROCEDURES.iter().map(|(s, spec, _)| (*s, *spec))
+}
+
 /// Whether `schema.name` is one of the engine's procedures.
 #[must_use]
 pub fn is_procedure(schema: Option<&str>, name: &str) -> bool {

@@ -23,7 +23,7 @@ use crate::error::{Result, SqlError};
 use crate::value::Value;
 
 /// The method and whether the body is binary, of a scalar name.
-fn method_of(name: &str) -> Option<(&'static str, bool)> {
+pub(crate) fn method_of(name: &str) -> Option<(&'static str, bool)> {
     Some(match name {
         "HTTP_GET" => ("GET", false),
         "HTTP_GET_BLOB" => ("GET", true),

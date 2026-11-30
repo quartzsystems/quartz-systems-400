@@ -980,6 +980,32 @@ fn view_of(name: &ObjectName) -> Option<&'static View> {
         .find(|v| v.name == name.name.value && schema_of(name).is_none_or(|s| s == v.schema))
 }
 
+/// Every routine the engine runs itself, as its shape: the table
+/// functions, the procedures and the scalar functions, by schema and
+/// specific name.
+pub fn builtin_routines() -> &'static [&'static shape::Shape] {
+    static R: std::sync::OnceLock<Vec<&'static shape::Shape>> = std::sync::OnceLock::new();
+    R.get_or_init(|| {
+        let scalar = |s: &shape::Shape| {
+            s.kind == 'S'
+                && s.schema == "QSYS2"
+                && (s.name == "QCMDEXC"
+                    || http::method_of(&s.name).is_some()
+                    || super::super::func::services::ours(&s.name).is_some())
+        };
+        let mut out: Vec<&'static shape::Shape> = FUNCTIONS
+            .iter()
+            .map(|f| (f.schema, f.specific))
+            .chain(procs::specifics())
+            .filter_map(|(schema, specific)| shape::index_specific(schema, specific))
+            .chain(shape::all_routines().filter(|s| scalar(s)))
+            .collect();
+        out.sort_by(|a, b| (&a.schema, &a.specific).cmp(&(&b.schema, &b.specific)));
+        out.dedup_by(|a, b| a.schema == b.schema && a.specific == b.specific);
+        out
+    })
+}
+
 /// Whether `name` is one of the service views.
 pub fn has(name: &ObjectName) -> bool {
     view_of(name).is_some()

@@ -593,7 +593,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/gensql/format.rs:54` | the standards, obfuscation, temporal, additional |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/gensql/mod.rs:117` | routines, triggers, types, variables, schemas, |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/jobs.rs:246` | no table of ended jobs). |
-| `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/procs.rs:151` | PRINT => 'PRINT' writes a spooled file of the |
+| `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/procs.rs:156` | PRINT => 'PRINT' writes a spooled file of the |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/qaqqini.rs:186` | these options change results or messages |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/sysconf.rs:291` | the system's resolver answers; asking one server |
 | `BLOCKED(rel)` | `database/sql/src/exec/column.rs:93` | an 8-byte counter" |

@@ -16,7 +16,7 @@ use crate::error::{Result, SqlError};
 use crate::value::Value;
 
 /// The name without a `QSYS2.` qualifier, when it is one of ours.
-fn ours(name: &str) -> Option<&str> {
+pub(crate) fn ours(name: &str) -> Option<&str> {
     let bare = name.strip_prefix("QSYS2.").unwrap_or(name);
     matches!(
         bare,
