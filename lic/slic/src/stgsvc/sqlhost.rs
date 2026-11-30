@@ -26,10 +26,14 @@ pub struct SqlHost {
 }
 
 /// Run `f` over the system with the store back in it; `None` when no
-/// statement is taking its turn or the store is in use.
+/// statement is taking its turn or the store is in use. No fiber yields
+/// holding the store, so only the asking statement's own transaction
+/// can hold it here: waiting would never end (`services::ask` gives it
+/// back first).
 fn with_system<T>(f: impl FnOnce(&mut System) -> T) -> Option<T> {
     super::turns::with_parked(|system| {
         if system.lent.try_borrow_mut().is_err() {
+            eprintln!("qsstg: a QSYS2 service found the store held by its own statement");
             return None;
         }
         let lent = system.lent.borrow().is_some();

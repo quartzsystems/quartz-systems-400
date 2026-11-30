@@ -1102,7 +1102,10 @@ pub(crate) fn unreachable_here(what: &str) -> SqlError {
 }
 
 /// Ask the host with the statement's transaction given back, so the
-/// host may use what the store lends (the system values) meanwhile.
+/// host may use what the store lends (the system values) meanwhile. A
+/// statement taking turns commits what it wrote so far first, as at its
+/// change points: a transaction holding changes cannot give the store
+/// back, and the host could not reach the system.
 pub(crate) fn ask<T>(
     txn: &mut Txn<'_>,
     ctx: &SqlContext,
@@ -1110,6 +1113,9 @@ pub(crate) fn ask<T>(
     f: impl FnOnce(&dyn host::SystemHost) -> Option<T>,
 ) -> Result<T> {
     let h = host(ctx)?;
+    if ctx.yielder.is_some() {
+        txn.commit_part()?;
+    }
     let suspended = txn.suspend();
     let r = f(h);
     if suspended {

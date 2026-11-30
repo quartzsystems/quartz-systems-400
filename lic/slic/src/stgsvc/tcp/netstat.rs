@@ -483,7 +483,9 @@ pub fn panel(system: &mut System, what: &str, args: &[String]) -> Result<PanelDa
 
 /// `QSYS2.NETSTAT_*`: the lists the panels show, and the port names.
 pub fn sql(system: &mut System) -> Result<sql::exec::catalog::services::host::Netstat, String> {
-    let (cfg, st) = super::with(system, |_, rt| (rt.cfg.clone(), rt.st.clone()))?;
+    // TCP/IP's own failure, not the service's reach (SQL0443's text).
+    let (cfg, st) = super::with(system, |_, rt| (rt.cfg.clone(), rt.st.clone()))
+        .map_err(|e| format!("the TCP/IP configuration could not be loaded: {e}"))?;
     let interfaces = interfaces(system, &cfg, &st);
     let routes = routes(&cfg, &interfaces);
     let connections = conns(system, &sockets());
@@ -592,5 +594,20 @@ pub fn end(_system: &mut System, key: &str) -> Result<Note, Note> {
             "TCP1D07",
             format!("The connection could not be ended: {e}"),
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// TCP/IP's own failure says so: it read as the service's reach
+    /// (SQL0443 "cannot be read where this statement runs").
+    #[test]
+    fn a_configuration_not_loaded_says_so() {
+        let mut system = crate::ipl::system::System::new(
+            crate::platform::console::Outputs::open(),
+            crate::ipl::cmdline::Boot::parse(""),
+        );
+        let e = super::sql(&mut system).expect_err("no store");
+        assert!(e.starts_with("the TCP/IP configuration"), "{e}");
     }
 }
