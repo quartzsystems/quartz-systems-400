@@ -111,6 +111,9 @@ pub struct State {
     pub msgf_overrides: Vec<MsgfOvr>,
     /// The job's SQL `QTEMP`, shared by its SQL contexts.
     pub qtemp: sql::exec::qtemp::Qtemp,
+    /// The last console command ended in error; the bridge resets and
+    /// reads it, so a failure in plain text is an escape.
+    pub failed: bool,
 }
 
 /// One `OVRMSGF`: lookups of `file` go to `to` (library, name).
@@ -285,7 +288,10 @@ pub fn command(system: &mut System, cmd: &str, args: &[&str], line: &str) -> Opt
     Some(match r {
         Ok(s) if s.ends_with('\n') || s.is_empty() => s,
         Ok(s) => format!("{s}\n"),
-        Err(e) => format!("{e}\n"),
+        Err(e) => {
+            system.svc.failed = true;
+            format!("{e}\n")
+        }
     })
 }
 

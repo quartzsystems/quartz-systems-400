@@ -166,9 +166,26 @@ fn bridge(system: &mut System, e: &Entry, parms: &Parms, typed: &str) -> CmdRepl
             &format!("{word} is a console word, not the storage service's"),
         );
     }
-    let text = crate::stgsvc::exec::run(system, &line);
+    let (text, failed) = crate::stgsvc::exec::run_checked(system, &line);
+    bridged(text, failed, e, parms)
+}
+
+/// A console word's output into a reply. `failed` when the word ended in
+/// error: without an escape's identifier leading its text, that is the
+/// function check, the text kept.
+pub(crate) fn bridged(text: String, failed: bool, e: &Entry, parms: &Parms) -> CmdReply {
     if text.trim_start().starts_with("CPF9899") {
         return check(&e.name, &text);
+    }
+    let first = text.lines().next().unwrap_or("").trim();
+    let escape_id =
+        leading_msgid(first).is_some_and(|id| !id.starts_with("CPC") && !id.starts_with("CPI"));
+    if failed && !escape_id {
+        let detail = text.trim().to_string();
+        return CmdReply {
+            text,
+            ..check(&e.name, &detail)
+        };
     }
     classify(text, e, parms)
 }
@@ -270,4 +287,56 @@ pub fn leading_msgid(line: &str) -> Option<&str> {
         && b[3..7].iter().all(u8::is_ascii_hexdigit)
         && b.get(7).is_none_or(|c| *c == b' ' || *c == b':');
     ok.then(|| &line[..7])
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::ipl::system::System;
+
+    fn system() -> System {
+        System::new(
+            crate::platform::console::Outputs::open(),
+            crate::ipl::cmdline::Boot::parse(""),
+        )
+    }
+
+    /// A bridged command that fails in plain text ends in an escape, its
+    /// text kept: `QCMDEXC` took it for success.
+    #[test]
+    fn a_bridged_failure_in_plain_text_is_an_escape() {
+        let mut s = system();
+        let r = super::opacmd::run_cl(&mut s, "CPYF FROMFILE(NOSUCH/X) TOFILE(QTEMP/Y)");
+        let e = r.escape.expect("an escape");
+        assert_eq!(e.msgid, sys_cpps::check::ESCAPE);
+        assert!(r.text.contains("object store not open"), "{}", r.text);
+        assert!(r.messages.iter().all(|m| m.kind != 4), "no completion");
+    }
+
+    /// The block of `CPYF` as typed.
+    fn cpyf_parms() -> cmd::block::Parms {
+        use cmd::analyze::{Env, MemSource, analyze};
+        let obj = sys_cpps::install::object("CPYF", 0).expect("CPYF");
+        let mut src = MemSource::default();
+        src.put(obj.def);
+        let mut env = Env::new(&mut src);
+        let r = analyze(&mut env, "CPYF FROMFILE(A/B) TOFILE(C/D)").expect("bound");
+        cmd::block::Parms::from_bound(&r.def, r.parms.clone())
+    }
+
+    /// A long command's failure the same; success and a leading escape
+    /// identifier stay as they were.
+    #[test]
+    fn a_long_commands_failure_is_an_escape() {
+        let e = sys_cpps::entry("CPYF").expect("CPYF");
+        let p = cpyf_parms();
+        let r = super::bridged("no such file\n".into(), true, e, &p);
+        assert_eq!(
+            r.escape.map(|e| e.msgid).as_deref(),
+            Some(sys_cpps::check::ESCAPE)
+        );
+        let r = super::bridged("CPF2817 held\n".into(), true, e, &p);
+        assert_eq!(r.escape.map(|e| e.msgid).as_deref(), Some("CPF2817"));
+        let r = super::bridged("copied\n".into(), false, e, &p);
+        assert!(r.escape.is_none());
+    }
 }

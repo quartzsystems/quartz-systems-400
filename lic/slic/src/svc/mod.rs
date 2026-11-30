@@ -208,23 +208,24 @@ pub fn reply(system: &mut System, line: &str) -> String {
         ("ifs", rest) => ifs::command(system, rest, line),
         _ => match db::command(system, cmd, &args, line) {
             Some(reply) => reply,
-            None => match ile::command(system, cmd, &args, line)
-                .or_else(|| work::command(system, cmd, line))
-                .or_else(|| work::libl_command(system, cmd, line))
-                .or_else(|| msgq::command(system, cmd, line))
-                .or_else(|| msgq::rpyl_command(system, cmd, line))
-                .or_else(|| sbs::command(system, cmd, line))
-                .or_else(|| jobq::command(system, cmd, line))
-                .or_else(|| spool::command(system, cmd, line))
-                .or_else(|| security::audit_command(system, cmd, line))
-                .or_else(|| authority::command(system, cmd, line))
-            {
-                Some(reply) => reply,
-                None => format!(
-                    "Unknown command '{cmd}'. Type help.
-"
-                ),
-            },
+            None => {
+                if let Some(reply) = ile::command(system, cmd, &args, line)
+                    .or_else(|| work::command(system, cmd, line))
+                    .or_else(|| work::libl_command(system, cmd, line))
+                    .or_else(|| msgq::command(system, cmd, line))
+                    .or_else(|| msgq::rpyl_command(system, cmd, line))
+                    .or_else(|| sbs::command(system, cmd, line))
+                    .or_else(|| jobq::command(system, cmd, line))
+                    .or_else(|| spool::command(system, cmd, line))
+                    .or_else(|| security::audit_command(system, cmd, line))
+                    .or_else(|| authority::command(system, cmd, line))
+                {
+                    reply
+                } else {
+                    system.svc.failed = true;
+                    format!("Unknown command '{cmd}'. Type help.\n")
+                }
+            }
         },
     }
 }

@@ -275,13 +275,10 @@ fn bridged_reply(
     parms: &Parms,
     r: Result<String, String>,
 ) -> CmdReply {
-    let text = match r {
-        Ok(s) if s.ends_with('\n') || s.is_empty() => s,
-        Ok(s) => format!("{s}\n"),
-        Err(m) => format!("{m}\n"),
+    let (text, failed) = match r {
+        Ok(s) if s.ends_with('\n') || s.is_empty() => (s, false),
+        Ok(s) => (format!("{s}\n"), false),
+        Err(m) => (format!("{m}\n"), true),
     };
-    if text.trim_start().starts_with("CPF9899") {
-        return super::check(&e.name, &text);
-    }
-    super::classify(text, e, parms)
+    super::bridged(text, failed, e, parms)
 }

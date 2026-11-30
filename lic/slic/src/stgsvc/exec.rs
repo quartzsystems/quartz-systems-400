@@ -10,6 +10,13 @@ use crate::ipl::system::System;
 use crate::procs::svcjob::LOCAL;
 use crate::svc;
 
+/// Run one line; its output and whether it ended in error.
+pub fn run_checked(system: &mut System, line: &str) -> (String, bool) {
+    system.svc.failed = false;
+    let text = run(system, line);
+    (text, std::mem::take(&mut system.svc.failed))
+}
+
 /// Run one line; its output.
 pub fn run(system: &mut System, line: &str) -> String {
     if let Some(reply) = svc::db::intercept(system, line) {
