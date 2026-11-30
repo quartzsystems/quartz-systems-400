@@ -508,6 +508,9 @@ fn errlvl(p: &Params) -> Result<ErrLvl, String> {
 
 /// `cpyf FROMFILE(LIB/F) TOFILE(LIB/F) [...]`.
 pub fn cpyf(system: &mut System, p: &Params) -> Result<String, String> {
+    if super::cpyfprt::wanted(p) {
+        return super::cpyfprt::cpyf(system, p);
+    }
     let (store, ctx) = db(system)?;
     with_txn(store, |txn| {
         cpyf_in(txn, ctx, super::JOB, p, &mut db::no_pause)

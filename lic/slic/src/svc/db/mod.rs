@@ -8,6 +8,7 @@
 //! `xfer` area: named line buffers pushed and pulled over the serial line.
 
 mod bench;
+pub(crate) mod cpyfprt;
 pub(crate) mod ddmf;
 pub(crate) mod dspf;
 pub mod files;

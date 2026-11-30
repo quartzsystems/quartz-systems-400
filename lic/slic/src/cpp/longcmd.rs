@@ -22,7 +22,7 @@ use store::txn::Txn;
 use sys_cpps::Site;
 
 use crate::ipl::system::System;
-use crate::svc::db::{Params, files};
+use crate::svc::db::{Params, cpyfprt, files};
 
 /// The commands that take turns.
 pub const NAMES: &[&str] = &[
@@ -219,6 +219,19 @@ fn bridged(
     };
     let parms_at_end = parms.clone();
     Ok(match word.as_str() {
+        "cpyf" if cpyfprt::wanted(&p) => {
+            if let Err(m) = cpyfprt::hex(&p) {
+                return Err(Box::new(bridged_reply(e, parms, Err(m))));
+            }
+            Box::new(move |w: &Work<'_>| {
+                let l = w.txn(|t, _| cpyfprt::read(t, &ctx, &p));
+                // Spooled under the job, with its state in place.
+                Box::new(move |system: &mut System| {
+                    let r = l.and_then(|l| cpyfprt::spool(system, &l));
+                    bridged_reply(e, &parms_at_end, r)
+                })
+            })
+        }
         "cpyf" => {
             let mut ctx = ctx;
             Box::new(move |w: &Work<'_>| {
