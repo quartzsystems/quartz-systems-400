@@ -161,7 +161,12 @@ END";
 #[test]
 fn a_compound_statement_is_a_program_in_qtemp_called() {
     let mut e = env();
-    assert!(e.exec("CREATE TABLE QSTEST.T (N INTEGER)", false).sqlca.sqlcode >= 0);
+    assert!(
+        e.exec("CREATE TABLE QSTEST.T (N INTEGER)", false)
+            .sqlca
+            .sqlcode
+            >= 0
+    );
     let r = e.exec(BODY, true);
     assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
     let plan = r.call.expect("a call");
@@ -218,7 +223,8 @@ fn what_a_compound_statement_may_not_hold_is_refused() {
 
 #[test]
 fn runsqlstm_keeps_a_compound_statement_whole() {
-    let script = format!("CREATE TABLE QSTEST.T (N INTEGER);\n{BODY};\nINSERT INTO QSTEST.T VALUES (9);");
+    let script =
+        format!("CREATE TABLE QSTEST.T (N INTEGER);\n{BODY};\nINSERT INTO QSTEST.T VALUES (9);");
     let st = sql::parse_all(&script, Naming::Sql).unwrap();
     assert_eq!(st.len(), 3);
     assert!(matches!(st[1], sql::Statement::Compound(_)));
@@ -226,7 +232,8 @@ fn runsqlstm_keeps_a_compound_statement_whole() {
     let plans: Rc<RefCell<Vec<String>>> = Rc::default();
     let seen = Rc::clone(&plans);
     ctx.midcall = Some(Rc::new(move |p| {
-        seen.borrow_mut().push(format!("{}/{}", p.library, p.program));
+        seen.borrow_mut()
+            .push(format!("{}/{}", p.library, p.program));
         Some(
             Called {
                 routine: p.routine.clone(),

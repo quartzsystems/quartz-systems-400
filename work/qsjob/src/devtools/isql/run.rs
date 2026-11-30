@@ -205,8 +205,9 @@ fn is_call(text: &str) -> bool {
         .collect();
     match w.first().map(String::as_str) {
         Some("CALL") => true,
-        Some("BEGIN") => !(w.get(1).is_some_and(|w| w == "DECLARE")
-            && w.get(2).is_some_and(|w| w == "SECTION")),
+        Some("BEGIN") => {
+            !(w.get(1).is_some_and(|w| w == "DECLARE") && w.get(2).is_some_and(|w| w == "SECTION"))
+        }
         _ => false,
     }
 }
@@ -244,7 +245,11 @@ fn call(host: &Host, s: &mut Session, text: &str) -> IsqlReply {
         },
         sqlstate: ca.sqlstate,
         text: ca.sqlerrmc,
-        statement: if text.trim_start().get(..5).is_some_and(|w| w.eq_ignore_ascii_case("BEGIN")) {
+        statement: if text
+            .trim_start()
+            .get(..5)
+            .is_some_and(|w| w.eq_ignore_ascii_case("BEGIN"))
+        {
             "BEGIN"
         } else {
             "CALL"

@@ -102,9 +102,7 @@ pub fn check(text: &str) -> Result<()> {
     // A routine's, trigger's or compound statement's body keeps its own
     // variables (and its labels, `L1:`).
     let body = matches!(w0, "CREATE" | "ALTER") || (w0 == "BEGIN" && !section);
-    if !body
-        && let Some(h) = first_host(text)
-    {
+    if !body && let Some(h) = first_host(text) {
         return Err(host_variable(&h));
     }
     match (w0, w1) {
@@ -175,7 +173,10 @@ mod tests {
         assert_eq!(code("DECLARE C1 CURSOR FOR SELECT 1 FROM T"), -84);
         assert_eq!(code("FETCH C1"), -84);
         assert_eq!(code("BEGIN DECLARE SECTION"), -84);
-        assert_eq!(code("BEGIN DECLARE V INT; L1: LOOP LEAVE L1; END LOOP; END"), 0);
+        assert_eq!(
+            code("BEGIN DECLARE V INT; L1: LOOP LEAVE L1; END LOOP; END"),
+            0
+        );
         assert_eq!(code("DEALLOCATE PREPARE S1"), -199);
         assert_eq!(code("SET :X = 1"), -312);
         assert_eq!(code("DECLARE GLOBAL TEMPORARY TABLE T (A INT)"), 0);
