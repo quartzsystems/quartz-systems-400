@@ -133,7 +133,7 @@ fn diagnostic(e: &SqlError, at: &Where, start: Option<&Token>) -> Diagnostic {
 }
 
 /// The SQL messages (`QSQLMSG`).
-fn texts() -> &'static Table {
+pub(crate) fn texts() -> &'static Table {
     static T: OnceLock<Table> = OnceLock::new();
     T.get_or_init(|| Table::parse(include_str!("../../../../runtime/msgf/msgs/qsqlmsg.toml")))
 }

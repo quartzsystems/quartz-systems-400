@@ -23,6 +23,12 @@ pub struct Sqlca {
     pub sqlerrmc: String,
     /// `SQLERRP`: the product and module.
     pub sqlerrp: String,
+    /// A failure's message values, `&1` first ([`crate::run::values`]);
+    /// none when the error does not hold those its message declares.
+    pub values: Option<Vec<String>>,
+    /// Where the text stopped parsing: line and column from 1, the
+    /// column in characters.
+    pub position: Option<(u32, u32)>,
 }
 
 impl Default for Sqlca {
@@ -34,6 +40,8 @@ impl Default for Sqlca {
             sqlwarn: [' '; 11],
             sqlerrmc: String::new(),
             sqlerrp: "QSQ400".into(),
+            values: None,
+            position: None,
         }
     }
 }
@@ -60,12 +68,21 @@ impl Sqlca {
     /// From an error.
     #[must_use]
     pub fn from_error(e: &SqlError) -> Self {
-        Self {
+        let mut c = Self {
             sqlcode: e.sqlcode(),
             sqlstate: e.sqlstate().into(),
             sqlerrmc: e.to_string(),
+            position: position(e),
             ..Self::default()
+        };
+        let values = crate::run::values(e);
+        let declared = crate::analysis::texts()
+            .get(&c.msgid())
+            .map_or(0, |m| m.vars.len());
+        if !values.is_empty() || declared == 0 {
+            c.values = Some(values);
         }
+        c
     }
 
     /// From an outcome: a change of no rows and an empty result set are
@@ -116,6 +133,19 @@ impl Sqlca {
                 format!("  {}", self.sqlerrmc)
             }
         )
+    }
+}
+
+/// Where a syntax error stopped; none for an error not placed in the
+/// text (line 0).
+fn position(e: &SqlError) -> Option<(u32, u32)> {
+    match e {
+        SqlError::Syntax { line, col, .. } | SqlError::Keyword { line, col, .. }
+            if *line > 0 && *col > 0 =>
+        {
+            Some((*line, *col))
+        }
+        _ => None,
     }
 }
 
@@ -172,5 +202,47 @@ impl Warning {
             ca.sqlwarn[0] = 'W';
         }
         ca
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::embed::Reply;
+
+    fn failed(text: &str) -> Sqlca {
+        Sqlca::from_error(&crate::parse(text, crate::Naming::Sql).unwrap_err())
+    }
+
+    #[test]
+    fn a_syntax_error_carries_its_place_and_values() {
+        // Columns count characters: `é` is two bytes, one column.
+        let ca = failed("SELECT A\r\n  FROM T WHERE 'é' = A )");
+        assert_eq!(ca.sqlcode, -104);
+        assert_eq!(ca.position, Some((2, 24)));
+        assert_eq!(ca.values, Some(vec!["2".into(), "24".into(), ")".into()]));
+        // A CR alone ends a line too.
+        assert_eq!(failed("SELECT A\rFROM T )").position, Some((2, 8)));
+        assert_eq!(failed("SELECT A -- c\rFROM T )").position, Some((2, 8)));
+        // Both cross to another process.
+        let r = Reply {
+            sqlca: ca.clone(),
+            ..Reply::default()
+        };
+        assert_eq!(Reply::from_wire(&r.to_wire()).sqlca, ca);
+    }
+
+    #[test]
+    fn other_errors_have_no_place() {
+        let ca = Sqlca::from_error(&SqlError::ColumnNotFound { name: "X".into() });
+        assert_eq!(ca.position, None);
+        assert_eq!(ca.values, Some(vec!["X".into()]));
+        // SIGNAL's text is SQL0438's one value.
+        let ca = Sqlca::from_error(&SqlError::Signalled {
+            code: -438,
+            state: "75001".into(),
+            what: "no stock".into(),
+        });
+        assert_eq!(ca.values, Some(vec!["no stock".into()]));
     }
 }

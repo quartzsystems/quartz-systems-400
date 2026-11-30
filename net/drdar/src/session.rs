@@ -82,6 +82,7 @@ struct Conn {
 }
 
 /// What became of a statement.
+#[allow(clippy::large_enum_variant)] // made once a statement, matched at once
 pub enum Routed {
     /// Answered here.
     Done(Reply),

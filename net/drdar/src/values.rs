@@ -27,6 +27,7 @@ pub fn sqlca(c: &ddm::sql::Sqlca) -> sql::Sqlca {
         sqlwarn: c.sqlwarn.map(|b| if b == 0 { ' ' } else { char::from(b) }),
         sqlerrmc: c.sqlerrmc.clone(),
         sqlerrp: c.sqlerrproc.clone(),
+        ..sql::Sqlca::default()
     }
 }
 

@@ -110,10 +110,11 @@ impl Lexer<'_> {
     fn bump(&mut self) -> Option<u8> {
         let b = self.peek()?;
         self.at += 1;
-        if b == b'\n' {
+        // Lines end at LF, CR LF or CR; columns count characters.
+        if b == b'\n' || (b == b'\r' && self.peek() != Some(b'\n')) {
             self.line += 1;
             self.col = 1;
-        } else if b & 0xC0 != 0x80 {
+        } else if b != b'\r' && b & 0xC0 != 0x80 {
             self.col += 1;
         }
         Some(b)
@@ -135,7 +136,7 @@ impl Lexer<'_> {
                     self.bump();
                 }
                 (Some(b'-'), Some(b'-')) => {
-                    while self.peek().is_some_and(|b| b != b'\n') {
+                    while self.peek().is_some_and(|b| b != b'\n' && b != b'\r') {
                         self.bump();
                     }
                 }

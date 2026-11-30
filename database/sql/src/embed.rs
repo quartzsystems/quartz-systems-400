@@ -328,14 +328,19 @@ pub type WireValue = (u8, String);
 
 /// A reply between processes: SQLCODE, SQLSTATE, SQLERRD, SQLWARN,
 /// SQLERRMC, and the rows with the call plan (`CallPlan::encode`, empty
-/// for none).
+/// for none), the message values and the position.
 pub type WireReply = (
     i32,
     String,
     Vec<i32>,
     String,
     String,
-    (Vec<Vec<WireValue>>, String),
+    (
+        Vec<Vec<WireValue>>,
+        String,
+        Option<Vec<String>>,
+        Option<(u32, u32)>,
+    ),
 );
 
 /// A value as it crosses to another process.
@@ -408,6 +413,8 @@ impl Reply {
                     .map(|r| r.iter().map(to_wire).collect())
                     .collect(),
                 self.call.as_ref().map_or_else(String::new, |p| p.encode()),
+                c.values.clone(),
+                c.position,
             ),
         )
     }
@@ -415,11 +422,13 @@ impl Reply {
     /// A reply from another process.
     #[must_use]
     pub fn from_wire(w: &WireReply) -> Self {
-        let (code, state, errd, warn, errmc, (rows, plan)) = w;
+        let (code, state, errd, warn, errmc, (rows, plan, values, position)) = w;
         let mut sqlca = Sqlca {
             sqlcode: *code,
             sqlstate: state.clone(),
             sqlerrmc: errmc.clone(),
+            values: values.clone(),
+            position: *position,
             ..Sqlca::default()
         };
         for (i, e) in errd.iter().take(6).enumerate() {

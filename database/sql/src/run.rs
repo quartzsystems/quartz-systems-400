@@ -176,7 +176,10 @@ pub fn values(e: &SqlError) -> Vec<String> {
         E::Unsupported { what }
         | E::Literal { what, .. }
         | E::Conversion { what }
-        | E::Database { what, .. } => vec![what.clone()],
+        | E::Database { what, .. }
+        | E::Signalled {
+            what, code: -438, ..
+        } => vec![what.clone()],
         _ => Vec::new(),
     }
 }
