@@ -877,7 +877,10 @@ mod tests {
         assert_eq!(r.messages.len(), 1, "{r:?}");
         let m = &r.messages[0];
         assert_eq!((m.msgid.as_str(), m.kind), ("SQL0204", 2));
-        assert_eq!(shipped("SQL0204").format(&m.data), "NOSUCH in QTEMP not found.");
+        assert_eq!(
+            shipped("SQL0204").format(&m.data),
+            "NOSUCH in QTEMP not found."
+        );
         assert_eq!(r.escape.expect("escape").msgid, "SQL9010");
     }
 }

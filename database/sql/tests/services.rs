@@ -1247,10 +1247,19 @@ fn built_in_routines_in_the_catalog() {
         vec![row(&["1", "1"])]
     );
     // SYSFUNCS has no procedures; SYSPROCS no functions.
-    assert_eq!(db.rows("SELECT COUNT(*) FROM QSYS2.SYSFUNCS WHERE ROUTINE_NAME = 'QCMDEXC'"), vec![row(&["1"])]);
-    assert_eq!(db.rows("SELECT COUNT(*) FROM QSYS2.SYSPROCS WHERE ROUTINE_NAME = 'QCMDEXC'"), vec![row(&["2"])]);
+    assert_eq!(
+        db.rows("SELECT COUNT(*) FROM QSYS2.SYSFUNCS WHERE ROUTINE_NAME = 'QCMDEXC'"),
+        vec![row(&["1"])]
+    );
+    assert_eq!(
+        db.rows("SELECT COUNT(*) FROM QSYS2.SYSPROCS WHERE ROUTINE_NAME = 'QCMDEXC'"),
+        vec![row(&["2"])]
+    );
     // Only what the engine runs: pub400's SPLIT is not one.
-    assert_eq!(db.rows("SELECT COUNT(*) FROM QSYS2.SYSROUTINES WHERE ROUTINE_NAME = 'SPLIT'"), vec![row(&["0"])]);
+    assert_eq!(
+        db.rows("SELECT COUNT(*) FROM QSYS2.SYSROUTINES WHERE ROUTINE_NAME = 'SPLIT'"),
+        vec![row(&["0"])]
+    );
     // Every built-in once, its parameters as many as the shape has.
     assert_eq!(
         db.rows("SELECT COUNT(*) FROM (SELECT SPECIFIC_SCHEMA, SPECIFIC_NAME FROM QSYS2.SYSROUTINES GROUP BY SPECIFIC_SCHEMA, SPECIFIC_NAME HAVING COUNT(*) > 1) X"),
@@ -1265,7 +1274,9 @@ fn built_in_routines_in_the_catalog() {
 #[test]
 fn a_routine_of_a_built_in_specific_name_shows_once() {
     let mut db = Db::new(false);
-    let (ca, _) = db.run("CREATE FUNCTION QSYS2.MINE() RETURNS INTEGER SPECIFIC HTTP_GET LANGUAGE SQL RETURN 1");
+    let (ca, _) = db.run(
+        "CREATE FUNCTION QSYS2.MINE() RETURNS INTEGER SPECIFIC HTTP_GET LANGUAGE SQL RETURN 1",
+    );
     if ca.is_error() {
         // The specific name is the built-in's: refused is as good.
         return;

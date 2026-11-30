@@ -593,18 +593,18 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/gensql/format.rs:54` | the standards, obfuscation, temporal, additional |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/gensql/mod.rs:117` | routines, triggers, types, variables, schemas, |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/jobs.rs:246` | no table of ended jobs). |
-| `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/procs.rs:156` | PRINT => 'PRINT' writes a spooled file of the |
+| `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/procs.rs:158` | PRINT => 'PRINT' writes a spooled file of the |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/qaqqini.rs:186` | these options change results or messages |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/sysconf.rs:291` | the system's resolver answers; asking one server |
 | `BLOCKED(rel)` | `database/sql/src/exec/column.rs:93` | an 8-byte counter" |
 | `BLOCKED(rel)` | `database/sql/src/exec/column.rs:116` | queries have no implicitly hidden column yet".into(), |
 | `BLOCKED(rel)` | `database/sql/src/exec/ddl.rs:426` | DROP PRIMARY KEY leaves the path keyed and |
 | `BLOCKED(rel)` | `database/sql/src/exec/ddl.rs:589` | ALTER TABLE keeps no COLTYPE entries yet. |
-| `BLOCKED(rel)` | `database/sql/src/exec/func/services.rs:89` | the encoding modes pub400 accepts are not |
+| `BLOCKED(rel)` | `database/sql/src/exec/func/services.rs:86` | the encoding modes pub400 accepts are not |
 | `BLOCKED(rel)` | `database/sql/src/exec/grant.rs:63` | routines, sequences, schemas and packages as |
 | `BLOCKED(rel)` | `database/sql/src/exec/grant.rs:72` | the store keeps no column authorities. |
 | `BLOCKED(rel)` | `database/sql/src/exec/locator.rs:16` | locator host variables (`SQL TYPE IS CLOB_LOCATOR`), |
-| `BLOCKED(rel)` | `database/sql/src/exec/mod.rs:1437` | statements run where no trigger program can |
+| `BLOCKED(rel)` | `database/sql/src/exec/mod.rs:1448` | statements run where no trigger program can |
 | `BLOCKED(rel)` | `database/sql/src/exec/qtemp.rs:447` | routines, types and triggers in QTEMP need their |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs:15` | the primary reads a join's inner table by the join's |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs:45` | a context with no job (the service console, the |
@@ -730,10 +730,10 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `lic/slic/src/cpp/sqlinfcmd.rs:87` | the plan cache (`sql::exec::plan::cache`) keeps |
 | `BLOCKED(rel)` | `lic/slic/src/cpp/sqlinfcmd.rs:98` | a package's statements are kept (`db::sqlpkg`) |
 | `NEEDS-CODY` | `lic/slic/src/stgsvc/nfs/mod.rs:71` | IBM's, |
-| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:127` | the request holds the service until it answers |
-| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:314` | commands whose processing program runs in the |
-| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:479` | the job's own variables live in the job; the |
-| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:563` | the lookup holds the service until the resolver |
+| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:131` | the request holds the service until it answers |
+| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:318` | commands whose processing program runs in the |
+| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:483` | the job's own variables live in the job; the |
+| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs:567` | the lookup holds the service until the resolver |
 | `BLOCKED(rel)` | `lic/slic/src/svc/db/trgout.rs:180` | the other DSPFD outfile formats (QAFDBASI, QAFDMBR, |
 | `NEEDS-CODY` | `lic/svctools/src/dst/partitions.rs:9` | the primary's own panel |
 | `BLOCKED(rel)` | `licpgm/lpstore/src/savfile.rs:157` | the system's own directories exist already. |

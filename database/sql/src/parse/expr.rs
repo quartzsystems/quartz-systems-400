@@ -495,8 +495,7 @@ impl Parser {
             if self.eat_sym(".") {
                 let third = self.ident()?;
                 if self.is_sym(".") {
-                    let written =
-                        self.rest_of_name(format!("{first}.{column}.{third}"), ".")?;
+                    let written = self.rest_of_name(format!("{first}.{column}.{third}"), ".")?;
                     return Err(crate::error::SqlError::ThreePartName { name: written });
                 }
                 self.three_part.push((

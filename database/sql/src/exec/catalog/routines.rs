@@ -468,12 +468,8 @@ struct Parm<'a> {
 /// Whether a type is numeric, has characters (not a date or time), and is binary.
 fn kinds(t: &Ty) -> (bool, bool, bool) {
     let numeric = crate::pl::types::catalog_type(t).3;
-    let char_like =
-        !numeric && !matches!(t, Ty::Date | Ty::Time | Ty::Timestamp(_));
-    let binary = matches!(
-        t,
-        Ty::Binary(_) | Ty::Varbinary(_) | Ty::Blob(_)
-    );
+    let char_like = !numeric && !matches!(t, Ty::Date | Ty::Time | Ty::Timestamp(_));
+    let binary = matches!(t, Ty::Binary(_) | Ty::Varbinary(_) | Ty::Blob(_));
     (numeric, char_like, binary)
 }
 
@@ -556,8 +552,7 @@ fn parms(all: &[Found], builtins: &[&Shape], alias: &str) -> Table {
                 ordinal: i64::try_from(n + 1).unwrap_or(0),
                 mode,
                 // An unnamed parameter is `#n` in the shape.
-                name: (!c.name.is_empty() && !c.name.starts_with('#'))
-                    .then_some(c.name.as_str()),
+                name: (!c.name.is_empty() && !c.name.starts_with('#')).then_some(c.name.as_str()),
                 ty: &ty,
                 word,
                 ccsid: if numeric {
@@ -581,9 +576,7 @@ fn parm_row(p: &Parm<'_>) -> Row {
     let char_like = kinds(p.ty).1;
     let int = |v: i64| Value::int(v);
     let octets = match p.ty {
-        Ty::Graphic(n) | Ty::Vargraphic(n) | Ty::Dbclob(n) => {
-            i64::from(*n) * 2
-        }
+        Ty::Graphic(n) | Ty::Vargraphic(n) | Ty::Dbclob(n) => i64::from(*n) * 2,
         _ => len,
     };
     let datetime = match p.ty {

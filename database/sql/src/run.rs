@@ -148,7 +148,10 @@ pub fn values(e: &SqlError) -> Vec<String> {
             line, col, found, ..
         } => vec![line.to_string(), col.to_string(), found.clone()],
         E::NameTooLong { name, max } => vec![name.clone(), max.to_string()],
-        E::ObjectNotFound { name, kind: "schema" } => vec![name.clone(), "*N".into()],
+        E::ObjectNotFound {
+            name,
+            kind: "schema",
+        } => vec![name.clone(), "*N".into()],
         E::ObjectNotFound { name, .. } => qualified(name, "*LIBL"),
         E::Exists { name, kind } => {
             let mut v = qualified(name, "*N");
@@ -382,9 +385,13 @@ fn run_statements<'l>(
             _ => (ca, err),
         };
         let _ = writeln!(report.listing, "{name}: {}", ca.line());
-        report
-            .entries
-            .push(entry(n, name, (&ca, err.as_ref()), outcome.as_ref(), target));
+        report.entries.push(entry(
+            n,
+            name,
+            (&ca, err.as_ref()),
+            outcome.as_ref(),
+            target,
+        ));
         show_rows(&mut report.listing, outcome.as_ref(), opts.show_rows);
         let sev = severity(&ca);
         report.severity = report.severity.max(sev);

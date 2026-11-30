@@ -41,27 +41,31 @@ pub fn deny(ctx: &Ctx) -> Result<()> {
     Ok(())
 }
 
-/// `deny.toml` with `ignores` in place of its empty advisory ignore list.
+/// `deny.toml` with `ignores` added to its advisory ignore list (empty,
+/// `ignore = []`, or opened on its own line, `ignore = [`).
 fn standalone_config(root: &str, ignores: &[(&str, &str)]) -> Result<String> {
     let list: Vec<String> = ignores
         .iter()
         .map(|(id, why)| format!("    {{ id = \"{id}\", reason = \"{why}\" }},"))
         .collect();
-    let line = format!("ignore = [\n{}\n]", list.join("\n"));
+    let list = list.join("\n");
     let mut found = false;
     let out: Vec<String> = root
         .lines()
-        .map(|l| {
-            if l.trim() == "ignore = []" && !found {
+        .map(|l| match l.trim() {
+            "ignore = []" if !found => {
                 found = true;
-                line.clone()
-            } else {
-                l.to_owned()
+                format!("ignore = [\n{list}\n]")
             }
+            "ignore = [" if !found => {
+                found = true;
+                format!("{l}\n{list}")
+            }
+            _ => l.to_owned(),
         })
         .collect();
     if !found {
-        bail!("deny.toml has no `ignore = []` under [advisories]");
+        bail!("deny.toml has no `ignore = []` or `ignore = [` under [advisories]");
     }
     Ok(out.join("\n") + "\n")
 }
@@ -166,4 +170,31 @@ fn host_triple() -> Result<String> {
         .find_map(|l| l.strip_prefix("host: "))
         .map(str::to_string)
         .context("rustc -vV printed no host line")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::standalone_config;
+
+    #[test]
+    fn ignores_fill_an_empty_list() {
+        let out = standalone_config("[advisories]\nignore = []\n", &[("A-1", "why")]).unwrap();
+        assert_eq!(
+            out,
+            "[advisories]\nignore = [\n    { id = \"A-1\", reason = \"why\" },\n]\n"
+        );
+    }
+
+    #[test]
+    fn ignores_join_a_list_already_there() {
+        let root = "[advisories]\nignore = [\n    { id = \"R-0\", reason = \"root\" },\n]\n";
+        let out = standalone_config(root, &[("A-1", "why")]).unwrap();
+        assert!(out.contains("{ id = \"R-0\", reason = \"root\" }"));
+        assert!(out.contains("{ id = \"A-1\", reason = \"why\" }"));
+    }
+
+    #[test]
+    fn no_list_is_an_error() {
+        assert!(standalone_config("[advisories]\n", &[("A-1", "why")]).is_err());
+    }
 }

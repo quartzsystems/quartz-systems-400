@@ -170,3 +170,7 @@ required-features = ["lower"]
 [[test]]
 name = "yields"
 required-features = ["lower"]
+
+[[test]]
+name = "service_store"
+required-features = ["lower"]
