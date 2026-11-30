@@ -43,9 +43,6 @@ pub(crate) fn call(name: &str, args: &[Value], ctx: &SqlContext) -> Option<Resul
     if let Some(r) = super::super::catalog::services::http::scalar(name, args, ctx) {
         return Some(r);
     }
-    if let Some(r) = super::super::catalog::services::procs::qcmdexc_scalar(name, args, ctx) {
-        return Some(r);
-    }
     if matches!(
         name,
         "GENERATE_SPREADSHEET" | "SYSTOOLS.GENERATE_SPREADSHEET"

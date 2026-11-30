@@ -31,6 +31,17 @@ impl host::SystemHost for Host {
             .ok()
             .map(|_| Ok(host::Netstat::default()))
     }
+
+    /// `FAIL` fails, as a command ending in an escape.
+    fn command(&self, cmd: &str) -> Option<Result<(), (String, String)>> {
+        self.0.try_borrow_mut().ok().map(|_| {
+            if cmd.starts_with("FAIL") {
+                Err(("CPF9898".into(), "it failed".into()))
+            } else {
+                Ok(())
+            }
+        })
+    }
 }
 
 fn library(qsys: ObjectId, name: &str) -> CreateParams {
@@ -100,4 +111,27 @@ fn a_statement_with_changes_gives_the_store_to_its_host() {
     let mut t = cell.borrow_mut();
     let mut t = t.begin().unwrap();
     assert!(ops::find_library(&mut t, qsys, Name::parse("CHANGED").unwrap()).is_ok());
+}
+
+/// The scalar `QCMDEXC` reaches its host as the procedure does, with the
+/// statement's transaction given back: 1 when the command ran, -1 when
+/// it failed (it failed with SQL0443 either way).
+#[test]
+fn scalar_qcmdexc_gives_the_store_to_its_host() {
+    let (cell, qsys) = store();
+    let mut ctx = SqlContext::new(qsys, JobHandle(9), NameContext::default());
+    ctx.now = Some(NOW);
+    ctx.host = Some(Rc::new(Host(Rc::clone(&cell))));
+    for (cmd, want) in [("DSPLIB QGPL", "1"), ("FAIL", "-1")] {
+        let text = format!("SELECT QSYS2.QCMDEXC('{cmd}') FROM SYSIBM.SYSDUMMY1");
+        let p = sql::prepare(&text, sql::Naming::Sql).unwrap();
+        let mut txn = Txn::lent(Box::new(|| cell.borrow_mut())).unwrap();
+        let (ca, o) = p.run(&mut txn, &mut ctx, &[]);
+        assert!(!ca.is_error(), "{cmd}: {}", ca.line());
+        let Some(sql::Outcome::Rows(rs)) = o else {
+            panic!("{cmd}: {o:?}");
+        };
+        assert_eq!(rs.rows[0][0].to_string().trim(), want, "{cmd}");
+        txn.commit().unwrap();
+    }
 }

@@ -127,8 +127,10 @@ fn qcmdexc_length(txn: &mut Txn<'_>, ctx: &mut SqlContext, args: &Args) -> Resul
 }
 
 /// The scalar `QCMDEXC(COMMAND, PRINT)`: 1 when the command ran, -1
-/// when it failed.
+/// when it failed. The host is asked as the procedure asks it, the
+/// statement's transaction given back meanwhile.
 pub(crate) fn qcmdexc_scalar(
+    txn: &mut Txn<'_>,
     name: &str,
     args: &[Value],
     ctx: &SqlContext,
@@ -159,15 +161,8 @@ pub(crate) fn qcmdexc_scalar(
         if args[0].is_null() {
             return Ok(Value::Null);
         }
-        let host = ctx
-            .host
-            .as_deref()
-            .ok_or_else(|| super::unreachable_here("the command processor"))?;
-        // A scalar function holds no transaction of its own to give back:
-        // the host runs the command over the store it can reach.
-        let r = host
-            .command(&args[0].as_text())
-            .ok_or_else(|| super::unreachable_here("the command processor"))?;
+        let cmd = args[0].as_text();
+        let r = ask(txn, ctx, "the command processor", |h| h.command(&cmd))?;
         Ok(Value::int(if r.is_ok() { 1 } else { -1 }))
     })())
 }

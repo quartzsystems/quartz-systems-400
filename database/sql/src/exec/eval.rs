@@ -875,7 +875,9 @@ impl Evaluator<'_> {
             }
             args.push(self.eval(txn, a, env)?);
         }
-        let v = match func::call(name, &args, self.ctx) {
+        // QCMDEXC asks the host with the transaction given back.
+        let scalar = super::catalog::services::procs::qcmdexc_scalar(txn, name, &args, self.ctx);
+        let v = match scalar.unwrap_or_else(|| func::call(name, &args, self.ctx)) {
             // Not built in: a user-defined function, when there is one.
             Err(SqlError::Unsupported { what }) if what == format!("function {name}") => {
                 let forms: Vec<_> = f.args.iter().map(super::routine::udf::arg_form).collect();
