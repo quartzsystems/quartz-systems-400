@@ -3106,6 +3106,7 @@ lic/slic/src/stgsvc/tcp/mod.rs	TCP/IP is not active.
 lic/slic/src/stgsvc/tcp/mod.rs	The entry was not found: {}
 lic/slic/src/stgsvc/tcp/mod.rs	svc.tcp [ifc|rte|port|attr|host]\n
 lic/slic/src/stgsvc/tcp/netstat.rs	Active
+lic/slic/src/stgsvc/tcp/netstat.rs	CPF9898 The TCP/IP configuration could not be loaded: {e}
 lic/slic/src/stgsvc/tcp/netstat.rs	Inactive
 lic/slic/src/stgsvc/tcp/netstat.rs	NETSTAT has no view {other}
 lic/slic/src/stgsvc/tcp/netstat.rs	NETSTAT option 4

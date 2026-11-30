@@ -484,8 +484,14 @@ pub fn panel(system: &mut System, what: &str, args: &[String]) -> Result<PanelDa
 /// `QSYS2.NETSTAT_*`: the lists the panels show, and the port names.
 pub fn sql(system: &mut System) -> Result<sql::exec::catalog::services::host::Netstat, String> {
     // TCP/IP's own failure, not the service's reach (SQL0443's text).
-    let (cfg, st) = super::with(system, |_, rt| (rt.cfg.clone(), rt.st.clone()))
-        .map_err(|e| format!("the TCP/IP configuration could not be loaded: {e}"))?;
+    let (cfg, st) = match super::with(system, |_, rt| (rt.cfg.clone(), rt.st.clone())) {
+        Ok(v) => v,
+        Err(e) => {
+            return Err(format!(
+                "CPF9898 The TCP/IP configuration could not be loaded: {e}"
+            ));
+        }
+    };
     let interfaces = interfaces(system, &cfg, &st);
     let routes = routes(&cfg, &interfaces);
     let connections = conns(system, &sockets());
@@ -608,6 +614,6 @@ mod tests {
             crate::ipl::cmdline::Boot::parse(""),
         );
         let e = super::sql(&mut system).expect_err("no store");
-        assert!(e.starts_with("the TCP/IP configuration"), "{e}");
+        assert!(e.starts_with("CPF9898 The TCP/IP configuration"), "{e}");
     }
 }

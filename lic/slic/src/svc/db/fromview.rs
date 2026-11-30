@@ -97,6 +97,6 @@ fn scratch_name(txn: &mut Txn<'_>, qtemp: ObjectId, view: Name) -> Result<Name, 
         }
     }
     Err(format!(
-        "CPF2108 QTEMP has no free name for a copy of {view}."
+        "CPF9898 QTEMP has no free name for a copy of {view}."
     ))
 }
