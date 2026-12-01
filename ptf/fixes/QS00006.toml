@@ -30,17 +30,17 @@ Problem corrected:
 - RUNSQL ended with SQL9010 alone. The failing statement's own SQL
   message is now sent before it.
 - CPYF TOFILE(*PRINT) made no spooled file. It now lists the records in
-  QSYSPRT for the job that runs it, with OUTFMT(*CHAR) or (*HEX), laid
-  out as IBM i lays it out.
+  QSYSPRT for the job that runs it, with OUTFMT(*CHAR) or (*HEX), in the
+  standard listing layout.
 - CPYF, CPYTOIMPF, CPYTOTAP, DSPFD, DSPFFD and DSPDBR did not find the
   SQL catalog views (QSYS2/SYSTABLES and the others). They now read or
   describe them as SQL views; DSPPFM refuses one with CPF8056.
 - For a CREATE in a schema that does not exist, SQL0204 named the
-  object; it now names the schema, as IBM i does.
+  object; it now names the schema.
 - Five-digit SQ messages (SQ20365 and the like) were looked for in
   QCPFMSG and arrived without their text.
-- The SQL precompiler took an embedded BEGIN ... END; it now refuses it
-  as IBM i does.
+- The SQL precompiler took an embedded BEGIN ... END; it now refuses
+  it with SQL0199 or SQL0104.
 - An LDIF file whose attribute type began with # was accepted and then
   written back as a comment.
 - NetServer could not be set to start with TCP/IP.
