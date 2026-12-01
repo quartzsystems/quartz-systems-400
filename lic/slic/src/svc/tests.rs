@@ -184,3 +184,23 @@ fn console_words_report_their_failures() {
     let (text, failed) = run(&mut s, "wrksbs");
     assert!(!failed, "{text}");
 }
+
+/// A command the service runs over a console line: its failure is an
+/// escape, not the completion message; its success the completion.
+#[test]
+fn a_direct_commands_failure_is_an_escape() {
+    let mut s = system();
+    for cmd in [
+        "DLTDTAARA DTAARA(QGPL/NOSUCH)",
+        "DSPDTAARA DTAARA(QGPL/NOSUCH)",
+        "DLTDTAQ DTAQ(QGPL/NOSUCH)",
+    ] {
+        let r = crate::cpp::run_cl(&mut s, cmd);
+        assert_escape(cmd, &r);
+    }
+    let r = crate::cpp::run_cl(&mut s, "CRTDTAARA DTAARA(QGPL/CFDTA) TYPE(*CHAR) LEN(10)");
+    assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
+    let r = crate::cpp::run_cl(&mut s, "DLTDTAARA DTAARA(QGPL/CFDTA)");
+    assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
+    assert!(r.messages.iter().any(|m| m.kind == 4), "a completion");
+}

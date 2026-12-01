@@ -142,7 +142,7 @@ fn chgpf(system: &mut System, name: &str, parms: &Parms) -> Result<String, Strin
             q.0,
             lib_or(&sl)
         );
-        let r = super::direct::old(system, &line);
+        let r = super::direct::old(system, &line).map_err(|e| e.trim_end().to_string())?;
         if super::leading_msgid(r.trim()).is_some_and(|id| !id.starts_with("CPC")) {
             return Err(r.trim_end().to_string());
         }
@@ -222,7 +222,7 @@ fn inzpfm(system: &mut System, parms: &Parms) -> Result<String, String> {
         if mbr.is_empty() { "*FIRST" } else { &mbr },
         if records.is_empty() { "*DFT" } else { &records }
     );
-    let r = super::direct::old(system, &line);
+    let r = super::direct::old(system, &line).map_err(|e| e.trim_end().to_string())?;
     if super::leading_msgid(r.trim()).is_some_and(|id| !id.starts_with("CPC")) {
         return Err(r.trim_end().to_string());
     }

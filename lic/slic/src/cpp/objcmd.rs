@@ -25,7 +25,7 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
         "WRKOBJLCK" => wrkobjlck(system, parms),
         "CHGLIB" => chglib(system, parms),
         "DSPOVR" => Ok(dspovr(system, parms)),
-        "UPDSRVPGM" => Ok(updsrvpgm(system, parms)),
+        "UPDSRVPGM" => updsrvpgm(system, parms),
         "RMVBNDDIRE" => rmvbnddire(system, parms),
         _ => return None,
     };
@@ -272,7 +272,7 @@ fn dspovr(system: &mut System, parms: &Parms) -> String {
 }
 
 /// `UPDSRVPGM`: the `updpgm` word takes a service program too.
-fn updsrvpgm(system: &mut System, parms: &Parms) -> String {
+fn updsrvpgm(system: &mut System, parms: &Parms) -> Result<String, String> {
     let (n, l) = parms.qual("SRVPGM");
     let modules: Vec<String> = parms
         .list("MODULE")
@@ -294,6 +294,7 @@ fn updsrvpgm(system: &mut System, parms: &Parms) -> String {
             modules.join(" ")
         ),
     )
+    .map_err(|e| e.trim_end().to_string())
 }
 
 /// `RMVBNDDIRE BNDDIR(lib/dir) OBJ((lib/name *SRVPGM|*MODULE) ...)`.

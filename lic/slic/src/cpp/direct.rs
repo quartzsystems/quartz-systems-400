@@ -28,7 +28,7 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
             let lib = parms.name("LIB");
             let text = parms.text("TEXT");
             let out = old(system, &format!("obj crt *LIB QSYS/{lib} {text}"));
-            let r = plain(out);
+            let r = answered(out, name);
             if r.escape.is_some() {
                 r
             } else {
@@ -81,9 +81,9 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
         "DSPLIB" | "WRKLIB" => {
             let lib = parms.name("LIB");
             if lib == "*ALL" || lib == "*LIBL" || lib == "*USRLIBL" || lib.is_empty() {
-                plain(old(system, "lib ls"))
+                answered(old(system, "lib ls"), name)
             } else {
-                plain(old(system, &format!("obj ls {lib}")))
+                answered(old(system, &format!("obj ls {lib}")), name)
             }
         }
         "RNMOBJ" => {
@@ -147,7 +147,7 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
             } else {
                 old(system, &format!("obj dsp {}/{n}", lib_or(&l)))
             };
-            plain(out)
+            answered(out, name)
         }
         "CHGOBJD" => chgobjd(system, parms),
         "CRTDTAARA" => crtdtaara(system, parms),
@@ -165,7 +165,7 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
                     &format!("{n} is the job's; DSPDTAARA shows it in the job"),
                 ));
             }
-            plain(old(system, &format!("dtaara get {}/{n}", lib_or(&l))))
+            answered(old(system, &format!("dtaara get {}/{n}", lib_or(&l))), name)
         }
         "CHGDTAARA" => {
             // DTAARA is the data area and its substring.
@@ -206,12 +206,7 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
                 num("MAXLEN", 1024),
                 sender,
             )
-            .unwrap_or_else(|e| {
-                format!(
-                    "CPF9898 {e}
-"
-                )
-            });
+            .map_err(|e| format!("CPF9898 {e}\n"));
             finish(out, name, "CPC9801", &[(&n, 10), (&l, 10), ("DTAQ", 10)])
         }
         "DLTDTAQ" => {
@@ -219,14 +214,17 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
             let out = old(system, &format!("obj dlt *DTAQ {}/{n}", lib_or(&l)));
             finish(out, name, "CPC2191", &[(&n, 10), (&l, 10), ("*DTAQ", 10)])
         }
-        "RCLSTG" => plain(old(system, "rclstg")),
+        "RCLSTG" => answered(old(system, "rclstg"), name),
         "RCLTMPSTG" => plain("Temporary storage reclaimed.\n".into()),
-        "DSPSYSVAL" => plain(old(system, &format!("sysval {}", parms.name("SYSVAL")))),
+        "DSPSYSVAL" => answered(
+            old(system, &format!("sysval {}", parms.name("SYSVAL"))),
+            name,
+        ),
         "CHGSYSVAL" => {
             let sv = parms.name("SYSVAL");
             // Not through the `sysval` line: a blank VALUE would read as a display.
             match crate::svc::sysval_set(system, &sv, &parms.text("VALUE")) {
-                Ok(out) => finish(out, name, "CPI9C01", &[(&sv, 10)]),
+                Ok(out) => finish(Ok(out), name, "CPI9C01", &[(&sv, 10)]),
                 Err(out) if out.starts_with("CPF1076") => {
                     let mut r = escape_with("CPF1076", &[(&sv, 10)]);
                     r.text = out;
@@ -238,7 +236,10 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
         "WRKSYSVAL" => wrksysval(system, &parms.name("SYSVAL")),
         // OUTPUT(*PRINT): the text form spooled to QSYSPRT.
         "DSPLIBL" if parms.name("OUTPUT") == "*PRINT" => {
-            let lines: Vec<String> = old(system, "dsplibl").lines().map(str::to_string).collect();
+            let lines: Vec<String> = match old(system, "dsplibl") {
+                Ok(t) => t.lines().map(str::to_string).collect(),
+                Err(t) => return Some(super::failure(t, name)),
+            };
             match crate::svc::security::print_as(system, "QSYSPRT", "DSPLIBL", &lines, false) {
                 Ok(t) => plain(t),
                 Err(e) => failed(name, &e),
@@ -283,9 +284,20 @@ pub(super) fn lib_or(l: &str) -> String {
     }
 }
 
-/// A line of the old console table.
-pub(super) fn old(system: &mut System, line: &str) -> String {
-    crate::stgsvc::exec::run(system, line)
+/// A line of the old console table; `Err` when it failed.
+pub(super) fn old(system: &mut System, line: &str) -> crate::svc::Out {
+    match crate::stgsvc::exec::run_checked(system, line) {
+        (text, false) => Ok(text),
+        (text, true) => Err(text),
+    }
+}
+
+/// A console line's output alone; its failure an escape.
+fn answered(out: crate::svc::Out, name: &str) -> CmdReply {
+    match out {
+        Ok(text) => plain(text),
+        Err(text) => super::failure(text, name),
+    }
 }
 
 /// Output alone.
@@ -307,10 +319,10 @@ pub(super) fn plain(text: String) -> CmdReply {
     }
 }
 
-/// Output with the completion message when it did not fail.
-pub(super) fn finish(text: String, name: &str, comp: &str, fields: &[(&str, usize)]) -> CmdReply {
-    let _ = name;
-    let r = plain(text);
+/// A console line's output with the completion message when it did not
+/// fail.
+fn finish(out: crate::svc::Out, name: &str, comp: &str, fields: &[(&str, usize)]) -> CmdReply {
+    let r = answered(out, name);
     if r.escape.is_some() {
         return r;
     }

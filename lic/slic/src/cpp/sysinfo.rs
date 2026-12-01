@@ -91,11 +91,11 @@ fn chgneta(system: &mut System, parms: &Parms) -> Result<String, String> {
         }
         neta::write(txn, qsys, &map)
     })?;
-    if let Some(s) = new_sysname {
-        let r = old(system, &format!("sysval QSYSNAME {s}"));
-        if let Some(id) = super::leading_msgid(r.trim()) {
-            return Err(format!("{id} QSYSNAME could not be set: {r}"));
-        }
+    if let Some(s) = new_sysname
+        && let Err(r) = old(system, &format!("sysval QSYSNAME {s}"))
+    {
+        let id = super::leading_msgid(r.trim()).unwrap_or("CPF9898");
+        return Err(format!("{id} QSYSNAME could not be set: {r}"));
     }
     Ok(format!("{n} network attribute(s) changed.\n"))
 }
