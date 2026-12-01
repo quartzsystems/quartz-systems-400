@@ -21,7 +21,7 @@ use std::os::unix::fs::FileExt;
 use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -362,6 +362,8 @@ fn wait_for(node: &str) -> Result<(), String> {
 /// each holds last.
 struct Load {
     stop: Arc<AtomicBool>,
+    /// Files written so far.
+    done: Arc<AtomicU64>,
     thread: JoinHandle<Result<BTreeMap<String, u8>, String>>,
 }
 
@@ -369,6 +371,8 @@ impl Load {
     fn start() -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&stop);
+        let done = Arc::new(AtomicU64::new(0));
+        let count = Arc::clone(&done);
         let thread = std::thread::spawn(move || {
             let mut last = BTreeMap::new();
             for i in 0u32.. {
@@ -379,10 +383,24 @@ impl Load {
                 let seed = u8::try_from(i % 200).map_err(text)? + 3;
                 write_file(&name, &pattern(seed))?;
                 last.insert(name, seed);
+                count.fetch_add(1, Ordering::Relaxed);
             }
             Ok(last)
         });
-        Self { stop, thread }
+        Self { stop, done, thread }
+    }
+
+    /// Wait until `n` files are written (a slow runner starts late), at
+    /// most `within`.
+    fn wait_written(&self, n: u64, within: Duration) -> Result<(), String> {
+        let end = Instant::now() + within;
+        while self.done.load(Ordering::Relaxed) < n {
+            if Instant::now() > end || self.thread.is_finished() {
+                return Err(format!("the load wrote no {n} files in {within:?}"));
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        Ok(())
     }
 
     fn finish(self) -> Result<BTreeMap<String, u8>, String> {
@@ -512,7 +530,9 @@ fn under_load(m0: &str, m2: &str, blocks: &str, two: &[u8]) -> Result<String, St
     wait_for(&node)?;
     mount_xfs(&node, MOUNT)?;
     let load = Load::start();
-    std::thread::sleep(Duration::from_millis(1500));
+    // Killed while the load is writing, not before it has begun.
+    load.wait_written(2, Duration::from_secs(60))?;
+    std::thread::sleep(Duration::from_millis(200));
     server.kill();
     std::thread::sleep(Duration::from_millis(300));
     let (mut server, again) = Server::spawn(&["recover", &id, blocks, m0, "active", m2, "active"])?;
