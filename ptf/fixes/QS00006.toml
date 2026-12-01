@@ -1,0 +1,96 @@
+# Copyright (C), 2026 Quartz Systems. Some rights reserved. This work is
+# licensed under the terms of the MIT license which can be found in the
+# root directory of this project.
+#
+# QS00006: the fixes after QS00005. A LIC PTF (this build's slot A and B
+# images) and the message files and panel group whose text changed. The
+# first line of the cover letter is the PTF's description: keep it to
+# one line. `cargo run -p build -- ptf ptf/fixes/QS00006.toml`; the tag
+# `ptf-QS00006` builds and signs it in CI (docs/releasing.md).
+
+ptf = "QS00006"
+product = "QS00SS1"
+kind = "delayed"
+lic = "*BUILD"
+prereqs = ["QS00005"]
+cover = """
+Fixes after QS00005: failed commands, Run SQL, catalog views, NetServer start.
+
+Problem corrected:
+- A command that failed could report success. A failure the system
+  described only in text, not with a message identifier, ended with a
+  completion message, so QCMDEXC, CL programs and Run Command took it
+  as done. Every such failure now ends with an escape message: the
+  failure's own identifier when it has one, else CPF9898 with the text
+  in CPD9898.
+- QSYS2.QCMDEXC and QSYS2.NETSTAT_INFO and the other services that read
+  the system could fail with SQL0443 now and then when the statement had
+  already changed data. The scalar form of QCMDEXC always failed; it now
+  returns 1 or -1.
+- RUNSQL ended with SQL9010 alone. The failing statement's own SQL
+  message is now sent before it.
+- CPYF TOFILE(*PRINT) made no spooled file. It now lists the records in
+  QSYSPRT for the job that runs it, with OUTFMT(*CHAR) or (*HEX), laid
+  out as IBM i lays it out.
+- CPYF, CPYTOIMPF, CPYTOTAP, DSPFD, DSPFFD and DSPDBR did not find the
+  SQL catalog views (QSYS2/SYSTABLES and the others). They now read or
+  describe them as SQL views; DSPPFM refuses one with CPF8056.
+- For a CREATE in a schema that does not exist, SQL0204 named the
+  object; it now names the schema, as IBM i does.
+- Five-digit SQ messages (SQ20365 and the like) were looked for in
+  QCPFMSG and arrived without their text.
+- The SQL precompiler took an embedded BEGIN ... END; it now refuses it
+  as IBM i does.
+- An LDIF file whose attribute type began with # was accepted and then
+  written back as a comment.
+- NetServer could not be set to start with TCP/IP.
+- NFS: a lock-manager SHARE (or another job's open) of a file an NFS
+  client had just written could be refused for a few seconds, until the
+  server's kept descriptor timed out. The server now closes it before
+  it gives its lease back, so the waiting open goes on at once.
+
+New function:
+- CHGTCPSVR changes whether NetServer, the host servers and the SSH
+  server start with TCP/IP (AUTOSTART only); Navigator sets it on the
+  TCP/IP Servers page and on the NetServer page. Other changes to these
+  servers are refused with TCP1626 and TCP1631.
+- SQL: a column named schema.table.column; a dynamic compound statement
+  (BEGIN ... END) on its own; the built-in QSYS2 and SYSTOOLS routines in
+  SYSROUTINES, SYSFUNCS, SYSPROCS and SYSPARMS.
+- QAP version 13: an SQL failure gives the line and column where the
+  statement could not be parsed.
+
+What the PTF changes:
+- Replaces the Licensed Internal Code.
+- Replaces QSYS/QCPFMSG (CPF8056), QSYS/QSTXTMSG (the CPYF listing's
+  labels) and QSYS/QTCPMSG (TCP1623, TCP1626, TCP1631) and the panel
+  group QSYS/QHTOCCMD (CHGTCPSVR's help).
+- A replaced object that a job holds goes to QRPLOBJ.
+
+Special instructions:
+- This PTF replaces the Licensed Internal Code. APYPTF writes the new
+  image into the slot not in use; the next IPL starts from it.
+  RMVPTF and an IPL return to the previous image.
+- CL programs that ran past a failing command without MONMSG now stop
+  at it; add MONMSG where the failure is expected.
+"""
+
+[[object]]
+library = "QSYS"
+name = "QCPFMSG"
+type = "*MSGF"
+
+[[object]]
+library = "QSYS"
+name = "QSTXTMSG"
+type = "*MSGF"
+
+[[object]]
+library = "QSYS"
+name = "QTCPMSG"
+type = "*MSGF"
+
+[[object]]
+library = "QSYS"
+name = "QHTOCCMD"
+type = "*PNLGRP"
