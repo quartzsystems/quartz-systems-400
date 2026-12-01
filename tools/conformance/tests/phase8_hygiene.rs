@@ -148,6 +148,8 @@ fn golden_text_stays_in_the_golden_directory() {
             || f.starts_with(root.join("tools/conformance/oracle/qdecimal"))
             || f.starts_with(root.join("tools/conformance/oracle/net"))
             || f.starts_with(root.join("tools/conformance/oracle/save"))
+            // CPYF *PRINT and the displays of a catalog view, as pub400 lists them.
+            || f.starts_with(root.join("tools/conformance/oracle/cpyfprt"))
         {
             continue;
         }

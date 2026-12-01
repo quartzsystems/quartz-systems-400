@@ -79,10 +79,18 @@ pub fn qs400() -> Result<Product> {
                 manifest: "tools/smbtest/Cargo.toml",
                 // `rsa` comes only through the `smb` client's sspi/picky, which pin a
                 // release candidate; the host test client signs on with NTLM only.
-                ignore: &[(
-                    "RUSTSEC-2023-0071",
-                    "rsa only via sspi/picky in the host test client tools/smbtest (NTLM, no RSA use)",
-                )],
+                ignore: &[
+                    (
+                        "RUSTSEC-2023-0071",
+                        "rsa only via sspi/picky in the host test client tools/smbtest (NTLM, no RSA use)",
+                    ),
+                    (
+                        // sspi pins curve25519-dalek =5.0.0-rc.1, whose AVX-512 backend needs
+                        // an unstable cfg on nightly; the test client builds on stable.
+                        "RUSTSEC-2026-0620",
+                        "dalek 5.0.0-rc.1 via sspi in the host test client tools/smbtest; AVX-512 backend needs nightly",
+                    ),
+                ],
             },
             Standalone {
                 // The NFS test client: its own lockfile, the server only in its tests.
