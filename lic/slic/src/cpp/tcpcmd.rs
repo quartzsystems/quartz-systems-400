@@ -32,6 +32,8 @@ use tcpcfg::{Config, Error};
 use crate::ipl::system::System;
 use crate::stgsvc::tcp;
 
+use super::msgout;
+
 /// Run one of the commands; `None` when it is not one.
 pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
     let r = match name {
@@ -1091,13 +1093,39 @@ fn chg_svr(system: &mut System, parms: &Parms) -> Result<CmdReply, Error> {
         auto: auto.map(|a| yes_no(&a, "AUTOSTART")).transpose()?,
         text: text_param(parms),
     };
-    changed(
+    let ids = [
+        c.special.clone(),
+        c.name.clone().unwrap_or_default(),
+        c.kind.clone().unwrap_or_default(),
+    ];
+    match changed(
         system,
         Table::Servers,
         msg::CHANGED,
         "TCP/IP server",
         |cfg| change_server(cfg, c),
-    )
+    ) {
+        Err(e) if e.msgid == msg::SVR_NOT_DEFINED || e.msgid == msg::SVR_NOT_ADDED => {
+            Ok(not_changed(&e, &ids))
+        }
+        r => r,
+    }
+}
+
+/// IBM's refusal of `CHGTCPSVR` (`QSYS/QTCPMSG` on the oracle): the
+/// diagnostic `e` says why, then the escape `TCP1631`; both take the
+/// server, its name and type, and a server (`*CHAR 10, 30, 30, 10`).
+fn not_changed(e: &Error, ids: &[String; 3]) -> CmdReply {
+    let [special, name, kind] = ids;
+    let fields = [
+        msgout::Field::Char(special, 10),
+        msgout::Field::Char(name, 30),
+        msgout::Field::Char(kind, 30),
+        msgout::Field::Char(special, 10),
+    ];
+    let mut r = msgout::escape(msg::SVR_NOT_CHANGED, &fields, "");
+    r.messages.push(msgout::diagnostic(&e.msgid, &fields));
+    r
 }
 
 /// What `CHGTCPSVR` asks for; `None` is `*SAME`.
@@ -1113,16 +1141,18 @@ struct SvrChange {
 /// `CHGTCPSVR` against the configuration: a user-defined server, or the
 /// autostart of a standard server with no `CHGxxxA` of its own
 /// (`*NETSVR`), whose other values are not the command's to change.
+/// Another standard server is not one `ADDTCPSVR` added (`TCP1626`).
 fn change_server(cfg: &mut Config, c: SvrChange) -> tcpcfg::Result<()> {
     let user = cfg
         .servers
         .user
         .iter()
         .any(|u| u.special.eq_ignore_ascii_case(&c.special));
-    if !user
-        && servers::registry::lookup(&c.special)
-            .is_some_and(servers::ServerSpec::chgtcpsvr_autostart)
-    {
+    let standard = servers::registry::lookup(&c.special).filter(|_| !user);
+    if standard.is_some_and(|s| !s.chgtcpsvr_autostart()) {
+        return Err(tcpcfg::model::svr::not_added(&c.special, "AUTOSTART"));
+    }
+    if standard.is_some() {
         let pgm = c.pgm.as_ref().map(|(n, l)| format!("{l}/{n}"));
         let text = c
             .text
@@ -1376,7 +1406,7 @@ mod tests {
         let mut c = netsvr(Some(true));
         c.text = Some(String::new());
         let e = change_server(&mut cfg, c).unwrap_err();
-        assert_eq!(e.msgid, msg::BAD_VALUE);
+        assert_eq!(e.msgid, msg::SVR_NOT_ADDED);
         assert!(e.text.contains("TEXT"), "{}", e.text);
         assert!(!cfg.servers.get("*NETSVR").unwrap().autostart);
         // A server with its own command stays its command's.
@@ -1384,8 +1414,30 @@ mod tests {
         c.special = "*TELNET".into();
         assert_eq!(
             change_server(&mut cfg, c).unwrap_err().msgid,
-            msg::NOT_FOUND
+            msg::SVR_NOT_ADDED
         );
         assert!(cfg.servers.get("*TELNET").unwrap().autostart);
+        let mut c = netsvr(None);
+        c.special = "*NOPE".into();
+        assert_eq!(
+            change_server(&mut cfg, c).unwrap_err().msgid,
+            msg::SVR_NOT_DEFINED
+        );
+    }
+
+    #[test]
+    fn chgtcpsvr_refusal_is_ibms() {
+        let e = Error::new(msg::SVR_NOT_ADDED, "x");
+        let ids = ["*NETSVR".to_string(), String::new(), String::new()];
+        let r = not_changed(&e, &ids);
+        let esc = r.escape.expect("escape");
+        assert_eq!((esc.msgid.as_str(), esc.kind), ("TCP1631", 7));
+        assert_eq!(esc.data.len(), 10 + 30 + 30 + 10);
+        assert_eq!(r.messages.len(), 1);
+        assert_eq!(
+            (r.messages[0].msgid.as_str(), r.messages[0].kind),
+            ("TCP1626", 2)
+        );
+        assert_eq!(r.messages[0].data, esc.data);
     }
 }

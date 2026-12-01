@@ -176,9 +176,7 @@ impl Servers {
             .user
             .iter_mut()
             .find(|u| u.special.eq_ignore_ascii_case(special))
-            .ok_or_else(|| {
-                Error::new(msg::NOT_FOUND, format!("Server {special} is not defined."))
-            })?;
+            .ok_or_else(|| not_defined(special))?;
         f(u);
         Ok(())
     }
@@ -186,23 +184,22 @@ impl Servers {
     /// `CHGTCPSVR` of a standard server: only its `AUTOSTART`, and only
     /// for a server `CHGTCPSVR` owns (one without a `CHGxxxA` command of
     /// its own; the caller says which). Any other value given (`PGM`,
-    /// `SVRNAME`, `SVRTYPE`, `TEXT`), as `(keyword, value)`, is refused.
+    /// `SVRNAME`, `SVRTYPE`, `TEXT`), as `(keyword, value)`, is refused
+    /// with IBM's `TCP1626`: the server is not one `ADDTCPSVR` added.
     pub fn change_standard(
         &mut self,
         special: &str,
         autostart: Option<bool>,
         given: &[(&str, &str)],
     ) -> Result<()> {
-        if let Some((k, v)) = given.first() {
-            return Err(bad(k, v));
+        if let Some((k, _)) = given.first() {
+            return Err(not_added(special, k));
         }
         let a = self
             .attrs
             .iter_mut()
             .find(|a| a.server.eq_ignore_ascii_case(special))
-            .ok_or_else(|| {
-                Error::new(msg::NOT_FOUND, format!("Server {special} is not defined."))
-            })?;
+            .ok_or_else(|| not_defined(special))?;
         if let Some(on) = autostart {
             a.autostart = on;
         }
@@ -220,6 +217,23 @@ impl Servers {
             })?;
         Ok(self.user.remove(at))
     }
+}
+
+/// `TCP1623`: no server has the special value.
+fn not_defined(special: &str) -> Error {
+    Error::new(
+        msg::SVR_NOT_DEFINED,
+        format!("Server {special} is not defined."),
+    )
+}
+
+/// `TCP1626`: a server `ADDTCPSVR` did not add; `kwd` is the value it
+/// cannot take.
+pub fn not_added(special: &str, kwd: &str) -> Error {
+    Error::new(
+        msg::SVR_NOT_ADDED,
+        format!("Server {special} was not added with ADDTCPSVR; {kwd} cannot be changed."),
+    )
 }
 
 #[cfg(test)]
@@ -269,7 +283,7 @@ mod tests {
         let e = s
             .change_standard("*NETSVR", Some(false), &[("PGM", "QGPL/X")])
             .unwrap_err();
-        assert_eq!(e.msgid, msg::BAD_VALUE);
+        assert_eq!(e.msgid, msg::SVR_NOT_ADDED);
         assert!(s.get("*NETSVR").unwrap().autostart, "refused: unchanged");
         s.change_standard("*NETSVR", Some(false), &[]).unwrap();
         assert!(!s.autostart().contains(&"*NETSVR".to_string()));
@@ -277,7 +291,11 @@ mod tests {
             s.change_standard("*NOPE", Some(true), &[])
                 .unwrap_err()
                 .msgid,
-            msg::NOT_FOUND
+            msg::SVR_NOT_DEFINED
+        );
+        assert_eq!(
+            s.change_user("*NOPE", |_| {}).unwrap_err().msgid,
+            msg::SVR_NOT_DEFINED
         );
     }
 }

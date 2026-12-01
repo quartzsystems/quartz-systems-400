@@ -41,6 +41,7 @@ query returns no rows; those files record the failure.
 | `cl-log.txt` | the remote command server | every command run with its messages: the `PING` messages (`TCP3203`, `TCP3204`, `TCP3215`, `TCP3211`, `TCP3210`, and `TCP3202` for `::1`) and the work-file commands |
 | `nettools-cl-log.txt` | the remote command server, 2026-10-30 | `TRACEROUTE`/`TRCTCPRTE` (`TCP3260` and one `TCP3261` per hop; `OUTPUT(*VERBOSE)` packet dumps as `CPF9897`/`CPF9898`), `PING` timeouts (`TCP3206`), `*QUIET` and `*ESCAPE`, an unknown name (`TCP3202`), `CHKCMNTRC` refused to the profile |
 | `messages-qtcpmsg-tools.txt` | `QSYS2.MESSAGE_FILE_DATA` | `QSYS/QTCPMSG` `TCP32*`, `TCP33*`, `TCP34*`: the PING, ARPING, NDPING and TRACEROUTE message ids with their substitution layouts |
+| `messages-qtcpmsg-svr.txt` | `QSYS2.MESSAGE_FILE_DATA` | `QSYS/QTCPMSG` `TCP1620` to `TCP1641`: the `ADDTCPSVR`, `CHGTCPSVR` and `RMVTCPSVR` message ids with their substitution layouts (taken 2026-11-30) |
 | `messages-cmntrc.txt` | `QSYS2.MESSAGE_FILE_DATA` | `QCPFMSG` `CPF39A*` to `CPF39D*`, `CPC39*`, `CPI39*`: the communications trace messages (`CPF39A0` to `CPF39A5`, `CPF39AA`, `CPF39B1`, ...) |
 
 `WRKSRVTBLE`, `WRKPCLTBLE` and `WRKTCPHTE OUTPUT(*PRINT)` are refused

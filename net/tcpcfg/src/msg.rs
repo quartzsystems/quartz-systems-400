@@ -60,6 +60,13 @@ pub const FULL: &str = "TCP1D0D";
 pub const NO_IFC: &str = "TCP2658";
 /// TCP/IP services not available (oracle `QTCPMSGF`).
 pub const NOT_AVAILABLE: &str = "TCP2640";
+/// `CHGTCPSVR`/`RMVTCPSVR`: no such server (oracle `QSYS/QTCPMSG`).
+pub const SVR_NOT_DEFINED: &str = "TCP1623";
+/// `CHGTCPSVR`/`RMVTCPSVR`: a server `ADDTCPSVR` did not add (oracle
+/// `QSYS/QTCPMSG`).
+pub const SVR_NOT_ADDED: &str = "TCP1626";
+/// `CHGTCPSVR`'s escape after either (oracle `QSYS/QTCPMSG`).
+pub const SVR_NOT_CHANGED: &str = "TCP1631";
 /// Start of a line failed (oracle `QTCPMSGF`).
 pub const LINE_FAILED: &str = "TCP8007";
 /// Line not found (oracle `QTCPMSGF`).
@@ -109,6 +116,9 @@ pub const ALL: &[&str] = &[
     FULL,
     NO_IFC,
     NOT_AVAILABLE,
+    SVR_NOT_DEFINED,
+    SVR_NOT_ADDED,
+    SVR_NOT_CHANGED,
     LINE_FAILED,
     LINE_NOT_FOUND,
     DUPLICATE,

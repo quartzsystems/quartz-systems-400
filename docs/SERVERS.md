@@ -71,8 +71,9 @@ once its hooks are registered; `Blocked` names what it waits for;
   and, as on IBM i, the autostart of a standard server with no `CHG*A`
   command of its own (`ServerSpec::chgtcpsvr_autostart`: `*SSHD`,
   `*HOSTSVR`, `*NETSVR`); for those any other parameter but `*SAME` is
-  refused with `TCP1D08`. Another standard server's autostart is its
-  `CHG*A` command's `AUTOSTART` (`CHGTCPSVR` answers `TCP1D07`).
+  refused with `TCP1626` and the escape `TCP1631` (IBM's; `TCPIP.md`).
+  Another standard server's autostart is its `CHG*A` command's
+  `AUTOSTART` (`CHGTCPSVR` answers `TCP1626`, `TCP1631`).
 - `STRTCP STRSVR(*YES)` asks the storage service for the autostart list
   (the server table's `QATOCSTART`) and starts each through
   `servers::framework::Starter`; `ENDTCP ENDSVR(*YES)` ends every

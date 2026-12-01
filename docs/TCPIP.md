@@ -215,10 +215,26 @@ checks them) with our prompt texts. A change needs `*IOSYSCFG`.
 | `CHGTCPDMN` | the local names, the search list, `*LOCAL`/`*REMOTE`, up to three name servers, port, protocol, retries |
 | `CHGTCPA` | every attribute of the definition; below |
 | `ADDTCPPORT`, `RMVTCPPORT` | port restrictions (at most 100); a range of a protocol may repeat for more profiles but not overlap partly |
-| `ADDTCPSVR`, `CHGTCPSVR`, `RMVTCPSVR` | user-defined servers in `QATOCSTART`; `CHGTCPSVR AUTOSTART()` also of a standard server without a `CHGxxxA` (`*NETSVR`, `*HOSTSVR`, `*SSHD`) |
+| `ADDTCPSVR`, `CHGTCPSVR`, `RMVTCPSVR` | user-defined servers in `QATOCSTART`; `CHGTCPSVR AUTOSTART()` also of a standard server without a `CHGxxxA` (`*NETSVR`, `*HOSTSVR`, `*SSHD`); its refusals below |
 | `ADDSRVTBLE`, `RMVSRVTBLE`, `ADDPCLTBLE`, `RMVPCLTBLE`, `ADDNETTBLE`, `RMVNETTBLE` | the related tables |
 | `STRTCP`, `ENDTCP`, `ENDTCPABN` | in the job: the service applies or ends the configuration; the job starts and ends the servers |
 | `CFGTCP`, `CFGTCPAPP`, `CFGTCPSNMP`, `CFGTCPRTD`, `CFGTCPBP`, `CFGTCPTELN`, `CFGTCPSMTP`, `CFGTCPPTP`, `WRKSRVTBLE`, `WRKPCLTBLE`, `WRKNETTBLE` | the menus and lists, below |
+
+`CHGTCPSVR` refuses as IBM's does: a diagnostic, then the escape
+`TCP1631` (server not changed), each with IBM's data (`*CHAR 10`
+server, `*CHAR 30` name, `*CHAR 30` type, `*CHAR 10`). The diagnostic is
+`TCP1623` for a special value no server has, and `TCP1626` (not added
+with `ADDTCPSVR`) for a standard server: any value but `AUTOSTART` on
+`*NETSVR`, `*HOSTSVR` or `*SSHD`, anything on another (its `CHGxxxA`
+has its autostart). The evidence: IBM's CHGTCPSVR page at 7.1 and 7.5
+names the one escape `TCP1631` and says the command changes a server
+`ADDTCPSVR` defined; `QSYS/QTCPMSG` on pub400 holds `TCP1623` and
+`TCP1626` for that change with the layout above
+(`tools/conformance/oracle/net/pub400/messages-qtcpmsg-svr.txt`); IBM i
+users set `*SSHD`'s autostart with `CHGTCPSVR SVRSPCVAL(*SSHD)
+AUTOSTART(*YES)` (midrange.com, 2015 and 2019). The command was not run
+on an oracle (it changes configuration), so which diagnostic IBM sends
+for `PGM` on `*SSHD` is inferred from the texts, not seen.
 
 Messages are in `QSYS/QTCPMSG` (`runtime/msgf/msgs/qtcpmsg.toml`): the
 identifiers the oracle's `QTCP/QTCPMSGF` shows keep its numbers and
