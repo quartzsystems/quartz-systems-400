@@ -12,6 +12,7 @@
 
 pub mod markers;
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::io;
@@ -46,19 +47,32 @@ pub fn sql_refused(sql: &str) -> Option<String> {
     Some(format!("{}\n", text.trim_matches('\n')))
 }
 
-/// The inventory block's body for `found`.
+/// The inventory block's body for `found`: each marker by file, form
+/// and reason, without its line, so an edit elsewhere in the file leaves
+/// it current. A marker repeating an earlier one of its file (same form
+/// and reason) is told apart by its place among them: `(2)`, `(3)`.
 #[must_use]
 pub fn inventory(found: &[markers::Marker]) -> String {
     let mut s = format!(
-        "{} markers in the tree.\n\n| Marker | Where | Reason |\n|---|---|---|\n",
+        "{} markers in the tree.
+
+| Marker | Where | Reason |
+|---|---|---|
+",
         found.len()
     );
+    let mut seen: HashMap<(&str, &str, &str), usize> = HashMap::new();
     for m in found {
-        let _ = writeln!(
-            s,
-            "| `{}` | `{}:{}` | {} |",
-            m.form, m.file, m.line, m.reason
-        );
+        let n = seen
+            .entry((m.file.as_str(), m.form.as_str(), m.reason.as_str()))
+            .or_default();
+        *n += 1;
+        let nth = if *n > 1 {
+            format!(" ({n})")
+        } else {
+            String::new()
+        };
+        let _ = writeln!(s, "| `{}` | `{}`{nth} | {} |", m.form, m.file, m.reason);
     }
     s
 }

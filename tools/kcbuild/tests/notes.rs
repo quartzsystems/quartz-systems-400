@@ -48,8 +48,8 @@ fn stale_then_current_then_strict() {
     let text = fs::read_to_string(dir.join(notes::NOTES)).unwrap();
     assert!(text.contains("Prose the lead writes."));
     assert!(text.contains("- `LOCK TABLE`: refused SQL0084"));
-    assert!(text.contains("| `BLOCKED(sql)` | `src/a.rs:1` | the old form |"));
-    assert!(text.contains("| `NEEDS-CODY` | `src/a.rs:3` | hardware |"));
+    assert!(text.contains("| `BLOCKED(sql)` | `src/a.rs` | the old form |"));
+    assert!(text.contains("| `NEEDS-CODY` | `src/a.rs` | hardware |"));
     // Strict: the old form fails.
     let strict = notes::problems(&dir, false).unwrap();
     assert_eq!(
@@ -70,5 +70,35 @@ fn stale_then_current_then_strict() {
     assert_eq!(notes::problems(&dir, false).unwrap().len(), 1);
     let out = dir.join("kc");
     assert!(kcbuild::build_checked(&dir, &out, false).is_err());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_edit_above_a_marker_keeps_the_inventory() {
+    let dir = tree("stable");
+    fs::write(
+        dir.join("src/a.rs"),
+        "// BLOCKED(rel): same\nfn a() {}\n// BLOCKED(rel): same\n// NEEDS-CODY: hardware\n",
+    )
+    .unwrap();
+    notes::update(&dir).unwrap();
+    let text = fs::read_to_string(dir.join(notes::NOTES)).unwrap();
+    assert!(text.contains("| `BLOCKED(rel)` | `src/a.rs` | same |"));
+    assert!(text.contains("| `BLOCKED(rel)` | `src/a.rs` (2) | same |"));
+    assert!(text.contains("| `NEEDS-CODY` | `src/a.rs` | hardware |"));
+    // Lines added above the markers: still current.
+    fs::write(
+        dir.join("src/a.rs"),
+        "// new\n\n// BLOCKED(rel): same\nfn a() {}\nfn b() {}\n// BLOCKED(rel): same\n// NEEDS-CODY: hardware\n",
+    )
+    .unwrap();
+    assert!(notes::problems(&dir, false).unwrap().is_empty());
+    // A marker removed: stale.
+    fs::write(
+        dir.join("src/a.rs"),
+        "// BLOCKED(rel): same\n// NEEDS-CODY: hardware\n",
+    )
+    .unwrap();
+    assert_eq!(notes::problems(&dir, false).unwrap().len(), 1);
     let _ = fs::remove_dir_all(&dir);
 }
