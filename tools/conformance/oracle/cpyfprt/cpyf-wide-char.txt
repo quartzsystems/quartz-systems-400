@@ -1,0 +1,25 @@
+1  5770SS1 V7R5M0  220415         COPY FILE                {lib}/CPYWIDE  CPYWIDE               26-12-01 00:44:56  Page         1
+-  From file . . . . . :  {lib}/CPYWIDE         Member  . . :  CPYWIDE             Record format . . . . . :  CPYWIDE
+   Record length . . . :  153
+   To file . . . . . . :  *PRINT
+-            RCDNBR  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0
+0                 1  ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJ
+                     ABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJABCDEFGHIJ  ¬
+0                 2  SHORT
+-
+   2 records copied to member or label *N in file QSYSPRT in library QSYS. 0 records excluded.
+-                              * * * * *   E N D   O F   C O M P U T E R   P R I N T O U T   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+0                                                    -=* https://pub400.com *=-

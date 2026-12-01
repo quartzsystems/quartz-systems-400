@@ -1,0 +1,322 @@
+1  5770SS1 V7R5M0  220415      Display File Field Description                                     26-12-01   0:45:20       Page    1
+0  Input parameters
+     File  . . . . . . . . . . . . . . . . . . . :  SYSTABLES
+       Library . . . . . . . . . . . . . . . . . :  QSYS2
+0  File Information
+0    File  . . . . . . . . . . . . . . . . . . . :  SYSTABLES
+       Library . . . . . . . . . . . . . . . . . :  QSYS2
+     File location . . . . . . . . . . . . . . . :  *LCL
+     Externally described  . . . . . . . . . . . :  Yes
+     Number of record formats  . . . . . . . . . :      1
+     Type of file  . . . . . . . . . . . . . . . :  Logical
+     SQL file type . . . . . . . . . . . . . . . :  VIEW
+     File creation date  . . . . . . . . . . . . :  25-12-02
+0  Record Format Information
+0    Record format . . . . . . . . . . . . . . . :  SYSTABLES
+     Format level identifier . . . . . . . . . . :  4B8DF7FCD6430
+     Number of fields  . . . . . . . . . . . . . :     33
+     Record length . . . . . . . . . . . . . . . :   5098
+     Format text . . . . . . . . . . . . . . . . :  FORMAT0001
+0  Field Level Information
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    NAME       CHAR          128     130         1        Input    TABLE_NAME
+       Field text  . . . . . . . . . . . . . . . :  Long file name
+       Alternative name  . . . . . . . . . . . . :
+           TABLE_NAME
+       Variable length field
+       Renamed field . . . . . . . . . . . . . . :  DBXLFI
+       Coded Character Set Identifier  . . . . . :     37
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    CREATOR    CHAR          128     130       131        Input    TABLE_OWNER
+       Alternative name  . . . . . . . . . . . . :
+           TABLE_OWNER
+       Variable length field
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         VARCHAR ( STRIP ( DBXOWN , TRAILING ) , 128 )
+     TYPE       CHAR            1       1       261        Input    TABLE_TYPE
+       Alternative name  . . . . . . . . . . . . :
+           TABLE_TYPE
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         SUBSTR ( DBXATR , 1 , 1 )
+-
+-
+0                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415      Display File Field Description                                     26-12-01   0:45:20       Page    2
+0  Record format . . . . :  SYSTABLES     File . . . :  SYSTABLES    Library . . . . . . . . . . :  QSYS2
+-               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    COLCOUNT   BINARY       9  0       4       262        Input    COLUMN_COUNT
+       Alternative name  . . . . . . . . . . . . :
+           COLUMN_COUNT
+       Derived field text  . . . . . . . . . . . :
+         INTEGER ( DBXNFL )
+     RECLENGTH  BINARY       9  0       4       266        Input    ROW_LENGTH
+       Alternative name  . . . . . . . . . . . . :
+           ROW_LENGTH
+       Derived field text  . . . . . . . . . . . :
+         INTEGER ( DBXRDL )
+     LABEL      GRAPHIC        50     102       270        Input    TABLE_TEXT
+       Field text  . . . . . . . . . . . . . . . :  File text
+       Alternative name  . . . . . . . . . . . . :
+           TABLE_TEXT
+       Variable length field
+       Renamed field . . . . . . . . . . . . . . :  DBXTXT2
+       Coded Character Set Identifier  . . . . . :   1200
+       UCS2 or Unicode conversion  . . . . . . . :  *CONVERT
+       Normalize data  . . . . . . . . . . . . . :  No
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    REMARKS    GRAPHIC      2000    4002       372        Input    LONG_COMMENT
+       Field text  . . . . . . . . . . . . . . . :  Long file description
+       Alternative name  . . . . . . . . . . . . :
+           LONG_COMMENT
+       Variable length field
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXREM
+       Coded Character Set Identifier  . . . . . :   1200
+       UCS2 or Unicode conversion  . . . . . . . :  *CONVERT
+       Normalize data  . . . . . . . . . . . . . :  No
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    DBNAME     CHAR          128     130      4374        Input    TABLE_SCHEMA
+       Field text  . . . . . . . . . . . . . . . :  Library name
+       Alternative name  . . . . . . . . . . . . :
+           TABLE_SCHEMA
+       Variable length field
+       Renamed field . . . . . . . . . . . . . . :  DBXLB2
+       Coded Character Set Identifier  . . . . . :     37
+-
+-
+-
+                                                     -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415      Display File Field Description                                     26-12-01   0:45:20       Page    3
+0  Record format . . . . :  SYSTABLES     File . . . :  SYSTABLES    Library . . . . . . . . . . :  QSYS2
+-               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    ALTEREDTS  TIMESTAMP   26  6      26      4504        Input    LAST_ALTERED_TIMESTA
+                                                                    MP
+0      Field text  . . . . . . . . . . . . . . . :  File change timestamp
+       Alternative name  . . . . . . . . . . . . :
+           LAST_ALTERED_TIMESTAMP
+       Renamed field . . . . . . . . . . . . . . :  DBXATS
+       Coded Character Set Identifier  . . . . . :     37
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    SYS_TNAME  CHAR           10      10      4530        Input    SYSTEM_TABLE_NAME
+       Field text  . . . . . . . . . . . . . . . :  File name
+       Alternative name  . . . . . . . . . . . . :
+           SYSTEM_TABLE_NAME
+       Renamed field . . . . . . . . . . . . . . :  DBXFIL
+       Coded Character Set Identifier  . . . . . :     37
+     SYS_DNAME  CHAR           10      10      4540        Input    SYSTEM_TABLE_SCHEMA
+       Field text  . . . . . . . . . . . . . . . :  Library name
+       Alternative name  . . . . . . . . . . . . :
+           SYSTEM_TABLE_SCHEMA
+       Renamed field . . . . . . . . . . . . . . :  DBXLIB
+       Coded Character Set Identifier  . . . . . :     37
+     FILETYPE   CHAR            1       1      4550        Input    FILE_TYPE
+       Field text  . . . . . . . . . . . . . . . :  D-data file, S-source file
+       Alternative name  . . . . . . . . . . . . :
+           FILE_TYPE
+       Renamed field . . . . . . . . . . . . . . :  DBXTYP
+       Coded Character Set Identifier  . . . . . :     37
+     LOCATION   CHAR           18      20      4551        Input    BASE_TABLE_CATALOG
+       Field text  . . . . . . . . . . . . . . . :  Alias Relational Database name
+       Alternative name  . . . . . . . . . . . . :
+           BASE_TABLE_CATALOG
+       Variable length field
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXADB
+       Coded Character Set Identifier  . . . . . :     37
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    TBDBNAME   CHAR          128     130      4571        Input    BASE_TABLE_SCHEMA
+       Field text  . . . . . . . . . . . . . . . :  Alias Library name
+       Alternative name  . . . . . . . . . . . . :
+           BASE_TABLE_SCHEMA
+       Variable length field
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXALB
+-
+0                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415      Display File Field Description                                     26-12-01   0:45:20       Page    4
+0  Record format . . . . :  SYSTABLES     File . . . :  SYSTABLES    Library . . . . . . . . . . :  QSYS2
+0      Coded Character Set Identifier  . . . . . :     37
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    TBNAME     CHAR          128     130      4701        Input    BASE_TABLE_NAME
+       Field text  . . . . . . . . . . . . . . . :  Alias File name
+       Alternative name  . . . . . . . . . . . . :
+           BASE_TABLE_NAME
+       Variable length field
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXAFL
+       Coded Character Set Identifier  . . . . . :     37
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    TBMEMBER   CHAR           10      12      4831        Input    BASE_TABLE_MEMBER
+       Field text  . . . . . . . . . . . . . . . :  Alias Member name
+       Alternative name  . . . . . . . . . . . . :
+           BASE_TABLE_MEMBER
+       Variable length field
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXAMB
+       Coded Character Set Identifier  . . . . . :     37
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    SYSTABLE   CHAR            1       1      4843        Input    SYSTEM_TABLE
+       Field text  . . . . . . . . . . . . . . . :  Y-System File
+       Alternative name  . . . . . . . . . . . . :
+           SYSTEM_TABLE
+       Renamed field . . . . . . . . . . . . . . :  DBXSYS
+       Coded Character Set Identifier  . . . . . :     37
+     SELECTOMIT CHAR            1       1      4844        Input    SELECT_OMIT
+       Field text  . . . . . . . . . . . . . . . :  Y-S/O logical, D-DYNSLT, N-Not S/O Logical
+       Alternative name  . . . . . . . . . . . . :
+           SELECT_OMIT
+       Renamed field . . . . . . . . . . . . . . :  DBXSO
+       Coded Character Set Identifier  . . . . . :     37
+     INSERTABLE CHAR            3       5      4845        Input    IS_INSERTABLE_INTO
+       Alternative name  . . . . . . . . . . . . :
+           IS_INSERTABLE_INTO
+       Variable length field
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         CASE DBXINSERT WHEN 'Y' THEN 'YES' ELSE 'NO' END
+-
+-
+-
+                                                     -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415      Display File Field Description                                     26-12-01   0:45:20       Page    5
+0  Record format . . . . :  SYSTABLES     File . . . :  SYSTABLES    Library . . . . . . . . . . :  QSYS2
+-               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    IASPNUMBER BINARY       4  0       2      4850        Input    IASP_NUMBER
+       Field text  . . . . . . . . . . . . . . . :  Primary ASP
+       Alternative name  . . . . . . . . . . . . :
+           IASP_NUMBER
+       Renamed field . . . . . . . . . . . . . . :  DBX_PASP
+     ENABLED    CHAR            3       5      4852        Input    ENABLED
+       Variable length field
+       Allows the null value
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         CASE DBXMQTOPT WHEN 'E' THEN 'YES' WHEN 'D' THEN 'NO' ELSE DBXMQTOPT END
+     MAINTAIN   CHAR            6       8      4857        Input    MAINTENANCE
+       Alternative name  . . . . . . . . . . . . :
+           MAINTENANCE
+       Variable length field
+       Allows the null value
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         CASE DBXMQTMAIN WHEN 'U' THEN 'USER' WHEN 'S' THEN 'SYSTEM' ELSE DBXMQTMAIN END
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    REFRESH    CHAR            9      11      4865        Input    REFRESH
+       Variable length field
+       Allows the null value
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         CASE DBXMQTRMOD WHEN 'D' THEN 'DEFERRED' WHEN 'I' THEN 'IMMEDIATE' ELSE DBXMQTRM
+         OD END
+     REFRESHDTS TIMESTAMP   26  6      26      4876        Input    REFRESH_TIME
+       Alternative name  . . . . . . . . . . . . :
+           REFRESH_TIME
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXMQTREF
+       Coded Character Set Identifier  . . . . . :     37
+     MQTDEF     DBCLOB    2097152      43      4902        Input    MQT_DEFINITION
+       Alternative name  . . . . . . . . . . . . :
+           MQT_DEFINITION
+       Allocated Length  . . . . . . . . . . . . :      0
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXMQTTXT
+       Coded Character Set Identifier  . . . . . :  13488
+       UCS2 or Unicode conversion  . . . . . . . :  *CONVERT
+-
+-
+-
+                                                     -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415      Display File Field Description                                     26-12-01   0:45:20       Page    6
+0  Record format . . . . :  SYSTABLES     File . . . :  SYSTABLES    Library . . . . . . . . . . :  QSYS2
+-               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    ISOLATION  CHAR            2       2      4945        Input    ISOLATION
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXMQTCMT
+       Coded Character Set Identifier  . . . . . :     37
+     PART_TABLE CHAR           11      13      4947        Input    PARTITION_TABLE
+       Alternative name  . . . . . . . . . . . . :
+           PARTITION_TABLE
+       Variable length field
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         CASE WHEN DBXPART = 0 THEN 'NO' WHEN DBXPART > 0 THEN 'YES' ELSE 'DISTRIBUTED' E
+         ND
+     DEFINER    CHAR          128     130      4960        Input    TABLE_DEFINER
+       Alternative name  . . . . . . . . . . . . :
+           TABLE_DEFINER
+       Variable length field
+       Allows the null value
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         VARCHAR ( STRIP ( DBXDEFINER ) , 128 )
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    MQTRSTDFR  CHAR            1       1      5090        Input    MQT_RESTORE_DEFERRED
+       Alternative name  . . . . . . . . . . . . :
+           MQT_RESTORE_DEFERRED
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXMQTRDFR
+       Coded Character Set Identifier  . . . . . :     37
+     DECFLTRND  CHAR            1       1      5091        Input    ROUNDING_MODE
+       Field text  . . . . . . . . . . . . . . . :  Decimal float rounding mode
+       Alternative name  . . . . . . . . . . . . :
+           ROUNDING_MODE
+       Allows the null value
+       Renamed field . . . . . . . . . . . . . . :  DBXDECFRND
+       Coded Character Set Identifier  . . . . . :     37
+0               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    CONTROL    CHAR            1       1      5092        Input    CONTROL
+       Field text  . . . . . . . . . . . . . . . :  Access control: Blank-none, R-row, C-column B-both
+       Renamed field . . . . . . . . . . . . . . :  DBXCTL
+       Coded Character Set Identifier  . . . . . :     37
+-
+-
+-                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415      Display File Field Description                                     26-12-01   0:45:20       Page    7
+0  Record format . . . . :  SYSTABLES     File . . . :  SYSTABLES    Library . . . . . . . . . . :  QSYS2
+-               Data        Field  Buffer    Buffer        Field    Column
+     Field      Type       Length  Length  Position        Usage    Heading
+0    TEMPORALTY CHAR            1       1      5093        Input    TEMPORAL_TYPE
+       Field text  . . . . . . . . . . . . . . . :  Temporal table type: S-system, H-history, N-none
+       Alternative name  . . . . . . . . . . . . :
+           TEMPORAL_TYPE
+       Renamed field . . . . . . . . . . . . . . :  DBXTMPTYP
+       Coded Character Set Identifier  . . . . . :     37
+     DROPRULE   CHAR            3       5      5094        Input    RESTRICT_ON_DROP
+       Alternative name  . . . . . . . . . . . . :
+           RESTRICT_ON_DROP
+       Variable length field
+       Coded Character Set Identifier  . . . . . :     37
+       Derived field text  . . . . . . . . . . . :
+         CASE DBXRSTDRP WHEN 'Y' THEN 'YES' ELSE 'NO' END
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+0                                                    -=* https://pub400.com *=-

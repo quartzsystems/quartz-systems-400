@@ -1,0 +1,43 @@
+1  5770SS1 V7R5M0  220415               Display Data Base Relations                               26-12-01   0:45:25       Page    1
+0  DSPDBR Command Input
+     File  . . . . . . . . . . . . . . . . . . . : FILE       SYSTABLES
+       Library . . . . . . . . . . . . . . . . . :            QSYS2
+     Member  . . . . . . . . . . . . . . . . . . : MBR        *NONE
+     Record format . . . . . . . . . . . . . . . : RCDFMT     *NONE
+     Output  . . . . . . . . . . . . . . . . . . : OUTPUT     *PRINT
+0  Specifications
+     Type of file  . . . . . . . . . . . . . . . :            Logical
+     File  . . . . . . . . . . . . . . . . . . . :            SYSTABLES
+       Library . . . . . . . . . . . . . . . . . :            QSYS2
+       Member  . . . . . . . . . . . . . . . . . :            *NONE
+       Record format . . . . . . . . . . . . . . :            *NONE
+       Number of dependent files . . . . . . . . :               18
+   Files Dependent On Specified File
+     Dependent File         Library       Dependency   JREF    Constraint
+         COLPRIV            QSYS2         SQL VIEW
+         RCD_LOCK           QSYS2         SQL VIEW
+         SYSCOLAUTH         QSYS2         SQL VIEW
+         SYSTABAUTH         QSYS2         SQL VIEW
+         TABLES             QSYS2         SQL VIEW
+         TBLPRIV            QSYS2         SQL VIEW
+         SQLCOLPRIV         SYSIBM        SQL VIEW
+         SQLCOLPRIV         SYSIBM        SQL VIEW
+         SQLCOLUMN2         SYSIBM        SQL VIEW
+         SQLCOLUMN2         SYSIBM        SQL VIEW
+         SQLFORKEYS         SYSIBM        SQL VIEW
+         SQLPRIKEYS         SYSIBM        SQL VIEW
+         SQLCOLUMNS         SYSIBM        SQL VIEW
+         SQLCOLUMNS         SYSIBM        SQL VIEW
+         SQLTABLES          SYSIBM        SQL VIEW
+         SQLTBLPRIV         SYSIBM        SQL VIEW
+         SQLTBLPRIV         SYSIBM        SQL VIEW
+         TABLES             SYSIBM        SQL VIEW
+-
+-
+-
+-
+-
+-
+-
+-
+0                                                    -=* https://pub400.com *=-

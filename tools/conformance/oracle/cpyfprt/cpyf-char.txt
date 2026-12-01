@@ -1,0 +1,24 @@
+1  5770SS1 V7R5M0  220415         COPY FILE                 {lib}/CPYPRT  CPYPRT                26-12-01 00:44:45  Page         1
+-  From file . . . . . :  {lib}/CPYPRT          Member  . . :  CPYPRT              Record format . . . . . :  CPYPRT
+   Record length . . . :  14
+   To file . . . . . . :  *PRINT
+-            RCDNBR  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0
+0                 1  ALPHA        ¬
+0                 2  BETA        Å
+0                 3  GAMMA
+-  3 records copied to member or label *N in file QSYSPRT in library QSYS. 0 records excluded.
+-                              * * * * *   E N D   O F   C O M P U T E R   P R I N T O U T   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+0                                                    -=* https://pub400.com *=-

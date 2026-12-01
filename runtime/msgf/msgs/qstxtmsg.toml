@@ -1691,3 +1691,49 @@ help = "Text of DSPMFSINF OUTPUT(*PRINT) (and STATFS): the title of the printed 
 id = "TXT0E32"
 text = "Page"
 help = "Text of DSPMFSINF OUTPUT(*PRINT): the page label in the heading of the printed listing."
+
+[[msg]]
+id = "TXT0E40"
+text = "COPY FILE"
+help = "Text of CPYF TOFILE(*PRINT): the title in the heading of each page of the listing."
+
+[[msg]]
+id = "TXT0E41"
+text = "From file"
+help = "Text of CPYF TOFILE(*PRINT): the label of the file copied, on the listing's first page."
+
+[[msg]]
+id = "TXT0E42"
+text = "Member"
+help = "Text of CPYF TOFILE(*PRINT): the label of the member copied, on the listing's first page."
+
+[[msg]]
+id = "TXT0E43"
+text = "Record format"
+help = "Text of CPYF TOFILE(*PRINT): the label of the record format copied, on the listing's first page."
+
+[[msg]]
+id = "TXT0E44"
+text = "Record length"
+help = "Text of CPYF TOFILE(*PRINT): the label of the record length, on the listing's first page."
+
+[[msg]]
+id = "TXT0E45"
+text = "To file"
+help = "Text of CPYF TOFILE(*PRINT): the label of the file copied to (*PRINT), on the listing's first page."
+
+[[msg]]
+id = "TXT0E46"
+text = "RCDNBR"
+help = "Text of CPYF TOFILE(*PRINT): the heading of the record number column, beside the column ruler."
+
+[[msg]]
+id = "TXT0E47"
+text = "MBRNBR"
+help = "Text of CPYF TOFILE(*PRINT) from a logical file or view: the heading of the member number column, beside the column ruler."
+
+[[msg]]
+id = "TXT0E48"
+text = "&1 records listed to file QSYSPRT in QSYS; &2 records excluded."
+help = "Text of CPYF TOFILE(*PRINT): the line after the last record of the listing."
+vars = ["*CHAR 10", "*CHAR 10"]

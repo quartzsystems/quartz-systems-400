@@ -1,0 +1,76 @@
+1  5770SS1 V7R5M0  220415         COPY FILE                QSYS2/SYSTABLES  SYSTABLES               26-12-01 00:45:07  Page         1
+-  From file . . . . . :  QSYS2/SYSTABLES           Member  . . :  SYSTABLES           Record format . . . . . :  SYSTABLES
+   Record length . . . :  5098
+   To file . . . . . . :  *PRINT
+-  MBRNBR    RCDNBR  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0
+0     1           1    QAANZLOG
+                                                     QSYS
+                                                                                 P       B   | Í È ø Í È   Ã Ñ % Á   Ã ?
+                     Ê   & ê è á ê ê < | å       + ! < | å
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+                                                                                                QSYS
+0                       2026-10-09-20.50.41.253000QAANZLOG  QSYS      D
+-                                                              NN  YES                          0001-01-01-00.00.00.00000
+                     0                           *POINTER            NO           *IBM
+0                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415         COPY FILE                QSYS2/SYSTABLES  SYSTABLES               26-12-01 00:45:07  Page         2
+-  MBRNBR    RCDNBR  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0
+0                                                                                                                N  NO
+0     1           2    QABNDBND
+                                                     QSYS
+                                                                                 P       $   ë ` Ë È Á _   Ë Í ø ø % Ñ Á
+                     À   ? Í È Ã Ñ % Á   Ã ? Ê   à ë & â + à à ñ ê   Ä ? _ _ / > À
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+                                                                                                QSYS
+0                       2026-10-09-20.50.41.253000QABNDBND  QSYS      D
+-                                                              NN  YES                          0001-01-01-00.00.00.00000
+                     0                           *POINTER            NO           *IBM
+                                                                                                                 N  NO
+-
+                                                     -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415         COPY FILE                QSYS2/SYSTABLES  SYSTABLES               26-12-01 00:45:07  Page         3
+-  2 records copied to member or label *N in file QSYSPRT in library QSYS. 0 records excluded.
+-                              * * * * *   E N D   O F   C O M P U T E R   P R I N T O U T   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+                                                     -=* https://pub400.com *=-

@@ -1,0 +1,33 @@
+sql CREATE TABLE {lib}/CPYPRT (NAME CHAR(10) NOT NULL, AMT DECIMAL(7, 2) NOT NULL)
+sql INSERT INTO {lib}/CPYPRT VALUES ('ALPHA', 123.45), ('BETA', -6.70), ('GAMMA', 0)
+sql CREATE TABLE {lib}/CPYWIDE (TXT CHAR(150) NOT NULL, AMT DECIMAL(5, 0) NOT NULL)
+sql INSERT INTO {lib}/CPYWIDE VALUES (REPEAT('ABCDEFGHIJ', 15), 12345), ('SHORT', -1)
+cmd CPYF FROMFILE({lib}/CPYPRT) TOFILE(*PRINT) OUTFMT(*CHAR)
+capture cpyf-char
+cmd CPYF FROMFILE({lib}/CPYPRT) TOFILE(*PRINT) OUTFMT(*HEX)
+capture cpyf-hex
+cmd CPYF FROMFILE({lib}/CPYWIDE) TOFILE(*PRINT) OUTFMT(*CHAR)
+capture cpyf-wide-char
+cmd CPYF FROMFILE({lib}/CPYWIDE) TOFILE(*PRINT) OUTFMT(*HEX)
+capture cpyf-wide-hex
+cmd CPYF FROMFILE(QSYS2/SYSTABLES) TOFILE(*PRINT) NBRRCDS(2)
+capture cpyf-systables
+cmd DSPFD FILE(QSYS2/SYSTABLES) OUTPUT(*PRINT)
+capture dspfd-systables
+cmd DSPFFD FILE(QSYS2/SYSTABLES) OUTPUT(*PRINT)
+capture dspffd-systables
+cmd DSPDBR FILE(QSYS2/SYSTABLES) OUTPUT(*PRINT)
+capture dspdbr-systables
+sql DROP TABLE {lib}/CPYPRT
+sql DROP TABLE {lib}/CPYWIDE
+# The heading's names (2026-12-01, later): three more headings.
+cmd CRTPF FILE({lib}/A) RCDLEN(5)
+cmd CRTPF FILE({lib}/ABCDEFGHIJ) RCDLEN(5)
+cmd CPYF FROMFILE({lib}/A) TOFILE(*PRINT)
+capture heading-a
+cmd CPYF FROMFILE({lib}/ABCDEFGHIJ) TOFILE(*PRINT)
+capture heading-abcdefghij
+cmd CPYF FROMFILE(QSYS2/SYSVIEWS) TOFILE(*PRINT) NBRRCDS(1)
+capture heading-sysviews
+cmd DLTF FILE({lib}/A)
+cmd DLTF FILE({lib}/ABCDEFGHIJ)

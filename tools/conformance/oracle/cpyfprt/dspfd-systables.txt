@@ -1,0 +1,201 @@
+1  5770SS1 V7R5M0  220415               Display File Description                                  26-12-01   0:45:12       Page    1
+0    File  . . . . . . . . . . . : SYSTABLES
+       Library . . . . . . . . . : QSYS2
+     Type of information . . . . : *ALL
+     File attributes . . . . . . : *ALL
+     System  . . . . . . . . . . : *LCL
+     Processor . . . . . . . . . : IBM AS/400 Display File Description Processor
+0  File . : SYSTABLES    Library . : QSYS2        Type of file . : Logical *DATA             Auxiliary Storage Pool ID . : 00001
+0                                     Data Base File Attributes
+0    Externally described file . . . . . . . . . :            Yes
+     SQL file type . . . . . . . . . . . . . . . :            VIEW
+     File level identifier . . . . . . . . . . . :            1251202174735
+     Creation date . . . . . . . . . . . . . . . :            25-12-02
+     Text 'description'  . . . . . . . . . . . . : TEXT
+     Distributed file  . . . . . . . . . . . . . :            No
+     Partitioned SQL Table . . . . . . . . . . . :            No
+     DBCS capable  . . . . . . . . . . . . . . . :            Yes
+     Maximum members . . . . . . . . . . . . . . : MAXMBRS        1
+     Number of triggers  . . . . . . . . . . . . :                0
+     Number of members . . . . . . . . . . . . . :                1
+     SQL view create statement . . . . . . . . . :
+       CREATE VIEW SYSTABLES (TABLE_NAME FOR "NAME", TABLE_OWNER FOR "CREAT
+       OR", TABLE_TYPE FOR "TYPE", COLUMN_COUNT FOR "COLCOUNT", ROW_LENGTH
+       FOR "RECLENGTH", TABLE_TEXT FOR "LABEL", LONG_COMMENT FOR "REMARKS",
+        TABLE_SCHEMA FOR "DBNAME", LAST_ALTERED_TIMESTAMP FOR "ALTEREDTS",
+       SYSTEM_TABLE_NAME FOR "SYS_TNAME", SYSTEM_TABLE_SCHEMA FOR "SYS_DNAM
+       E", FILE_TYPE FOR "FILETYPE", BASE_TABLE_CATALOG FOR "LOCATION", BAS
+       E_TABLE_SCHEMA FOR "TBDBNAME", BASE_TABLE_NAME FOR "TBNAME", BASE_TA
+       BLE_MEMBER FOR "TBMEMBER", SYSTEM_TABLE FOR "SYSTABLE", SELECT_OMIT
+       FOR "SELECTOMIT", IS_INSERTABLE_INTO FOR "INSERTABLE", IASP_NUMBER F
+       OR "IASPNUMBER", ENABLED, MAINTENANCE FOR "MAINTAIN", REFRESH, REFRE
+       SH_TIME FOR "REFRESHDTS", MQT_DEFINITION FOR "MQTDEF", ISOLATION, PA
+       RTITION_TABLE FOR "PART_TABLE", TABLE_DEFINER FOR "DEFINER", MQT_RES
+       TORE_DEFERRED FOR "MQTRSTDFR", ROUNDING_MODE FOR "DECFLTRND", CONTRO
+       L, TEMPORAL_TYPE FOR TEMPORALTY, RESTRICT_ON_DROP FOR "DROPRULE" ) A
+       S SELECT DBXLFI, VARCHAR(STRIP(DBXOWN,TRAILING),128), SUBSTR(DBXATR,
+       1,1), INTEGER(DBXNFL), INTEGER(DBXRDL), DBXTXT2, DBXREM, DBXLB2, DBX
+       ATS, DBXFIL, DBXLIB, DBXTYP, DBXADB, DBXALB, DBXAFL, DBXAMB, DBXSYS,
+        DBXSO, CASE DBXINSERT WHEN 'Y' THEN 'YES' ELSE 'NO' END, DBX_PASP,
+       CASE DBXMQTOPT WHEN 'E' THEN 'YES' WHEN 'D' THEN 'NO' ELSE DBXMQTOPT
+        END, CASE DBXMQTMAIN WHEN 'U' THEN 'USER' WHEN 'S' THEN 'SYSTEM' EL
+       SE DBXMQTMAIN END, CASE DBXMQTRMOD WHEN 'D' THEN 'DEFERRED' WHEN 'I'
+        THEN 'IMMEDIATE' ELSE DBXMQTRMOD END, DBXMQTREF, DBXMQTTXT, DBXMQTC
+       MT,CASE WHEN DBXPART = 0 THEN 'NO' WHEN DBXPART > 0 THEN 'YES' ELSE
+       'DISTRIBUTED' END, VARCHAR(STRIP(DBXDEFINER),128), DBXMQTRDFR, DBXDE
+       CFRND, DBXCTL, DBXTMPTYP, CASE DBXRSTDRP WHEN 'Y' THEN 'YES' ELSE 'N
+       O' END FROM QSYS.QADBXREF LEFT OUTER JOIN QSYS.QADBXMQT ON DBXLIB =
+       DBXMQTLIB AND DBXFIL = DBXMQTFIL WHERE DBXREL = 'Y' AND DBXATR <> 'I
+       X' AND DBXATR <> 'CL'
+-
+-
+-                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415               Display File Description                                  26-12-01   0:45:12       Page    2
+0  File . : SYSTABLES    Library . : QSYS2        Type of file . : Logical *DATA             Auxiliary Storage Pool ID . : 00001
+0                                     Data Base File Attributes
+0    Record format selector program  . . . . . . : FMTSLR     *NONE
+     Records to force a write  . . . . . . . . . : FRCRATIO   *NONE
+     Maximum file wait time  . . . . . . . . . . : WAITFILE      30
+     Maximum record wait time  . . . . . . . . . : WAITRCD       60
+     With check option . . . . . . . . . . . . . :            NONE
+     Allow read operation  . . . . . . . . . . . :            Yes
+     Allow write operation . . . . . . . . . . . :            No
+     Allow update operation  . . . . . . . . . . : ALWUPD     *NO
+     Allow delete operation  . . . . . . . . . . : ALWDLT     *NO
+     Restrict on drop  . . . . . . . . . . . . . :            No
+     Record format level check . . . . . . . . . : LVLCHK     *YES
+     Access path . . . . . . . . . . . . . . . . :            Arrival
+     Maximum record length . . . . . . . . . . . :             5098
+     Keep in memory  . . . . . . . . . . . . . . : KEEPINMEM  *NO
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415               Display File Description                                  26-12-01   0:45:12       Page    3
+0  File . : SYSTABLES    Library . : QSYS2        Type of file . : Logical *DATA             Auxiliary Storage Pool ID . : 00001
+0                                      Access Path Description
+0    Access path . . . . . . . . . . . . . . . . :            Arrival
+       Files accessed by logical file              PFILE
+          File               Library              LF Format
+          QADBXREF           QSYS                 SYSTABLES
+          QADBXMQT           QSYS                 SYSTABLES
+     Sort Sequence . . . . . . . . . . . . . . . : SRTSEQ     *HEX
+0    Language identifier . . . . . . . . . . . . : LANGID     ENU
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415               Display File Description                                  26-12-01   0:45:12       Page    4
+0  File . : SYSTABLES    Library . : QSYS2        Type of file . : Logical *DATA             Auxiliary Storage Pool ID . : 00001
+0                                         Member Description
+-    Member  . . . . . . . . . . . . . . . . . . : MBR        SYSTABLES
+       Member level identifier . . . . . . . . . :            1251202174735
+       Member creation date  . . . . . . . . . . :            25-12-02
+       Text 'description'  . . . . . . . . . . . : TEXT
+       Expiration date for member  . . . . . . . : EXPDATE    *NONE
+       Current number of records . . . . . . . . :                880738
+       Number of deleted records . . . . . . . . :                 33919
+       Record format selector program  . . . . . : FMTSLR     *NONE
+       Records to force a write  . . . . . . . . : FRCRATIO   *NONE
+       Share open data path  . . . . . . . . . . : SHARE      *NO
+         Implicit access path sharing  . . . . . :            No
+       Last change date/time . . . . . . . . . . :            26-10-10  01:30:28
+       Last save date/time . . . . . . . . . . . :            26-11-25  20:01:34
+       Last restore date/time  . . . . . . . . . :            26-10-10  01:30:22
+       Last used date  . . . . . . . . . . . . . :            26-12-01
+       Days used count . . . . . . . . . . . . . :               53
+         Reset date  . . . . . . . . . . . . . . :
+       Number of data members  . . . . . . . . . :                2
+       Based on file . . . . . . . . . . . . . . :            QADBXREF
+         Library . . . . . . . . . . . . . . . . :            QSYS
+         Member  . . . . . . . . . . . . . . . . :            QADBXREF
+       Based on file . . . . . . . . . . . . . . :            QADBXMQT
+         Library . . . . . . . . . . . . . . . . :            QSYS
+         Member  . . . . . . . . . . . . . . . . :            QADBXMQT
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+                                                     -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415               Display File Description                                  26-12-01   0:45:12       Page    5
+0  File . : SYSTABLES    Library . : QSYS2        Type of file . : Logical *DATA             Auxiliary Storage Pool ID . : 00001
+0                                          Record Format List
+0                       Record  Format Level
+   Format       Fields  Length  Identifier
+0  SYSTABLES       33    5098   4B8DF7FCD6430
+      Text . . . :  FORMAT0001
+0     Total number of formats  . . . . . . . . . :           1
+      Total number of fields . . . . . . . . . . :          33
+      Total record length  . . . . . . . . . . . :        5098
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+0                                                    -=* https://pub400.com *=-
+1  5770SS1 V7R5M0  220415               Display File Description                                  26-12-01   0:45:12       Page    6
+0  File . : SYSTABLES    Library . : QSYS2        Type of file . : Logical *DATA             Auxiliary Storage Pool ID . : 00001
+0                                            Member List
+0                               Source Creation    Last Change                  Deleted
+    Member           Size        Type  Date       Date     Time      Records    Records
+    SYSTABLES                 0        25-12-02 26-10-10 01:30:28     880738      33919
+      Text:
+0   Total number of members  . . . . . . . . . :                 1
+    Total number of members not available  . . :                 0
+    Total records  . . . . . . . . . . . . . . :            880738
+    Total deleted records  . . . . . . . . . . :             33919
+    Total of member sizes  . . . . . . . . . . :                 0
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+                                                     -=* https://pub400.com *=-
