@@ -101,11 +101,12 @@ impl IntentStore for FileIntent {
 }
 
 /// The set's map: a megabyte a region, so the fixture's small set has
-/// regions enough to tell a few from all; cleared at each flush.
-fn intent(fresh: bool) -> Intent {
+/// regions enough to tell a few from all; cleared at each flush, or
+/// `held` after a region's last write (a kill then finds it set).
+fn intent(fresh: bool, held: Duration) -> Intent {
     let mut i = Intent::new(INTENT_MAGIC, Box::new(FileIntent));
     i.region_blocks = RESUME_CHUNK;
-    i.clear_delay = Duration::ZERO;
+    i.clear_delay = held;
     i.fresh = fresh;
     i
 }
@@ -169,13 +170,19 @@ fn serve_set(args: &[String]) -> Result<(), String> {
             },
         });
     }
-    let set =
-        MirrorSet::open_with(SET, blocks, list, Some(intent(mode == "start"))).map_err(text)?;
+    // `start-held`: regions stay set a while after their writes.
+    let held = if mode == "start-held" {
+        Duration::from_secs(3)
+    } else {
+        Duration::ZERO
+    };
+    let fresh = mode.starts_with("start");
+    let set = MirrorSet::open_with(SET, blocks, list, Some(intent(fresh, held))).map_err(text)?;
     let mut copy = resync(&set);
     let target = Arc::new(BlockTarget(set.clone()));
     let mut device = Some(
         match mode.as_str() {
-            "start" => Device::start_with(target, Options { recovery: true }),
+            "start" | "start-held" => Device::start_with(target, Options { recovery: true }),
             "recover" => Device::recover(id.parse().map_err(text)?, target),
             other => return Err(format!("mode {other}")),
         }
@@ -525,7 +532,7 @@ pub fn prove() -> Result<Vec<String>, String> {
 /// without a pause, and the server killed in the middle. The next
 /// server copies the regions that were being written, not the set.
 fn under_load(m0: &str, m2: &str, blocks: &str, two: &[u8]) -> Result<String, String> {
-    let (server, id) = Server::spawn(&["start", "-", blocks, m0, "active", m2, "active"])?;
+    let (server, id) = Server::spawn(&["start-held", "-", blocks, m0, "active", m2, "active"])?;
     let node = format!("/dev/ublkb{id}");
     wait_for(&node)?;
     mount_xfs(&node, MOUNT)?;
