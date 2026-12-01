@@ -118,8 +118,10 @@ pub(super) fn params(library: ObjectId, name: Name, type_code: u16, text: &str) 
 }
 
 /// `lib ls`: every library of ASP 1 and QTEMP, EBCDIC order.
-pub fn lib_ls(system: &mut System) -> String {
+/// `Err` when a store could not be read, its line kept.
+pub fn lib_ls(system: &mut System) -> super::Out {
     let mut out = String::from("Library     Objects  Text\n");
+    let mut failed = false;
     let mut roots: Vec<&str> = vec!["QSYS"];
     if system.temp.is_some() {
         roots.push("QTEMP");
@@ -129,12 +131,13 @@ pub fn lib_ls(system: &mut System) -> String {
             Ok(t) => t,
             Err(e) => {
                 let _ = writeln!(out, "{e}");
+                failed = true;
                 continue;
             }
         };
         let mut txn = match store.begin() {
             Ok(t) => t,
-            Err(e) => return format!("{e}\n"),
+            Err(e) => return Err(format!("{e}\n")),
         };
         let libs = if root_name == "QTEMP" {
             vec![(Name::parse("QTEMP").expect("valid"), root)]
@@ -159,11 +162,11 @@ pub fn lib_ls(system: &mut System) -> String {
         }
         txn.abort();
     }
-    out
+    if failed { Err(out) } else { Ok(out) }
 }
 
 /// `obj ...`.
-pub fn obj(system: &mut System, args: &[&str]) -> String {
+pub fn obj(system: &mut System, args: &[&str]) -> super::Out {
     let r = match args {
         ["ls", lib] => obj_ls(system, lib, None),
         ["ls", lib, t] => type_code(t).and_then(|t| obj_ls(system, lib, Some(t))),
@@ -178,10 +181,7 @@ pub fn obj(system: &mut System, args: &[&str]) -> String {
         ["verify", lib, n, kib] => super::fill::verify(system, lib, n, kib),
         _ => Err("Usage: obj ls LIB [TYPE] | crt TYPE LIB/NAME [TEXT] | dlt TYPE LIB/NAME | rnm TYPE LIB/NAME NEW | mov TYPE LIB/NAME TOLIB | dsp LIB/NAME | bench N | fill LIB N KIB | verify LIB N KIB".into()),
     };
-    match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    }
+    r.map_err(super::err_line)
 }
 
 fn obj_ls(system: &mut System, lib: &str, t: Option<u16>) -> Result<String, String> {
@@ -455,7 +455,7 @@ fn delete_bench_objects(store: &mut Store, libs: &[ObjectId]) -> Result<u64, Str
 }
 
 /// `dtaara get|set LIB/NAME [value]`.
-pub fn dtaara_cmd(system: &mut System, args: &[&str]) -> String {
+pub fn dtaara_cmd(system: &mut System, args: &[&str]) -> super::Out {
     let r = (|| -> Result<String, String> {
         let (op, qual, rest) = match args {
             [op, qual, rest @ ..] => (*op, *qual, rest),
@@ -494,10 +494,7 @@ pub fn dtaara_cmd(system: &mut System, args: &[&str]) -> String {
             _ => Err("Usage: dtaara get|set LIB/NAME [value]".into()),
         }
     })();
-    match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    }
+    r.map_err(super::err_line)
 }
 
 fn show_value(v: &DataAreaValue, kind: DataAreaType) -> String {
@@ -520,7 +517,7 @@ fn show_value(v: &DataAreaValue, kind: DataAreaType) -> String {
 }
 
 /// `dtaq snd|rcv LIB/NAME [data]`.
-pub fn dtaq_cmd(system: &mut System, args: &[&str]) -> String {
+pub fn dtaq_cmd(system: &mut System, args: &[&str]) -> super::Out {
     let r = (|| -> Result<String, String> {
         let (op, qual, rest) = match args {
             [op, qual, rest @ ..] => (*op, *qual, rest),
@@ -553,14 +550,11 @@ pub fn dtaq_cmd(system: &mut System, args: &[&str]) -> String {
             _ => Err("Usage: dtaq snd|rcv LIB/NAME [data]".into()),
         }
     })();
-    match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    }
+    r.map_err(super::err_line)
 }
 
 /// `usrspc rd LIB/NAME OFFSET LEN | wr LIB/NAME OFFSET TEXT`.
-pub fn usrspc_cmd(system: &mut System, args: &[&str]) -> String {
+pub fn usrspc_cmd(system: &mut System, args: &[&str]) -> super::Out {
     let r = (|| -> Result<String, String> {
         let (op, qual, off, rest) = match args {
             [op, qual, off, rest @ ..] => (*op, *qual, *off, rest),
@@ -618,8 +612,5 @@ pub fn usrspc_cmd(system: &mut System, args: &[&str]) -> String {
             _ => Err("Usage: usrspc rd LIB/NAME OFFSET LEN | wr LIB/NAME OFFSET TEXT".into()),
         }
     })();
-    match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    }
+    r.map_err(super::err_line)
 }

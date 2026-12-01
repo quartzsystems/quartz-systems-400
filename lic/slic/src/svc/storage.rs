@@ -29,11 +29,11 @@ fn unit_number(s: &str) -> Result<u16, String> {
 }
 
 /// `unit add DEV` and `unit rmv N`.
-pub fn unit(system: &mut System, args: &[&str]) -> String {
+pub fn unit(system: &mut System, args: &[&str]) -> super::Out {
     let result = match args {
         ["add", path] => {
             let Some(s) = system.storage.as_mut() else {
-                return "object store not open\n".to_string();
+                return Err("object store not open\n".to_string());
             };
             open_unit(path).and_then(|(dev, serial)| {
                 s.store
@@ -44,7 +44,7 @@ pub fn unit(system: &mut System, args: &[&str]) -> String {
         }
         ["rmv", n] => {
             let Some(s) = system.storage.as_mut() else {
-                return "object store not open\n".to_string();
+                return Err("object store not open\n".to_string());
             };
             unit_number(n).and_then(|n| {
                 s.store
@@ -55,30 +55,27 @@ pub fn unit(system: &mut System, args: &[&str]) -> String {
         }
         _ => Err("Usage: unit add DEV | unit rmv N".to_string()),
     };
-    result.unwrap_or_else(|e| format!("{e}\n"))
+    result.map_err(super::err_line)
 }
 
 /// `mirror start|stop|suspend|resume|replace|status`.
-pub fn mirror(system: &mut System, args: &[&str]) -> String {
+pub fn mirror(system: &mut System, args: &[&str]) -> super::Out {
     if let ["status"] = args {
-        return match storage::resume_progress(system) {
+        return Ok(match storage::resume_progress(system) {
             Some(p) => format!(
                 "unit {} resuming: {} of {} chunks, {}%\n",
                 p.unit, p.chunks_done, p.chunks, p.percent
             ),
             None => "no resume running\n".to_string(),
-        };
+        });
     }
     if let ["resume", n] = args {
         let started = unit_number(n)
             .and_then(|n| storage::start_resume(system, n).map_err(|e| e.to_string()));
-        return match started {
-            Ok(line) => line,
-            Err(e) => format!("{e}\n"),
-        };
+        return started.map_err(super::err_line);
     }
     let Some(s) = system.storage.as_mut() else {
-        return "object store not open\n".to_string();
+        return Err("object store not open\n".to_string());
     };
     let result = match args {
         ["start", n, path] => unit_number(n).and_then(|n| {
@@ -116,7 +113,7 @@ pub fn mirror(system: &mut System, args: &[&str]) -> String {
                 .to_string(),
         ),
     };
-    result.unwrap_or_else(|e| format!("{e}\n"))
+    result.map_err(super::err_line)
 }
 
 /// The hot spares, one line each.
@@ -138,15 +135,17 @@ fn spare_lines(st: &store::Store, out: &mut String) {
 
 /// `asp threshold PERCENT`: what DST and SST's Work with ASP threshold
 /// sets.
-pub fn asp_threshold(system: &mut System, percent: &str) -> String {
+pub fn asp_threshold(system: &mut System, percent: &str) -> super::Out {
     use svctools::DstEnv as _;
     let Ok(p) = percent.parse::<u8>() else {
-        return format!("{}\n", svctools::dst::disk::reasons::THRESHOLD_RANGE);
+        return Err(super::err_line(
+            svctools::dst::disk::reasons::THRESHOLD_RANGE,
+        ));
     };
-    match crate::ipl::dst::Env::new(system).set_asp_threshold(p) {
-        Ok(()) => format!("ASP 1 threshold set to {p}%\n"),
-        Err(e) => format!("{e}\n"),
-    }
+    crate::ipl::dst::Env::new(system)
+        .set_asp_threshold(p)
+        .map(|()| format!("ASP 1 threshold set to {p}%\n"))
+        .map_err(super::err_line)
 }
 
 /// `asp`: units, free space, WAL fill, checkpoint generation, release.
@@ -250,15 +249,15 @@ pub fn asp(system: &mut System) -> String {
 }
 
 /// `rclstg [*CHECK|*ALL|*SYSBAS]`.
-pub fn rclstg(system: &mut System, args: &[&str]) -> String {
+pub fn rclstg(system: &mut System, args: &[&str]) -> super::Out {
     let mode = match args {
         [] | ["*ALL" | "*all"] => ReclaimMode::All,
         ["*SYSBAS" | "*sysbas"] => ReclaimMode::SysBas,
         ["*CHECK" | "*check"] => ReclaimMode::Check,
-        _ => return "Usage: rclstg [*ALL|*SYSBAS|*CHECK]\n".to_string(),
+        _ => return Err("Usage: rclstg [*ALL|*SYSBAS|*CHECK]\n".to_string()),
     };
     let Some(s) = system.storage.as_mut() else {
-        return "object store not open\n".to_string();
+        return Err("object store not open\n".to_string());
     };
     let start = Instant::now();
     let mut out = match s.store.reclaim(mode, now_unix()) {
@@ -266,11 +265,11 @@ pub fn rclstg(system: &mut System, args: &[&str]) -> String {
             "RCLSTG {mode:?} in {:.2}s\n{r}\n",
             start.elapsed().as_secs_f64()
         ),
-        Err(e) => return format!("RCLSTG failed: {e}\n"),
+        Err(e) => return Err(format!("RCLSTG failed: {e}\n")),
     };
     out.push_str(&crate::ipl::ifs::reclaim(system));
     let Some(s) = system.storage.as_mut() else {
-        return out;
+        return Ok(out);
     };
     // The profile indexes: verified by *CHECK, rebuilt otherwise.
     if let Some(qsys) = s.qsys {
@@ -302,13 +301,13 @@ pub fn rclstg(system: &mut System, args: &[&str]) -> String {
         }
         out.push('\n');
     }
-    out
+    Ok(out)
 }
 
 /// `chkstg`: verify every allocated page's checksum.
-pub fn chkstg(system: &mut System) -> String {
+pub fn chkstg(system: &mut System) -> super::Out {
     let Some(s) = system.storage.as_mut() else {
-        return "object store not open\n".to_string();
+        return Err("object store not open\n".to_string());
     };
     let start = Instant::now();
     match s.store.check_pages() {
@@ -324,9 +323,9 @@ pub fn chkstg(system: &mut System) -> String {
                 let _ = writeln!(out, "  page {} owner {}: {}", b.page, b.owner, b.what);
             }
             out.push_str(&check_paths(system));
-            out
+            Ok(out)
         }
-        Err(e) => format!("chkstg failed: {e}\n"),
+        Err(e) => Err(format!("chkstg failed: {e}\n")),
     }
 }
 
@@ -351,9 +350,9 @@ fn check_paths(system: &mut System) -> String {
 }
 
 /// `txn stats`.
-pub fn txn_stats(system: &mut System) -> String {
+pub fn txn_stats(system: &mut System) -> super::Out {
     let Some(s) = system.storage.as_ref() else {
-        return "object store not open\n".to_string();
+        return Err("object store not open\n".to_string());
     };
     let st = s.store.stats();
     // The statements in progress by job number, `W` when one waits for
@@ -367,7 +366,7 @@ pub fn txn_stats(system: &mut System) -> String {
             jobs.push('W');
         }
     }
-    format!(
+    Ok(format!(
         "commits {} aborts {} checkpoints {}\nWAL pages {} images {} patches {}\ncache hits {} misses {} evictions {} held {} of {} pages\nstatements {} of {} queued {}:{}\n",
         st.commits,
         st.aborts,
@@ -384,7 +383,7 @@ pub fn txn_stats(system: &mut System) -> String {
         crate::stgsvc::turns::MOST,
         load.queued,
         jobs
-    )
+    ))
 }
 
 /// `asp`'s device parity lines: each set's members and its work.

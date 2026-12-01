@@ -172,6 +172,6 @@ pub fn restore(system: &mut System) {
 }
 
 /// A console command of this module, or none.
-pub fn command(system: &mut System, cmd: &str, args: &[&str], line: &str) -> Option<String> {
+pub fn command(system: &mut System, cmd: &str, args: &[&str], line: &str) -> Option<super::Out> {
     commands::command(system, cmd, args, line)
 }

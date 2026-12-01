@@ -23,7 +23,12 @@ use super::super::db::{Params, with_txn};
 use crate::ipl::system::{System, now_unix};
 
 /// The commands of this module, or none.
-pub fn command(system: &mut System, cmd: &str, _args: &[&str], line: &str) -> Option<String> {
+pub fn command(
+    system: &mut System,
+    cmd: &str,
+    _args: &[&str],
+    line: &str,
+) -> Option<super::super::Out> {
     let p = Params::parse(line);
     let r = match cmd {
         "qir" => qir_cmd(system, &p),
@@ -42,10 +47,7 @@ pub fn command(system: &mut System, cmd: &str, _args: &[&str], line: &str) -> Op
         c if super::JOB_COMMANDS.contains(&c) => Err(format!("{c} runs in a job, not here")),
         _ => return None,
     };
-    Some(match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    Some(r.map_err(super::super::err_line))
 }
 
 /// `LIB/NAME` split and validated.

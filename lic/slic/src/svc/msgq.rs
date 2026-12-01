@@ -24,7 +24,7 @@ rmvmsg MSGQ(Q) MSGKEY(hex)|CLEAR(*ALL|*OLD|*NEW|*KEEPUNANS) | dspmsg [Q|*SYSOPR]
 ";
 
 /// Dispatch; `None` when `cmd` is not one of these.
-pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     let r = match cmd {
         "crtmsgq" => crtmsgq(system, &p),
@@ -39,10 +39,7 @@ pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
         "dspmsg" => dspmsg(system, &p),
         _ => return None,
     };
-    Some(match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    Some(r.map_err(super::err_line))
 }
 
 fn text_kw(p: &Params, kw: &str) -> String {
@@ -350,13 +347,13 @@ rmvrpyle SEQNBR(n) | wrkrpyle
 ";
 
 /// The reply list commands; `None` when `cmd` is not one.
-pub fn rpyl_command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn rpyl_command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     if matches!(cmd, "addrpyle" | "chgrpyle" | "rmvrpyle")
         && let Err(e) = super::security::actor()
             .require(sec::profile::SpecialAuth::JOBCTL, "change the reply list")
     {
-        return Some(format!("{e}\n"));
+        return Some(Err(super::err_line(e)));
     }
     let r = match cmd {
         "addrpyle" => rpyle(system, &p, Edit::Add),
@@ -365,10 +362,7 @@ pub fn rpyl_command(system: &mut System, cmd: &str, line: &str) -> Option<String
         "wrkrpyle" => with_rpyl(system, |l| Ok((l.display(), false))),
         _ => return None,
     };
-    Some(match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    Some(r.map_err(super::err_line))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

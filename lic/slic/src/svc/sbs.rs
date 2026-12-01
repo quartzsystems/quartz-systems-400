@@ -29,7 +29,7 @@ wrksbs | wrksbsjob [SBS|*ALL] | wrkshrpool | chgshrpool POOL(*SHRPOOLn|*INTERACT
 ";
 
 /// Dispatch; `None` when `cmd` is not one of these.
-pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     let edit =
         |f: fn(&mut Sbsd, &Params) -> wm::Result<()>| move |s: &mut Sbsd, p: &Params| f(s, p);
@@ -70,10 +70,7 @@ pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
         "chgshrpool" => chgshrpool(system, &p),
         _ => return None,
     };
-    Some(match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    Some(r.map_err(super::err_line))
 }
 
 fn err(e: &wm::Error) -> String {

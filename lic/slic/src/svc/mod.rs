@@ -20,6 +20,8 @@ mod sbs;
 pub(crate) mod security;
 mod spool;
 pub(crate) mod storage;
+#[cfg(test)]
+mod tests;
 pub mod ui;
 pub(crate) mod work;
 
@@ -34,6 +36,15 @@ use crate::src;
 
 /// The prompt.
 pub const PROMPT: &str = wm::ctl::PROMPT;
+
+/// A console word's output: `Err` when it ended in error. The text is
+/// printed the same either way.
+pub(crate) type Out = Result<String, String>;
+
+/// An error as the console prints it: its text and a new line.
+pub(crate) fn err_line(e: impl std::fmt::Display) -> String {
+    format!("{e}\n")
+}
 
 const HELP: &str = "\
 help                 this list
@@ -97,10 +108,10 @@ pub fn handle(system: &mut System, line: &str) {
 
 /// `vrtout DEV PATH`: copy the volume mounted on a virtual device onto
 /// a disk (dev builds), so a recovery can boot with it attached.
-fn vrtout(dev: &str, path: &str) -> String {
-    match crate::cpp::savsys::export(dev, path) {
-        Ok(m) | Err(m) => format!("{m}\n"),
-    }
+fn vrtout(dev: &str, path: &str) -> Out {
+    crate::cpp::savsys::export(dev, path)
+        .map(|m| format!("{m}\n"))
+        .map_err(err_line)
 }
 
 /// `dbgkill JOB(name|number)`: the debug hook that kills a job's
@@ -145,12 +156,23 @@ fn dbgkill(system: &mut System, line: &str) -> String {
     }
 }
 
-/// Execute one command line; its reply.
+/// Execute one command line; its reply. A failure sets the job's
+/// `failed` flag for the bridge (`stgsvc::exec::run_checked`).
 pub fn reply(system: &mut System, line: &str) -> String {
+    answer(system, line).unwrap_or_else(|e| {
+        system.svc.failed = true;
+        e
+    })
+}
+
+/// Execute one command line; its output, `Err` when it failed.
+fn answer(system: &mut System, line: &str) -> Out {
     let mut words = line.split_whitespace();
     let cmd = words.next().unwrap_or("");
     let args: Vec<&str> = words.collect();
-    match (cmd, args.as_slice()) {
+    // The console's own words (`procs::svcjob::LOCAL`) never reach the
+    // bridge: their failures stay plain text.
+    Ok(match (cmd, args.as_slice()) {
         ("", _) => String::new(),
         ("help", _) => format!(
             "{HELP}{}{HELP_DB}{}{}{}{}{}{}{}{}{}",
@@ -181,53 +203,49 @@ pub fn reply(system: &mut System, line: &str) -> String {
         }
         ("lic", _) => lic_dump(system),
         ("qshwqual", rest) => crate::ipl::hwqual::command(system, rest),
-        ("sysval", rest) => sysval(system, rest),
+        ("sysval", rest) => sysval(system, rest)?,
         ("mode", [m]) => mode(system, m),
         ("screen", _) => crate::ipl::display::dump(system),
         ("tn5250", rest) => crate::ipl::link::command(system, rest),
         ("key", [name]) => key(system, name),
         ("type", _) => type_text(system, line),
         ("dbgkill", _) => dbgkill(system, line),
-        ("vrtout", [dev, path]) => vrtout(dev, path),
+        ("vrtout", [dev, path]) => vrtout(dev, path)?,
         ("pwrdwn", []) => power::down(system, false),
         ("pwrdwn", ["restart"]) => power::down(system, true),
-        ("asp", ["threshold", p]) => storage::asp_threshold(system, p),
+        ("asp", ["threshold", p]) => storage::asp_threshold(system, p)?,
         ("asp", _) => storage::asp(system),
-        ("unit", rest) => storage::unit(system, rest),
-        ("mirror", rest) => storage::mirror(system, rest),
-        ("lib", ["ls"]) => objects::lib_ls(system),
-        ("obj", rest) => objects::obj(system, rest),
-        ("dtaara", rest) => objects::dtaara_cmd(system, rest),
-        ("dtaq", rest) => objects::dtaq_cmd(system, rest),
-        ("usrspc", rest) => objects::usrspc_cmd(system, rest),
-        ("rclstg", rest) => storage::rclstg(system, rest),
-        ("chkstg", _) => storage::chkstg(system),
-        ("txn", ["stats"]) => storage::txn_stats(system),
-        ("sysdump", rest) => sysdump(system, rest),
+        ("unit", rest) => storage::unit(system, rest)?,
+        ("mirror", rest) => storage::mirror(system, rest)?,
+        ("lib", ["ls"]) => objects::lib_ls(system)?,
+        ("obj", rest) => objects::obj(system, rest)?,
+        ("dtaara", rest) => objects::dtaara_cmd(system, rest)?,
+        ("dtaq", rest) => objects::dtaq_cmd(system, rest)?,
+        ("usrspc", rest) => objects::usrspc_cmd(system, rest)?,
+        ("rclstg", rest) => storage::rclstg(system, rest)?,
+        ("chkstg", _) => storage::chkstg(system)?,
+        ("txn", ["stats"]) => storage::txn_stats(system)?,
+        ("sysdump", rest) => sysdump(system, rest)?,
         ("liclog", rest) => liclog(rest),
-        ("ifs", rest) => ifs::command(system, rest, line),
-        _ => match db::command(system, cmd, &args, line) {
-            Some(reply) => reply,
-            None => {
-                if let Some(reply) = ile::command(system, cmd, &args, line)
-                    .or_else(|| work::command(system, cmd, line))
-                    .or_else(|| work::libl_command(system, cmd, line))
-                    .or_else(|| msgq::command(system, cmd, line))
-                    .or_else(|| msgq::rpyl_command(system, cmd, line))
-                    .or_else(|| sbs::command(system, cmd, line))
-                    .or_else(|| jobq::command(system, cmd, line))
-                    .or_else(|| spool::command(system, cmd, line))
-                    .or_else(|| security::audit_command(system, cmd, line))
-                    .or_else(|| authority::command(system, cmd, line))
-                {
-                    reply
-                } else {
-                    system.svc.failed = true;
-                    format!("Unknown command '{cmd}'. Type help.\n")
-                }
+        ("ifs", rest) => ifs::command(system, rest, line)?,
+        _ => {
+            // The database's words set the flag themselves.
+            if let Some(reply) = db::command(system, cmd, &args, line) {
+                return Ok(reply);
             }
-        },
-    }
+            ile::command(system, cmd, &args, line)
+                .or_else(|| work::command(system, cmd, line))
+                .or_else(|| work::libl_command(system, cmd, line))
+                .or_else(|| msgq::command(system, cmd, line))
+                .or_else(|| msgq::rpyl_command(system, cmd, line))
+                .or_else(|| sbs::command(system, cmd, line))
+                .or_else(|| jobq::command(system, cmd, line))
+                .or_else(|| spool::command(system, cmd, line))
+                .or_else(|| security::audit_command(system, cmd, line))
+                .or_else(|| authority::command(system, cmd, line))
+                .unwrap_or_else(|| Err(format!("Unknown command '{cmd}'. Type help.\n")))?
+        }
+    })
 }
 
 /// Commands that work while a menu or DST owns the serial line; any
@@ -373,20 +391,20 @@ fn lic_dump(system: &mut System) -> String {
     out
 }
 
-fn sysval(system: &mut System, args: &[&str]) -> String {
+fn sysval(system: &mut System, args: &[&str]) -> Out {
     let Some(vals) = system.sysvals.as_mut() else {
-        return "System values not loaded\n".to_string();
+        return Err("System values not loaded\n".to_string());
     };
     match args {
-        [] => "Usage: sysval NAME [VALUE]\n".to_string(),
+        [] => Err("Usage: sysval NAME [VALUE]\n".to_string()),
         [name] => {
             let name = name.to_ascii_uppercase();
             match vals.get(&name) {
                 Ok(v) => {
                     let text = vals.catalog().get(&name).map_or("", |e| e.text.as_str());
-                    format!("{name}: {v}\n  {text}\n")
+                    Ok(format!("{name}: {v}\n  {text}\n"))
                 }
-                Err(e) => format!("{e}\n"),
+                Err(e) => Err(err_line(e)),
             }
         }
         [name, rest @ ..] => sysval_set(system, name, &rest.join(" ")),
@@ -394,10 +412,10 @@ fn sysval(system: &mut System, args: &[&str]) -> String {
 }
 
 /// Change system value `name` to `value` (a blank one too): checked,
-/// audited and saved. The line the console shows.
-pub(crate) fn sysval_set(system: &mut System, name: &str, value: &str) -> String {
+/// audited and saved. The line the console shows, `Err` when refused.
+pub(crate) fn sysval_set(system: &mut System, name: &str, value: &str) -> Out {
     let Some(vals) = system.sysvals.as_mut() else {
-        return "System values not loaded\n".to_string();
+        return Err("System values not loaded\n".to_string());
     };
     let name = name.to_ascii_uppercase();
     let security = vals
@@ -407,20 +425,18 @@ pub(crate) fn sysval_set(system: &mut System, name: &str, value: &str) -> String
     let actor = crate::stgsvc::security::actor();
     let dst =
         crate::stgsvc::security::dst_allows_sysval_changes(system.lic.as_ref().map(|(_, r)| r));
-    if let Err(e) = sec::sysval::require_change(actor.as_ref(), &name, security, dst) {
-        return format!("{e}\n");
-    }
+    sec::sysval::require_change(actor.as_ref(), &name, security, dst).map_err(err_line)?;
     let journal = crate::stgsvc::security::audit_journal_exists(system);
-    if let Err(e) = sec::sysval::validate(&name, value, journal) {
-        return format!("{e}\n");
-    }
+    sec::sysval::validate(&name, value, journal).map_err(err_line)?;
     // Remote power-on needs a line or modem the system can be woken
     // through; QS/400 has none, so only 0 is taken.
     if name == "QRMTIPL" && value.trim() != "0" {
-        return format!("CPF1076 {name} cannot be 1: this system has no remote power-on line\n");
+        return Err(format!(
+            "CPF1076 {name} cannot be 1: this system has no remote power-on line\n"
+        ));
     }
     let Some(vals) = system.sysvals.as_mut() else {
-        return "System values not loaded\n".to_string();
+        return Err("System values not loaded\n".to_string());
     };
     let before = vals.get(&name).map(|v| v.text()).unwrap_or_default();
     match vals.set_text(&name, value) {
@@ -443,13 +459,14 @@ pub(crate) fn sysval_set(system: &mut System, name: &str, value: &str) -> String
                 sysval::Effect::Immediate => "",
                 sysval::Effect::NextIpl => " (takes effect at the next IPL)",
             };
-            match saved {
+            // Set though not saved: it holds until the next IPL.
+            Ok(match saved {
                 Ok(()) => format!("{name} set to {now}{when}\n"),
                 Err(e) => format!("{name} set to {now}{when}, but not saved: {e}\n"),
-            }
+            })
         }
         // IBM's escape for a value the system value does not take.
-        Err(e) => format!("CPF1076 {e}\n"),
+        Err(e) => Err(format!("CPF1076 {e}\n")),
     }
 }
 
@@ -466,35 +483,36 @@ fn mode(system: &mut System, m: &str) -> String {
 }
 
 /// `sysdump`: the main storage dump manager's functions.
-fn sysdump(system: &mut System, rest: &[&str]) -> String {
-    let lines = |r: Result<Vec<String>, String>| match r {
-        Ok(v) => v.iter().fold(String::new(), |mut acc, l| {
-            acc.push_str(l);
-            acc.push('\n');
-            acc
-        }),
-        Err(e) => format!("{e}\n"),
+fn sysdump(system: &mut System, rest: &[&str]) -> Out {
+    let lines = |r: Result<Vec<String>, String>| {
+        r.map(|v| {
+            v.iter().fold(String::new(), |mut acc, l| {
+                acc.push_str(l);
+                acc.push('\n');
+                acc
+            })
+        })
+        .map_err(err_line)
     };
     match rest {
-        [] | ["take"] => match crate::stgsvc::dumps::take(system, "Taken from the service console")
-        {
-            Ok(n) => format!("System dump {n} taken.\n"),
-            Err(e) => format!("{e}\n"),
-        },
+        [] | ["take"] => crate::stgsvc::dumps::take(system, "Taken from the service console")
+            .map(|n| format!("System dump {n} taken.\n"))
+            .map_err(err_line),
         ["list"] => lines(crate::stgsvc::dumps::list(system).map(|v| {
             v.into_iter()
                 .map(|d| format!("{}  {:>8} bytes  {}", d.name, d.size, d.text))
                 .collect()
         })),
         ["show", n] => lines(crate::stgsvc::dumps::show(system, n)),
-        ["delete", n] => match crate::stgsvc::dumps::delete(system, n) {
-            Ok(()) => format!("System dump {n} deleted.\n"),
-            Err(e) => format!("{e}\n"),
-        },
-        ["copy", n, to] => match crate::stgsvc::dumps::copy(system, n, to) {
-            Ok(m) | Err(m) => format!("{m}\n"),
-        },
-        _ => "Usage: sysdump [take|list|show NAME|delete NAME|copy NAME DEV|LIB/SAVF]\n".into(),
+        ["delete", n] => crate::stgsvc::dumps::delete(system, n)
+            .map(|()| format!("System dump {n} deleted.\n"))
+            .map_err(err_line),
+        ["copy", n, to] => crate::stgsvc::dumps::copy(system, n, to)
+            .map(|m| format!("{m}\n"))
+            .map_err(err_line),
+        _ => {
+            Err("Usage: sysdump [take|list|show NAME|delete NAME|copy NAME DEV|LIB/SAVF]\n".into())
+        }
     }
 }
 

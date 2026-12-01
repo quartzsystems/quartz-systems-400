@@ -20,7 +20,7 @@ chgjobscde JOB() [ENTRYNBR()] ... | rmvjobscde JOB() | hldjobscde JOB() | rlsjob
 ";
 
 /// Dispatch; `None` when `cmd` is not one of these.
-pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     let me = system.current_job;
     let job = || p.pos_or(0, "JOB").map(|j| j.to_ascii_uppercase());
@@ -49,8 +49,5 @@ pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
         }
         _ => return None,
     };
-    Some(match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    Some(r.map_err(super::err_line))
 }

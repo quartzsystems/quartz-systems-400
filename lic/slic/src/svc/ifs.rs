@@ -52,14 +52,14 @@ fn fail(path: &str, e: Errno) -> String {
 }
 
 /// `svc.ifs [WORD ARGS]`.
-pub fn command(system: &mut System, args: &[&str], line: &str) -> String {
+pub fn command(system: &mut System, args: &[&str], line: &str) -> super::Out {
     let Some((&word, rest)) = args.split_first() else {
-        return format!(
+        return Ok(format!(
             "{}{}{}",
             crate::ipl::ifs::report(),
             crate::stgsvc::ifsvol::report(system),
             report()
-        );
+        ));
     };
     let p = principal();
     let number = system.current_job;
@@ -87,12 +87,13 @@ pub fn command(system: &mut System, args: &[&str], line: &str) -> String {
         ("put", [path, ..]) => put(c, path, &text),
         ("mkdir", [path]) => c
             .mkdir(path, 0o755)
-            .map_or_else(|e| fail(path, e), |()| format!("{path} made\n")),
+            .map(|()| format!("{path} made\n"))
+            .map_err(|e| fail(path, e)),
         ("rm", [path]) => rm(c, path),
         ("stat", [path]) => stat(c, path),
         ("df", []) => df(c, "/"),
         ("df", [path]) => df(c, path),
-        _ => HELP.to_string(),
+        _ => Err(HELP.to_string()),
     });
     // The console's calls are not a connection: nothing they opened stays.
     service::release_owner(system, handle, owner);
@@ -121,11 +122,11 @@ fn report() -> String {
     out
 }
 
-fn ls(c: &dyn IfsClient, path: &str) -> String {
+fn ls(c: &dyn IfsClient, path: &str) -> super::Out {
     let mut entries = match c.read_dir(path) {
         Ok(v) => v,
         Err(Errno::ENOTDIR) => return stat_line(c, path, path),
-        Err(e) => return fail(path, e),
+        Err(e) => return Err(fail(path, e)),
     };
     entries.sort_by(|a, b| a.name.cmp(&b.name));
     let mut out = String::new();
@@ -135,34 +136,36 @@ fn ls(c: &dyn IfsClient, path: &str) -> String {
         } else {
             format!("{path}/{}", e.name)
         };
-        out.push_str(&stat_line(c, &full, &e.name));
+        // One entry that cannot be read is a line of the listing.
+        let (Ok(l) | Err(l)) = stat_line(c, &full, &e.name);
+        out.push_str(&l);
     }
     if out.is_empty() {
         out.push_str("(empty)\n");
     }
-    out
+    Ok(out)
 }
 
-fn stat_line(c: &dyn IfsClient, path: &str, name: &str) -> String {
+fn stat_line(c: &dyn IfsClient, path: &str, name: &str) -> super::Out {
     match c.stat(path, false) {
-        Ok(s) => format!(
+        Ok(s) => Ok(format!(
             "{:<8} {:<10} {:>5} {:>12}  {name}\n",
             s.objtype, s.owner, s.ccsid, s.size
-        ),
-        Err(e) => fail(path, e),
+        )),
+        Err(e) => Err(fail(path, e)),
     }
 }
 
-fn cat(c: &dyn IfsClient, path: &str) -> String {
+fn cat(c: &dyn IfsClient, path: &str) -> super::Out {
     let text = OpenArgs::new(O_RDONLY | O_TEXTDATA | O_CCSID).conv(1208);
     let fd = match c.open(path, text) {
         Ok(fd) => fd,
         // A binary file has no text form: its bytes as they are.
         Err(Errno::ECONVERT) => match c.open(path, OpenArgs::new(O_RDONLY)) {
             Ok(fd) => fd,
-            Err(e) => return fail(path, e),
+            Err(e) => return Err(fail(path, e)),
         },
-        Err(e) => return fail(path, e),
+        Err(e) => return Err(fail(path, e)),
     };
     let r = read_all(c, fd);
     let _ = c.close(fd);
@@ -172,27 +175,27 @@ fn cat(c: &dyn IfsClient, path: &str) -> String {
             if !s.is_empty() && !s.ends_with('\n') {
                 s.push('\n');
             }
-            s
+            Ok(s)
         }
-        Err(e) => fail(path, e),
+        Err(e) => Err(fail(path, e)),
     }
 }
 
-fn put(c: &dyn IfsClient, path: &str, text: &str) -> String {
+fn put(c: &dyn IfsClient, path: &str, text: &str) -> super::Out {
     let data = format!("{}\n", text.replace("\\n", "\n"));
     let args = OpenArgs::new(O_WRONLY | O_CREAT | O_TRUNC | O_CCSID)
         .mode(0o644)
         .conv(1208);
     let fd = match c.open(path, args) {
         Ok(fd) => fd,
-        Err(e) => return fail(path, e),
+        Err(e) => return Err(fail(path, e)),
     };
     let r = write_all(c, fd, data.as_bytes()).and_then(|()| c.close(fd));
     match r {
-        Ok(()) => format!("{path}: {} bytes\n", data.len()),
+        Ok(()) => Ok(format!("{path}: {} bytes\n", data.len())),
         Err(e) => {
             let _ = c.close(fd);
-            fail(path, e)
+            Err(fail(path, e))
         }
     }
 }
@@ -204,9 +207,9 @@ fn putx(
     name: &str,
     hex: Option<&str>,
     mode: Option<&str>,
-) -> String {
+) -> super::Out {
     let Some(hex) = hex else {
-        return format!("{name}: no such buffer\n");
+        return Err(format!("{name}: no such buffer\n"));
     };
     let digits: Vec<u8> = hex.bytes().filter(u8::is_ascii_hexdigit).collect();
     let mut data = Vec::with_capacity(digits.len() / 2);
@@ -220,29 +223,30 @@ fn putx(
     let args = OpenArgs::new(O_WRONLY | O_CREAT | O_TRUNC).mode(mode);
     let fd = match c.open(path, args) {
         Ok(fd) => fd,
-        Err(e) => return fail(path, e),
+        Err(e) => return Err(fail(path, e)),
     };
     let r = write_all(c, fd, &data)
         .and_then(|()| c.close(fd))
         .and_then(|()| c.chmod(path, mode));
     match r {
-        Ok(()) => format!("{path}: {} bytes\n", data.len()),
-        Err(e) => fail(path, e),
+        Ok(()) => Ok(format!("{path}: {} bytes\n", data.len())),
+        Err(e) => Err(fail(path, e)),
     }
 }
 
-fn rm(c: &dyn IfsClient, path: &str) -> String {
+fn rm(c: &dyn IfsClient, path: &str) -> super::Out {
     let r = match c.unlink(path) {
         Err(Errno::EISDIR) => c.rmdir(path),
         r => r,
     };
-    r.map_or_else(|e| fail(path, e), |()| format!("{path} removed\n"))
+    r.map(|()| format!("{path} removed\n"))
+        .map_err(|e| fail(path, e))
 }
 
-fn stat(c: &dyn IfsClient, path: &str) -> String {
+fn stat(c: &dyn IfsClient, path: &str) -> super::Out {
     let s = match c.stat(path, false) {
         Ok(s) => s,
-        Err(e) => return fail(path, e),
+        Err(e) => return Err(fail(path, e)),
     };
     let mut out = String::new();
     let _ = writeln!(out, "Path       {path}");
@@ -269,15 +273,15 @@ fn stat(c: &dyn IfsClient, path: &str) -> String {
             );
         }
     }
-    out
+    Ok(out)
 }
 
-fn df(c: &dyn IfsClient, path: &str) -> String {
+fn df(c: &dyn IfsClient, path: &str) -> super::Out {
     match c.statvfs(path) {
         Ok(v) => {
             let size = v.blocks.saturating_mul(v.frsize);
             let free = v.bfree.saturating_mul(v.frsize);
-            format!(
+            Ok(format!(
                 "{path}: {} file system, {size} bytes ({} MiB), {free} free ({} MiB), \
                  {} of {} file IDs free\n",
                 v.name,
@@ -285,8 +289,8 @@ fn df(c: &dyn IfsClient, path: &str) -> String {
                 free >> 20,
                 v.ffree,
                 v.files
-            )
+            ))
         }
-        Err(e) => fail(path, e),
+        Err(e) => Err(fail(path, e)),
     }
 }

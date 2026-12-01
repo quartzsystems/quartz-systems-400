@@ -353,28 +353,24 @@ fn answer(system: &mut System, op: TcpOp) -> Result<TcpReply, String> {
 
 /// `svc.tcp [ifc|rte|port|attr|host]`: what the kernel has against
 /// the configuration, one line each.
-pub fn console(system: &mut System, line: &str) -> String {
+pub fn console(system: &mut System, line: &str) -> crate::svc::Out {
     let what = line
         .split_whitespace()
         .nth(1)
         .unwrap_or("")
         .to_ascii_lowercase();
     if !matches!(what.as_str(), "" | "ifc" | "rte" | "port" | "attr" | "host") {
-        return "svc.tcp [ifc|rte|port|attr|host]
-"
-        .into();
+        return Err("svc.tcp [ifc|rte|port|attr|host]\n".into());
     }
-    match with(system, |_, rt| {
+    with(system, |_, rt| {
         apply::report(&rt.cfg, &rt.st, &mut rt.net, &what)
-    }) {
-        Ok(lines) => lines.iter().fold(String::new(), |mut s, l| {
+    })
+    .map(|lines| {
+        lines.iter().fold(String::new(), |mut s, l| {
             s.push_str(l);
             s.push('\n');
             s
-        }),
-        Err(e) => format!(
-            "CPF9898 {e}
-"
-        ),
-    }
+        })
+    })
+    .map_err(|e| format!("CPF9898 {e}\n"))
 }

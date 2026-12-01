@@ -25,7 +25,7 @@ prtcapture list | prtcapture get FILE [JOB() SPLNBR() FORMAT(*TEXT|*PDF)] | prtc
 ";
 
 /// Dispatch; `None` when `cmd` is not one of these.
-pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let me = system.current_job;
     let p = wm::cmd::Params::parse(line);
     let r = match cmd {
@@ -40,8 +40,5 @@ pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
         "dltwscst" => Some(prtdev::dltwscst(system, me, &p)),
         _ => splcmd::command(system, me, cmd, line),
     };
-    r.map(|r| match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    r.map(|r| r.map_err(super::err_line))
 }

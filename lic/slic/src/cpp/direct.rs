@@ -225,13 +225,15 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
         "CHGSYSVAL" => {
             let sv = parms.name("SYSVAL");
             // Not through the `sysval` line: a blank VALUE would read as a display.
-            let out = crate::svc::sysval_set(system, &sv, &parms.text("VALUE"));
-            if out.starts_with("CPF1076") {
-                let mut r = escape_with("CPF1076", &[(&sv, 10)]);
-                r.text = out;
-                return Some(r);
+            match crate::svc::sysval_set(system, &sv, &parms.text("VALUE")) {
+                Ok(out) => finish(out, name, "CPI9C01", &[(&sv, 10)]),
+                Err(out) if out.starts_with("CPF1076") => {
+                    let mut r = escape_with("CPF1076", &[(&sv, 10)]);
+                    r.text = out;
+                    r
+                }
+                Err(out) => super::failure(out, name),
             }
-            finish(out, name, "CPI9C01", &[(&sv, 10)])
         }
         "WRKSYSVAL" => wrksysval(system, &parms.name("SYSVAL")),
         // OUTPUT(*PRINT): the text form spooled to QSYSPRT.

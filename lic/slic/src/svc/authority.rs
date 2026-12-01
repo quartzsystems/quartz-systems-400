@@ -37,7 +37,7 @@ fn done(mut s: String) -> String {
 }
 
 /// The profile and authority commands; `None` when `cmd` is not one.
-pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     let k = keywords(&p);
     let user = || {
@@ -118,7 +118,7 @@ pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
         }
         _ => return None,
     };
-    Some(r.unwrap_or_else(|e| format!("{e}\n")))
+    Some(r.map_err(super::err_line))
 }
 
 /// Run `f` on the object `OBJ() OBJTYPE()` names.

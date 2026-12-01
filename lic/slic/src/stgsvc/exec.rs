@@ -19,46 +19,50 @@ pub fn run_checked(system: &mut System, line: &str) -> (String, bool) {
 
 /// Run one line; its output.
 pub fn run(system: &mut System, line: &str) -> String {
+    answer(system, line).unwrap_or_else(|e| {
+        system.svc.failed = true;
+        e
+    })
+}
+
+/// Run one line; its output, `Err` when one of the words answered here
+/// failed (the console's own set the flag in `svc::reply`).
+fn answer(system: &mut System, line: &str) -> svc::Out {
     if let Some(reply) = svc::db::intercept(system, line) {
-        return reply;
+        return Ok(reply);
     }
     let word = line.split_whitespace().next().unwrap_or("");
     if word == "hw" {
         // The table is the hardware resource service's, here as in slic.
-        return match hwrsrc::client::table(true) {
-            Ok(t) => t.dump(),
-            Err(e) => format!("CPF9898 hardware resource service: {e}\n"),
-        };
+        return hwrsrc::client::table(true)
+            .map(|t| t.dump())
+            .map_err(|e| format!("CPF9898 hardware resource service: {e}\n"));
     }
     if LOCAL.contains(&word) {
-        return format!("{word} is answered by the console, not the storage service\n");
+        return Err(format!(
+            "{word} is answered by the console, not the storage service\n"
+        ));
     }
     let p = wm::cmd::Params::parse(line);
     let reset = p.upper("RESET").is_some_and(|r| r == "*YES");
-    match word {
+    Ok(match word {
         "wrkactjob" => {
             let view = p.upper("VIEW").unwrap_or_else(|| "1".into());
-            return super::stats::wrkactjob(system, &view);
+            super::stats::wrkactjob(system, &view)
         }
-        "wrksyssts" => return super::stats::wrksyssts(system, reset),
-        "wrkdsksts" => return super::stats::wrkdsksts(system, reset),
+        "wrksyssts" => super::stats::wrksyssts(system, reset),
+        "wrkdsksts" => super::stats::wrkdsksts(system, reset),
         "wrksysact" => {
-            return match super::stats::performance_tools(system) {
-                Ok(()) => super::stats::wrksysact(system),
-                Err(e) => format!("{e}\n"),
-            };
+            super::stats::performance_tools(system).map_err(svc::err_line)?;
+            super::stats::wrksysact(system)
         }
-        "wmstats" => return system.stats.report(),
-        "dbgstall" if system.boot.svc => return dbgstall(&p),
-        "stgstat" => return super::census::report(system),
-        "tcp" => return super::tcp::console(system, line),
-        _ => {}
-    }
-    if word == "dsplog" {
-        let p = wm::cmd::Params::parse(line);
-        return super::hist::dsplog(system, &p).unwrap_or_else(|e| format!("{e}\n"));
-    }
-    svc::reply(system, line)
+        "wmstats" => system.stats.report(),
+        "dbgstall" if system.boot.svc => dbgstall(&p),
+        "stgstat" => super::census::report(system),
+        "tcp" => super::tcp::console(system, line)?,
+        "dsplog" => super::hist::dsplog(system, &p).map_err(svc::err_line)?,
+        _ => svc::reply(system, line),
+    })
 }
 
 /// `dbgstall REQ(name) MS(n) [COUNT(n)]`: the slow request fault point

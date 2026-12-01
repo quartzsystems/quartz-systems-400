@@ -177,17 +177,34 @@ pub(crate) fn bridged(text: String, failed: bool, e: &Entry, parms: &Parms) -> C
     if text.trim_start().starts_with("CPF9899") {
         return check(&e.name, &text);
     }
-    let first = text.lines().next().unwrap_or("").trim();
-    let escape_id =
-        leading_msgid(first).is_some_and(|id| !id.starts_with("CPC") && !id.starts_with("CPI"));
-    if failed && !escape_id {
-        let detail = text.trim().to_string();
-        return CmdReply {
-            text,
-            ..check(&e.name, &detail)
-        };
+    if failed {
+        return failure(text, &e.name);
     }
     classify(text, e, parms)
+}
+
+/// A console word's failure into a reply, its text kept: the escape
+/// whose identifier leads the text, else the function check of `name`.
+pub(crate) fn failure(text: String, name: &str) -> CmdReply {
+    let first = text.lines().next().unwrap_or("").trim();
+    match leading_msgid(first) {
+        Some(id) if !id.starts_with("CPC") && !id.starts_with("CPI") => CmdReply {
+            escape: Some(CmdMsg {
+                msgid: id.to_string(),
+                kind: 7,
+                data: Vec::new(),
+            }),
+            text,
+            ..CmdReply::default()
+        },
+        _ => {
+            let detail = text.trim().to_string();
+            CmdReply {
+                text,
+                ..check(name, &detail)
+            }
+        }
+    }
 }
 
 /// The function check of command `name` (`sys_cpps::check`): `CPF9898`

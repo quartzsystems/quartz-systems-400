@@ -634,7 +634,7 @@ fn reclaim_if_required(system: &mut System) {
         system,
         svctools::install::define::reclaim_screen(&name, None),
     );
-    let report = crate::svc::storage::rclstg(system, &[]);
+    let (Ok(report) | Err(report)) = crate::svc::storage::rclstg(system, &[]);
     system
         .out
         .serial(&format!("slic: reclaim at IPL:\n{report}"));

@@ -35,7 +35,7 @@ dsplibl | chglibl LIBL(..) [CURLIB()] | addlible LIB [POSITION(*LAST)] | rmvlibl
 ";
 
 /// Dispatch a command of this module; `None` when `cmd` is not one.
-pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     let r = match cmd {
         "crtjobd" => create(system, &p, types::JOBD),
@@ -59,10 +59,7 @@ pub fn command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
         "dspjob" => dspjob(system, &p),
         _ => return None,
     };
-    Some(match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    Some(r.map_err(super::err_line))
 }
 
 fn kind(type_code: u16) -> &'static str {
@@ -319,7 +316,7 @@ fn dspjob(system: &mut System, p: &Params) -> Result<String, String> {
 }
 
 /// The library list commands; `None` when `cmd` is not one.
-pub fn libl_command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn libl_command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     let r = match cmd {
         "dsplibl" => Ok(dsplibl(system)),
@@ -331,10 +328,7 @@ pub fn libl_command(system: &mut System, cmd: &str, line: &str) -> Option<String
         "prdlib" => prdlib(system, &p),
         _ => return None,
     };
-    Some(match r {
-        Ok(s) => s,
-        Err(e) => format!("{e}\n"),
-    })
+    Some(r.map_err(super::err_line))
 }
 
 /// Run `f` on the job's library list; the change holds for the rest of

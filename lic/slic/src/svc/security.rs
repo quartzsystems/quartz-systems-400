@@ -208,7 +208,7 @@ pub fn object(txn: &mut store::Txn<'_>, qsys: ObjectId, p: &Params) -> sec::Resu
 
 /// The audit commands; `None` when `cmd` is not one.
 #[allow(clippy::too_many_lines)]
-pub fn audit_command(system: &mut System, cmd: &str, line: &str) -> Option<String> {
+pub fn audit_command(system: &mut System, cmd: &str, line: &str) -> Option<super::Out> {
     let p = Params::parse(line);
     let k = keywords(&p);
     let r = match cmd {
@@ -325,7 +325,7 @@ pub fn audit_command(system: &mut System, cmd: &str, line: &str) -> Option<Strin
         }
         _ => return None,
     };
-    Some(r.unwrap_or_else(|e| format!("{e}\n")))
+    Some(r.map_err(super::err_line))
 }
 
 /// Each directory server instance's configuration, for `QSSECCHK`:
