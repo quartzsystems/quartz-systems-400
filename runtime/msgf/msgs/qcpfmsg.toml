@@ -3286,6 +3286,13 @@ help = "The diagnostic messages before this one give the reason."
 vars = ["*CHAR 10", "*CHAR 10"]
 
 [[msg]]
+id = "CPF8056"
+sev = 40
+text = "File &1 in &2 is not a physical file."
+help = "The command reads physical file members only; a logical file or an SQL view, the catalog views among them, is not one. Name a physical file, or copy the view's rows with CPYF."
+vars = ["*CHAR 10", "*CHAR 10"]
+
+[[msg]]
 id = "CPF9812"
 sev = 40
 text = "No file &1 in library &2."

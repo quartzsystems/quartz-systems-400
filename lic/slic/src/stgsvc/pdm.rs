@@ -11,6 +11,7 @@ use db::file::{self, CreateFileOpts};
 use qsname::{MemberSpec, Name};
 
 use crate::ipl::system::System;
+use crate::svc::db::fromview::is_catalog_view;
 use crate::svc::db::{JOB, db, db_err, file_id, now, object_name, with_txn};
 
 /// The file holding every user's defaults.
@@ -74,6 +75,13 @@ pub fn write(
     with_txn(store, |txn| {
         let id = if let Ok(id) = file_id(txn, ctx, &qual) {
             id
+        } else if is_catalog_view(txn, ctx, &qual) {
+            // The name is the view's: no source file is made over it.
+            return Err(format!(
+                "CPF7302 File {} not created in library {}.",
+                file.to_ascii_uppercase(),
+                lib.to_ascii_uppercase()
+            ));
         } else {
             let l = ctx.library_for(txn, &name).map_err(|e| e.to_string())?;
             let f = member_name(file)?;

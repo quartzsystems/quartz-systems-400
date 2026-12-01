@@ -454,8 +454,8 @@ fn pgp(system: &mut System, group: &str) -> Result<PanelData, String> {
 const PFM_MAX: usize = 9999;
 
 /// `DSPPFM FILE(lib/name) MBR(name)`: each record's text and bytes in
-/// hexadecimal.
-fn pfm(system: &mut System, q: &str, mbr: &str) -> Result<PanelData, String> {
+/// hexadecimal; a catalog view is no physical file (`CPF8056`).
+pub(super) fn pfm(system: &mut System, q: &str, mbr: &str) -> Result<PanelData, String> {
     let (lib, name) = split(q);
     let qual = format!("{lib}/{name}");
     let line = if mbr.trim().is_empty() {
@@ -466,6 +466,7 @@ fn pfm(system: &mut System, q: &str, mbr: &str) -> Result<PanelData, String> {
     let spec = crate::svc::db::member_spec(&wm::cmd::Params::parse(&line), "MBR")?;
     let (store, ctx) = crate::svc::db::db(system)?;
     let (views, real_lib, member) = crate::svc::db::with_txn(store, |txn| {
+        crate::svc::db::fromview::not_physical(txn, ctx, &qual)?;
         let id = crate::svc::db::file_id(txn, ctx, &qual)?;
         let desc = db::file::describe(txn, id).map_err(|e| crate::svc::db::db_err(&e))?;
         let member = desc

@@ -16,8 +16,9 @@ use super::super::{SqlContext, dml, names, table};
 use crate::ast::ObjectName;
 use crate::error::{Result, SqlError};
 
-/// Make file `name` in `library`, its one member `member`, holding the
-/// rows of computed view `view`; `None` when `view` names none.
+/// Make file `name` in `library`, its one member and its record format
+/// named `member`, holding the rows of computed view `view`; `None` when
+/// `view` names none.
 pub fn materialize(
     txn: &mut Txn<'_>,
     ctx: &SqlContext,
@@ -41,7 +42,7 @@ pub fn materialize(
         f.reference = None;
         f.line = 0;
     }
-    let mut rf = dds::RecordFormat::new(names::format_name(name));
+    let mut rf = dds::RecordFormat::new(names::format_name(member));
     rf.fields = fields;
     rf.lay_out();
     let def = dds::PfDefinition {

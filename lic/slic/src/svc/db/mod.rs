@@ -249,11 +249,20 @@ pub fn command(system: &mut System, cmd: &str, args: &[&str], line: &str) -> Opt
         "dspfd" if p.upper("OUTPUT").as_deref() == Some("*OUTFILE") => trgout::outfile(system, &p),
         "dspfd" => {
             let qual = p.pos_or(0, "FILE").unwrap_or_default();
-            prtf::dspfd(system, &qual)
-                .or_else(|| ddmf::dspfd(system, &qual))
-                .or_else(|| dspf::dspfd(system, &qual))
-                .or_else(|| crate::cpp::tapcpy::dspfd(system, &qual))
-                .unwrap_or_else(|| files::dspfd(system, &p))
+            // A catalog view is a database file, no device file.
+            let view = db(system).is_ok_and(|(store, ctx)| {
+                with_txn(store, |txn| Ok(fromview::is_catalog_view(txn, ctx, &qual)))
+                    .unwrap_or(false)
+            });
+            if view {
+                files::dspfd(system, &p)
+            } else {
+                prtf::dspfd(system, &qual)
+                    .or_else(|| ddmf::dspfd(system, &qual))
+                    .or_else(|| dspf::dspfd(system, &qual))
+                    .or_else(|| crate::cpp::tapcpy::dspfd(system, &qual))
+                    .unwrap_or_else(|| files::dspfd(system, &p))
+            }
         }
         "dspffd" => files::dspffd(system, &p),
         "dsppfm" => files::dsppfm(system, &p),

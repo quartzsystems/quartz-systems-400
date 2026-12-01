@@ -29,6 +29,7 @@ use crate::ipl::system::{System, now_unix};
 use crate::stgsvc::media::drive::{self, TapeJob};
 use crate::stgsvc::media::fail::{Fail, cause, done};
 use crate::stgsvc::media::stream;
+use crate::svc::db::fromview::from_file;
 use crate::svc::db::{db, file_id, object_name, with_txn};
 
 /// Tape file made, changed; not made, not changed.
@@ -330,49 +331,53 @@ pub fn dspfd(system: &mut System, qual: &str) -> Option<Result<String, String>> 
         Err(e) => Some(Err(e)),
     }
 }
-
-/// A member's records: the data of a source member, every field of a
-/// physical one. The member's name, the records, the record length,
-/// whether the file is EBCDIC.
 /// A member's name, records, record length and whether it is EBCDIC.
 type Records = (String, Vec<Vec<u8>>, usize, bool);
 
+/// A member's records: the data of a source member, every field of a
+/// physical or logical one, the rows of a catalog view.
 fn member_records(system: &mut System, file: &str, mbr: &MemberSpec) -> Result<Records, String> {
     let (store, ctx) = db(system)?;
     with_txn(store, |txn| {
-        let id = file_id(txn, ctx, file)?;
-        let desc = db::file::describe(txn, id).map_err(|e| crate::svc::db::db_err(&e))?;
-        let ebcdic = ccsid::conv::Codec::of(desc.attr.ccsid)
-            .ok()
-            .flatten()
-            .is_none_or(|c| c.is_ebcdic());
-        let m = db::Member::open_by(txn, id, *mbr).map_err(|e| crate::svc::db::db_err(&e))?;
-        let name = m.name().to_string();
-        drop(m);
-        let spec = MemberSpec::Name(Name::parse(&name).map_err(|e| e.to_string())?);
-        if desc.attr.kind == FileKind::Source {
-            let width = db::source::data_width(txn, id).map_err(|e| crate::svc::db::db_err(&e))?;
-            let recs =
-                db::source::records(txn, id, spec).map_err(|e| crate::svc::db::db_err(&e))?;
-            Ok((
-                name,
-                recs.into_iter().map(|(_, _, d)| d).collect(),
-                width,
-                ebcdic,
-            ))
-        } else {
-            let m = db::Member::open_by(txn, id, spec).map_err(|e| crate::svc::db::db_err(&e))?;
-            let len = m.format().format.record_len as usize;
-            let recs = m
-                .scan(txn, 1, usize::MAX)
-                .map_err(|e| crate::svc::db::db_err(&e))?
-                .into_iter()
-                .filter(|s| !s.deleted)
-                .map(|s| s.record)
-                .collect();
-            Ok((name, recs, len, ebcdic))
-        }
+        let from = from_file(txn, ctx, file)?;
+        let r = records_of(txn, from.id, mbr)?;
+        from.done(txn, ctx)?;
+        Ok(r)
     })
+}
+
+/// The records of file `id`'s member `mbr`.
+fn records_of(txn: &mut Txn<'_>, id: ObjectId, mbr: &MemberSpec) -> Result<Records, String> {
+    let desc = db::file::describe(txn, id).map_err(|e| crate::svc::db::db_err(&e))?;
+    let ebcdic = ccsid::conv::Codec::of(desc.attr.ccsid)
+        .ok()
+        .flatten()
+        .is_none_or(|c| c.is_ebcdic());
+    let m = db::Member::open_by(txn, id, *mbr).map_err(|e| crate::svc::db::db_err(&e))?;
+    let name = m.name().to_string();
+    drop(m);
+    let spec = MemberSpec::Name(Name::parse(&name).map_err(|e| e.to_string())?);
+    if desc.attr.kind == FileKind::Source {
+        let width = db::source::data_width(txn, id).map_err(|e| crate::svc::db::db_err(&e))?;
+        let recs = db::source::records(txn, id, spec).map_err(|e| crate::svc::db::db_err(&e))?;
+        Ok((
+            name,
+            recs.into_iter().map(|(_, _, d)| d).collect(),
+            width,
+            ebcdic,
+        ))
+    } else {
+        let m = db::Member::open_by(txn, id, spec).map_err(|e| crate::svc::db::db_err(&e))?;
+        let len = m.format().format.record_len as usize;
+        let recs = m
+            .scan(txn, 1, usize::MAX)
+            .map_err(|e| crate::svc::db::db_err(&e))?
+            .into_iter()
+            .filter(|s| !s.deleted)
+            .map(|s| s.record)
+            .collect();
+        Ok((name, recs, len, ebcdic))
+    }
 }
 
 /// EBCDIC records as ASCII, for `CODE(*ASCII)`.
@@ -743,5 +748,21 @@ mod tests {
         let e = ccsid::to_ebcdic("ABC 123").unwrap();
         assert_eq!(to_ascii(&e), b"ABC 123");
         assert_eq!(from_ascii(b"ABC 123"), e);
+    }
+
+    #[test]
+    fn a_catalog_views_rows_go_to_tape() {
+        let mut system = crate::svc::db::cpyfprt::tests::system();
+        let (name, recs, len, ebcdic) =
+            member_records(&mut system, "QSYS2/SYSTABLES", &MemberSpec::First).unwrap();
+        assert_eq!(name, "SYSTABLES");
+        assert!(ebcdic && len > 0);
+        let rows: Vec<String> = recs.iter().map(|r| ccsid::from_ebcdic(r)).collect();
+        assert!(rows.iter().any(|r| r.contains("QGPL")), "{rows:?}");
+        assert!(recs.iter().all(|r| r.len() == len));
+        assert_eq!(
+            crate::svc::db::cpyfprt::tests::qtemp_files(&mut system),
+            Vec::<String>::new()
+        );
     }
 }

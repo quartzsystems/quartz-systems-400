@@ -48,7 +48,7 @@ pub fn run(job: &mut Job, host: &Host, r: &Resolved, out: &mut Outcome) -> Resul
             let (file, lib) = qual(r, "FILE");
             let file = file.ok_or_else(|| Fail::new("CPD0071", "A data file is needed."))?;
             let lib = lib.unwrap_or_else(|| "*LIBL".into());
-            let f = data::file(host, &lib, &file).ok_or_else(|| not_found(&file, &lib))?;
+            let f = data::file(host, &lib, &file).ok_or_else(|| not_found(host, &file, &lib))?;
             temp::run(job, host, &mut surface, &f, member(r), None, false)
                 .map_err(|m| Fail::new("CPF4101", m))?;
             Ok(String::new())
@@ -70,7 +70,7 @@ pub fn run(job: &mut Job, host: &Host, r: &Resolved, out: &mut Outcome) -> Resul
                 None | Some("*SAME") => (p.file.clone(), p.file_lib.clone()),
                 Some(f) => (f.to_string(), lib.unwrap_or_else(|| "*LIBL".into())),
             };
-            let f = data::file(host, &lib, &file).ok_or_else(|| not_found(&file, &lib))?;
+            let f = data::file(host, &lib, &file).ok_or_else(|| not_found(host, &file, &lib))?;
             temp::run(
                 job,
                 host,
@@ -91,7 +91,11 @@ fn member(r: &Resolved) -> Option<String> {
     parm(r, "MBR").filter(|m| m != "*FIRST")
 }
 
-fn not_found(file: &str, lib: &str) -> Fail {
+/// The file is not DFU's: the service's reason, else not found.
+fn not_found(host: &Host, file: &str, lib: &str) -> Fail {
+    if let Some((id, text)) = data::refusal(host, lib, file) {
+        return Fail::new(&id, text);
+    }
     Fail::new(
         "CPF9812",
         format!("Data file {file} in library {lib} not found."),

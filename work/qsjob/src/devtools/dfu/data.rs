@@ -63,6 +63,19 @@ pub fn real_lib(host: &Host, lib: &str) -> String {
     }
 }
 
+/// Why the service will not give DFU the file (a catalog view), as
+/// its message ID and text; `None` when it gives no reason.
+pub fn refusal(host: &Host, lib: &str, name: &str) -> Option<(String, String)> {
+    let lib = real_lib(host, lib);
+    let e = host
+        .link
+        .borrow_mut()
+        .with(|l| l.dfu_keys(lib, name.into()))
+        .err()?;
+    let (id, text) = e.split_once(' ')?;
+    (id.len() == 7 && id.starts_with("CPF")).then(|| (id.to_string(), text.to_string()))
+}
+
 /// A data file, `None` when it is not there or is not a database file.
 pub fn file(host: &Host, lib: &str, name: &str) -> Option<DataFile> {
     let lib = real_lib(host, lib);

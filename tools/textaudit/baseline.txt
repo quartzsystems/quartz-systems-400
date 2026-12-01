@@ -2556,6 +2556,7 @@ lic/slic/src/stgsvc/dfu.rs	CPF2105 Program {name} in {lib} not found.
 lic/slic/src/stgsvc/dfu.rs	CPF9898 Program {name} exists and is not a DFU program.
 lic/slic/src/stgsvc/dfu.rs	CPF9898 Program {name} is not a DFU program.
 lic/slic/src/stgsvc/dfu.rs	CPF9898 Program {name} is not a DFU program.
+lic/slic/src/stgsvc/dfu.rs	CPF9898 {} is a catalog view; DFU cannot open it.
 lic/slic/src/stgsvc/dumps.rs	  ASP {} unit {:>3} {:<8} {:>8} MiB {:>3}% used  {}
 lic/slic/src/stgsvc/dumps.rs	  Number Name       User       Type Status Function
 lic/slic/src/stgsvc/dumps.rs	(more pages follow; {DUMP_PAGES} shown)
@@ -2807,6 +2808,7 @@ lic/slic/src/stgsvc/msgs.rs	CPF2451 message queue {name} is allocated to job {ho
 lic/slic/src/stgsvc/msgs.rs	object store not initialized
 lic/slic/src/stgsvc/msgs.rs	object store not open
 lic/slic/src/stgsvc/msgs.rs	reply {text} is not valid for message {}
+lic/slic/src/stgsvc/pdm.rs	CPF7302 File {} not created in library {}.
 lic/slic/src/stgsvc/pdm.rs	no user
 lic/slic/src/stgsvc/perfcol.rs	CPF2110 Library {lib} not found.
 lic/slic/src/stgsvc/perfcol.rs	CPFB993 Collection Services is already active.

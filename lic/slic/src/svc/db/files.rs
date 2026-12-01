@@ -19,6 +19,7 @@ use sql::SqlContext;
 use store::obj::{JobHandle, LockState, ObjectId};
 use store::txn::Txn;
 
+use super::fromview::{self, from_file};
 use super::{Params, db, db_err, file_id, member_spec, now, object_name, with_txn};
 use crate::ipl::system::System;
 
@@ -855,7 +856,7 @@ fn job_ifs<T>(system: &mut System, f: impl FnOnce(&dyn ifs::client::IfsClient) -
     crate::cpp::stmf::with_job(system, f)
 }
 
-/// `dspfd LIB/FILE [TYPE(...)]`.
+/// `dspfd LIB/FILE [TYPE(...)]`; a catalog view described as its view.
 pub fn dspfd(system: &mut System, p: &Params) -> Result<String, String> {
     let qual = p.pos_or(0, "FILE")?;
     let ty = match p.upper("TYPE") {
@@ -866,24 +867,35 @@ pub fn dspfd(system: &mut System, p: &Params) -> Result<String, String> {
     };
     let (store, ctx) = db(system)?;
     let desc = with_txn(store, |txn| {
-        let id = file_id(txn, ctx, &qual)?;
-        db::dsp::dspfd(txn, id).map_err(|e| db_err(&e))
+        let file = from_file(txn, ctx, &qual)?;
+        let mut d = db::dsp::dspfd(txn, file.id).map_err(|e| db_err(&e))?;
+        if let Some(v) = file.view() {
+            fromview::as_view_fd(&mut d, v);
+        }
+        file.done(txn, ctx)?;
+        Ok(d)
     })?;
     // The constraint and trigger labels in the job's language.
     Ok(desc.render_with(ty, &mut |id| crate::stgsvc::msgs::text(system, id, &[])))
 }
 
-/// `dspffd LIB/FILE`.
+/// `dspffd LIB/FILE`; a catalog view's record format as its view's.
 pub fn dspffd(system: &mut System, p: &Params) -> Result<String, String> {
     let qual = p.pos_or(0, "FILE")?;
     let (store, ctx) = db(system)?;
     with_txn(store, |txn| {
-        let id = file_id(txn, ctx, &qual)?;
-        Ok(db::dsp::dspffd(txn, id).map_err(|e| db_err(&e))?.render())
+        let file = from_file(txn, ctx, &qual)?;
+        let mut d = db::dsp::dspffd(txn, file.id).map_err(|e| db_err(&e))?;
+        if let Some(v) = file.view() {
+            fromview::as_view_ffd(&mut d, v);
+        }
+        file.done(txn, ctx)?;
+        Ok(d.render())
     })
 }
 
-/// `dsppfm LIB/FILE [MBR(M) FROMRCD(n) NBRRCDS(n) OUTPUT(*HEX) DELETED(*YES)]`.
+/// `dsppfm LIB/FILE [MBR(M) FROMRCD(n) NBRRCDS(n) OUTPUT(*HEX) DELETED(*YES)]`;
+/// a catalog view is no physical file (`CPF8056`).
 pub fn dsppfm(system: &mut System, p: &Params) -> Result<String, String> {
     let qual = p.pos_or(0, "FILE")?;
     let mbr = member_spec(p, "MBR")?;
@@ -893,6 +905,7 @@ pub fn dsppfm(system: &mut System, p: &Params) -> Result<String, String> {
     let deleted = p.yes("DELETED");
     let (store, ctx) = db(system)?;
     with_txn(store, |txn| {
+        fromview::not_physical(txn, ctx, &qual)?;
         let id = file_id(txn, ctx, &qual)?;
         let views = db::dsp::dsppfm(txn, id, mbr, from, max, deleted).map_err(|e| db_err(&e))?;
         let mut out = if hex {
@@ -909,16 +922,20 @@ pub fn dsppfm(system: &mut System, p: &Params) -> Result<String, String> {
     })
 }
 
-/// `dspdbr LIB/FILE [MBR(M)]`.
+/// `dspdbr LIB/FILE [MBR(M)]`; a catalog view as its view, a logical
+/// file without relations.
 pub fn dspdbr(system: &mut System, p: &Params) -> Result<String, String> {
     let qual = p.pos_or(0, "FILE")?;
     let mbr = p.kw("MBR").map(|_| member_spec(p, "MBR")).transpose()?;
     let (store, ctx) = db(system)?;
     with_txn(store, |txn| {
-        let id = file_id(txn, ctx, &qual)?;
-        Ok(db::dsp::dspdbr(txn, id, mbr)
-            .map_err(|e| db_err(&e))?
-            .render())
+        let file = from_file(txn, ctx, &qual)?;
+        let mut d = db::dsp::dspdbr(txn, file.id, mbr).map_err(|e| db_err(&e))?;
+        if let Some(v) = file.view() {
+            fromview::as_view_dbr(&mut d, v);
+        }
+        file.done(txn, ctx)?;
+        Ok(d.render())
     })
 }
 

@@ -150,7 +150,7 @@ pub fn cpyf(system: &mut System, p: &Params) -> Result<String, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::Arc;
 
     use blockdev::{BlockDev, MemBlockDev};
@@ -166,7 +166,7 @@ mod tests {
 
     /// A system with QGPL/T (two records), the shipped output queues and
     /// job 123 of BOB running the commands.
-    fn system() -> System {
+    pub(crate) fn system() -> System {
         let d = Arc::new(MemBlockDev::with_seed(16384, 11));
         let params = FormatParams {
             asp_number: 1,
@@ -185,7 +185,7 @@ mod tests {
         let mut t = store.begin().unwrap();
         let qsys = ops::bootstrap(&mut t, NOW, "QS400").unwrap();
         let mut qgpl = None;
-        for lib in ["QGPL", "QUSRSYS", "QSPL"] {
+        for lib in ["QGPL", "QUSRSYS", "QSPL", "QSYS2"] {
             let id = ops::create(
                 &mut t,
                 &CreateParams {
@@ -340,7 +340,7 @@ mod tests {
     }
 
     /// The files QTEMP holds.
-    fn qtemp_files(system: &mut System) -> Vec<String> {
+    pub(crate) fn qtemp_files(system: &mut System) -> Vec<String> {
         let (store, ctx) = crate::svc::db::db(system).unwrap();
         let mut txn = store.begin().unwrap();
         let n = ctx.qtemp_library(&mut txn).map_or(Vec::new(), |lib| {

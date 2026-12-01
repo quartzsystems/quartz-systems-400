@@ -10,6 +10,7 @@
 use store::obj::{JobHandle, ops, types};
 
 use crate::ipl::system::System;
+use crate::svc::db::fromview::is_catalog_view;
 use crate::svc::db::{db, db_err, file_id, now, object_name, typed_id, with_txn};
 
 /// The extended attribute of a DFU program.
@@ -25,6 +26,10 @@ fn qual(lib: &str, name: &str) -> String {
 }
 
 /// Each record format's key fields, in key order.
+///
+/// # Errors
+/// A catalog view: the SQL engine computes its rows, and DFU reads a
+/// member through an open data path, which such a view has none of.
 pub fn keys(
     system: &mut System,
     lib: &str,
@@ -32,7 +37,14 @@ pub fn keys(
 ) -> Result<Vec<(String, Vec<String>)>, String> {
     let (store, ctx) = db(system)?;
     with_txn(store, |txn| {
-        let id = file_id(txn, ctx, &qual(lib, file))?;
+        let q = qual(lib, file);
+        if is_catalog_view(txn, ctx, &q) {
+            return Err(format!(
+                "CPF9898 {} is a catalog view; DFU cannot open it.",
+                q.to_ascii_uppercase()
+            ));
+        }
+        let id = file_id(txn, ctx, &q)?;
         let d = db::file::describe(txn, id).map_err(|e| db_err(&e))?;
         Ok(d.formats
             .iter()
@@ -115,4 +127,41 @@ pub fn delete(system: &mut System, lib: &str, name: &str) -> Result<(), String> 
         }
         ops::delete(txn, JobHandle(0), id).map_err(|e| e.to_string())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::svc::db::cpyfprt::tests::system;
+
+    #[test]
+    fn dfu_and_pdm_refuse_a_catalog_view() {
+        let mut system = system();
+        let e = super::keys(&mut system, "QSYS2", "SYSTABLES").unwrap_err();
+        assert!(e.starts_with("CPF9898 QSYS2/SYSTABLES"), "{e}");
+        let e = crate::stgsvc::pdm::write(
+            &mut system,
+            "QSYS2",
+            "SYSTABLES",
+            "SYSTABLES",
+            &["X".to_string()],
+            "TXT",
+        )
+        .unwrap_err();
+        assert!(e.starts_with("CPF7302 "), "{e}");
+        assert!(
+            crate::stgsvc::pdm::read(&mut system, "QSYS2", "SYSTABLES", "SYSTABLES")
+                .unwrap()
+                .is_none()
+        );
+        // A file's keys are still given.
+        let k = super::keys(&mut system, "QGPL", "T").unwrap();
+        assert_eq!(k.len(), 1);
+    }
+
+    #[test]
+    fn the_dsppfm_panel_refuses_a_catalog_view() {
+        let mut system = system();
+        let e = crate::stgsvc::work2::pfm(&mut system, "QSYS2/SYSTABLES", "").unwrap_err();
+        assert!(e.starts_with("CPF8056 "), "{e}");
+    }
 }
