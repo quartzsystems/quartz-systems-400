@@ -85,14 +85,15 @@ pub(crate) struct Cleanup {
 
 impl Cleanup {
     pub(crate) fn run(self, vfs: &dyn Vfs) {
-        for tag in self.leases {
-            let _ = vfs.lease_report(tag, &[]);
-        }
         for s in self.subs {
             let _ = vfs.release_sub(s);
         }
         for o in self.closes {
             let _ = vfs.close(o);
+        }
+        // Leases last: an open waiting for one runs again once it goes.
+        for tag in self.leases {
+            let _ = vfs.lease_report(tag, &[]);
         }
     }
 }

@@ -153,8 +153,8 @@ impl<C: IfsClient> IfsVfs<C> {
 
     fn close_all(&self, fds: &[i32]) {
         for fd in fds {
-            self.end_lease(*fd);
             let _ = self.base.close(*fd);
+            self.end_lease(*fd);
         }
     }
 
@@ -294,12 +294,13 @@ impl<C: IfsClient> IfsVfs<C> {
     /// A descriptor failed: it is not kept.
     pub(crate) fn drop_fd(&self, fd: i32) {
         if self.fds.cache().holds(fd) {
-            self.end_lease(fd);
             let _ = self.base.close(fd);
+            self.end_lease(fd);
         }
     }
 
-    /// Gives back a kept descriptor's lease before it is closed.
+    /// Gives back a kept descriptor's lease once it is closed (an open
+    /// waiting for the lease runs again as soon as it is given back).
     fn end_lease(&self, fd: i32) {
         if self.leases {
             let _ = self.base.lease_report(kept::tag_of(fd), &[]);

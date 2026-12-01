@@ -9,8 +9,8 @@
 //! that the kept descriptor's share mode refuses breaks the handle
 //! caching; the job's news poller ([`JobNews`], whatever thread polls)
 //! takes the descriptor from the thread that kept it ([`super::jobfds`],
-//! after the call that thread is in, at most [`BUSY_BOUND`]), gives the
-//! lease back and closes it, and the open goes on. Other break orders
+//! after the call that thread is in, at most [`BUSY_BOUND`]), closes it
+//! and gives the lease back, and the open goes on. Other break orders
 //! (delegations) are passed on to the poller's owner.
 
 use std::sync::Arc;
@@ -58,7 +58,7 @@ fn fd_of(tag: u64) -> i32 {
     i32::try_from(tag & u64::from(u32::MAX)).unwrap_or(-1)
 }
 
-/// Gives back kept descriptor `fd`'s lease and closes it, once the
+/// Closes kept descriptor `fd` and gives back its lease, once the
 /// thread holding it is not in a call (at most [`BUSY_BOUND`]); whether
 /// it was closed.
 pub fn release(c: &dyn IfsClient, instance: &Arc<Instance>, fd: i32) -> bool {
@@ -66,8 +66,10 @@ pub fn release(c: &dyn IfsClient, instance: &Arc<Instance>, fd: i32) -> bool {
     loop {
         match jobfds::take_kept(instance, fd) {
             jobfds::Taken::Yes => {
-                let _ = c.lease_report(tag_of(fd), &[]);
+                // Closed first: the lease given back lets a waiting open
+                // run again at once, and the descriptor must be gone.
                 let _ = c.close(fd);
+                let _ = c.lease_report(tag_of(fd), &[]);
                 return true;
             }
             jobfds::Taken::NotKept => {

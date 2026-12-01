@@ -576,7 +576,8 @@ one is made (the client applied its own).
   `v4::Server::background` thread, which runs with or without v4
   clients, and of `QNFSNLMD`'s grant poll) takes the descriptor from
   whichever thread keeps it (after the call that thread is in, at most
-  2 seconds), gives the lease back and closes it; the open goes on
+  2 seconds), closes it and then gives the lease back (the open, woken
+  by that, must find it gone); the open goes on
   then, with no further NFS call. Other break orders (delegations) are
   passed on to the v4 server. A descriptor whose thread stays in a call
   past the bound is left; the IFS ends the wait at its break time-out

@@ -1072,6 +1072,36 @@ impl<C: IfsClient> IfsClient for Counted<C> {
     }
 }
 
+/// An [`IfsClient`] that tells `after` the name of each call it made,
+/// once made: for tests that pin the order of a holder's requests (what
+/// another job may run between two of them).
+pub struct Traced<C, F> {
+    /// The client called.
+    pub inner: C,
+    /// Told each call's method name after it.
+    pub after: F,
+}
+
+macro_rules! traced {
+    ($( fn $name:ident ( $($a:ident : $t:ty),* ) -> $r:ty; )*) => {
+        $( fn $name(&self, $($a: $t),*) -> $r {
+            let r = self.inner.$name($($a),*);
+            (self.after)(stringify!($name));
+            r
+        } )*
+    };
+}
+
+impl<C: IfsClient, F: Fn(&'static str)> IfsClient for Traced<C, F> {
+    every_method!(traced);
+
+    fn as_caller(&self, who: &Caller) -> Result<Box<dyn IfsClient + '_>> {
+        let r = self.inner.as_caller(who);
+        (self.after)("as_caller");
+        r
+    }
+}
+
 /// Read a whole file through a client, chunk by chunk.
 pub fn read_all(c: &dyn IfsClient, fd: i32) -> Result<Vec<u8>> {
     let mut out = Vec::new();

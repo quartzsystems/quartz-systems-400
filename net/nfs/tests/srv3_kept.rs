@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use ifs::Errno;
-use ifs::client::IfsClient;
+use ifs::client::{IfsClient, Traced};
 use ifs::lease::News;
 use ifs::ops::OpenArgs;
 use ifs::ops::flags::{O_RDWR, O_SHARE_NONE};
@@ -107,4 +107,46 @@ fn other_break_orders_are_passed_on() {
     // A delegation's tag (no top bit) is never a kept descriptor's.
     assert_eq!(news.breaks, [(5, 0), (6, 1)]);
     assert!(!kept::is_kept(5) && kept::is_kept(kept::tag_of(0)));
+}
+
+#[test]
+fn the_descriptor_is_closed_before_its_lease_is_given_back() {
+    // A refused open waits for the break and runs again once the lease
+    // is given back: by then the descriptor must be gone, or it is
+    // refused for good (an NLM SHARE answered NLM4_DENIED). The poller's
+    // client lingers after each call so the waiter runs between them.
+    let w = World::new();
+    let e = w.export(1, "/home/kept");
+    w.put(e);
+    w.write_file("/home/kept/f", b"");
+    w.job(9).chmod("/home/kept/f", 0o666).unwrap();
+    let file = w.handle(1, "/home/kept/f");
+    let p = w.nfs3();
+    let c = Client::new("10.0.0.5:700", 100);
+    write(&w, &c, &p, &file);
+    assert_eq!(p.vfs.cached_fds(), 1, "the WRITE's descriptor is kept");
+    let stop = AtomicBool::new(false);
+    let opened = std::thread::scope(|s| {
+        s.spawn(|| {
+            let slow = Traced {
+                inner: w.job(1),
+                after: |name: &'static str| {
+                    if name != "lease_orders" {
+                        std::thread::sleep(Duration::from_millis(300));
+                    }
+                },
+            };
+            let mut n = JobNews::new(slow, Arc::clone(&w.instance));
+            while !stop.load(Ordering::SeqCst) {
+                let _ = n.poll(50).unwrap();
+            }
+        });
+        // One open, no retry: it waits for the break itself.
+        let r = deny_all(&w);
+        stop.store(true, Ordering::SeqCst);
+        r
+    });
+    let fd = opened.expect("the open goes on once the break is carried out");
+    assert_eq!(p.vfs.cached_fds(), 0, "the kept descriptor was closed");
+    w.job(7).close(fd).unwrap();
 }
