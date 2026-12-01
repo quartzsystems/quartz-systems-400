@@ -567,6 +567,8 @@ impl Xref<'_> {
         match verb.as_str() {
             "SET" if word(1) == "OPTION" => return,
             "INCLUDE" | "COMMIT" | "ROLLBACK" => return,
+            // A declare section, or a compound statement refused: none.
+            "BEGIN" | "END" => return,
             // A table declaration is documentation: no entries.
             "DECLARE" if word(2) == "TABLE" => return,
             "WHENEVER" => {

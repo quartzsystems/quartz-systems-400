@@ -198,6 +198,32 @@ impl State<'_> {
         }
     }
 
+    /// `BEGIN DECLARE SECTION`, the only `BEGIN` IBM's precompiler
+    /// reads: a compound statement is refused where it parts from it, a
+    /// keyword after `BEGIN` SQL0199, anything else SQL0104 (pub400,
+    /// tools/conformance/rpg/expected/SQL066 and SQL067).
+    fn begin(&mut self, cx: &Cx<'_>) {
+        match cx.toks.get(1) {
+            Some(t) if t.is("DECLARE") => {}
+            Some(t) if t.word().is_some_and(|w| w.starts_with(char::is_alphabetic)) => {
+                let w = cx.word(1).to_string();
+                self.diag(cx.tok_line(1), "SQL0199", 30, vec![w]);
+                return;
+            }
+            _ => {
+                self.bad(cx, 1);
+                return;
+            }
+        }
+        // After a wrong word in SECTION's place IBM expects the end.
+        if !cx.toks.get(2).is_some_and(|t| t.is("SECTION")) {
+            self.bad(cx, 2);
+        }
+        if cx.toks.len() > 3 {
+            self.bad(cx, 3);
+        }
+    }
+
     /// A syntax error at token `i`.
     fn bad(&mut self, cx: &Cx<'_>, i: usize) {
         let found = cx.toks.get(i).map_or_else(
@@ -296,7 +322,11 @@ impl State<'_> {
             "DESCRIBE" => Some(self.describe(&cx)),
             "INSERT" => Some(self.insert(&cx)),
             "FREE" | "HOLD" if w1 == "LOCATOR" => Some(self.locator(&cx, &w0)),
-            "INCLUDE" | "BEGIN" | "END" => None,
+            "BEGIN" => {
+                self.begin(&cx);
+                None
+            }
+            "INCLUDE" | "END" => None,
             _ => Some(self.exec(&cx, &w0)),
         }
     }

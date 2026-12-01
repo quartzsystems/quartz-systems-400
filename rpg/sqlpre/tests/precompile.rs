@@ -167,3 +167,34 @@ fn generated_lines_follow_ibm() {
     // The SQLCA and two structures before line 10, the code after each.
     assert_eq!(g, vec![(10, 65 + 9 + 9), (12, 8), (13, 12)]);
 }
+
+#[test]
+fn a_static_compound_statement_is_refused_as_ibm_does() {
+    // pub400's CRTSQLRPGI (tools/conformance/rpg/expected/SQL066 and
+    // SQL067): BEGIN reads as BEGIN DECLARE SECTION.
+    let p = run(&[
+        (6, "begin atomic\n  set :n = 1;\nend"),
+        (9, "begin not atomic\n  values 1 into :n;\nend"),
+        (12, "begin\n  update T set A = 1;\nend"),
+        (20, "begin\n  declare v int default 0;\n  set v = 1;\nend"),
+        (30, "begin declare section"),
+        (31, "end declare section"),
+    ]);
+    let got: Vec<(u32, &str, u8, Vec<String>)> = p
+        .diags
+        .iter()
+        .map(|d| (d.line, d.msgid, d.sev, d.args.clone()))
+        .collect();
+    let s = |v: &[&str]| v.iter().map(ToString::to_string).collect::<Vec<_>>();
+    assert_eq!(
+        got,
+        vec![
+            (6, "SQL0199", 30, s(&["ATOMIC"])),
+            (9, "SQL0199", 30, s(&["NOT"])),
+            (13, "SQL0199", 30, s(&["UPDATE"])),
+            (21, "SQL0104", 30, s(&["21", "11", "v"])),
+            (21, "SQL0104", 30, s(&["21", "13", "int"])),
+        ]
+    );
+    assert!(!p.ok);
+}
