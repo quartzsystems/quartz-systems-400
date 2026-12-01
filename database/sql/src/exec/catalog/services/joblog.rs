@@ -91,13 +91,8 @@ pub fn rows(txn: &mut Txn<'_>, ctx: &SqlContext, args: &Args, out: &mut Out) -> 
         out.text_or_null("TO_PROGRAM", &e.to.0);
         out.text_or_null("TO_INSTRUCTION", &e.to_inst);
         if !e.msgid.trim().is_empty() {
-            let file = match &e.msgid[..e.msgid.len().min(3)] {
-                "SQL" | "SQ" => "QSQLMSG",
-                "CEE" => "QCEEMSG",
-                _ => "QCPFMSG",
-            };
             out.text("MESSAGE_LIBRARY", "QSYS");
-            out.text("MESSAGE_FILE", file);
+            out.text("MESSAGE_FILE", msgf::qsys_file_of(&e.msgid));
         }
         out.text("MESSAGE_TEXT", e.text.as_str());
         out.text_or_null("MESSAGE_SECOND_LEVEL_TEXT", &e.help);

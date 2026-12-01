@@ -222,6 +222,27 @@ pub fn builtin() -> Vec<MsgFile> {
     .collect()
 }
 
+/// The `QSYS` message file an identifier's family is in: `SQL` and the
+/// five-digit `SQ` identifiers in `QSQLMSG`, and so on; `QCPFMSG` for any
+/// other.
+#[must_use]
+pub fn qsys_file_of(msgid: &str) -> &'static str {
+    if msgid.starts_with("SQ") {
+        return "QSQLMSG";
+    }
+    match msgid.get(..3) {
+        Some("CEE") => "QCEEMSG",
+        Some("RNF" | "RNS") => "QRPGLEMSG",
+        Some("RNX" | "RNQ" | "RNI" | "RNT") => "QRNXMSG",
+        Some("TCP") => "QTCPMSG",
+        Some("QSH") => "QZSHMSGF",
+        Some("EDT") => "QEDTMSG",
+        Some("TXT") => "QSTXTMSG",
+        Some("GLD") => "QGLDMSG",
+        _ => "QCPFMSG",
+    }
+}
+
 /// The product libraries' message files: library, its text, the file.
 #[must_use]
 pub fn product_files() -> Vec<(&'static str, &'static str, MsgFile)> {
@@ -249,6 +270,11 @@ mod tests {
         assert!(cee.reply_ok("g") && !cee.reply_ok("X"));
         assert_eq!(cee.vars.len(), 2);
         assert!(files[2].find("SQL0204").is_some());
+        for f in &files {
+            for m in &f.msgs {
+                assert_eq!(qsys_file_of(&m.id), f.name, "{}", m.id);
+            }
+        }
         for f in &files {
             for w in f.msgs.windows(2) {
                 assert!(w[0].id < w[1].id, "{} sorted", f.name);

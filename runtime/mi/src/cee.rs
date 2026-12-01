@@ -149,13 +149,7 @@ pub extern "sysv64" fn ceeutx(env: *mut Env, argc: i64, _od: i64, p1: i64, p2: i
 
 /// The message file a facility's messages live in.
 pub(crate) fn file_of(msgid: &str) -> &'static str {
-    match msgid.get(..3) {
-        Some("CEE") => "QCEEMSG",
-        Some("SQL") => "QSQLMSG",
-        Some("RNF" | "RNS") => "QRPGLEMSG",
-        Some("RNX" | "RNQ" | "RNI" | "RNT") => "QRNXMSG",
-        _ => "QCPFMSG",
-    }
+    msgf::qsys_file_of(msgid)
 }
 
 /// `CEESGL(cond_token, q_data_token, fc)`: signal the condition at the

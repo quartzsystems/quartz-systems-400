@@ -564,18 +564,7 @@ fn wrkmsgd(system: &mut System, p: &Params) -> Result<String, String> {
 fn dspmsgd(system: &mut System, p: &Params) -> Result<String, String> {
     let id = p.pos_or(0, "MSGID")?.to_ascii_uppercase();
     let msgf = p.kw("MSGF").map_or_else(
-        || {
-            format!(
-                "QSYS/{}",
-                match id.get(..3) {
-                    Some("CEE") => "QCEEMSG",
-                    Some("SQL") => "QSQLMSG",
-                    Some("RNF" | "RNS") => "QRPGLEMSG",
-                    Some("RNX" | "RNQ" | "RNI" | "RNT") => "QRNXMSG",
-                    _ => "QCPFMSG",
-                }
-            )
-        },
+        || format!("QSYS/{}", msgf::qsys_file_of(&id)),
         str::to_string,
     );
     let (lib, fname) = qualified(&msgf)?;

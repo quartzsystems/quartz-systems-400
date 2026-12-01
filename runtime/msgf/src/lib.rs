@@ -25,7 +25,7 @@ mod wire;
 
 pub use desc::{MsgDesc, VarType};
 pub use error::{MsgfError, Result};
-pub use source::{MsgFile, builtin, parse};
+pub use source::{MsgFile, builtin, parse, qsys_file_of};
 
 /// Where message descriptions are looked up at run time.
 pub trait MsgLookup {

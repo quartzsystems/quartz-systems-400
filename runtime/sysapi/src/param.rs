@@ -348,18 +348,7 @@ impl ErrCode {
 /// The message file of an identifier's family.
 #[must_use]
 pub fn file_of(msgid: &str) -> &'static str {
-    match msgid.get(..3) {
-        Some("CEE") => "QCEEMSG",
-        Some("SQL") => "QSQLMSG",
-        Some("RNF" | "RNS") => "QRPGLEMSG",
-        Some("RNX" | "RNQ" | "RNI" | "RNT") => "QRNXMSG",
-        Some("TCP") => "QTCPMSG",
-        Some("QSH") => "QZSHMSGF",
-        Some("EDT") => "QEDTMSG",
-        Some("TXT") => "QSTXTMSG",
-        Some("GLD") => "QGLDMSG",
-        _ => "QCPFMSG",
-    }
+    msgf::qsys_file_of(msgid)
 }
 
 /// The queue of a call-stack entry parameter: `*` is the caller of the
@@ -433,5 +422,32 @@ pub fn type_named(s: &str) -> Option<qir::MsgType> {
         "*RPY" | "21" | "22" | "23" | "24" | "25" => Some(qir::MsgType::Rpy),
         "*SCOPE" => Some(qir::MsgType::Scope),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::file_of;
+
+    #[test]
+    fn five_digit_sql_ids_are_in_qsqlmsg() {
+        assert_eq!(file_of("SQ20365"), "QSQLMSG");
+        assert_eq!(file_of("SQL0204"), "QSQLMSG");
+        assert_eq!(file_of("CPF9801"), "QCPFMSG");
+        let files = msgf::builtin();
+        let f = files.iter().find(|f| f.name == file_of("SQ20477")).unwrap();
+        let d = f.find("SQ20477").unwrap();
+        let text = d.format(&d.data_of(&["P1", "MYLIB"]));
+        assert!(text.contains("P1") && text.contains("MYLIB"), "{text}");
+        assert!(f.find("SQ20365").is_some());
+    }
+
+    #[test]
+    fn every_shipped_qsys_message_is_found_in_its_file() {
+        for f in msgf::builtin() {
+            for m in &f.msgs {
+                assert_eq!(file_of(&m.id), f.name, "{}", m.id);
+            }
+        }
     }
 }

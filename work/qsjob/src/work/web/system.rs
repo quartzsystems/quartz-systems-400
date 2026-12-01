@@ -177,14 +177,10 @@ pub fn write_audit(m: &Main, kind: &str, user: &str, a: &str, b: &str) {
 fn file_of(id: &str) -> (&'static str, &'static str) {
     if id.starts_with("HTP") {
         ("QZHBMSG", "QHTTPSVR")
-    } else if id.starts_with("TCP") {
-        ("QTCPMSG", "QSYS")
     } else if id.starts_with("XWA") || id.starts_with("QAD") {
         accessweb::msgs::FILE
-    } else if id.starts_with("SQL") {
-        ("QSQLMSG", "QSYS")
     } else {
-        ("QCPFMSG", "QSYS")
+        (msgf::qsys_file_of(id), "QSYS")
     }
 }
 
