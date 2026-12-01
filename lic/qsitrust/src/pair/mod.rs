@@ -151,32 +151,38 @@ fn check_name(name: &str) -> Result<(), Error> {
     Ok(())
 }
 
-/// The random source SPAKE2 draws from: the system's, through graviola.
-struct Rng;
+/// Where SPAKE2's randomness comes from: the system's, or a test's.
+type Fill<'a> = &'a mut dyn FnMut(&mut [u8]);
 
-impl rand_core::RngCore for Rng {
-    fn next_u32(&mut self) -> u32 {
+/// The system's random source, through graviola.
+fn system(dest: &mut [u8]) {
+    // No random source is a broken system: there is nothing safe to
+    // fall back to.
+    graviola::random::fill(dest).expect("the system's random source");
+}
+
+/// The random source SPAKE2 draws from.
+struct Rng<'a>(Fill<'a>);
+
+impl rand_core::TryRng for Rng<'_> {
+    type Error = core::convert::Infallible;
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
         let mut b = [0u8; 4];
-        self.fill_bytes(&mut b);
-        u32::from_le_bytes(b)
+        self.try_fill_bytes(&mut b)?;
+        Ok(u32::from_le_bytes(b))
     }
-    fn next_u64(&mut self) -> u64 {
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
         let mut b = [0u8; 8];
-        self.fill_bytes(&mut b);
-        u64::from_le_bytes(b)
+        self.try_fill_bytes(&mut b)?;
+        Ok(u64::from_le_bytes(b))
     }
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        // No random source is a broken system: there is nothing safe to
-        // fall back to.
-        graviola::random::fill(dest).expect("the system's random source");
-    }
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        self.fill_bytes(dest);
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), Self::Error> {
+        (self.0)(dest);
         Ok(())
     }
 }
 
-impl rand_core::CryptoRng for Rng {}
+impl rand_core::TryCryptoRng for Rng<'_> {}
 
 /// The console's side, between its [`Start`] and the [`Answer`].
 pub struct Console {
@@ -200,12 +206,21 @@ impl Console {
     /// # Errors
     /// [`Error::Pairing`] when the name is too long.
     pub fn start(password: &str, binding: Binding, name: &str) -> Result<(Self, Start), Error> {
+        Self::start_with(password, binding, name, &mut system)
+    }
+
+    fn start_with(
+        password: &str,
+        binding: Binding,
+        name: &str,
+        fill: Fill<'_>,
+    ) -> Result<(Self, Start), Error> {
         check_name(name)?;
         let (spake, msg) = Spake2::<Ed25519Group>::start_a_with_rng(
             &Password::new(normalize(password)),
             &SpakeId::new(&binding.mine.0),
             &SpakeId::new(&binding.peer.0),
-            Rng,
+            Rng(fill),
         );
         let start = Start {
             spake: msg,
@@ -289,6 +304,16 @@ impl Managed {
         start: &Start,
         name: &str,
     ) -> Result<(Self, Answer), Error> {
+        Self::answer_with(guard, binding, start, name, &mut system)
+    }
+
+    fn answer_with(
+        guard: &mut dyn Guard,
+        binding: Binding,
+        start: &Start,
+        name: &str,
+        fill: Fill<'_>,
+    ) -> Result<(Self, Answer), Error> {
         check_name(name)?;
         check_name(&start.name)?;
         if start.spake.len() != SPAKE_LEN {
@@ -301,7 +326,7 @@ impl Managed {
             &Password::new(normalize(&password)),
             &SpakeId::new(&binding.peer.0),
             &SpakeId::new(&binding.mine.0),
-            Rng,
+            Rng(fill),
         );
         let key = spake
             .finish(&start.spake)

@@ -157,7 +157,7 @@ hash = "07520075b104cc476cc97b79c74e88416f19cc350931b2d3a83e841d1edf011c"
 [format.qsi-pairing]
 frozen_at = "V1R2M0"
 version = "1"
-hash = "c85d1240541ac9175a8186f1483d37be65b9583183a1a318ab4837235aeb6bab"
+hash = "9ebaa7c11ec4cb94beba84c1ddf8a19076f75f06922bce50e79097dfa316c299"
 
 [format.qsi-partition]
 frozen_at = "V1R2M0"

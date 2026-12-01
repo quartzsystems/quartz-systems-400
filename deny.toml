@@ -11,12 +11,7 @@ all-features = false
 [advisories]
 version = 2
 yanked = "deny"
-ignore = [
-    # curve25519-dalek 4.1.3, only through spake2 0.4 (qsitrust's pairing; no spake2
-    # release on dalek 5 yet). Its AVX-512 backend is selected only on nightly, and the
-    # toolchain is stable (rust-toolchain.toml). Drop when spake2 moves to dalek >= 5.1.
-    { id = "RUSTSEC-2026-0620", reason = "dalek 4.1.3 via spake2 only; AVX-512 backend needs nightly, we build on stable" },
-]
+ignore = []
 
 [licenses]
 version = 2
