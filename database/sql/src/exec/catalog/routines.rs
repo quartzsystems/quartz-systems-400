@@ -9,6 +9,9 @@
 //! columns are the primary's (V7R1M0). IBM's internal `PARSE_TREE` and
 //! `PARM_ARRAY` are empty here.
 
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
 use db::sqlinf::routine::flag;
 use dds::{DataType, FieldDef};
 use qsname::Name;
@@ -299,10 +302,40 @@ fn value(txn: &mut Txn<'_>, f: &Found, col: &str) -> Value {
     }
 }
 
-/// `MAX_DYNAMIC_RESULT_SETS` of the built-ins that have any (pub400's
-/// `SYSROUTINES`, tools/conformance/sql/expected/services/SVCCOLS.out).
-const BUILTIN_RESULT_SETS: &[(&str, &str, i64)] =
-    &[("QSYS2", "QSQGENSQL", 1), ("QSYS2", "QSQGENSQLO", 1)];
+/// The built-ins' attributes as pub400's `SYSROUTINES` gives them, one
+/// routine a line (`SCHEMA`, `SPECIFIC`, then `COLUMN=value` with values
+/// as the kit writes them), from the capture
+/// tools/conformance/sql/oracle/probes/services/rtn1.out
+/// (`tests/routine_attrs.rs` checks it).
+const CAPTURED: &str = include_str!("services/routine_attrs.txt");
+
+/// A built-in's captured value of a column, if the capture has it.
+fn captured(b: &Shape, col: &str) -> Option<Value> {
+    type Attrs = HashMap<(String, String), HashMap<String, String>>;
+    static A: OnceLock<Attrs> = OnceLock::new();
+    let a = A.get_or_init(|| {
+        CAPTURED
+            .lines()
+            .filter_map(|l| {
+                let mut f = l.split('\t');
+                let key = (f.next()?.to_string(), f.next()?.to_string());
+                let cols = f
+                    .filter_map(|kv| kv.split_once('='))
+                    .map(|(k, v)| (k.to_string(), v.to_string()))
+                    .collect();
+                Some((key, cols))
+            })
+            .collect()
+    });
+    let raw = a.get(&(b.schema.clone(), b.specific.clone()))?.get(col)?;
+    Some(if raw == "NULL" {
+        Value::Null
+    } else if let Some(t) = raw.strip_prefix('\'').and_then(|t| t.strip_suffix('\'')) {
+        s(t.replace("''", "'"))
+    } else {
+        Value::int(raw.parse().ok()?)
+    })
+}
 
 /// Built-in scalar functions of no state.
 fn pure(b: &Shape) -> bool {
@@ -343,11 +376,20 @@ fn shape_type(c: &Col) -> (Ty, Option<&'static str>) {
     (t, None)
 }
 
-/// One built-in's value of a column. IBM's values for its system
-/// routines beyond names, kinds and parameters are not captured: QS/400
-/// shows an external C routine, `PARAMETER STYLE DB2SQL`, defined by
-/// `QSYS`, with no external name (no program holds it).
+/// One built-in's value of a column: IBM's attributes as captured; the
+/// names, kinds and counts from the shape. No external name (no program
+/// holds the routine here), no IBM object version comment, the times
+/// QSYS's. A built-in not in the capture shows an external C routine,
+/// `PARAMETER STYLE DB2SQL`, defined by `QSYS`.
 fn builtin_value(b: &Shape, col: &str, created: u64) -> Value {
+    let attr = if col == "RESULT_SETS" {
+        "MAX_DYNAMIC_RESULT_SETS"
+    } else {
+        col
+    };
+    if let Some(v) = captured(b, attr) {
+        return v;
+    }
     let proc = b.kind == 'P';
     let count = |m: &str| {
         Value::int(i64::try_from(b.parms.iter().filter(|p| p.mode == m).count()).unwrap_or(0))
@@ -381,12 +423,6 @@ fn builtin_value(b: &Shape, col: &str, created: u64) -> Value {
             'S' => 1,
             _ => 0,
         }),
-        "MAX_DYNAMIC_RESULT_SETS" | "RESULT_SETS" => Value::int(
-            BUILTIN_RESULT_SETS
-                .iter()
-                .find(|(sc, sp, _)| *sc == b.schema && *sp == b.specific)
-                .map_or(0, |r| r.2),
-        ),
         "IN_PARMS" => count("IN"),
         "OUT_PARMS" => count("OUT"),
         "INOUT_PARMS" => count("INOUT"),
@@ -400,7 +436,7 @@ fn builtin_value(b: &Shape, col: &str, created: u64) -> Value {
         "FINAL_CALL" | "PARALLELIZABLE" | "IS_USER_DEFINED_CAST" | "INLINE" if !proc => yes(false),
         "FENCED" if !proc => yes(true),
         "DBINFO" | "COMMIT_ON_RETURN" | "NEW_SAVEPOINT_LEVEL" => yes(false),
-        "IASP_NUMBER" => Value::int(0),
+        "MAX_DYNAMIC_RESULT_SETS" | "RESULT_SETS" | "IASP_NUMBER" => Value::int(0),
         "DEBUG_MODE" => s("0"),
         _ => Value::Null,
     }

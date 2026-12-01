@@ -1222,13 +1222,14 @@ fn built_in_routines_in_the_catalog() {
             row(&["C", "3", "OUT", "-", "CHARACTER LARGE OBJECT", "2147483647", "YES", "1208", "-"]),
         ]
     );
-    // QCMDEXC: two procedures and a scalar function, as pub400.
+    // QCMDEXC: two procedures and a scalar function, with pub400's
+    // attributes (tools/conformance/sql/oracle/probes/services/rtn1.out).
     assert_eq!(
         db.rows("SELECT SPECIFIC_NAME, ROUTINE_TYPE, IN_PARMS, ROUTINE_DEFINER, EXTERNAL_LANGUAGE FROM QSYS2.SYSROUTINES WHERE ROUTINE_NAME = 'QCMDEXC' ORDER BY SPECIFIC_NAME"),
         vec![
-            row(&["QCMDEXC", "PROCEDURE", "2", "QSYS", "C"]),
-            row(&["QCMDEXC1", "PROCEDURE", "1", "QSYS", "C"]),
-            row(&["QCMDEXC2", "FUNCTION", "2", "QSYS", "C"]),
+            row(&["QCMDEXC", "PROCEDURE", "2", "QLPINSTALL", "C"]),
+            row(&["QCMDEXC1", "PROCEDURE", "1", "QLPINSTALL", "-"]),
+            row(&["QCMDEXC2", "FUNCTION", "2", "QSYS", "-"]),
         ]
     );
     assert_eq!(
