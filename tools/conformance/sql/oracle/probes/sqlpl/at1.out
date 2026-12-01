@@ -1,0 +1,61 @@
+-- captured from pub400
+> CALL QSYS2.QCMDEXC('CRTJRNRCV JRNRCV({lib}/QSATRCV)')
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('CRTJRN JRN({lib}/QSQJRN) JRNRCV({lib}/QSATRCV)')
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TABLE {lib}.QSAT1 (K INT)
+sqlcode 0 sqlstate 00000 msgid -
+> BEGIN INSERT INTO {lib}.QSAT1 VALUES (1); SIGNAL SQLSTATE '75001' SET ME
+sqlcode -438 sqlstate 75001 msgid SQL0438
+  : [SQL0438] stop Cause . . . . . :   An application has executed a SIGNAL or RESIGNAL statement, the RAISE_ERROR
+> BEGIN DECLARE V INT; INSERT INTO {lib}.QSAT1 VALUES (2); SET V = 1 / 0; 
+sqlcode -802 sqlstate 22012 msgid SQL0802
+  : [SQL0802] Data conversion or data mapping error. Cause . . . . . :   Error type 8 has occurred. Error types an
+> BEGIN NOT ATOMIC INSERT INTO {lib}.QSAT1 VALUES (3); SIGNAL SQLSTATE '75
+sqlcode -438 sqlstate 75001 msgid SQL0438
+  : [SQL0438] *N Cause . . . . . :   An application has executed a SIGNAL or RESIGNAL statement, the RAISE_ERROR f
+> BEGIN ATOMIC INSERT INTO {lib}.QSAT1 VALUES (4); SIGNAL SQLSTATE '75001'
+sqlcode -438 sqlstate 75001 msgid SQL0438
+  : [SQL0438] *N Cause . . . . . :   An application has executed a SIGNAL or RESIGNAL statement, the RAISE_ERROR f
+> SELECT K FROM {lib}.QSAT1 ORDER BY K
+sqlcode 0 sqlstate 00000 msgid -
+# K INTEGER
+| 1 |
+| 2 |
+| 3 |
+> DELETE FROM {lib}.QSAT1
+sqlcode 0 sqlstate 00000 msgid - count 3
+-- autocommit off
+-- isolation chg
+> BEGIN INSERT INTO {lib}.QSAT1 VALUES (5); SIGNAL SQLSTATE '75001'; END
+sqlcode -438 sqlstate 75001 msgid SQL0438
+  : [SQL0438] *N Cause . . . . . :   An application has executed a SIGNAL or RESIGNAL statement, the RAISE_ERROR f
+> SELECT K FROM {lib}.QSAT1 ORDER BY K
+sqlcode 0 sqlstate 00000 msgid -
+# K INTEGER
+| 5 |
+> BEGIN NOT ATOMIC INSERT INTO {lib}.QSAT1 VALUES (6); SIGNAL SQLSTATE '75
+sqlcode -438 sqlstate 75001 msgid SQL0438
+  : [SQL0438] *N Cause . . . . . :   An application has executed a SIGNAL or RESIGNAL statement, the RAISE_ERROR f
+> BEGIN ATOMIC INSERT INTO {lib}.QSAT1 VALUES (7); SIGNAL SQLSTATE '75001'
+sqlcode -438 sqlstate 75001 msgid SQL0438
+  : [SQL0438] *N Cause . . . . . :   An application has executed a SIGNAL or RESIGNAL statement, the RAISE_ERROR f
+> SELECT K FROM {lib}.QSAT1 ORDER BY K
+sqlcode 0 sqlstate 00000 msgid -
+# K INTEGER
+| 5 |
+| 6 |
+> COMMIT
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT K FROM {lib}.QSAT1 ORDER BY K
+sqlcode 0 sqlstate 00000 msgid -
+# K INTEGER
+| 5 |
+| 6 |
+-- autocommit on
+> DROP TABLE {lib}.QSAT1
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('DLTJRN JRN({lib}/QSQJRN)')
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('DLTJRNRCV JRNRCV({lib}/QSATRCV) DLTOPT(*IGNINQMSG)')
+sqlcode 0 sqlstate 00000 msgid -

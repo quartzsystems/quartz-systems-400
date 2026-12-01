@@ -625,3 +625,23 @@ fn an_atomic_compound_statement_is_undone_on_an_error() {
     let rows = e.rows("SELECT N FROM CMPSCH.A");
     assert_eq!(rows.iter().map(|r| text(&r[0])).collect::<Vec<_>>(), ["2"]);
 }
+
+#[test]
+fn a_compound_statement_without_atomic_keeps_its_changes() {
+    // pub400 (tools/conformance/sql/oracle/probes/sqlpl/at1.out): with
+    // neither ATOMIC nor NOT ATOMIC the rows inserted before the error stay.
+    let mut e = env();
+    e.ok("CREATE SCHEMA CMPSCH2");
+    e.ok("CREATE TABLE CMPSCH2.A (K INTEGER)");
+    let r = e.run(
+        "BEGIN INSERT INTO CMPSCH2.A VALUES (1); SIGNAL SQLSTATE '75001' SET MESSAGE_TEXT = 'stop'; END",
+    );
+    assert_eq!(r.sqlca.sqlcode, -438, "{:?}", r.sqlca);
+    let r = e.run("BEGIN DECLARE V INT; INSERT INTO CMPSCH2.A VALUES (2); SET V = 1 / 0; END");
+    assert_eq!(r.sqlca.sqlcode, -802, "{:?}", r.sqlca);
+    let rows = e.rows("SELECT K FROM CMPSCH2.A ORDER BY K");
+    assert_eq!(
+        rows.iter().map(|r| text(&r[0])).collect::<Vec<_>>(),
+        ["1", "2"]
+    );
+}
