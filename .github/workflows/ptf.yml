@@ -153,6 +153,14 @@ jobs:
           path: dist
       - name: The released media
         run: ci/gate-media.sh media
+      # The gate loads a PTF's prerequisites from the save files beside
+      # it: the published ones, from the rolling catalog.
+      - name: The prerequisites
+        run: |
+          if gh release view ptf-catalog >/dev/null 2>&1; then
+            gh release download ptf-catalog -D dist/ptf -p 'QS*.savf' --skip-existing
+          fi
+          ls dist/ptf
       - name: The gate
         run: |
           cargo run -q --release -p conformance -- --media iso \
