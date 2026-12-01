@@ -189,11 +189,17 @@ impl Suite {
         let n = self.bench;
         let timeout = Duration::from_secs(120 + n / 100);
         let out = s.command(&format!("svc.obj bench {n}"), timeout)?;
+        // Another job's message may land on the same serial line first.
         let line = out
             .lines()
-            .find(|l| l.starts_with("created "))
-            .ok_or_else(|| format!("no bench result:\n{out}"))?
-            .to_string();
+            .find_map(|l| {
+                let at = l.find("created ")?;
+                let rest = &l[at..];
+                rest["created ".len()..]
+                    .starts_with(|c: char| c.is_ascii_digit())
+                    .then(|| rest.to_string())
+            })
+            .ok_or_else(|| format!("no bench result:\n{out}"))?;
         let check = s.command("svc.rclstg *CHECK", Duration::from_secs(300))?;
         if !check.contains("0 problem(s)") {
             return Err(format!("svc.rclstg *CHECK after the bench:\n{check}"));
