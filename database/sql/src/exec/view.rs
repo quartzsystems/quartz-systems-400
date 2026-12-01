@@ -21,7 +21,7 @@ use crate::error::{Result, SqlError};
 /// `CREATE [OR REPLACE] VIEW`.
 #[allow(clippy::too_many_lines)]
 pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, v: &CreateView) -> Result<()> {
-    let library = ctx.library_for(txn, &v.name)?;
+    let library = ctx.library_to_create(txn, &v.name)?;
     if v.replace
         && let Ok(old) = ctx.resolve_file(txn, &v.name)
     {

@@ -757,10 +757,30 @@ impl SqlContext {
         }
     }
 
+    /// The library to create an object in: as [`Self::library_for`], a
+    /// schema that does not exist reported as the library not found in
+    /// `QSYS`, as IBM's `CREATE` statements report it.
+    pub fn library_to_create(&self, txn: &mut Txn<'_>, name: &ObjectName) -> Result<ObjectId> {
+        self.library_for(txn, name).map_err(|e| match e {
+            SqlError::ObjectNotFound {
+                name,
+                kind: "schema",
+            } if name != "*CURLIB" => SqlError::ObjectNotFound {
+                name,
+                kind: "library",
+            },
+            e => e,
+        })
+    }
+
     /// Resolve a table, view or index name to a file.
     pub fn resolve_file(&self, txn: &mut Txn<'_>, name: &ObjectName) -> Result<ObjectId> {
+        // Unqualified, the default schema is where it was looked for.
         let not_found = || SqlError::ObjectNotFound {
-            name: name.to_string(),
+            name: match (&name.schema, self.current_schema) {
+                (None, Some(s)) => format!("{s}.{}", name.name),
+                _ => name.to_string(),
+            },
             kind: "table",
         };
         if let Some(session) = qtemp::qualifier(name) {

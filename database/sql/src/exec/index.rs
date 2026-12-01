@@ -30,7 +30,7 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, i: &CreateIndex) -> Resul
             what: "an index over a view or another index".into(),
         });
     }
-    let library = ctx.library_for(txn, &i.name)?;
+    let library = ctx.library_to_create(txn, &i.name)?;
     // An index over a table in `QTEMP` is in `QTEMP` (`SQL0156`).
     if table.desc.header.library != library
         && ctx.qtemp_library(txn) == Some(table.desc.header.library)

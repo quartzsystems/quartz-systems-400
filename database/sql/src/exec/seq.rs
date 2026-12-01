@@ -77,11 +77,15 @@ pub fn resolve(
     ctx: &SqlContext,
     name: &ObjectName,
 ) -> Result<(ObjectId, Sequence)> {
-    let lib = ctx.library_for(txn, name)?;
     let not_found = || SqlError::ObjectNotFound {
         kind: "sequence",
-        name: name.name.value.clone(),
+        name: name.to_string(),
     };
+    // No such schema: the sequence is what is not found.
+    let lib = ctx.library_for(txn, name).map_err(|e| match e {
+        SqlError::ObjectNotFound { .. } => not_found(),
+        e => e,
+    })?;
     let id = if let Some(t) = names::find(txn, lib, Space::Sequence, &name.name.value)? {
         t.id
     } else {
@@ -126,7 +130,7 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, c: &CreateSequence) -> Re
         &format!("sequence {}", c.name.name.value),
     )?;
     super::qtemp::refuse_in_qtemp(&c.name, "sequence")?;
-    let lib = ctx.library_for(txn, &c.name)?;
+    let lib = ctx.library_to_create(txn, &c.name)?;
     super::names::check_length(&c.name.name)?;
     if names::find(txn, lib, Space::Sequence, &c.name.name.value)?.is_some() {
         if !c.replace {

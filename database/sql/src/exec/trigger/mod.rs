@@ -194,7 +194,7 @@ fn subject(txn: &mut Txn<'_>, ctx: &SqlContext, t: &CreateTrigger) -> Result<Tab
 #[allow(clippy::too_many_lines)] // the clauses in order
 pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Result<()> {
     sqlnames::check_length(&t.name.name)?;
-    let lib = ctx.library_for(txn, &t.name)?;
+    let lib = ctx.library_to_create(txn, &t.name)?;
     let lib_name = ops::read_header(txn, lib)?.1.name;
     let schema = sqlnames::schema_name(txn, lib);
     let db2sql = mode(ctx, t)?;

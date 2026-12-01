@@ -132,6 +132,10 @@ name = "planner"
 required-features = ["lower"]
 
 [[test]]
+name = "names"
+required-features = ["lower"]
+
+[[test]]
 name = "qtemp"
 required-features = ["lower"]
 

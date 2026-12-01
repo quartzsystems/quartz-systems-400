@@ -73,7 +73,7 @@ pub fn find(
 pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, c: &CreateType) -> Result<()> {
     super::cast::check_column(&c.source)?;
     super::qtemp::unsupported_in_qtemp(&c.name, "a type")?;
-    let lib = ctx.library_for(txn, &c.name)?;
+    let lib = ctx.library_to_create(txn, &c.name)?;
     if find(txn, ctx, &c.name)?.is_some() {
         return Err(err(
             -601,

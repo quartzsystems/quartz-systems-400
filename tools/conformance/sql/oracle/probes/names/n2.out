@@ -1,0 +1,24 @@
+-- captured from pub400
+> DROP SCHEMA NOSUCHSCH
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHSCH in *N type *LIB not found. Cause . . . . . :   NOSUCHSCH in *N type *LIB was not found. If
+> SET SCHEMA NOSUCHSCH
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE SEQUENCE NOSUCHSCH.S
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHSCH in QSYS type *LIB not found. Cause . . . . . :   NOSUCHSCH in QSYS type *LIB was not found
+> CREATE PROCEDURE NOSUCHSCH.P () LANGUAGE SQL BEGIN END
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHSCH in QSYS type *LIB not found. Cause . . . . . :   NOSUCHSCH in QSYS type *LIB was not found
+> CREATE FUNCTION NOSUCHSCH.F (A INT) RETURNS INT LANGUAGE SQL RETURN A
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHSCH in QSYS type *LIB not found. Cause . . . . . :   NOSUCHSCH in QSYS type *LIB was not found
+> CREATE INDEX NOSUCHSCH.I ON NOSUCHSCH.X (A)
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> CREATE ALIAS NOSUCHSCH.A FOR SYSIBM.SYSDUMMY1
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHSCH in QSYS type *LIB not found. Cause . . . . . :   NOSUCHSCH in QSYS type *LIB was not found
+> SELECT * FROM SESSION.NOSUCHT
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHT in SESSION type *FILE not found. Cause . . . . . :   NOSUCHT in SESSION type *FILE was not f

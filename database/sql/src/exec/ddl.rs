@@ -410,7 +410,7 @@ pub fn create_table_def(
     ctx: &mut SqlContext,
     t: &CreateTable,
 ) -> Result<store::obj::ObjectId> {
-    let library = ctx.library_for(txn, &t.name)?;
+    let library = ctx.library_to_create(txn, &t.name)?;
     let (name, sql) = super::names::new_object(txn, library, &t.name.name, t.system_name.as_ref())?;
     let col_names = super::table::column_names(&t.columns)?;
     // A distinct type's column is its source type's (`udt::column`).
@@ -657,7 +657,7 @@ fn create_index_with_text(
         });
     }
     let name = SqlContext::sys_name(&i.name.name)?;
-    let library = ctx.library_for(txn, &i.name)?;
+    let library = ctx.library_to_create(txn, &i.name)?;
     let rcdfmt = match &i.rcdfmt {
         Some(r) => SqlContext::sys_name(r)?,
         None => table.format.format.name,

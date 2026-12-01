@@ -111,7 +111,9 @@ fn library(txn: &mut Txn<'_>, ctx: &SqlContext, name: Name) -> Option<ObjectId> 
 /// The libraries a routine name means: its schema, or the path.
 pub fn libraries(txn: &mut Txn<'_>, ctx: &SqlContext, name: &ObjectName) -> Result<Vec<ObjectId>> {
     match &name.schema {
-        Some(s) => Ok(vec![ctx.schema_library(txn, s)?]),
+        // A schema that does not exist holds no routine: the routine is
+        // what is not found, as IBM reports it.
+        Some(s) => Ok(sqlnames::schema(txn, ctx.qsys, s)?.into_iter().collect()),
         None => Ok(path(txn, ctx)),
     }
 }

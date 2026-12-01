@@ -336,7 +336,10 @@ fn program_call(
         return Err(not_found());
     };
     let libs = if let Some(s) = &c.name.schema {
-        vec![ctx.schema_library(txn, s)?]
+        // No such schema: the procedure is what is not found.
+        crate::exec::names::schema(txn, ctx.qsys, s)?
+            .into_iter()
+            .collect()
     } else {
         let mut v: Vec<_> = ctx.names.curlib.into_iter().collect();
         v.extend(ctx.names.libl.iter().copied());

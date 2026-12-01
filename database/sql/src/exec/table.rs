@@ -212,7 +212,7 @@ fn create_from_fields(
     t: &CreateTable,
     mut fields: Vec<FieldDef>,
 ) -> Result<ObjectId> {
-    let library = ctx.library_for(txn, &t.name)?;
+    let library = ctx.library_to_create(txn, &t.name)?;
     let (name, sql) = names::new_object(txn, library, &t.name.name, t.system_name.as_ref())?;
     for f in &mut fields {
         f.identity = None;

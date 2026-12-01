@@ -152,6 +152,11 @@ pub fn values(e: &SqlError) -> Vec<String> {
             name,
             kind: "schema",
         } => vec![name.clone(), "*N".into()],
+        // A `CREATE` in a schema that does not exist.
+        E::ObjectNotFound {
+            name,
+            kind: "library",
+        } => vec![name.clone(), "QSYS".into()],
         E::ObjectNotFound { name, .. } => qualified(name, "*LIBL"),
         E::Exists { name, kind } => {
             let mut v = qualified(name, "*N");

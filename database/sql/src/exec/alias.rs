@@ -38,7 +38,7 @@ pub fn create(
     member: Option<&Ident>,
     replace: bool,
 ) -> Result<()> {
-    let library = ctx.library_for(txn, name)?;
+    let library = ctx.library_to_create(txn, name)?;
     // The table's library as the statement says it, the library list
     // when it says none: the alias is resolved each time it is used. A
     // long table name is kept as the system name it has now.

@@ -1,0 +1,72 @@
+Note: tools\conformance\sql\oracle\probes\sqlpl\PlProbe.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+-- captured from pub400
+> SELECT * FROM NOSUCHSCH.X
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> DROP TABLE NOSUCHSCH.X
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> INSERT INTO NOSUCHSCH.X VALUES (1)
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> UPDATE NOSUCHSCH.X SET A = 1
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> DELETE FROM NOSUCHSCH.X
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> DROP VIEW NOSUCHSCH.X
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> DROP INDEX NOSUCHSCH.X
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> ALTER TABLE NOSUCHSCH.X ADD COLUMN B INT
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> CREATE TABLE NOSUCHSCH.X (A INT)
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHSCH in QSYS type *LIB not found. Cause . . . . . :   NOSUCHSCH in QSYS type *LIB was not found
+> CREATE VIEW NOSUCHSCH.V AS SELECT 1 AS A FROM SYSIBM.SYSDUMMY1
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHSCH in QSYS type *LIB not found. Cause . . . . . :   NOSUCHSCH in QSYS type *LIB was not found
+> COMMENT ON TABLE NOSUCHSCH.X IS 'x'
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> LABEL ON TABLE NOSUCHSCH.X IS 'x'
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> LOCK TABLE NOSUCHSCH.X IN SHARE MODE
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
+> DROP PROCEDURE NOSUCHSCH.P
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] P in NOSUCHSCH type *N not found. Cause . . . . . :   P in NOSUCHSCH type *N was not found. If the m
+> DROP FUNCTION NOSUCHSCH.F
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] F in NOSUCHSCH type *N not found. Cause . . . . . :   F in NOSUCHSCH type *N was not found. If the m
+> CALL NOSUCHSCH.P()
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] P in NOSUCHSCH type *N not found. Cause . . . . . :   P in NOSUCHSCH type *N was not found. If the m
+> VALUES NOSUCHSCH.F(1)
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] F in NOSUCHSCH type *N not found. Cause . . . . . :   F in NOSUCHSCH type *N was not found. If the m
+> DROP SEQUENCE NOSUCHSCH.S
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] S in NOSUCHSCH type *DTAARA not found. Cause . . . . . :   S in NOSUCHSCH type *DTAARA was not found
+> VALUES NEXT VALUE FOR NOSUCHSCH.S
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] S in NOSUCHSCH type *DTAARA not found. Cause . . . . . :   S in NOSUCHSCH type *DTAARA was not found
+> SELECT * FROM {lib}.NOSUCHTAB
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHTAB in {lib} type *FILE not found. Cause . . . . . :   NOSUCHTAB in {lib} type *FILE w
+> DROP TABLE {lib}.NOSUCHTAB
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHTAB in {lib} type *FILE not found. Cause . . . . . :   NOSUCHTAB in {lib} type *FILE w
+> SELECT * FROM NOSUCHTAB
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] NOSUCHTAB in {lib} type *FILE not found. Cause . . . . . :   NOSUCHTAB in {lib} type *FILE w
+> GRANT SELECT ON NOSUCHSCH.X TO PUBLIC
+sqlcode -204 sqlstate 42704 msgid SQL0204
+  : [SQL0204] X in NOSUCHSCH type *FILE not found. Cause . . . . . :   X in NOSUCHSCH type *FILE was not found. If
