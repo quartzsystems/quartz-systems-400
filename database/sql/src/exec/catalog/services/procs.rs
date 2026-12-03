@@ -46,6 +46,10 @@ const PROCEDURES: &[(&str, &str, ProcFn)] = &[
     ("QSYS2", "DUMP_PC", super::plancache::dump),
     ("QSYS2", "CLEAR_PC", super::plancache::clear),
     ("QSYS2", "CHANGE_PC", super::plancache::change_size),
+    ("QSYS2", "QSQSDTAQCL", super::dtaq::send_text),
+    ("QSYS2", "QSQSDTAQU8", super::dtaq::send_utf8),
+    ("QSYS2", "QSQSDTAQBL", super::dtaq::send_binary),
+    ("QSYS2", "QSQCLRDTAQ", super::dtaq::clear),
 ];
 
 /// The engine's procedures: schema and specific name.

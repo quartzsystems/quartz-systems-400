@@ -830,6 +830,343 @@ fn every_service_fills_its_not_null_columns() {
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
+/// The probe's queues and areas (oracle/probes/services/dq1.sql) in
+/// QSTEST, the job named for senders.
+fn queues_and_areas(db: &mut Db) {
+    use store::obj::dtaara::{self, DataAreaType, DataAreaValue};
+    use store::obj::dtaq::{self, Order};
+    db.ctx.registers.job_name = Some("000123/CODY/QPADEV0001".into());
+    let lib = db.ctx.names.curlib.unwrap();
+    let mut t = db.store.begin().unwrap();
+    let params = |name: &str, text: &str| CreateParams {
+        library: lib,
+        name: Name::parse(name).unwrap(),
+        type_code: types::DTAQ,
+        attribute: String::new(),
+        text: text.into(),
+        owner: "CODY".into(),
+        system: "QS400".into(),
+        now: 1_767_225_600,
+        by_system: false,
+    };
+    for (name, text, order, len, sender) in [
+        ("DQF", "fifo queue", Order::Fifo, 100, false),
+        ("DQK", "", Order::Keyed { key_len: 4 }, 50, true),
+        ("DQL", "", Order::Lifo, 20, false),
+    ] {
+        dtaq::create(&mut t, &params(name, text), types::DTAQ, order, len, sender).unwrap();
+    }
+    for (name, text, kind, value) in [
+        (
+            "DAC",
+            "char area",
+            DataAreaType::Char { len: 20 },
+            DataAreaValue::Char("hello".into()),
+        ),
+        (
+            "DAD",
+            "",
+            DataAreaType::Dec {
+                digits: 9,
+                decimals: 2,
+            },
+            DataAreaValue::Dec(-1250),
+        ),
+        ("DAL", "", DataAreaType::Lgl, DataAreaValue::Lgl(true)),
+    ] {
+        dtaara::create(&mut t, &params(name, text), kind, &value).unwrap();
+    }
+    t.commit().unwrap();
+}
+
+/// SQL0443's SQLSTATE for an object not found and an argument refused.
+fn state(db: &mut Db, text: &str) -> (i32, String) {
+    let ca = db.run(text).0;
+    (ca.sqlcode, ca.sqlstate)
+}
+
+#[test]
+fn data_queues_as_pub400() {
+    let mut db = Db::new(true);
+    queues_and_areas(&mut db);
+    let info = "SELECT DATA_QUEUE_NAME, DATA_QUEUE_TYPE, MAXIMUM_MESSAGE_LENGTH, SEQUENCE, KEY_LENGTH, INCLUDE_SENDER_ID, CURRENT_MESSAGES, TEXT_DESCRIPTION FROM QSYS2.DATA_QUEUE_INFO WHERE DATA_QUEUE_LIBRARY = 'QSTEST' ORDER BY DATA_QUEUE_NAME";
+    assert_eq!(
+        db.rows(info),
+        vec![
+            row(&[
+                "DQF",
+                "STANDARD",
+                "100",
+                "FIFO",
+                "-",
+                "NO",
+                "0",
+                "fifo queue"
+            ]),
+            row(&["DQK", "STANDARD", "50", "KEYED", "4", "YES", "0", "-"]),
+            row(&["DQL", "STANDARD", "20", "LIFO", "-", "NO", "0", "-"]),
+        ]
+    );
+    assert_eq!(
+        db.rows(
+            "SELECT DATA_QUEUE_NAME, SEQUENCE FROM TABLE(QSYS2.DATA_QUEUE_INFO('QSTEST', 'DQK')) X"
+        ),
+        vec![row(&["DQK", "KEYED"])]
+    );
+    let not_found = (-443, "42704".to_string());
+    let refused = (-443, "22023".to_string());
+    for name in ["DQ%", "*ALL", "NOSUCH"] {
+        let q = format!("SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_INFO('QSTEST', '{name}')) X");
+        assert_eq!(state(&mut db, &q), not_found, "{q}");
+    }
+    let q = "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_INFO('QSTEST', 'NOSUCH', IGNORE_ERRORS => 'YES')) X";
+    assert_eq!(state(&mut db, q), (462, "01532".to_string()));
+    assert_eq!(db.rows(q), vec![row(&["0"])]);
+    assert_eq!(
+        state(
+            &mut db,
+            "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_INFO('QSTEST', NULL)) X"
+        ),
+        refused
+    );
+
+    // Sending: text in the job's CCSID, UTF-8, bytes; keys of the
+    // queue's length exactly.
+    for ok in [
+        "CALL QSYS2.SEND_DATA_QUEUE('one', 'DQF', 'QSTEST')",
+        "CALL QSYS2.SEND_DATA_QUEUE(MESSAGE_DATA => 'two', DATA_QUEUE => 'DQF', DATA_QUEUE_LIBRARY => 'QSTEST')",
+        "CALL QSYS2.SEND_DATA_QUEUE_UTF8('three', 'DQF', 'QSTEST')",
+        "CALL QSYS2.SEND_DATA_QUEUE_BINARY(BX'00FF', 'DQF', 'QSTEST')",
+        "CALL QSYS2.SEND_DATA_QUEUE('k2', 'DQK', 'QSTEST', 'BBBB')",
+        "CALL QSYS2.SEND_DATA_QUEUE('k1', 'DQK', 'QSTEST', 'AAAA')",
+        "CALL QSYS2.SEND_DATA_QUEUE('l1', 'DQL')",
+        "CALL QSYS2.SEND_DATA_QUEUE('l2', 'DQL', '*LIBL')",
+    ] {
+        assert_eq!(db.code(ok), 0, "{ok}");
+    }
+    for (q, want) in [
+        (
+            "CALL QSYS2.SEND_DATA_QUEUE('k3', 'DQK', 'QSTEST', 'CC')",
+            &refused,
+        ),
+        (
+            "CALL QSYS2.SEND_DATA_QUEUE('nokey', 'DQK', 'QSTEST')",
+            &refused,
+        ),
+        (
+            "CALL QSYS2.SEND_DATA_QUEUE('key', 'DQF', 'QSTEST', 'AAAA')",
+            &refused,
+        ),
+        (
+            "CALL QSYS2.SEND_DATA_QUEUE('this message is longer than twenty bytes', 'DQL', 'QSTEST')",
+            &refused,
+        ),
+        (
+            "CALL QSYS2.SEND_DATA_QUEUE('x', 'NOSUCH', 'QSTEST')",
+            &not_found,
+        ),
+        (
+            "CALL QSYS2.SEND_DATA_QUEUE('x', 'DQF', 'NOSUCHLIB')",
+            &not_found,
+        ),
+        (
+            "CALL QSYS2.SEND_DATA_QUEUE('x', 'DQF', 'QSTEST', ASYNCHRONOUS => 'YES')",
+            &refused,
+        ),
+    ] {
+        assert_eq!(&state(&mut db, q), want, "{q}");
+    }
+
+    // Looking: queue order, keyed queues by key.
+    assert_eq!(
+        db.rows("SELECT ORDINAL_POSITION, DATA_QUEUE_LIBRARY, DATA_QUEUE, MESSAGE_DATA, HEX(MESSAGE_DATA_BINARY), KEY_DATA, SENDER_JOB_NAME FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQF', 'QSTEST')) X"),
+        vec![
+            row(&["1", "QSTEST", "DQF", "one", "969585", "-", "-"]),
+            row(&["2", "QSTEST", "DQF", "two", "A3A696", "-", "-"]),
+            row(&["3", "QSTEST", "DQF", "\u{c8}\u{c7}\u{ca}\u{c1}\u{c1}", "7468726565", "-", "-"]),
+            row(&["4", "QSTEST", "DQF", "\0\u{9f}", "00FF", "-", "-"]),
+        ]
+    );
+    assert_eq!(
+        db.rows("SELECT MESSAGE_DATA_UTF8 FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQF', 'QSTEST')) X WHERE ORDINAL_POSITION = 3"),
+        vec![row(&["three"])]
+    );
+    assert_eq!(
+        db.rows("SELECT ORDINAL_POSITION, MESSAGE_DATA, KEY_DATA, SENDER_JOB_NAME FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQK', 'QSTEST')) X"),
+        vec![
+            row(&["1", "k1", "AAAA", "000123/CODY/QPADEV0001"]),
+            row(&["2", "k2", "BBBB", "000123/CODY/QPADEV0001"]),
+        ]
+    );
+    assert_eq!(
+        db.rows("SELECT ORDINAL_POSITION, MESSAGE_DATA FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQK', 'QSTEST', SELECTION_TYPE => 'KEY', KEY_DATA => 'BBBB', KEY_ORDER => 'GE')) X"),
+        vec![row(&["1", "k2"])]
+    );
+    assert_eq!(
+        db.rows("SELECT ORDINAL_POSITION, MESSAGE_DATA FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQL', 'QSTEST')) X"),
+        vec![row(&["1", "l2"]), row(&["2", "l1"])]
+    );
+    assert_eq!(
+        db.rows("SELECT MESSAGE_DATA FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQL', 'QSTEST', SELECTION_TYPE => 'FIRST')) X"),
+        vec![row(&["l2"])]
+    );
+    for q in [
+        "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQK', 'QSTEST', SELECTION_TYPE => 'FIRST')) X",
+        "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQK', 'QSTEST', SELECTION_TYPE => 'LAST')) X",
+        "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQF', 'QSTEST', SELECTION_TYPE => 'KEY', KEY_DATA => 'A', KEY_ORDER => 'EQ')) X",
+        "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('DQF', 'QSTEST', SELECTION_TYPE => 'BAD')) X",
+    ] {
+        assert_eq!(state(&mut db, q), refused, "{q}");
+    }
+    assert_eq!(
+        state(
+            &mut db,
+            "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES('NOSUCH', 'QSTEST')) X"
+        ),
+        not_found
+    );
+    assert_eq!(
+        db.rows("SELECT CURRENT_MESSAGES FROM QSYS2.DATA_QUEUE_INFO WHERE DATA_QUEUE_LIBRARY = 'QSTEST' ORDER BY DATA_QUEUE_NAME"),
+        vec![row(&["4"]), row(&["2"]), row(&["2"])]
+    );
+
+    // Receiving: taken unless REMOVE is NO; a keyed queue by key only.
+    let recv = |q: &str, db: &mut Db| {
+        db.rows(&format!(
+            "SELECT MESSAGE_DATA FROM TABLE(QSYS2.RECEIVE_DATA_QUEUE({q})) X"
+        ))
+    };
+    assert_eq!(recv("'DQF', 'QSTEST'", &mut db), vec![row(&["one"])]);
+    assert_eq!(
+        recv("'DQF', 'QSTEST', REMOVE => 'NO'", &mut db),
+        vec![row(&["two"])]
+    );
+    assert_eq!(recv("'DQF', 'QSTEST'", &mut db), vec![row(&["two"])]);
+    assert_eq!(
+        db.rows("SELECT MESSAGE_DATA, KEY_DATA, SENDER_JOB_NAME FROM TABLE(QSYS2.RECEIVE_DATA_QUEUE('DQK', 'QSTEST', KEY_DATA => 'BBBB', KEY_ORDER => 'LT')) X"),
+        vec![row(&["k1", "AAAA", "000123/CODY/QPADEV0001"])]
+    );
+    assert!(
+        recv(
+            "'DQK', 'QSTEST', KEY_DATA => 'ZZZZ', KEY_ORDER => 'EQ'",
+            &mut db
+        )
+        .is_empty()
+    );
+    assert_eq!(
+        state(
+            &mut db,
+            "SELECT MESSAGE_DATA FROM TABLE(QSYS2.RECEIVE_DATA_QUEUE('DQK', 'QSTEST')) X"
+        ),
+        refused
+    );
+    // Nobody else runs here to send: a wait ends at once.
+    assert_eq!(
+        recv("'DQL', 'QSTEST', WAIT_TIME => 1", &mut db),
+        vec![row(&["l2"])]
+    );
+    assert_eq!(
+        state(
+            &mut db,
+            "SELECT MESSAGE_DATA FROM TABLE(QSYS2.RECEIVE_DATA_QUEUE('DQF', 'QSTEST', REMOVE => 'MAYBE')) X"
+        ),
+        (-802, "22023".to_string())
+    );
+    assert_eq!(
+        db.rows(
+            "VALUES (SELECT MESSAGE_DATA FROM TABLE(QSYS2.RECEIVE_DATA_QUEUE('DQL', 'QSTEST')) X)"
+        ),
+        vec![row(&["l1"])]
+    );
+    assert!(recv("'DQL', 'QSTEST', WAIT_TIME => 2", &mut db).is_empty());
+
+    // Clearing: all, or a keyed queue's keys as compared.
+    let count = |q: &str, db: &mut Db| {
+        db.rows(&format!(
+            "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_QUEUE_ENTRIES({q})) X"
+        ))
+    };
+    assert_eq!(
+        db.code("CALL QSYS2.CLEAR_DATA_QUEUE('DQK', 'QSTEST', 'CCCC', 'GT')"),
+        0
+    );
+    assert_eq!(count("'DQK', 'QSTEST'", &mut db), vec![row(&["1"])]);
+    assert_eq!(
+        state(
+            &mut db,
+            "CALL QSYS2.CLEAR_DATA_QUEUE('DQK', 'QSTEST', 'CC', 'LE')"
+        ),
+        refused
+    );
+    assert_eq!(
+        db.code("CALL QSYS2.CLEAR_DATA_QUEUE('DQK', 'QSTEST', 'BBBB', 'LE')"),
+        0
+    );
+    assert_eq!(count("'DQK', 'QSTEST'", &mut db), vec![row(&["0"])]);
+    assert_eq!(db.code("CALL QSYS2.CLEAR_DATA_QUEUE('DQF', 'QSTEST')"), 0);
+    assert_eq!(
+        state(
+            &mut db,
+            "CALL QSYS2.CLEAR_DATA_QUEUE('DQF', 'QSTEST', 'AAAA', 'EQ')"
+        ),
+        refused
+    );
+    assert_eq!(
+        state(&mut db, "CALL QSYS2.CLEAR_DATA_QUEUE('NOSUCH', 'QSTEST')"),
+        not_found
+    );
+    assert_eq!(count("'DQF', 'QSTEST'", &mut db), vec![row(&["0"])]);
+}
+
+#[test]
+fn data_areas_as_pub400() {
+    let mut db = Db::new(true);
+    queues_and_areas(&mut db);
+    // A sequence is a data area too.
+    assert_eq!(db.code("CREATE SEQUENCE QSTEST.DASEQ"), 0);
+    assert_eq!(
+        db.rows("SELECT DATA_AREA_NAME, DATA_AREA_TYPE, LENGTH, DECIMAL_POSITIONS, DATA_AREA_VALUE, HEX(DATA_AREA_BINARY_VALUE), SQL_SEQUENCE, TEXT_DESCRIPTION FROM QSYS2.DATA_AREA_INFO WHERE DATA_AREA_LIBRARY = 'QSTEST' AND DATA_AREA_NAME LIKE 'DA_' ORDER BY DATA_AREA_NAME"),
+        vec![
+            row(&["DAC", "*CHAR", "20", "-", "hello", "8885939396404040404040404040404040404040", "NO", "char area"]),
+            row(&["DAD", "*DEC", "9", "2", "-12.50", "60F1F24BF5F0", "NO", "-"]),
+            row(&["DAL", "*LGL", "1", "-", "1", "F1", "NO", "-"]),
+        ]
+    );
+    assert_eq!(
+        db.rows("SELECT SQL_SEQUENCE FROM QSYS2.DATA_AREA_INFO WHERE DATA_AREA_NAME = 'DASEQ'"),
+        vec![row(&["YES"])]
+    );
+    assert_eq!(
+        db.rows("SELECT DATA_AREA_LIBRARY, DATA_AREA_NAME, LENGTH(DATA_AREA_VALUE) FROM TABLE(QSYS2.DATA_AREA_INFO('DAC', 'QSTEST')) X"),
+        vec![row(&["QSTEST", "DAC", "20"])]
+    );
+    assert_eq!(
+        db.rows("SELECT DATA_AREA_VALUE FROM TABLE(QSYS2.DATA_AREA_INFO('DAD')) X"),
+        vec![row(&["-12.50"])]
+    );
+    assert_eq!(
+        db.rows("SELECT DATA_AREA_VALUE FROM TABLE(QSYS2.DATA_AREA_INFO(DATA_AREA_NAME => 'DAL', DATA_AREA_LIBRARY => 'QSTEST')) X"),
+        vec![row(&["1"])]
+    );
+    let not_found = (-443, "42704".to_string());
+    for q in [
+        "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_AREA_INFO('NOSUCH', 'QSTEST')) X",
+        "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_AREA_INFO('DA%', 'QSTEST')) X",
+    ] {
+        assert_eq!(state(&mut db, q), not_found, "{q}");
+    }
+    let q = "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_AREA_INFO('NOSUCH', 'QSTEST', IGNORE_ERRORS => 'YES')) X";
+    assert_eq!(state(&mut db, q), (462, "01532".to_string()));
+    // The job's own areas are the job's, not the store's.
+    assert_eq!(
+        state(
+            &mut db,
+            "SELECT COUNT(*) FROM TABLE(QSYS2.DATA_AREA_INFO('*LDA')) X"
+        ),
+        (-443, "38501".to_string())
+    );
+}
+
 #[test]
 fn library_list_info() {
     let mut db = Db::new(true);

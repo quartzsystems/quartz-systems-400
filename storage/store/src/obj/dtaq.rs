@@ -194,7 +194,9 @@ pub enum KeyOp {
 }
 
 impl KeyOp {
-    fn matches(self, entry_key: &[u8], key: &[u8]) -> bool {
+    /// Whether an entry's key compares with `key` as asked.
+    #[must_use]
+    pub fn matches(self, entry_key: &[u8], key: &[u8]) -> bool {
         let o = entry_key.cmp(key);
         match self {
             Self::Eq => o == Ordering::Equal,
@@ -375,14 +377,26 @@ fn live_slots(txn: &mut Txn<'_>, space: &Space, attr: &QueueAttr) -> Result<Vec<
     Ok(out)
 }
 
-/// The index of the live slot `select` picks.
+/// The live slots' indexes in the order the queue gives them: arrival,
+/// its reverse, or by key (equal keys in arrival order).
+fn queue_order(slots: &[Slot], order: Order) -> Vec<usize> {
+    let mut ix: Vec<usize> = (0..slots.len()).collect();
+    match order {
+        Order::Fifo => {}
+        Order::Lifo => ix.reverse(),
+        Order::Keyed { .. } => ix.sort_by(|&a, &b| slots[a].entry.key.cmp(&slots[b].entry.key)),
+    }
+    ix
+}
+
+/// The index of the live slot `select` picks: the first in queue order
+/// that matches.
 fn pick(slots: &[Slot], select: &Select<'_>, order: Order) -> Result<Option<usize>> {
     Ok(match (select, order) {
-        (Select::Next, Order::Lifo) => slots.len().checked_sub(1),
-        (Select::Next, _) => (!slots.is_empty()).then_some(0),
-        (Select::Key(op, key), Order::Keyed { .. }) => {
-            slots.iter().position(|s| op.matches(&s.entry.key, key))
-        }
+        (Select::Next, _) => queue_order(slots, order).first().copied(),
+        (Select::Key(op, key), Order::Keyed { .. }) => queue_order(slots, order)
+            .into_iter()
+            .find(|&i| op.matches(&slots[i].entry.key, key)),
         (Select::Key(..), _) => {
             return Err(StoreError::BadValue {
                 what: "keyed receive on an unkeyed queue".into(),
@@ -401,6 +415,21 @@ pub fn peek(txn: &mut Txn<'_>, id: ObjectId, select: &Select<'_>) -> Result<Opti
     let (space, _) = Space::load(txn, id)?;
     let slots = live_slots(txn, &space, &attr)?;
     Ok(pick(&slots, select, attr.order)?.map(|i| slots[i].entry.clone()))
+}
+
+/// Every entry in the order the queue gives them, left in place.
+pub fn entries(txn: &mut Txn<'_>, id: ObjectId) -> Result<Vec<Entry>> {
+    crate::obj::guard::check_id(txn, "dtaq.receive", id)?;
+    let attr = describe(txn, id)?;
+    if attr.entry_count == 0 {
+        return Ok(Vec::new());
+    }
+    let (space, _) = Space::load(txn, id)?;
+    let slots = live_slots(txn, &space, &attr)?;
+    Ok(queue_order(&slots, attr.order)
+        .into_iter()
+        .map(|i| slots[i].entry.clone())
+        .collect())
 }
 
 /// Take one entry. `wait` is always zero in Phase 2: `None` when

@@ -119,7 +119,7 @@ type Pair = (String, String);
 
 fn generate(capture: &str) -> String {
     let s = sections(capture);
-    assert_eq!(s.len(), 4, "SVCCOLS has four statements");
+    assert_eq!(s.len(), 4, "the capture has four statements");
     let mut views: BTreeMap<(String, String), (String, Vec<String>)> = BTreeMap::new();
     for r in &s[0] {
         if v(r, 3) == "V" || v(r, 3) == "T" {
@@ -205,11 +205,22 @@ fn generate(capture: &str) -> String {
 
 #[test]
 fn shapes_are_the_capture() {
-    let capture =
-        std::fs::read_to_string(root().join("tools/conformance/sql/expected/services/SVCCOLS.out"))
-            .expect("the capture");
+    same("SVCCOLS", "shapes.txt");
+}
+
+#[test]
+fn data_queue_shapes_are_the_capture() {
+    same("DTAQCOLS", "shapes_dtaq.txt");
+}
+
+/// The shapes file `file` against the capture `case`.
+fn same(case: &str, file: &str) {
+    let capture = std::fs::read_to_string(root().join(format!(
+        "tools/conformance/sql/expected/services/{case}.out"
+    )))
+    .expect("the capture");
     let want = generate(&capture.replace("\r\n", "\n"));
-    let path = root().join("database/sql/src/exec/catalog/services/shapes.txt");
+    let path = root().join(format!("database/sql/src/exec/catalog/services/{file}"));
     if std::env::var("QS400_UPDATE_SHAPES").is_ok_and(|v| v == "1") {
         std::fs::write(&path, &want).expect("write shapes.txt");
         return;
@@ -219,6 +230,6 @@ fn shapes_are_the_capture() {
         .replace("\r\n", "\n");
     assert!(
         have == want,
-        "shapes.txt differs from the capture; QS400_UPDATE_SHAPES=1 rewrites it"
+        "{file} differs from the capture; QS400_UPDATE_SHAPES=1 rewrites it"
     );
 }

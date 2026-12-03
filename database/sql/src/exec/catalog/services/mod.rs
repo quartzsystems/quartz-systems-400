@@ -21,6 +21,7 @@ mod out;
 
 mod absent;
 mod admin;
+mod dtaq;
 mod gensql;
 mod history;
 mod ifs;
@@ -423,6 +424,18 @@ const VIEWS: &[View] = &[
         name: "TCPIP_INFO",
         no_value: &[],
         rows: sysconf::tcpip,
+    },
+    View {
+        schema: "QSYS2",
+        name: "DATA_QUEUE_INFO",
+        no_value: &[],
+        rows: dtaq::queue_view,
+    },
+    View {
+        schema: "QSYS2",
+        name: "DATA_AREA_INFO",
+        no_value: &[],
+        rows: dtaq::area_view,
     },
 ];
 
@@ -968,6 +981,30 @@ const FUNCTIONS: &[Function] = &[
         no_value: &[],
         rows: jrnent::audit::<b'Z', b'R'>,
     },
+    Function {
+        schema: "QSYS2",
+        specific: "QSQDTAQINF",
+        no_value: &[],
+        rows: dtaq::queue_info,
+    },
+    Function {
+        schema: "QSYS2",
+        specific: "QSQDTAQENT",
+        no_value: &[],
+        rows: dtaq::entries,
+    },
+    Function {
+        schema: "QSYS2",
+        specific: "QSQRCVDTAQ",
+        no_value: &[],
+        rows: dtaq::receive,
+    },
+    Function {
+        schema: "QSYS2",
+        specific: "QSQRTVDTRA",
+        no_value: &[],
+        rows: dtaq::area_info,
+    },
 ];
 
 fn schema_of(name: &ObjectName) -> Option<&str> {
@@ -1172,6 +1209,12 @@ pub fn self_check(txn: &mut Txn<'_>, ctx: &SqlContext) -> Vec<String> {
                 }
             }
         }
+        // A sample argument names no object: not a fault.
+        Err(SqlError::Coded {
+            code: -443,
+            state: "42704",
+            ..
+        }) => {}
         Err(e) => faults.push(format!("{name}: {e}")),
     };
     for v in VIEWS {

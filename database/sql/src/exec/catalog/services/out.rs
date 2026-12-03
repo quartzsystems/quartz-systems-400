@@ -35,14 +35,19 @@ impl Out {
             .map(|c| c.info(alias, c.nullable || no_value.contains(&c.name.as_str())))
             .collect();
         // A long name cut to ten characters may meet another's system
-        // name (`PTF_STATUS_TIMESTAMP`, `PTF_STATUS`): the later one
-        // gets a system name of its position.
-        for i in 1..cols.len() {
-            let short = cols[i].field.as_ref().map(|f| f.name);
-            if short.is_some()
-                && cols[..i]
-                    .iter()
-                    .any(|c| c.field.as_ref().map(|f| f.name) == short)
+        // name (`PTF_STATUS_TIMESTAMP`, `PTF_STATUS`;
+        // `DATA_QUEUE_LIBRARY`, `DATA_QUEUE`): the cut one gets a system
+        // name of its position, or of two cut ones the later.
+        let shorts: Vec<_> = cols
+            .iter()
+            .map(|c| c.field.as_ref().map(|f| f.name))
+            .collect();
+        for i in 0..cols.len() {
+            let cut = |k: usize| shape.cols[k].name.len() > 10;
+            let clash = shorts[i].is_some()
+                && cut(i)
+                && (0..cols.len()).any(|j| j != i && shorts[j] == shorts[i] && (!cut(j) || j < i));
+            if clash
                 && let (Some(f), Ok(n)) = (
                     cols[i].field.as_mut(),
                     qsname::Name::parse(&format!("COL{:05}", i + 1)),

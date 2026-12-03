@@ -585,6 +585,24 @@ impl SqlContext {
         Ok(true)
     }
 
+    /// A service waiting for what another job sends (a data queue's
+    /// entry): a turn for the others, as [`Self::wait_turn`] gives one.
+    pub(crate) fn wait_for_others(&self, txn: &mut Txn<'_>) -> Result<bool> {
+        let Some(y) = self.yielder.clone() else {
+            return Ok(false);
+        };
+        txn.commit_part()?;
+        if !txn.suspend() {
+            return Ok(false);
+        }
+        let stop = Self::give_turn(&y);
+        txn.resume()?;
+        if stop {
+            return Err(SqlError::Cancelled);
+        }
+        Ok(true)
+    }
+
     fn yield_at(&mut self, txn: &mut Txn<'_>, own: u32, commit: bool) -> Result<bool> {
         self.turn(txn, own, commit)?.ok_or(SqlError::Cancelled)
     }

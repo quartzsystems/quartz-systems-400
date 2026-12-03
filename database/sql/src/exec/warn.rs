@@ -4,7 +4,8 @@
 
 //! Warnings with SQLCODE 0 a statement raises as it runs, deep in the
 //! value arithmetic: `01506` (a date adjusted to the end of its month)
-//! and `01004` (a string truncated). The first one noted stands; the
+//! and `01004` (a string truncated); and a service's `01532` (SQLCODE
+//! 462, objects it could not find left out). The first one noted stands; the
 //! statement's runner takes it and puts it in the SQLCA.
 
 use std::cell::Cell;
@@ -13,6 +14,9 @@ use std::cell::Cell;
 pub const DATE_ADJUSTED: &str = "01506";
 /// A string's characters (other than blanks) were cut off.
 pub const TRUNCATED: &str = "01004";
+/// A service left out what it could not find (`IGNORE_ERRORS`):
+/// SQL0462.
+pub const NOT_ALL_RETURNED: &str = "01532";
 
 thread_local! {
     static NOTED: Cell<Option<&'static str>> = const { Cell::new(None) };
@@ -44,6 +48,7 @@ pub fn apply(state: &'static str, ca: &mut crate::sqlca::Sqlca) {
     match state {
         TRUNCATED => ca.sqlwarn[1] = 'W',
         DATE_ADJUSTED => ca.sqlwarn[6] = 'W',
+        NOT_ALL_RETURNED => ca.sqlcode = 462,
         _ => {}
     }
 }

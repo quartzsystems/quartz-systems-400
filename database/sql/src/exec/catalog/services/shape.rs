@@ -24,6 +24,10 @@ pub const TEXT: &str = include_str!("shapes.txt");
 /// optional parameters are null, as IBM documents them.
 pub const PLAN: &str = include_str!("shapes_plan.txt");
 
+/// The data queue and data area services, from pub400's capture
+/// `services/DTAQCOLS.out` (`tests/service_shapes.rs` checks it).
+pub const DTAQ: &str = include_str!("shapes_dtaq.txt");
+
 /// QS/400's own views, which no release of IBM i has (docs/SQL.md
 /// section 9): written here, not captured.
 pub const QS400: &str = include_str!("shapes_qs400.txt");
@@ -246,6 +250,7 @@ fn index() -> &'static Index {
         for s in parse(TEXT)
             .into_iter()
             .chain(parse(PLAN))
+            .chain(parse(DTAQ))
             .chain(parse(QS400))
         {
             let key = format!("{}.{}", s.schema, s.name);
