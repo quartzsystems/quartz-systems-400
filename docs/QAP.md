@@ -753,6 +753,59 @@ Every operation runs as the signed-on profile, concurrently on the connection's 
 - The exit request's target is the instance's name (`*ALL` for `ListDirInstances` and the publishing reads, `USERS` or `PRINTERS` for `SetPublishing`); its detail the DN, attribute, schema description or search text the request names, `*ADMINDN`, the new DN or `*UPDATEDN` for `SetDirAdmin`, `AUTOSTART(0|1)`.
 - No event: a client that follows an instance's state asks again.
 
+### Service 15 `Snmp`: SNMP agent administration (version 14, draft)
+
+**Draft until QS/400 ships it.** Version 14 is what a client needs to administer the SNMP agent (docs/SNMP.md): its attributes and trap managers, communities, SNMPv3 users, VACM rules, and the agent's and trap manager's jobs. Nothing in versions 1 to 13 changes; a peer that negotiates 13 or less never sees `Snmp`.
+
+Every operation runs as the signed-on profile, concurrently on the connection's secondary threads (never in the lane), through the storage service's SNMP administration (`snmp::admin::SnmpAdmin`, request 1585 `snmp_admin`), the same interface Navigator's SNMP pages use. Reading needs `*IOSYSCFG`; a change is the configuration command itself, run by the service through the analyzer to its processing program, so its checks, messages and authority (`*IOSYSCFG`) are the command's. Every request passes the exit point `QS400_QAP_MGMT` first, with server `*QAPSNMP` and the operation's code below. Values the commands give as special values travel as those values (`*READ`, `*SNMPATR`, `*HMACSHA`); keys never travel.
+
+- `SnmpJob` = { `job` JobId, `since` i64, `ending` flag }. `SnmpStatus` = { `jobs` list of SnmpJob (`QTMSNMP`, `QSNMPSA`, `QTMSNMPTRP` as active), `engine_id` bytes (the one in use, made by the system or set), `engine_boots` u32, `agent_active` flag, `trap_manager_active` flag }.
+- `TrapManager` = { `address` String, `mask` String, `name` String (the community, or the SNMPv3 user), `ascii` flag, `kind` String (`*TRAPV1`, `*TRAPV3`, `*INFORMV3`) }. `SnmpAttributes` = { `description` String (text, `*SYSGEN`, `*NONE`), `contact` String (text, `*CNTINF`, `*NONE`), `location` String (as `contact`), `auth_traps` flag, `autostart` flag, `object_access` String (`*READ`, `*WRITE`, `*NONE`), `log_set` flag, `log_get` flag, `log_traps` flag, `v3` String (`*NO`, `*YES`, `*V3ONLY`, `*V3AGENT`), `default_timeout` u16, `max_timeout` u16, `stats_interval` u16, `engine_id` Option of bytes (none: `*SYSGEN`), `trap_managers` list of TrapManager, `local_start` flag, `local_forward` flag, `local_user` Option of String, `local_inform_address` Option of String }: `CHGSNMPA`'s parameters but `BLKSIZE`, `ADLINF` and `ALWDUPID`, which keep their values.
+- `Manager` = { `address` String, `mask` String }. `Community` = { `name` String (as typed), `ascii` flag (with the name, the key), `managers` list of Manager (empty: `*ANY`), `object_access` String (`*SNMPATR`, `*READ`, `*WRITE`, `*NONE`), `log_set` String (`*SNMPATR`, `*YES`, `*NO`), `log_get` String (as `log_set`) }. `CommunityRef` = { `name` String, `ascii` flag }.
+- `SnmpUser` = { `name` String, `auth_protocol` String (`*NONE`, `*HMACMD5`, `*HMACSHA`, `*HMACSHA256`, `*HMACSHA512`), `privacy_protocol` String (`*NONE`, `*CBCDES`, `*CFBAES`), `storage` String (`*NONVOLATILE`, `*PERMANENT`, `*READONLY`), `log_set` String, `log_get` String, `has_auth_key` flag, `has_privacy_key` flag (both ignored in requests) }. `SetSnmpUser` = { `user` SnmpUser, `auth_password` Option of Secret, `privacy_password` Option of Secret } (none: the key stays, `*SAME`, or none is given). `NameRef` = { `name` String }.
+- `VacmRule` = { `name` String, `exclude` flag, `read` flag, `write` flag, `notify` flag, `objects` list of String (dotted object identifiers or `*SYSTEM`, `*IFCTBL`, `*IP`, `*ICMP`, `*TCP`, `*UDP`, `*HOSTSYS`, `*HOSTRSC`, `*HOSTHDW`, `*HOSTSFW`; empty: `*ALL`), `users` list of String (empty: `*ALL`) }.
+- `SnmpServer` enum: `Agent` 0 (`*SNMP`), `TrapManager` 1. `SnmpServerRef` = { `server` SnmpServer, `forward` flag (the trap manager's `FWDTRP` at a start) }.
+
+| Service | Op | Request body | Reply body | Allowed before sign-on |
+| --- | --- | --- | --- | --- |
+| Snmp | 1 `GetSnmpStatus` | — | `SnmpStatus` | no |
+| Snmp | 2 `GetSnmpAttributes` | — | `SnmpAttributes` | no |
+| Snmp | 3 `SetSnmpAttributes` | `SnmpAttributes` (whole) | — | no |
+| Snmp | 4 `ListCommunities` | — | `communities` list of `Community` | no |
+| Snmp | 5 `AddCommunity` | `Community` | — | no |
+| Snmp | 6 `ChangeCommunity` | `Community` | — | no |
+| Snmp | 7 `RemoveCommunity` | `CommunityRef` | — | no |
+| Snmp | 8 `ListSnmpUsers` | — | `users` list of `SnmpUser` | no |
+| Snmp | 9 `AddSnmpUser` | `SetSnmpUser` | — | no |
+| Snmp | 10 `ChangeSnmpUser` | `SetSnmpUser` | — | no |
+| Snmp | 11 `RemoveSnmpUser` | `NameRef` | — | no |
+| Snmp | 12 `ListVacmRules` | — | `rules` list of `VacmRule` | no |
+| Snmp | 13 `AddVacmRule` | `VacmRule` | — | no |
+| Snmp | 14 `ChangeVacmRule` | `VacmRule` | — | no |
+| Snmp | 15 `RemoveVacmRule` | `NameRef` | — | no |
+| Snmp | 16 `StartSnmp` | `SnmpServerRef` | — | no |
+| Snmp | 17 `EndSnmp` | `SnmpServerRef` | — | no |
+
+| Op | Stands for | Statuses |
+| --- | --- | --- |
+| every operation | the authority | `NotAuthorized` (`CPF222E` naming `*IOSYSCFG`) |
+| `GetSnmpStatus`, `GetSnmpAttributes`, `ListCommunities`, `ListSnmpUsers`, `ListVacmRules` | `QUSRSYS/QATOSCFG` and the active jobs | `Ok`; `Error` (`TCP4001`: the configuration cannot be read) |
+| `SetSnmpAttributes` | `CHGSNMPA` | `Ok` (`TCP401F`); `Error` (`TCP402D`, `TCP4019` the time-outs, `TCP4002` and `TCP4007` an address or mask, `TCP4022` a trap manager twice) |
+| `AddCommunity`, `ChangeCommunity`, `RemoveCommunity` | `ADDCOMSNMP`, `CHGCOMSNMP`, `RMVCOMSNMP` | `Ok` (`TCP4051`, `TCP4052`, `TCP4053`); `Exists` (`TCP4008`); `NotFound` (`TCP4009`); `Error` |
+| `AddSnmpUser`, `ChangeSnmpUser`, `RemoveSnmpUser` | `ADDUSRSNMP`, `CHGUSRSNMP`, `RMVUSRSNMP` | `Ok` (`TCP4024`, `TCP4025`, `TCP4026`); `Exists` (`TCP402C`); `NotFound` (`TCP4023`); `Error` (the diagnostic the command sent before its escape) |
+| `AddVacmRule`, `ChangeVacmRule`, `RemoveVacmRule` | `ADDVACSNMP`, `CHGVACSNMP`, `RMVVACSNMP` | `Ok`; `Error` (`TCP402D`, reason 5 an object identifier, 6 the rule exists, 7 no such rule) |
+| `StartSnmp`, `EndSnmp` | `STRTCPSVR SERVER(*SNMP)` and `STRTRPMGR`, `ENDTCPSVR SERVER(*SNMP)` and `ENDTRPMGR` | `Ok` (`TCP1A07`, `TCP1A0A`); `Error` (`TCP400B`, `TCP400C`: the agent active, not active; `TCP1A08`, `TCP1A09`: the trap manager) |
+
+**Rules.**
+
+- A change answers `Ok` with the command's completion message (its last); a refusal carries the command's escape, or, where the escape says only that the command failed (`TCP4027` to `TCP4029`), the diagnostic before it.
+- A body with a special value the command does not have (`object_access` `*ALL`) is `InvalidRequest`; nothing runs.
+- `SetSnmpAttributes` takes the attributes whole, as `GetSnmpAttributes` gave them, trap managers included. A running agent reads each change at once.
+- Passwords travel only in `SetSnmpUser`, as `Secret`; they cross to the storage service in the command's own fields and are never logged. The keys made from them stay sealed in the service.
+- `StartSnmp` submits the command as the user to `QSYSNOMAX` and answers once it is submitted; a client that follows the jobs asks `GetSnmpStatus` again. `EndSnmp` ends the agent's jobs (the trap manager, the subagent, the agent) controlled.
+- The exit request's target is the community, user or rule named (`*ALL` for the reads, `*SNMPA` for `SetSnmpAttributes`, `*SNMP` or `*TRPMGR` for a start or an end); its detail a community's object access.
+- No event.
+
 ### `SignOn` additions (version 2)
 
 | Service | Op | Request body | Reply body | Allowed before sign-on |
@@ -865,6 +918,10 @@ Version 12 is `Dirsrv` (service 14) operations 1 `ListDirInstances` to 24 `GetDi
 ### Version 13 (draft)
 
 Version 13 is the `Sql` addition above: `SqlFailure`'s `position` and the SQL message formatted from its substitution data. It introduces no service, operation, status or event. A version 1 to 12 peer gets `SqlFailure` and the SQL message as version 4 defined them. The server accepts versions 1 to 13 and picks the highest both sides support. Until QS/400 ships version 13 its bodies may still change.
+
+### Version 14 (draft)
+
+Version 14 is `Snmp` (service 15) operations 1 `GetSnmpStatus` to 17 `EndSnmp`, with the types and rules above. It introduces no status and no event: every status these operations answer exists in an earlier version (`Exists` is version 5's). A version 1 to 13 peer never receives the `Snmp` service or any of its bodies, and its requests for them get `InvalidRequest`; `Hello` lists service 15 only at version 14 and above. The server accepts versions 1 to 14 and picks the highest both sides support. Until QS/400 ships version 14 its operations and bodies may still change.
 
 ## Open questions
 
@@ -1761,6 +1818,34 @@ Version 13, as built on 2026-11-30 (draft; decisions made in the build, for Cody
   statement at versions 12 and 13; `work/qsjob/src/qapsql/tests.rs`
   checks the engine's place (CR LF, a two-byte character before the
   error) and the formatted text; step 89 checks a place over the wire.
+
+Version 14, as built on 2026-12-03 (draft; decisions made in the build, for Cody to review):
+
+- `qap-proto` speaks 1 to 14 (`VERSION` 14, the `qap` lock bumped with
+  it, `ops/snmp.rs` the draft format `qap-snmp`). The operation names
+  carry `Snmp` where another service has the plain name
+  (`ListSnmpUsers`, `StartSnmp`); communities and VACM rules are named
+  for themselves.
+- The bodies carry the commands' special values as strings, not
+  enumerations, so a value the commands gain later is not a new
+  protocol version; the server refuses one it does not know with
+  `InvalidRequest`.
+- `net/qapd/src/snmp.rs` holds the service over the host's
+  `snmp::admin::SnmpAdmin` (`ThreadHost::snmp`): the conversions both
+  ways and the statuses of the interface's refusal kinds (`status_of`).
+  A change crosses as the command (`snmp::admin::Command`), its
+  passwords in fields of their own; the service runs it through the
+  analyzer (`lic/slic/src/stgsvc/snmp/admin.rs`), so a refusal is the
+  command's own.
+- The job's host (`work/qsjob/src/work/qap/host.rs`) answers with
+  `stg::snmpadmin::Remote` over `ThreadSnmp`: request 1585
+  `snmp_admin` on the secondary thread's link, which runs as the
+  signed-on profile.
+- The test system (`qapd::testing`) is `snmp::admin::MemAdmin` over the
+  shipped configuration with the agent running and `SECOFR` alone
+  holding `*IOSYSCFG`; `net/qapd/tests/snmp.rs` runs each group of
+  operations, the authority refusals, the exit point and version 13
+  without the service.
 
 ## Frozen at V1R1M0
 

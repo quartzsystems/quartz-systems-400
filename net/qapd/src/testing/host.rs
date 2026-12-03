@@ -1108,6 +1108,10 @@ impl ThreadHost for MemThread {
     fn dirsrv(&mut self) -> Option<&dyn dirsrv::admin::DirAdmin> {
         Some(&self.sys.dirsrv)
     }
+
+    fn snmp(&mut self) -> Option<&dyn ::snmp::admin::SnmpAdmin> {
+        Some(&self.sys.snmp)
+    }
 }
 
 impl MemThread {

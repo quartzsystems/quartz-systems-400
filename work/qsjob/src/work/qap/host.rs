@@ -371,6 +371,16 @@ impl stg::diradmin::Sender for ThreadDir {
     }
 }
 
+/// `snmp_admin` (1585) over a thread's link. The thread runs as the
+/// session's profile already, which the service checks.
+pub struct ThreadSnmp(Shared);
+
+impl stg::snmpadmin::Sender for ThreadSnmp {
+    fn send(&self, _user: &str, op: stg::snmpadmin::SnmpAdminOp) -> stg::snmpadmin::SnmpAdminReply {
+        self.0.borrow_mut().with(|l| l.snmp_admin(op))
+    }
+}
+
 /// A secondary thread of the connection job.
 pub struct JobThread {
     shared: Shared,
@@ -378,6 +388,8 @@ pub struct JobThread {
     ifs: RemoteIfs,
     /// The directory server's administration over the thread's link.
     dir: stg::diradmin::Remote<ThreadDir>,
+    /// The SNMP administration over the thread's link.
+    snmp: stg::snmpadmin::Remote<ThreadSnmp>,
     /// The debugger over the thread's link.
     debug: super::debug::thread::Thread,
 }
@@ -400,6 +412,7 @@ impl JobThread {
             ifs: RemoteIfs::new(Rc::clone(&shared)),
             debug: super::debug::thread::Thread::new(Rc::clone(&shared)),
             dir: stg::diradmin::Remote(ThreadDir(Rc::clone(&shared))),
+            snmp: stg::snmpadmin::Remote(ThreadSnmp(Rc::clone(&shared))),
             shared,
         }
     }
@@ -756,6 +769,10 @@ impl ThreadHost for JobThread {
 
     fn dirsrv(&mut self) -> Option<&dyn dirsrv::admin::DirAdmin> {
         Some(&self.dir)
+    }
+
+    fn snmp(&mut self) -> Option<&dyn snmp::admin::SnmpAdmin> {
+        Some(&self.snmp)
     }
 
     fn power_down(&mut self, req: &PowerDown) -> Result<(), Refusal> {

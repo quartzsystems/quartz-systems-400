@@ -17,6 +17,7 @@ pub mod messages;
 pub mod netserver;
 pub mod nfs;
 pub mod signon;
+pub mod snmp;
 pub mod spool;
 pub mod sql;
 pub mod sqlfail;
@@ -311,11 +312,45 @@ pub enum Op {
     GetPublishingStatus,
     /// `Dirsrv` 24: an instance's counters (version 12).
     GetDirCounters,
+    /// `Snmp` 1: the agent's jobs and engine (version 14).
+    GetSnmpStatus,
+    /// `Snmp` 2: the attributes (version 14).
+    GetSnmpAttributes,
+    /// `Snmp` 3: change the attributes (version 14).
+    SetSnmpAttributes,
+    /// `Snmp` 4: the communities (version 14).
+    ListCommunities,
+    /// `Snmp` 5: add a community (version 14).
+    AddCommunity,
+    /// `Snmp` 6: change a community (version 14).
+    ChangeCommunity,
+    /// `Snmp` 7: remove a community (version 14).
+    RemoveCommunity,
+    /// `Snmp` 8: the `SNMPv3` users (version 14).
+    ListSnmpUsers,
+    /// `Snmp` 9: add an `SNMPv3` user (version 14).
+    AddSnmpUser,
+    /// `Snmp` 10: change an `SNMPv3` user (version 14).
+    ChangeSnmpUser,
+    /// `Snmp` 11: remove an `SNMPv3` user (version 14).
+    RemoveSnmpUser,
+    /// `Snmp` 12: the VACM rules (version 14).
+    ListVacmRules,
+    /// `Snmp` 13: add a VACM rule (version 14).
+    AddVacmRule,
+    /// `Snmp` 14: change a VACM rule (version 14).
+    ChangeVacmRule,
+    /// `Snmp` 15: remove a VACM rule (version 14).
+    RemoveVacmRule,
+    /// `Snmp` 16: start the agent or the trap manager (version 14).
+    StartSnmp,
+    /// `Snmp` 17: end the agent or the trap manager (version 14).
+    EndSnmp,
 }
 
 impl Op {
     /// Every operation.
-    pub const ALL: [Op; 141] = [
+    pub const ALL: [Op; 158] = [
         Op::Hello,
         Op::Ping,
         Op::SignOn,
@@ -457,6 +492,23 @@ impl Op {
         Op::SetPublishing,
         Op::GetPublishingStatus,
         Op::GetDirCounters,
+        Op::GetSnmpStatus,
+        Op::GetSnmpAttributes,
+        Op::SetSnmpAttributes,
+        Op::ListCommunities,
+        Op::AddCommunity,
+        Op::ChangeCommunity,
+        Op::RemoveCommunity,
+        Op::ListSnmpUsers,
+        Op::AddSnmpUser,
+        Op::ChangeSnmpUser,
+        Op::RemoveSnmpUser,
+        Op::ListVacmRules,
+        Op::AddVacmRule,
+        Op::ChangeVacmRule,
+        Op::RemoveVacmRule,
+        Op::StartSnmp,
+        Op::EndSnmp,
     ];
 
     /// Its service and code.
@@ -605,6 +657,23 @@ impl Op {
             Op::SetPublishing => (Service::Dirsrv, 22),
             Op::GetPublishingStatus => (Service::Dirsrv, 23),
             Op::GetDirCounters => (Service::Dirsrv, 24),
+            Op::GetSnmpStatus => (Service::Snmp, 1),
+            Op::GetSnmpAttributes => (Service::Snmp, 2),
+            Op::SetSnmpAttributes => (Service::Snmp, 3),
+            Op::ListCommunities => (Service::Snmp, 4),
+            Op::AddCommunity => (Service::Snmp, 5),
+            Op::ChangeCommunity => (Service::Snmp, 6),
+            Op::RemoveCommunity => (Service::Snmp, 7),
+            Op::ListSnmpUsers => (Service::Snmp, 8),
+            Op::AddSnmpUser => (Service::Snmp, 9),
+            Op::ChangeSnmpUser => (Service::Snmp, 10),
+            Op::RemoveSnmpUser => (Service::Snmp, 11),
+            Op::ListVacmRules => (Service::Snmp, 12),
+            Op::AddVacmRule => (Service::Snmp, 13),
+            Op::ChangeVacmRule => (Service::Snmp, 14),
+            Op::RemoveVacmRule => (Service::Snmp, 15),
+            Op::StartSnmp => (Service::Snmp, 16),
+            Op::EndSnmp => (Service::Snmp, 17),
         }
     }
 
@@ -754,6 +823,23 @@ impl Op {
             | Op::SetPublishing
             | Op::GetPublishingStatus
             | Op::GetDirCounters => 12,
+            Op::GetSnmpStatus
+            | Op::GetSnmpAttributes
+            | Op::SetSnmpAttributes
+            | Op::ListCommunities
+            | Op::AddCommunity
+            | Op::ChangeCommunity
+            | Op::RemoveCommunity
+            | Op::ListSnmpUsers
+            | Op::AddSnmpUser
+            | Op::ChangeSnmpUser
+            | Op::RemoveSnmpUser
+            | Op::ListVacmRules
+            | Op::AddVacmRule
+            | Op::ChangeVacmRule
+            | Op::RemoveVacmRule
+            | Op::StartSnmp
+            | Op::EndSnmp => 14,
         }
     }
 

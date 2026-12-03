@@ -523,6 +523,13 @@ pub trait ThreadHost {
     fn dirsrv(&mut self) -> Option<&dyn dirsrv::admin::DirAdmin> {
         None
     }
+
+    /// The SNMP administration (version 14); `None` for a host without
+    /// it, whose `Snmp` operations answer `Error` with
+    /// [`crate::manage::NO_MANAGE`].
+    fn snmp(&mut self) -> Option<&dyn ::snmp::admin::SnmpAdmin> {
+        None
+    }
 }
 
 /// The message of a `Messages` operation a host without message queues

@@ -62,6 +62,9 @@ pub enum Service {
     /// The directory server: instances, properties, schema, access,
     /// publishing (version 12, draft).
     Dirsrv,
+    /// The SNMP agent: attributes, communities, users, VACM rules, trap
+    /// managers, start and end (version 14, draft).
+    Snmp,
 }
 
 wire_enum!(Service {
@@ -80,11 +83,12 @@ wire_enum!(Service {
     12 => NetServer,
     13 => Nfs,
     14 => Dirsrv,
+    15 => Snmp,
 });
 
 impl Service {
     /// Every service, in value order.
-    pub const ALL: [Service; 15] = [
+    pub const ALL: [Service; 16] = [
         Service::Connection,
         Service::SignOn,
         Service::System,
@@ -100,6 +104,7 @@ impl Service {
         Service::NetServer,
         Service::Nfs,
         Service::Dirsrv,
+        Service::Snmp,
     ];
 
     /// The protocol version that defines it.
@@ -118,6 +123,7 @@ impl Service {
             Service::NetServer => 10,
             Service::Nfs => 11,
             Service::Dirsrv => 12,
+            Service::Snmp => 14,
         }
     }
 

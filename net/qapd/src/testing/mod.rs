@@ -59,6 +59,8 @@
 //!   and options, changed by the NFS commands as the signed-on profile;
 //! - the directory server ([`System::dirsrv`], version 12, draft): the
 //!   administration interface's sample in memory;
+//! - the SNMP agent ([`System::snmp`], version 14, draft): the shipped
+//!   configuration in memory with the agent running;
 //! - the ends a client must meet: the server ending ([`System::end`]:
 //!   every connection gets `ServerEnding` and the [`Listener`] refuses
 //!   connects until [`System::restart`]), an operator ending one job, a
@@ -217,6 +219,10 @@ pub struct System {
     /// The directory server, in memory (`dirsrv::admin::MemAdmin`'s
     /// sample; `SECOFR` alone has `*ALLOBJ` and `*IOSYSCFG`).
     pub dirsrv: dirsrv::admin::MemAdmin,
+    /// The SNMP agent, in memory (`snmp::admin::MemAdmin` over the
+    /// shipped configuration, the agent running; `SECOFR` alone has
+    /// `*IOSYSCFG`).
+    pub snmp: ::snmp::admin::MemAdmin,
     /// The commands running, by job, while they run.
     running: Mutex<HashMap<u32, String>>,
     started: Condvar,
@@ -290,6 +296,18 @@ impl System {
                 "TESTSYS",
                 EPOCH,
                 Box::new(|u, s| u == "SECOFR" && matches!(s, "*ALLOBJ" | "*IOSYSCFG")),
+            ),
+            snmp: ::snmp::admin::MemAdmin::new(
+                ::snmp::config::Config::default(),
+                vec![0x80, 0, 0x09, 0x67, 0x03, 1, 2, 3, 4],
+                vec![::snmp::admin::SnmpJob {
+                    name: ::snmp::admin::AGENT_JOB.into(),
+                    job: "000412/QTCP/QTMSNMP".into(),
+                    since: EPOCH,
+                    ending: false,
+                }],
+                Box::new(|u, s| u == "SECOFR" && matches!(s, "*ALLOBJ" | "*IOSYSCFG")),
+                EPOCH,
             ),
             running: Mutex::new(HashMap::new()),
             started: Condvar::new(),

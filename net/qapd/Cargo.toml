@@ -17,6 +17,7 @@ qdecimal = { path = "../../database/qdecimal", version = "0.1.0" }
 ifs = { path = "../../ifs/ifs", version = "0.1.0" }
 ifscmd = { path = "../../ifs/ifscmd", version = "0.1.0" }
 sec = { path = "../../security/sec", version = "0.1.0" }
+snmp = { path = "../snmp", version = "0.1.0" }
 spool = { path = "../../work/spool", version = "0.1.0" }
 tracing.workspace = true
 

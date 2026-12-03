@@ -33,6 +33,8 @@
 //!   commands and the storage service's tables.
 //! - [`dirsrv`]: the `Dirsrv` service (version 12, draft) over the
 //!   directory server's administration interface.
+//! - [`snmp`]: the `Snmp` service (version 14, draft) over the SNMP
+//!   administration.
 //! - [`sessions`], [`tickets`]: the storage service's tables.
 //! - [`testing`]: a system in memory for tests, QS/400 Access's too.
 
@@ -50,6 +52,7 @@ pub mod manage;
 pub mod netserver;
 pub mod nfs;
 pub mod sessions;
+pub mod snmp;
 pub mod spool;
 pub mod sql;
 pub mod testing;
