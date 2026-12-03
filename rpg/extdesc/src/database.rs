@@ -45,11 +45,24 @@ pub fn format_of(f: &db::FormatDef) -> ExtFormat {
                 },
                 alias: d.alias.clone().unwrap_or_default(),
                 nullable: d.allow_null,
+                lob: lob_type(d),
                 default: d.default.as_ref().and_then(dft_literal),
             })
             .collect(),
         keys: r.keys.iter().map(|k| k.name.to_string()).collect(),
         dsp: None,
+    }
+}
+
+/// A LOB field's SQL type as the precompiler lists it: `BLOB(n)`,
+/// `CLOB(n) CCSID c`, `DBCLOB(n) CCSID c`; empty for other fields.
+fn lob_type(d: &dds::FieldDef) -> String {
+    let name = d.data_type.sql_name(false);
+    match d.data_type {
+        DataType::Blob => format!("{name}({})", d.length),
+        DataType::Clob => format!("{name}({}) CCSID {}", d.length, d.ccsid.unwrap_or(37)),
+        DataType::Dbclob => format!("{name}({}) CCSID {}", d.length, d.ccsid.unwrap_or(1200)),
+        _ => String::new(),
     }
 }
 

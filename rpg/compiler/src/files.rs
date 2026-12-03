@@ -60,6 +60,9 @@ pub struct ExtField {
     pub alias: String,
     /// Null capable.
     pub nullable: bool,
+    /// A LOB column's SQL type (`BLOB(2048)`, `CLOB(1024) CCSID 37`),
+    /// for the precompiler's cross-reference; empty for other fields.
+    pub lob: String,
     /// The `DFT` value as written (`'ABC'`, `42`), for `INZ(*EXTDFT)`.
     pub default: Option<String>,
 }

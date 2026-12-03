@@ -166,6 +166,14 @@ impl Walk<'_> {
         if let Some(id) = self.find(name) {
             self.sym(id, line, flag);
             Some(id)
+        } else if name == "UDATE" {
+            // The job date, listed with the global fields (pub400, SML011).
+            self.out
+                .fields
+                .entry(name.to_string())
+                .or_default()
+                .push((line, flag));
+            None
         } else {
             self.out
                 .undefined
@@ -185,6 +193,12 @@ impl Walk<'_> {
                 .or_default()
                 .push((line, flag));
             self.out.inds.entry(ind).or_default().push((line, flag));
+        } else if word == "*DATE" {
+            self.out
+                .fields
+                .entry(word.to_string())
+                .or_default()
+                .push((line, flag));
         } else if word == "*IN" {
             self.out
                 .fields
@@ -198,6 +212,12 @@ impl Walk<'_> {
                 .push((line, flag));
         } else if let Some(l) = self.out.labels.get_mut(&(self.scope, word.to_string())) {
             l.1.push((line, flag));
+        } else if word.starts_with("*XML_") {
+            // XML-SAX's event constants are listed as CONST where used.
+            self.out.labels.insert(
+                (self.scope, word.to_string()),
+                ("CONST", vec![(line, flag)]),
+            );
         }
     }
 

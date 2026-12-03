@@ -252,9 +252,8 @@ pub(crate) fn place(d: &Diag) -> Place {
         | "RNF0581" | "RNF0599" | "RNF0655" | "RNF0752" | "RNF5159" | "RNF5191" | "RNF5202"
         | "RNF5276" | "RNF5343" | "RNF5403" | "RNF6029" | "RNF0203" | "RNF0224" | "RNF0574"
         | "RNF5352" | "RNF0337" | "RNF0342" | "RNF0507" | "RNF0556" | "RNF0565" | "RNF0587"
-        | "RNF5123" | "RNF0579" | "RNF5184" | "RNF0592" | "RNF0386" | "RNF0364" => {
-            Place::Additional
-        }
+        | "RNF5123" | "RNF0579" | "RNF5184" | "RNF0592" | "RNF0386" | "RNF0364" | "RNF0344"
+        | "RNF0538" | "RNF0539" | "RNF0746" | "RNF5287" => Place::Additional,
         id if id.starts_with("RNF7") => Place::Additional,
         _ => Place::Stmt,
     }

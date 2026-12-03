@@ -305,6 +305,14 @@ const LINES: &[(&str, u8, u8)] = &[
     ("RNF0748", 1, 2),
     ("RNF1528", 2, 2),
     ("RNF1529", 2, 2),
+    ("RNF0344", 2, 1),
+    ("RNF0359", 2, 2),
+    ("RNF0538", 1, 1),
+    ("RNF0539", 1, 1),
+    ("RNF0617", 2, 2),
+    ("RNF0618", 2, 2),
+    ("RNF0746", 2, 2),
+    ("RNF5287", 1, 1),
 ];
 
 /// The lines of a message's text where it appears with a statement

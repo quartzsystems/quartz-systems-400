@@ -222,18 +222,37 @@ fn attrs_of(c: &Compiled, s: &Sym) -> Vec<String> {
         // A parameter passed by reference, when it is used.
         // (when the compile got as far as laying out storage).
         Storage::Param if !is_value_param(c, s) && c.max_severity <= c.ctl.genlvl => {
-            v.push("BASED(_QRNL_PST+)".into());
+            // OPTIONS(*NULLIND): its null indicator comes along (pub400,
+            // HON020).
+            if param_of(c, s).is_some_and(|q| q.nullind) {
+                v.push("BASED(_QRNL_NUL+)".into());
+            } else {
+                v.push("BASED(_QRNL_PST+)".into());
+            }
         }
         _ => {}
+    }
+    // Null-capable: NULLIND, a null-capable file field, OPTIONS(*NULLIND).
+    if s.nullind || param_of(c, s).is_some_and(|q| q.nullind) {
+        v.push("ALWNULL".into());
     }
     if let Ty::VarChar(_, p) | Ty::VarUcs2(_, p) | Ty::VarGraph(_, p) = &s.ty {
         v.push(format!("VARYING({p})"));
     }
     if matches!(s.ty, Ty::Ucs2(_) | Ty::VarUcs2(..)) {
-        v.push("CCSID(13488)".into());
+        let n = if s.ucs2_ccsid == 0 {
+            13488
+        } else {
+            s.ucs2_ccsid
+        };
+        v.push(format!("CCSID({n})"));
     } else if s.ccsid != 0 && matches!(s.ty, Ty::Char(_) | Ty::VarChar(..)) {
         // A definition's own CCSID.
         v.push(format!("CCSID({})", s.ccsid));
+    } else if c.ctl.char_ccsid != 0 && matches!(s.ty, Ty::Char(_) | Ty::VarChar(..) | Ty::Ds(_)) {
+        // The job's CCSID where the module's default is another
+        // (pub400, HON051): structures always, fields given *JOBRUN.
+        v.push("CCSID(JOBRUN)".into());
     }
     // A module's character data under `/SET CCSID(*CHAR:*JOBRUNMIX)`.
     if c.ctl.nomain && matches!(s.ty, Ty::Char(_) | Ty::VarChar(..) | Ty::Ds(_)) && jobrunmix(c) {
@@ -267,22 +286,21 @@ fn type_attrs(c: &Compiled, t: &Ty) -> Vec<String> {
 
 /// Whether a parameter is passed by value.
 fn is_value_param(c: &Compiled, s: &Sym) -> bool {
-    let Some(k) = s.scope.checked_sub(1) else {
-        return false;
-    };
-    let Some(p) = c.module.procs.get(k) else {
-        return false;
-    };
-    let Some(id) = c.table.find(0, &p.name.to_ascii_uppercase()) else {
-        return false;
-    };
+    param_of(c, s).is_some_and(|q| q.value)
+}
+
+/// A procedure parameter's definition in its interface.
+fn param_of<'a>(c: &'a Compiled, s: &Sym) -> Option<&'a crate::syms::Parm> {
+    let k = s.scope.checked_sub(1)?;
+    let p = c.module.procs.get(k)?;
+    let id = c.table.find(0, &p.name.to_ascii_uppercase())?;
     let Some(Kind::Proto(pi)) = c.table.syms[id].kind else {
-        return false;
+        return None;
     };
     c.table.protos[pi]
         .parms
         .iter()
-        .any(|q| q.name.eq_ignore_ascii_case(&s.name) && q.value)
+        .find(|q| q.name.eq_ignore_ascii_case(&s.name))
 }
 
 fn shown(s: &Sym) -> bool {

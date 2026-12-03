@@ -32,11 +32,7 @@ COV125 a CALLB literal is not listed in the external references
 COV016 the summary's count of RNF7031 for a DATA-INTO handler's template
 COV037 subfields of a handler's LIKEDS template used through the parameter count as referenced
 COV018 RNF7030 of a *LIKE DEFINE base prints with the statement, not in the additional diagnostics
-COV038 the *XML_ special words are not cross-references (CONST)
-COV039 the *XML_ special words are not cross-references (CONST)
-COV040 the *XML_ special words are not cross-references (CONST)
 COV050 additional diagnostics of one line print in identifier order, IBM's in the order found
-COV051 the ALWNULL attribute line of a NULLIND field in the cross-reference
 COV118 the (ALWNULL) mark on a null-capable =I field
 COV057 an object field's O(*JAVA:class) attributes in the cross-reference
 COV111 an object field's O(*JAVA:class) attributes in the cross-reference
@@ -123,12 +119,9 @@ SQL067 BEGIN/END DECLARE SECTION in RPG: SQL0084 on pub400, accepted and ignored
 SQL068 listing: the generated date and time fields take the job's format where IBM's take DATFMT and TIMFMT (as SQL061)
 SQL073 listing: IBM numbers SET OPTION's statements and puts an input's indicator after its variable in the generated structure
 SQL071 listing: the cross-reference looks up unqualified tables in the library list, not in DFTRDBCOL's schema
-DTF001 listing: IBM's cross-reference lists the *XML_ event constants (CONST) it references; ours does not
-DTF002 listing: IBM's cross-reference lists the *XML_ event constants (CONST) it references; ours does not
-SQL074 listing: the external description of a BLOB column in a file reference case reads CHARACTER(32) CCSID 37 where IBM gives BLOB(1000)
+SQL074 listing: the precompiler keeps SQLTYPE(*_FILE) declarations as written where IBM comments them out and declares the structure
 SQL075 listing: the precompiler keeps a file reference variable's declaration as written where IBM comments it out (//*) and declares the structure
-SQL076 listing: the cross-reference takes ASSOCIATE's and ALLOCATE's words and names for columns, where IBM lists the locators and cursors
-HON002 a UCS-2 definition's CCSID(1200) is held as the IR's 13488 and listed so
+SQL076 listing: SQLTYPE(RESULT_SET_LOCATOR) is kept as written (IBM declares INT(20)); CALL and DESCRIBE PROCEDURE's words are listed as columns
 HON003 the CCSID conversion diagnostics' marker columns are not matched yet
 HON005 CAT's mixed-CCSID RNF5430 is placed at the operand, IBM's at the statement
 HON006 a prototype's reference from a CALLP of an OVERLOAD is listed on the candidate
@@ -136,7 +129,6 @@ HON010 OVERLOAD: IBM lists the calls' resolution diagnostics in other places
 HON011 OVERLOAD: IBM lists the calls' resolution diagnostics in other places
 HON012 OVERLOAD: IBM lists the calls' resolution diagnostics in other places
 HON013 OVERLOAD: IBM stops listing source after RNF3247 and RNF0603
-HON020 OPTIONS(*NULLIND): IBM's ALWNULL and BASED(_QRNL_NUL+) attributes are not listed
 HON021 OPTIONS(*EXACT): IBM's marker placement differs and the RNF0203 for *CONVERT on a reference parameter is listed in another place
 HON022 OPTIONS(*CONVERT): diagnostic placement not matched
 HON023 OPTIONS(*NULLIND): the marker column not matched
@@ -147,5 +139,7 @@ HON033 DCL-ENUM: IBM lists the enumeration's lines unmarked; diagnostic placemen
 HON040 REQPREXP: the RNF1528 marker column not matched
 HON041 REQPREXP: the RNF1529 marker column not matched
 HON042 REQPREXP: the marker column not matched
-HON051 /SET CCSID(*CHAR:*JOBRUN): IBM lists CCSID(JOBRUN) on the data it covers
 HON052 /SET and /RESTORE: the directives' listing lines and diagnostics not matched
+SML003 listing: RNF0359's marker sits under the first character of the operand where IBM marks the closing parenthesis
+SML007 listing: IBM double-spaces (-) the first =O output-field line of an external format; ours single-spaces it
+SML015 listing: a LIKEDS parameter's subfield references are listed under the template's subfields, not under the parameter; a named PI's line is not listed as a reference to its procedure

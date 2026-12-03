@@ -195,7 +195,7 @@ fn keyword(w: &str) -> bool {
 fn host_type(ty: &Ty, date_len: u32) -> String {
     match ty {
         Ty::Int(3 | 5) => "SMALL INTEGER PRECISION(4,0)".into(),
-        Ty::Int(20) => "BIGINT PRECISION(18,0)".into(),
+        Ty::Int(20) => "BIG INTEGER PRECISION(18,0)".into(),
         Ty::Int(_) => "INTEGER PRECISION(9,0)".into(),
         Ty::Uns(d) => format!("DECIMAL({d},0)"),
         Ty::Packed(d, s) => format!("DECIMAL({d},{s})"),
@@ -227,6 +227,7 @@ fn date_len(datfmt: &str) -> u32 {
 /// A column's SQL type.
 fn column_type(f: &ExtField) -> String {
     let t = match &f.ty {
+        _ if !f.lob.is_empty() => f.lob.clone(),
         Ty::Int(5) => "SMALL INTEGER PRECISION(4,0)".into(),
         Ty::Int(20) => "BIGINT PRECISION(18,0)".into(),
         Ty::Int(_) => "INTEGER PRECISION(9,0)".into(),
@@ -571,6 +572,30 @@ impl Xref<'_> {
             "BEGIN" | "END" => return,
             // A table declaration is documentation: no entries.
             "DECLARE" if word(2) == "TABLE" => return,
+            // ASSOCIATE names a procedure, ALLOCATE defines a cursor:
+            // only that and the locators are listed (pub400, SQL076).
+            "ASSOCIATE" | "ALLOCATE" => {
+                if verb == "ALLOCATE" && !word(1).is_empty() {
+                    let name = word(1).to_ascii_uppercase();
+                    let at = Some(self.rec(src.line));
+                    match self
+                        .entries
+                        .iter()
+                        .position(|e| e.name == name && e.what == What::Cursor)
+                    {
+                        Some(k) => self.entries[k].define = at,
+                        None => {
+                            self.add(&name, at, "CURSOR".into(), What::Cursor, "");
+                        }
+                    }
+                }
+                for t in &toks {
+                    if let TokKind::Host(h) = &t.kind {
+                        self.host(src.scope, h, line(t));
+                    }
+                }
+                return;
+            }
             "WHENEVER" => {
                 if let Some(i) = toks.iter().position(|t| t.is("TO") || t.is("GOTO")) {
                     let label = word(i + 1).to_string();

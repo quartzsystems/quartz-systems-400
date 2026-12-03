@@ -38,6 +38,7 @@ pub fn display_desc(df: &dspf::DisplayFile, lib: &str) -> ExtFile {
                         alias: String::new(),
                         nullable: false,
                         default: None,
+                        lob: String::new(),
                     })
                     .collect(),
                 keys: Vec::new(),
@@ -97,6 +98,7 @@ pub fn printer_desc(def: &dds::prtf::PrtfDefinition, lib: &str) -> ExtFile {
                     alias: String::new(),
                     nullable: false,
                     default: None,
+                    lob: String::new(),
                 });
                 at += u32::try_from(x.buffer_len()).unwrap_or(0);
             }
