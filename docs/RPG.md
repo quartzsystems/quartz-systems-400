@@ -429,8 +429,31 @@ register of type `Ty::Dur`; `+`/`-` with a date and a duration, `%DIFF`
 and `%SUBDT` (and `ADDDUR`, `SUBDUR`, `EXTRCT`) go to the runtime.
 `DATFMT`/`TIMFMT` on the control specification set the default of
 fields and of `%DATE`/`%TIME`/`TEST` on character and numeric data.
-QS/400 has no job date format yet: `*JOBRUN` is `*MDY/` and `*HMS:`,
-and `TIME` into a 12- or 14-digit field appends the date as `*MDY`.
+`*JOBRUN` is the job's format, read at run time: the compiler lays it
+out as `*MDY/` (`*USA` for four-digit years) or `*HMS:` and sets bit 24
+of the format word (`dtfmt::JOBRUN`); `qrpgrt::dates::jobrun` swaps in
+the job's `DATFMT`, `DATSEP` and `TIMSEP` (`mi::Job::formats`, which
+`qsjob` takes from the job's attributes at its start and after
+`CHGJOB`). Characters read in the job's format must have its separator
+(pub400: `TEST(DE) *JOBRUN` of `26/03/08` in a `*YMD-` job fails).
+`TIME` into a 12-digit field appends the date in the job's format, into
+a 14-digit one in its four-digit-year form (`*YMD` gives `*ISO`, `*MDY`
+`*USA`). `UDATE` stays `*MDY` and `*DATE` `*USA` (`DATEDIT`, not the
+job). `MOVE` and `MOVEL` with a date, time or timestamp on one side use
+factor 1's format (the control specification's by default; a number
+has no separators). `DATFMT(*JOBRUN)`, `DATE(*JOBRUN)` and the century
+and long Julian formats on a field or the control specification are
+RNF0617, `TIMFMT(*JOBRUN)` and `TIME(*JOBRUN)` RNF0618; `DATFMT` or
+`TIMFMT` on a free-form definition is RNF3558. `TEST` of a character
+field longer than its format is RNF5287 (severity 10). All settled on
+pub400 (`b25sml/SML009` to `SML011`).
+
+`%TIMESTAMP(*SYS : n)` has `n` fractional digits (0 to 12; a variable
+or 13 is RNF0539), microseconds then zeros; `%TIMESTAMP(*UNIQUE)` has
+12, the last six a count that keeps two calls apart
+(`_QRNX_DTUNIQ`), and takes no second argument (RNF0746); another
+special word first is RNF0538. A conversion's third argument sets the
+precision and the length a literal needs (`SML004`, `SML005`).
 
 | Procedure | Does |
 |---|---|
@@ -478,7 +501,7 @@ digits from bit 8, decimals in the low byte.
 | `_QRNX_EXTREME` | `%MAXARR`, `%MINARR` |
 | `_QRNX_SCANR`, `_QRNX_SCANRPL` | `%SCANR`, `%SCANRPL` |
 | `_QRNX_SPLIT` | `%SPLIT` (in `FOR-EACH` and array assignment) |
-| `_QRNX_STRGET`, `_QRNX_STRSET` | `%STR` and `%STR(...) =` |
+| `_QRNX_STRGET`, `_QRNX_STRSET` | `%STR` and `%STR(...) =`: the maximum is a value at run time (a positive whole number, status 100 otherwise; a literal 0, a fraction or a character operand is RNF0344, an assignment without one RNF0359); a read stops at the null or the maximum, a write puts at most the maximum less one bytes and the null (`b25sml/SML001` to `SML003`) |
 | `_QRNX_POW` | `**` |
 | `_QRNX_SQRT` | `%SQRT`, `SQRT` |
 | `_QRNX_SQLIN`, `_QRNX_SQLOUT`, `_QRNX_SQLRUN` | embedded SQL: a statement's host variables, then the statement |
@@ -717,12 +740,51 @@ Positions not listed are left as the program initialized them.
 | 71 | 2 | | `*INP` | input code page (display files) |
 | 73 | 2 | | `*OUT` | output code page (display files) |
 | 75 | 2 | | `*MODE` | mode (display files) |
+| 81 | 2 | odptype | | open feedback: `DB` for a database file |
 | 83 | 10 | odpfile | | open feedback: file name |
 | 93 | 10 | odplib | | open feedback: library |
+| 103 | 10 | splfile | | spooled file name: nulls for a database file |
+| 123 | 2 | splnum | | spooled file number, binary |
 | 125 | 2 | reclen | | open feedback: record length, binary |
+| 127 | 2 | keylen | | key length, binary |
 | 129 | 10 | member | | member open |
+| 147 | 2 | filetype | | file type, binary: 21 database |
+| 156 | 4 | records | | records in the member at open, binary |
+| 160 | 2 | access | | access type: `AR`, `KU` keyed unique, `KF` keyed |
+| 162 | 1 | dupkey | | `U` unique keys, `D` duplicates |
+| 163 | 1 | source | | `Y` source file, `N` not |
+| 186 | 2 | blocked | | records per block, binary (1) |
+| 207 | 2 | opencount | | open count, binary (1) |
+| 211 | 2 | basedmbrs | | based-on members open, binary (1) |
+| 227 | 2 | numdevs | | devices, binary (1) |
+| 229 | 10 | devname | | device: `DATABASE` |
+| 241 | 2 | iooffset | | I/O feedback: offset to the file's area, binary (144) |
+| 243 | 4 | writes | | records written, binary |
+| 247 | 4 | reads | | records read, binary |
+| 251 | 4 | writereads | | write-read operations, binary (0) |
+| 255 | 4 | others | | updates, deletes, binary |
+| 260 | 1 | curop | | current operation (below) |
+| 261 | 10 | ioformat | | record format of the last I/O |
+| 283 | 4 | iolen | | length of the last I/O, binary |
+| 367 | 4 | dbsize | | database feedback's size, binary (38) |
+| 377 | 2 | locked | | records the file holds locked, binary |
+| 387 | 2 | numkeys | | key fields, binary |
+| 393 | 2 | dbkeylen | | key length, binary |
+| 395 | 2 | mbrnum | | member number, binary (1) |
 | 397 | 4 | rrn | | relative record number, binary |
 | 401 | key | key | | key of the last record read |
+
+The open feedback is written when a database file opens; the I/O
+feedback (from 241) only by an I/O operation, so after `OPEN` it is as
+the program initialized it, and `CLOSE` leaves it as the last operation
+did (`rpg/b25sml/SML007`, pub400). A read operation counts a read,
+`CHAIN` only when it finds a record, `SETLL` and `SETGT` none; `WRITE`
+a write; `UPDATE` and `DELETE` (after its own `CHAIN`) another. The
+current operation is pub400's code: 01 `READ`, 03 `CHAIN`, `SETLL` and
+`SETGT`, 05 `WRITE`, 07 `UPDATE`, 08 `DELETE`, 0D `READE`; QS/400 gives
+`READP` 02 and `READPE` 0E, which the corpus does not hold. The
+file feedback's operation is the operation's first five letters and
+`F` (by file) or `R` (by record format).
 
 ### `PSDS`
 
@@ -738,12 +800,38 @@ Positions not listed are left as the program initialized them.
 | 43 | 4 | exc_num | | exception message number |
 | 81 | 10 | pgm_lib | | the program's library |
 | 91 | 80 | exc_data | | exception replacement data |
+| 191 | 8 | job_date | | date the job entered the system, as `*DATE` |
+| 199 | 2 | job_century | | its century |
+| 201 | 8 | last_file | | file of the last failed file operation |
+| 209 | 35 | last_file_status | | its status, operation, routine and statement |
 | 244 | 10 | job | | job name |
 | 254 | 10 | user | | job user |
 | 264 | 6 | job_num | | job number |
+| 270 | 6 | run_date | | date the program started, as `UDATE` |
+| 276 | 6 | sys_date | | system date then, as `UDATE` |
+| 282 | 6 | run_time | | time it started, `hhmmss` |
+| 288 | 6 | compile_date | | date the module was compiled, as `UDATE` |
+| 294 | 6 | compile_time | | time it was compiled |
+| 300 | 4 | compiler_level | | compiler level, `0001` |
+| 304 | 10 | src_file | | source file |
+| 314 | 10 | src_lib | | its library |
+| 324 | 10 | src_mbr | | source member |
 | 334 | 10 | pgm | | program holding the procedure |
 | 344 | 10 | module | | module holding the procedure |
-| 374 | 10 | cur_user | | current user profile |
+| 358 | 10 | cur_user | | current user profile |
+| 368 | 4 | ext_error | | external error code, binary: 0 |
+| 372 | 8 | xml_elements | | elements `XML-INTO` or `DATA-INTO` set, binary |
+| 380 | 16 | internal_job | | internal job identifier |
+| 396 | 8 | system | | system name |
+
+pub400 settled the positions (`rpg/b25sml/SML006`, `SML013`): the
+current user is at 358 (372-379 is the element count), the dates are
+in `UDATE`'s and `*DATE`'s forms (`*MDY`, `mmddyyyy`, whatever the job's
+format), a file operation that fails, with or without `(E)`, notes its
+file and status at 201-243 (171-184 stay blank), and 91-170 hold the
+exception message's text where QS/400 puts its replacement data. A
+module's PSDS is registered with the job when it is initialized
+(`mi::Job::psds`), so the runtime's file operations reach it.
 
 ### `QrnOpenAccess_T`
 

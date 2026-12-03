@@ -15,8 +15,6 @@ use ile::binder::{Resolved, SrvPgmInfo};
 use ile::object::bnddir::{BndDir, BndDirEntry, BndEntryKind};
 use ile::{ActGrpAttr, BindInput, BindOptions, CreateData, ModuleObject, PgmKind, ProgramObject};
 
-use crate::qir::CLOCK;
-
 /// The objects a case made.
 #[derive(Default)]
 pub struct Objects {
@@ -76,7 +74,26 @@ pub fn names_of(list: &str) -> Vec<String> {
 /// A module's IR into a module object.
 pub fn module_object(ir: &str, name: &str) -> Result<ModuleObject, String> {
     let m = qir::parse(ir).map_err(|e| format!("{name}: {e}"))?;
-    ModuleObject::compile(m, CreateData::default(), CLOCK).map_err(|e| format!("{name}: {e}"))
+    ModuleObject::compile(m, create_data(name), compiled_at()).map_err(|e| format!("{name}: {e}"))
+}
+
+/// The creation data of a kit member's module: RPGLE from `QGPL/QRPGLESRC`.
+pub fn create_data(name: &str) -> CreateData {
+    CreateData {
+        compiler: "RPGLE".into(),
+        options: String::new(),
+        src_file: "QRPGLESRC".into(),
+        src_lib: "QGPL".into(),
+        src_mbr: name.to_ascii_uppercase(),
+    }
+}
+
+/// When a kit module is compiled: now, as on the oracle, where the
+/// PSDS's compile date is the run's.
+pub fn compiled_at() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }
 
 impl Objects {
@@ -209,7 +226,7 @@ impl Objects {
                         qir::ActGrp::Named(n) => ActGrpAttr::Named(n.clone()),
                     }
                 };
-                let mo = ModuleObject::compile(m, CreateData::default(), CLOCK)
+                let mo = ModuleObject::compile(m, create_data(&name), compiled_at())
                     .map_err(|e| format!("{name}: {e}"))?;
                 let p = self.bind(&name, PgmKind::Pgm, vec![mo], &[], &[], actgrp)?;
                 self.programs.insert(name, p);

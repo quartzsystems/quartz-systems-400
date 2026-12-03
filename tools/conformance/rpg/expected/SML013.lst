@@ -1,0 +1,349 @@
+1{heading} page 1
+0  Command  . . . . . . . . . . . . :   CRTBNDRPG
+     Issued by  . . . . . . . . . . :     {user}
+   Program  . . . . . . . . . . . . :   SML013
+     Library  . . . . . . . . . . . :     {lib}
+   Text 'description' . . . . . . . :   *SRCMBRTXT
+0  Source Member  . . . . . . . . . :   SML013
+   Source File  . . . . . . . . . . :   QRPGLESRC
+     Library  . . . . . . . . . . . :     {lib}
+     CCSID  . . . . . . . . . . . . :     37
+   Text 'description' . . . . . . . :
+   Last Change  . . . . . . . . . . :   dd-dd-dd  tt:tt:tt
+0  Generation severity level  . . . :   10
+   Default activation group . . . . :   *YES
+   Compiler options . . . . . . . . :   *XREF      *GEN       *NOSECLVL  *SHOWCPY
+                                        *EXPDDS    *EXT       *NOSHOWSKP *NOSRCSTMT
+                                        *DEBUGIO   *UNREF     *NOEVENTF
+   Debugging views  . . . . . . . . :   *NONE
+   Debug encryption key . . . . . . :   *NONE
+   Output . . . . . . . . . . . . . :   *PRINT
+   Optimization level . . . . . . . :   *NONE
+   Source listing indentation . . . :   *NONE
+   Type conversion options  . . . . :   *NONE
+   Sort sequence  . . . . . . . . . :   *HEX
+   Language identifier  . . . . . . :   *JOBRUN
+   Replace program  . . . . . . . . :   *YES
+   User profile . . . . . . . . . . :   *USER
+   Authority  . . . . . . . . . . . :   *LIBCRTAUT
+   Truncate numeric . . . . . . . . :   *YES
+   Fix numeric  . . . . . . . . . . :   *NONE
+   Target release . . . . . . . . . :   *CURRENT
+   Allow null values  . . . . . . . :   *NO
+   Define condition names . . . . . :   *NONE
+   Enable performance collection  . :   *PEP
+   Profiling data . . . . . . . . . :   *NOCOL
+   Licensed Internal Code options . :
+   Generate program interface . . . :   *NO
+   Include directory  . . . . . . . :
+   Preprocessor options . . . . . . :   *NONE
+   Require prototype for export . . :   *NO
+-
+-
+-
+-
+-
+-
+1{heading} page 2
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+0                          S o u r c e   L i s t i n g
+0     1 **FREE                                                                                                    000000     000100
+      2 //; dds: CUSTF                                                                                            000000     000200
+      3 //; sqlfile: CUSTF                                                                                        000000     000300
+      4 ctl-opt dftactgrp(*no);                                                                                   000000     000400
+         *--------------------------------------------------------------------*
+         * Compiler Options in Effect:                                        *
+         *--------------------------------------------------------------------*
+         *  Text 'description' . . . . . . . :                                *
+0        *  Generation severity level  . . . :   10                           *
+         *  Default activation group . . . . :   *NO                          *
+         *  Compiler options . . . . . . . . :   *XREF      *GEN              *
+         *                                       *NOSECLVL  *SHOWCPY          *
+         *                                       *EXPDDS    *EXT              *
+         *                                       *NOSHOWSKP *NOSRCSTMT        *
+         *                                       *DEBUGIO   *UNREF            *
+         *                                       *NOEVENTF                    *
+         *  Optimization level . . . . . . . :   *NONE                        *
+         *  Source listing indentation . . . :   *NONE                        *
+         *  Type conversion options  . . . . :   *NONE                        *
+         *  Sort sequence  . . . . . . . . . :   *HEX                         *
+         *  Language identifier  . . . . . . :   *JOBRUN                      *
+         *  User profile . . . . . . . . . . :   *USER                        *
+         *  Authority  . . . . . . . . . . . :   *LIBCRTAUT                   *
+         *  Truncate numeric . . . . . . . . :   *YES                         *
+         *  Fix numeric  . . . . . . . . . . :   *NONE                        *
+         *  Allow null values  . . . . . . . :   *NO                          *
+         *  Storage model . . .  . . . . . . :   *SNGLVL                      *
+         *  Binding directory from Command . :   *NONE                        *
+         *  Binding directory from Source  . :   *NONE                        *
+         *  Activation group . . . . . . . . :   *STGMDL                      *
+         *  Enable performance collection  . :   *PEP                         *
+         *  Profiling data . . . . . . . . . :   *NOCOL                       *
+         *  Generate program interface . . . :   *NO                          *
+         *  Require prototype for export . . :   *NO                          *
+         *--------------------------------------------------------------------*
+-     5 dcl-f CUSTF keyed usropn;                                                                                 000000     000500
+         *--------------------------------------------------------------------------------------------*
+         *                               RPG name         External name                               *
+         * File name. . . . . . . . . :  CUSTF            {lib}/CUSTF                             *
+         * Record format(s) . . . . . :  CUSTR            CUSTR                                       *
+         *--------------------------------------------------------------------------------------------*
+      6 dcl-f QSYSPRT printer(132);                                                                               000000     000600
+-     7 dcl-ds line len(132) end-ds;                                                                              000000     000700
+ ======>       aaaa
+ *RNF3530 00 a      000700  Data structure LINE has no valid subfields.
+      8 // The PSDS against the values RPG gives elsewhere: UDATE, *DATE, *USER.                                  000000     000800
+      9 dcl-ds sds psds;                                                                                          000000     000900
+     10   exid char(4) pos(171);                                                                                  000000     001000
+1{heading} page 3
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     11   lfile char(8) pos(201);                                                                                 000000     001100
+     12   lstat char(35) pos(209);                                                                                000000     001200
+     13   jdate char(8) pos(191);                                                                                 000000     001300
+     14   jcen char(2) pos(199);                                                                                  000000     001400
+     15   rdate char(6) pos(270);                                                                                 000000     001500
+     16   sdate char(6) pos(276);                                                                                 000000     001600
+     17   cdate char(6) pos(288);                                                                                 000000     001700
+     18   cuser char(10) pos(358);                                                                                000000     001800
+     19   f374 char(10) pos(374);                                                                                 000000     001900
+     20   excd char(80) pos(91);                                                                                  000000     002000
+     21   sysnm char(8) pos(396);                                                                                 000000     002100
+     22 end-ds;                                                                                                   000000     002200
+     23 dcl-s me char(10) inz(*user);                                                                             000000     002300
+     24 dcl-s k packed(5 : 0) inz(101);                                                                           000000     002400
+ *RNF2318 00      6 000600  Overflow indicator *INOA is assigned to PRINTER file
+                            QSYSPRT.
+-    25=ICUSTR                                                                                                              1000001
+         *--------------------------------------------------------------------------------------------*                     1
+         * RPG record format  . . . . :  CUSTR                                                        *                     1
+         * External format  . . . . . :  CUSTR : {lib}/CUSTF                                      *                     1
+         *--------------------------------------------------------------------------------------------*                     1
+     26=I                             P    1    3 0CUSNO                                                                    1000002
+     27=I                             A    4   23  NAME                                                                     1000003
+     28=I                             A   24   35  CITY                                                                     1000004
+     29=I                             P   36   40 2BAL                                                                      1000005
+-    30 line = 'jdate ' + %char(jdate = %editc(*date : 'X')) + ' jcen ' + jcen;                                   000000     002500
+     31 write QSYSPRT line;                                                                                       000000     002600
+     32 line = 'rdate ' + %char(rdate = %editc(udate : 'X'));                                                     000000     002700
+     33 line = %trimr(line) + ' sdate ' + %char(sdate = %editc(udate : 'X'));                                     000000     002800
+     34 write QSYSPRT line;                                                                                       000000     002900
+     35 line = 'cdate ' + %char(cdate = %editc(udate : 'X'));                                                     000000     003000
+     36 write QSYSPRT line;                                                                                       000000     003100
+     37 line = 'cuser ' + %char(cuser = me) + ' 374 ' + %char(f374 = me);                                         000000     003200
+     38 line = %trimr(line) + ' sys ' + %char(sysnm <> *blanks);                                                  000000     003300
+     39 write QSYSPRT line;                                                                                       000000     003400
+     40 chain(e) k CUSTF;                                                                                         000000     003500
+     41 line = 'chain ' + %char(%status) + ' lfile ' + lfile + ' exid ' + exid;                                   000000     003600
+     42 write QSYSPRT line;                                                                                       000000     003700
+     43 line = 'lstat ' + %xlate('0123456789' : '9999999999' : lstat);                                            000000     003800
+     44 write QSYSPRT line;                                                                                       000000     003900
+     45 monitor;                                                                                             B01  000000     004000
+     46   chain k CUSTF;                                                                                      01  000000     004100
+     47 on-error;                                                                                            X01  000000     004200
+     48   line = 'unmon ' + %char(%status) + ' lfile ' + lfile + ' exid ' + exid;                             01  000000     004300
+     49   write QSYSPRT line;                                                                                 01  000000     004400
+     50   line = 'lstat ' + %xlate('0123456789' : '9999999999' : lstat);                                      01  000000     004500
+     51   write QSYSPRT line;                                                                                 01  000000     004600
+     52   line = 'excd ' + %char(excd <> *blanks);                                                            01  000000     004700
+     53   write QSYSPRT line;                                                                                 01  000000     004800
+     54 endmon;                                                                                              E01  000000     004900
+     55 if k = 0;                                                                                            B01  000000     005000
+     56   open CUSTF;                                                                                         01  000000     005100
+1{heading} page 4
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     57 endif;                                                                                               E01  000000     005200
+     58 *inlr = *on;                                                                                              000000     005300
+0       * * * * *   E N D   O F   S O U R C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 5
+0          A d d i t i o n a l   D i a g n o s t i c   M e s s a g e s
+0 Msg id  Sv Number Seq     Message text
+ *RNF7066 00      5 000500  Record-Format CUSTR not used for input or output.
+0 * * * * *   E N D   O F   A D D I T I O N A L   D I A G N O S T I C   M E S S A G E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 6
+0                    K e y   F i e l d   I n f o r m a t i o n
+0         File           Internal    External
+            Record       field name  field name  Attributes
+0      1  CUSTF
+            CUSTR
+                         CUSNO                   PACK      5,0 SIGNED
+0 * * * * *   E N D   O F   K E Y   F I E L D   I N F O R M A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 7
+0                          C r o s s   R e f e r e n c e
+0      File and Record References:
+0         File              Device             References (D=Defined)
+            Record
+          CUSTF             DISK                    5D     40      46      56
+            CUSTR                                   5D     25
+          QSYSPRT           PRINTER                 6D     31      34      36
+                                                   39      42      44      49
+                                                   51      53
+0      Global Field References:
+0         Field             Attributes         References (D=Defined M=Modified)
+          *DATE             S(8,0)                 30
+          *INLR             N(1)                   58M
+ *RNF7031 BAL               P(9,2)                 29D
+          CDATE             A(6)                   17D     35
+ *RNF7031 CITY              A(12)                  28D
+          CUSER             A(10)                  18D     37
+ *RNF7031 CUSNO             P(5,0)                 26D
+          EXCD              A(80)                  20D     52
+          EXID              A(4)                   10D     41      48
+          F374              A(10)                  19D     37
+          JCEN              A(2)                   14D     30
+          JDATE             A(8)                   13D     30
+          K                 P(5,0)                 24D     40      46      55
+          LFILE             A(8)                   11D     41      48
+          LINE              DS(132)                 7D     30M     31      32M
+                                                   33M     33      34      35M
+                                                   36      37M     38M     38
+                                                   39      41M     42      43M
+                                                   44      48M     49      50M
+                                                   51      52M     53
+          LSTAT             A(35)                  12D     43      50
+          ME                A(10)                  23D     37      37
+ *RNF7031 NAME              A(20)                  27D
+          RDATE             A(6)                   15D     32
+          SDATE             A(6)                   16D     33
+ *RNF7031 SDS               DS(403)                 9D
+          SYSNM             A(8)                   21D     38
+          UDATE             S(6,0)                 32      33      35
+0      Indicator References:
+0         Indicator                            References (D=Defined M=Modified)
+          LR                                       58M
+0       * * * * *   E N D   O F   C R O S S   R E F E R E N C E   * * * * *
+-
+-
+-
+1{heading} page 8
+0                      E x t e r n a l   R e f e r e n c e s
+0      Statically bound procedures:
+          Procedure                            References
+          No references in the source.
+0      Imported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0      Exported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0   * * * * *   E N D   O F   E X T E R N A L   R E F E R E N C E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 9
+0                          M e s s a g e   S u m m a r y
+0 Msg id  Sv Number Message text
+ *RNF2318 00      1 No overflow indicator is specified; indicator assigned and
+                    automatic skip to 06 generated.
+ *RNF3530 00      1 Data structure has no valid subfields.
+ *RNF7031 00      5 The name or indicator is not referenced.
+ *RNF7066 00      1 Record-Format name of Externally-Described file is not used.
+0       * * * * *   E N D   O F   M E S S A G E   S U M M A R Y   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 10
+0                            F i n a l   S u m m a r y
+0  Message Totals:
+0    Information  (00) . . . . . . . :        8
+     Warning      (10) . . . . . . . :        0
+     Error        (20) . . . . . . . :        0
+     Severe Error (30+)  . . . . . . :        0
+     ---------------------------------  -------
+     Total . . . . . . . . . . . . . :        8
+-  Source Totals:
+0    Records . . . . . . . . . . . . :       58
+     Specifications  . . . . . . . . :       54
+     Data records  . . . . . . . . . :        0
+     Comments  . . . . . . . . . . . :        3
+0         * * * * *   E N D   O F   F I N A L   S U M M A R Y   * * * * *
+ Program SML013 placed in library {lib}. 00 highest severity. Created on dd-dd-dd at tt:tt:tt.
+           * * * * *   E N D   O F   C O M P I L A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-

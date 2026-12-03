@@ -1,0 +1,28 @@
+**FREE
+dcl-proc hx;
+  dcl-pi *n varchar(120);
+    p pointer value;
+    n int(10) value;
+  end-pi;
+  dcl-s q pointer;
+  dcl-s b char(1) based(q);
+  dcl-s r varchar(120);
+  dcl-s k int(10);
+  for k = 0 to n - 1;
+    q = p + k;
+    r += hd(b);
+  endfor;
+  return r;
+end-proc;
+dcl-proc hd;
+  dcl-pi *n char(2);
+    c char(1) value;
+  end-pi;
+  dcl-s digits char(16) inz('0123456789ABCDEF');
+  dcl-ds u;
+    n uns(3);
+    ch char(1) overlay(n);
+  end-ds;
+  ch = c;
+  return %subst(digits : %div(n : 16) + 1 : 1) + %subst(digits : %rem(n : 16) + 1 : 1);
+end-proc;

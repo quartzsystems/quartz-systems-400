@@ -125,7 +125,7 @@ system).
   `CVTRPGSRC`.
 - `DATA-INTO`/`DATA-GEN` parsers and generators, Open Access handlers
   and the `DUMP(A)` layout: done in Phase 12 (see "Blocked").
-- Job date and time formats behind `*JOBRUN` (work management).
+- Job date and time formats behind `*JOBRUN` (work management): done.
 - The listings named in `known_lst.txt` (layout only; their outcomes
   match) and the remaining items of "Not done" below.
 
@@ -156,11 +156,10 @@ system).
   member waits. Records read under `LCKLVL(*ALL)` are locked only by
   paths opened for update, as the oracle shows within one job; a
   second job's input path is not refused.
-- **`*JOBRUN`** is the job's date and time format on IBM i. QS/400
-  jobs have no date format yet, so `*JOBRUN` is `*MDY/` for dates and
-  `*HMS:` for times, and `TIME` into a 12- or 14-digit field appends
-  the date as `*MDY` (`mmddyy`, `mmddyyyy`). The corpus tests these
-  only by round trip, never by printing them.
+- **`*JOBRUN`** is the job's date and time format, read at run time
+  from the job's attributes (`docs/RPG.md`, "Dates"); the kit's job is
+  `*YMD` with `-` and `:`, as pub400's, so `b25sml/SML009` and `SML011`
+  print them.
 
 ## Not done
 
@@ -216,7 +215,7 @@ and its documented `CONFIG_H` choices.
 |---|---|---|---|
 | HTTPAPI 1.53 (BSD-2-Clause), `ScottKlement/httpapi` | HTTP client in RPG: the `HTTPAPIR4` service program and 33 examples | the 9 modules of the service program, `CRTSRVPGM`, the 3 examples run | `EXAMPLE1` (GET to a stream file) and `EXAMPLE15` (form POST, 302, GET) pass: the server gets the requests and the files hold the bytes served. `EXAMPLE16` (SOAP POST, `XML-INTO`) ended before it sent on the two ABI items below, both fixed by code generator version 2 (`ABI.md` §3.1); `oss_net` runs it on Linux |
 | HTTPAPI over TLS | `COMMSSLR4` over GSKit | compiles | BLOCKED(rel): no ILE binding of `QSOSSLSR` (`gsk_*`) exists; `net/tls` has the semantics only (`docs/CERTS.md`), so `CONFIG_H` is built without `HAVE_SSLAPI` |
-| HTTPAPI NTLM | `NTLMR4`, `MD4R4`, `ENCRYPTR4` | no (`RNF7535` on prototypes with continued names, `RNF7503` on `MD4_CTX_t`'s positional `DIM` subfields; not chased) | built without `NTLM_SUPPORT` |
+| HTTPAPI NTLM | `NTLMR4`, `MD4R4`, `ENCRYPTR4` | the three modules (`oss_corpus`); the constructs they needed are settled on pub400 by `SML014` and `SML015`: positional `DIM` subfields, `/IF` between keyword lines, an exported procedure named by its prototype's `EXTPROC`, a field or literal to an `OPTIONS(*VARSIZE)` array, `LIKE` of a `LIKEDS` parameter's subfield, hexadecimal literals beside numbers, `(a) *10`, a `//` comment running past column 80 | not run: `CONFIG_H` is still built without `NTLM_SUPPORT` |
 | si-ibmi-apis (MIT), `jsranko/si-ibmi-apis` | IFS utility service programs (`SIISF`, `SIDIR`, `SIPATH`, `SIIOF`, `SIIMF`) and IBM's pure-RPG JSON parser `JSONPARSE` | counted by `oss_corpus` | BLOCKED(rel): `SIIOF` and `SIIMF` copy `QSYSINC/QRPGLESRC,FCNTL` and `SYSSTAT`, IBM's headers, which QS/400 does not ship; `JSONPARSE` is a `DATA-INTO` parser (see "Blocked" above) |
 
 `tests/oss_net.rs` builds the service program as `INSTALL` does (one
@@ -549,7 +548,12 @@ Recorded from batches 1 and 2 (`b01spec/`, `b02dcl/`), pub400 V7R5M0.
   initializes a varying field to its full length.
 - `ALIGN` puts integer and float subfields on their size (2, 4, 8);
   binary decimals and varying prefixes are not aligned. Pointers are
-  on 16 with or without it.
+  on 16 with or without it. A nested `LIKEDS` structure is on its own
+  alignment when that structure was declared with `ALIGN` (on 1
+  otherwise, and on 1 in an outer structure without `ALIGN`).
+  `ALIGN(*FULL)` makes the length a multiple of the widest alignment,
+  which `LIKEDS` copies and arrays of the structure keep
+  (`b25sml/SML008`, `SML012`).
 - An indicator takes no `INZ(*HIVAL)` or `*LOVAL` (`RNF3430`). `*USA0`
   is not a time format for `%CHAR` and `%TIME` (`RNF0599`). An
   indicator subfield of a structure without `INZ` is a blank until
@@ -1182,7 +1186,7 @@ Recorded from batch 16 (`b16ir/`), pub400 V7R5M0.
 | `%SPLIT` | verified, V7R5M0 | STR010 |
 | `%SQRT` | verified, V7R5M0 | COV042, COV043 |
 | `%STATUS` | verified, V7R5M0 | EXP126, EXP127, IO013, IO018 and 181 more |
-| `%STR` | verified, V7R5M0 | STR008 |
+| `%STR` | verified, V7R5M0 | STR008, SML001-SML003 |
 | `%SUBARR` | verified, V7R5M0 | ARR005, ARR007 |
 | `%SUBDT` | verified, V7R5M0 | DTE011, DTE012, DTE013, DTE017 and 1 more |
 | `%SUBST` | verified, V7R5M0 | BIF002, STR008, UCS001, IO011 and 131 more |

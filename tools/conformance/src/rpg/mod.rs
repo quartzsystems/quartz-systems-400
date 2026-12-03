@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use ile::{ActGrpAttr, CreateData, ModuleObject, PgmKind};
+use ile::{ActGrpAttr, ModuleObject, PgmKind};
 use mi::io::IoFail;
 use mi::io::spool::{MemSpool, PrinterOpen, SpoolSink};
 use mi::{Job, MemSource, MemUserSpaces};
@@ -571,7 +571,7 @@ fn program(
         qir::ActGrp::Named(n) => ActGrpAttr::Named(n.clone()),
     };
     let dft = m.dftactgrp;
-    let mo = ModuleObject::compile(m, CreateData::default(), CLOCK)
+    let mo = ModuleObject::compile(m, build::create_data(name), build::compiled_at())
         .map_err(|e| format!("{name}: {e}"))?;
     // The directories the control specification and the command name.
     let mut dirs: Vec<String> = c
@@ -934,6 +934,13 @@ fn call_into(
             store: db.map(|d| (Rc::clone(&d.store), d.lib)),
         }));
         job.usrspcs.set_source(Box::new(MemUserSpaces::default()));
+        // pub400's jobs: *YMD with dashes, colons in times (*JOBRUN).
+        job.formats = ccsid::nls::Formats {
+            datfmt: ccsid::nls::DateFmt::Ymd,
+            datsep: '-',
+            timsep: ':',
+            ..ccsid::nls::Formats::default()
+        };
         job.data = Some(Box::new(data_areas(case)));
         // STRCMTCTL in the setup: the job's commitment definition.
         let strcmtctl = case

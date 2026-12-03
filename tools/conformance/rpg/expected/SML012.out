@@ -1,0 +1,16 @@
+# SML012 V7R5M0 pub400.com
+# captured 2026-12-03 by rpg-oracle
+created: yes
+diag: RNF2318 00 line 3 seq 000300
+diag: RNF3530 00 line 4 seq 000400
+run: ok
+spool: QSYSPRT
+  |1/1   b1 6 1 2
+  |1/2   b2 17 1 9
+  |1/3   b3 12 1 6 11
+  |1/4   b4 8 4
+  |1/5   b5 10
+  |1/6   b6 4 1 2
+  |1/7   b7 6 2
+  |1/8   b8 32 16
+  |1/9   full 16 plain 5

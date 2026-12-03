@@ -1,0 +1,17 @@
+# SML013 V7R5M0 pub400.com
+# captured 2026-12-03 by rpg-oracle
+created: yes
+diag: RNF7066 00 line 5 seq 000500
+diag: RNF2318 00 line 6 seq 000600
+diag: RNF3530 00 line 7 seq 000700
+run: ok
+spool: QSYSPRT
+  |1/1   jdate 1 jcen 20
+  |1/2   rdate 1 sdate 1
+  |1/3   cdate 1
+  |1/4   cuser 1 374 0 sys 1
+  |1/5   chain 1211 lfile CUSTF    exid
+  |1/6   lstat 99999CHAINF*DETC   99999999
+  |1/7   unmon 1211 lfile CUSTF    exid
+  |1/8   lstat 99999CHAINF*DETC   99999999
+  |1/9   excd 1

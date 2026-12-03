@@ -1,0 +1,371 @@
+1{heading} page 1
+0  Command  . . . . . . . . . . . . :   CRTBNDRPG
+     Issued by  . . . . . . . . . . :     {user}
+   Program  . . . . . . . . . . . . :   SML006
+     Library  . . . . . . . . . . . :     {lib}
+   Text 'description' . . . . . . . :   *SRCMBRTXT
+0  Source Member  . . . . . . . . . :   SML006
+   Source File  . . . . . . . . . . :   QRPGLESRC
+     Library  . . . . . . . . . . . :     {lib}
+     CCSID  . . . . . . . . . . . . :     37
+   Text 'description' . . . . . . . :
+   Last Change  . . . . . . . . . . :   dd-dd-dd  tt:tt:tt
+0  Generation severity level  . . . :   10
+   Default activation group . . . . :   *YES
+   Compiler options . . . . . . . . :   *XREF      *GEN       *NOSECLVL  *SHOWCPY
+                                        *EXPDDS    *EXT       *NOSHOWSKP *NOSRCSTMT
+                                        *DEBUGIO   *UNREF     *NOEVENTF
+   Debugging views  . . . . . . . . :   *NONE
+   Debug encryption key . . . . . . :   *NONE
+   Output . . . . . . . . . . . . . :   *PRINT
+   Optimization level . . . . . . . :   *NONE
+   Source listing indentation . . . :   *NONE
+   Type conversion options  . . . . :   *NONE
+   Sort sequence  . . . . . . . . . :   *HEX
+   Language identifier  . . . . . . :   *JOBRUN
+   Replace program  . . . . . . . . :   *YES
+   User profile . . . . . . . . . . :   *USER
+   Authority  . . . . . . . . . . . :   *LIBCRTAUT
+   Truncate numeric . . . . . . . . :   *YES
+   Fix numeric  . . . . . . . . . . :   *NONE
+   Target release . . . . . . . . . :   *CURRENT
+   Allow null values  . . . . . . . :   *NO
+   Define condition names . . . . . :   *NONE
+   Enable performance collection  . :   *PEP
+   Profiling data . . . . . . . . . :   *NOCOL
+   Licensed Internal Code options . :
+   Generate program interface . . . :   *NO
+   Include directory  . . . . . . . :
+   Preprocessor options . . . . . . :   *NONE
+   Require prototype for export . . :   *NO
+-
+-
+-
+-
+-
+-
+1{heading} page 2
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+0                          S o u r c e   L i s t i n g
+0     1 **FREE                                                                                                    000000     000100
+      2 ctl-opt dftactgrp(*no);                                                                                   000000     000200
+         *--------------------------------------------------------------------*
+         * Compiler Options in Effect:                                        *
+         *--------------------------------------------------------------------*
+         *  Text 'description' . . . . . . . :                                *
+0        *  Generation severity level  . . . :   10                           *
+         *  Default activation group . . . . :   *NO                          *
+         *  Compiler options . . . . . . . . :   *XREF      *GEN              *
+         *                                       *NOSECLVL  *SHOWCPY          *
+         *                                       *EXPDDS    *EXT              *
+         *                                       *NOSHOWSKP *NOSRCSTMT        *
+         *                                       *DEBUGIO   *UNREF            *
+         *                                       *NOEVENTF                    *
+         *  Optimization level . . . . . . . :   *NONE                        *
+         *  Source listing indentation . . . :   *NONE                        *
+         *  Type conversion options  . . . . :   *NONE                        *
+         *  Sort sequence  . . . . . . . . . :   *HEX                         *
+         *  Language identifier  . . . . . . :   *JOBRUN                      *
+         *  User profile . . . . . . . . . . :   *USER                        *
+         *  Authority  . . . . . . . . . . . :   *LIBCRTAUT                   *
+         *  Truncate numeric . . . . . . . . :   *YES                         *
+         *  Fix numeric  . . . . . . . . . . :   *NONE                        *
+         *  Allow null values  . . . . . . . :   *NO                          *
+         *  Storage model . . .  . . . . . . :   *SNGLVL                      *
+         *  Binding directory from Command . :   *NONE                        *
+         *  Binding directory from Source  . :   *NONE                        *
+         *  Activation group . . . . . . . . :   *STGMDL                      *
+         *  Enable performance collection  . :   *PEP                         *
+         *  Profiling data . . . . . . . . . :   *NOCOL                       *
+         *  Generate program interface . . . :   *NO                          *
+         *  Require prototype for export . . :   *NO                          *
+         *--------------------------------------------------------------------*
+-     3 dcl-f QSYSPRT printer(132);                                                                               000000     000300
+-     4 dcl-ds line len(132) end-ds;                                                                              000000     000400
+ ======>       aaaa
+ *RNF3530 00 a      000400  Data structure LINE has no valid subfields.
+      5 // The PSDS: what each position holds, the job's values as shapes                                         000000     000500
+      6 // (digits as 9, other non-blanks as X) so they do not print.                                             000000     000600
+      7 dcl-ds sds psds len(429);                                                                                 000000     000700
+      8   proc char(10) pos(1);                                                                                   000000     000800
+      9   exid char(4) pos(171);                                                                                  000000     000900
+     10   f175 char(10) pos(175);                                                                                 000000     001000
+     11   jdate char(8) pos(191);                                                                                 000000     001100
+     12   jcen char(2) pos(199);                                                                                  000000     001200
+     13   lfile char(8) pos(201);                                                                                 000000     001300
+     14   lstat char(35) pos(209);                                                                                000000     001400
+     15   job char(10) pos(244);                                                                                  000000     001500
+1{heading} page 3
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     16   jobnr char(6) pos(264);                                                                                 000000     001600
+     17   rdate char(6) pos(270);                                                                                 000000     001700
+     18   sdate char(6) pos(276);                                                                                 000000     001800
+     19   stime char(6) pos(282);                                                                                 000000     001900
+     20   cdate char(6) pos(288);                                                                                 000000     002000
+     21   ctime char(6) pos(294);                                                                                 000000     002100
+     22   clevel char(4) pos(300);                                                                                000000     002200
+     23   srcf char(10) pos(304);                                                                                 000000     002300
+     24   srcl char(10) pos(314);                                                                                 000000     002400
+     25   srcm char(10) pos(324);                                                                                 000000     002500
+     26   pgm char(10) pos(334);                                                                                  000000     002600
+     27   mod char(10) pos(344);                                                                                  000000     002700
+     28   sid1 char(2) pos(354);                                                                                  000000     002800
+     29   sid2 char(2) pos(356);                                                                                  000000     002900
+     30   cuser char(10) pos(358);                                                                                000000     003000
+     31   exterr int(10) pos(368);                                                                                000000     003100
+     32   xmlel int(20) pos(372);                                                                                 000000     003200
+     33   ijob char(16) pos(380);                                                                                 000000     003300
+     34   sysnm char(8) pos(396);                                                                                 000000     003400
+     35   unused char(26) pos(404);                                                                               000000     003500
+     36   pgmlib char(10) pos(81);                                                                                000000     003600
+     37   excd char(80) pos(91);                                                                                  000000     003700
+     38 end-ds;                                                                                                   000000     003800
+     39 dcl-s z int(10);                                                                                          000000     003900
+ *RNF2318 00      3 000300  Overflow indicator *INOA is assigned to PRINTER file
+                            QSYSPRT.
+-    40 line = 'proc ' + proc + ' pgm ' + pgm + ' mod ' + mod + ' level ' + clevel;                               000000     004000
+     41 write QSYSPRT line;                                                                                       000000     004100
+     42 line = 'src ' + srcf + ' ' + %char(srcl <> *blanks) + ' ' + srcm;                                         000000     004200
+     43 line = %trimr(line) + ' lib ' + %char(pgmlib <> *blanks);                                                 000000     004300
+     44 write QSYSPRT line;                                                                                       000000     004400
+     45 line = 'job ' + %char(job <> *blanks) + ' nr ' + shape(jobnr) + ' sys ' + %char(sysnm <> *blanks);        000000     004500
+     46 write QSYSPRT line;                                                                                       000000     004600
+     47 line = 'dates ' + shape(jdate) + '|' + jcen + '|' + shape(rdate) + '|' + shape(sdate);                    000000     004700
+     48 write QSYSPRT line;                                                                                       000000     004800
+     49 line = 'times ' + shape(stime) + '|' + shape(cdate) + '|' + shape(ctime);                                 000000     004900
+     50 write QSYSPRT line;                                                                                       000000     005000
+     51 line = 'cuser ' + %char(cuser <> *blanks) + ' sid ' + %char(sid1 = *blanks) + %char(sid2 = *blanks);      000000     005100
+     52 write QSYSPRT line;                                                                                       000000     005200
+     53 line = 'ext ' + %char(exterr) + ' xml ' + %char(xmlel) + ' ijob ' + %char(ijob <> *allx'00');             000000     005300
+     54 line = %trimr(line) + ' unused ' + %char(unused = *blanks);                                               000000     005400
+     55 write QSYSPRT line;                                                                                       000000     005500
+     56 line = 'exid ' + shape(exid) + ' f175 ' + shape(f175) + ' lfile ' + shape(lfile);                         000000     005600
+     57 line = %trimr(line) + ' lstat ' + %char(lstat = *blanks) + ' excd ' + %char(excd = *blanks);              000000     005700
+     58 write QSYSPRT line;                                                                                       000000     005800
+     59 z = 0;                                                                                                    000000     005900
+     60 monitor;                                                                                             B01  000000     006000
+     61   z = 5 / z;                                                                                          01  000000     006100
+     62 on-error;                                                                                            X01  000000     006200
+     63   z = %status;                                                                                        01  000000     006300
+     64   line = 'err ' + %char(z) + ' ' + shape(exid) + ' ' + %char(excd <> *blanks);                        01  000000     006400
+     65   write QSYSPRT line;                                                                                 01  000000     006500
+     66 endmon;                                                                                              E01  000000     006600
+     67 *inlr = *on;                                                                                              000000     006700
+1{heading} page 4
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     68 dcl-proc shape;                                                                                           000000     006800
+-    69   dcl-pi *n varchar(40);                                                                                  000000     006900
+     70     s varchar(40) const;                                                                                  000000     007000
+     71   end-pi;                                                                                                 000000     007100
+     72   dcl-s r varchar(40);                                                                                    000000     007200
+     73   dcl-s k int(10);                                                                                        000000     007300
+     74   dcl-s c char(1);                                                                                        000000     007400
+-    75   for k = 1 to %len(s);                                                                              B01  000000     007500
+     76     c = %subst(s : k : 1);                                                                            01  000000     007600
+     77     if c = ' ';                                                                                      B02  000000     007700
+     78       r += '_';                                                                                       02  000000     007800
+     79     elseif %check('0123456789' : c) = 0;                                                             X02  000000     007900
+     80       r += '9';                                                                                       02  000000     008000
+     81     else;                                                                                            X02  000000     008100
+     82       r += 'X';                                                                                       02  000000     008200
+     83     endif;                                                                                           E02  000000     008300
+     84   endfor;                                                                                            E01  000000     008400
+     85   return r;                                                                                               000000     008500
+     86 end-proc;                                                                                                 000000     008600
+0       * * * * *   E N D   O F   S O U R C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 5
+0          A d d i t i o n a l   D i a g n o s t i c   M e s s a g e s
+0 Msg id  Sv Number Seq     Message text
+0 * * * * *   E N D   O F   A D D I T I O N A L   D I A G N O S T I C   M E S S A G E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 6
+0                          C r o s s   R e f e r e n c e
+0      File and Record References:
+0         File              Device             References (D=Defined)
+            Record
+          QSYSPRT           PRINTER                 3D     41      44      46
+                                                   48      50      52      55
+                                                   58      65
+0      Global Field References:
+0         Field             Attributes         References (D=Defined M=Modified)
+          *INLR             N(1)                   67M
+          CDATE             A(6)                   20D     49
+          CLEVEL            A(4)                   22D     40
+          CTIME             A(6)                   21D     49
+          CUSER             A(10)                  30D     51
+          EXCD              A(80)                  37D     57      64
+          EXID              A(4)                    9D     56      64
+          EXTERR            I(10,0)                31D     53
+          F175              A(10)                  10D     56
+          IJOB              A(16)                  33D     53
+          JCEN              A(2)                   12D     47
+          JDATE             A(8)                   11D     47
+          JOB               A(10)                  15D     45
+          JOBNR             A(6)                   16D     45
+          LFILE             A(8)                   13D     56
+          LINE              DS(132)                 4D     40M     41      42M
+                                                   43M     43      44      45M
+                                                   46      47M     48      49M
+                                                   50      51M     52      53M
+                                                   54M     54      55      56M
+                                                   57M     57      58      64M
+                                                   65
+          LSTAT             A(35)                  14D     57
+          MOD               A(10)                  27D     40
+          PGM               A(10)                  26D     40
+          PGMLIB            A(10)                  36D     43
+          PROC              A(10)                   8D     40
+          RDATE             A(6)                   17D     47
+          SDATE             A(6)                   18D     47
+ *RNF7031 SDS               DS(429)                 7D
+          SHAPE             A(40)                  45      47      47      47
+                            VARYING(2)             49      49      49      56
+                            PROTOTYPE              56      56      64      68
+          SID1              A(2)                   28D     51
+          SID2              A(2)                   29D     51
+          SRCF              A(10)                  23D     42
+          SRCL              A(10)                  24D     42
+          SRCM              A(10)                  25D     42
+          STIME             A(6)                   19D     49
+          SYSNM             A(8)                   34D     45
+          UNUSED            A(26)                  35D     54
+          XMLEL             I(20,0)                32D     53
+          Z                 I(10,0)                39D     59M     61M     61
+                                                   63M     64
+       Field References for subprocedure SHAPE
+1{heading} page 7
+-         Field             Attributes         References (D=Defined M=Modified)
+          C                 A(1)                   74D     76M     77      79
+          K                 I(10,0)                73D     75      76
+          R                 A(40)                  72D     78M     80M     82M
+                            VARYING(2)             85
+          S                 A(40)                  70D     75      76
+                            BASED(_QRNL_PST+)
+                            VARYING(2)
+0      Indicator References:
+0         Indicator                            References (D=Defined M=Modified)
+          LR                                       67M
+0       * * * * *   E N D   O F   C R O S S   R E F E R E N C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 8
+0                      E x t e r n a l   R e f e r e n c e s
+0      Statically bound procedures:
+          Procedure                            References
+          No references in the source.
+0      Imported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0      Exported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0   * * * * *   E N D   O F   E X T E R N A L   R E F E R E N C E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 9
+0                          M e s s a g e   S u m m a r y
+0 Msg id  Sv Number Message text
+ *RNF2318 00      1 No overflow indicator is specified; indicator assigned and
+                    automatic skip to 06 generated.
+ *RNF3530 00      1 Data structure has no valid subfields.
+ *RNF7031 00      1 The name or indicator is not referenced.
+0       * * * * *   E N D   O F   M E S S A G E   S U M M A R Y   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 10
+0                            F i n a l   S u m m a r y
+0  Message Totals:
+0    Information  (00) . . . . . . . :        3
+     Warning      (10) . . . . . . . :        0
+     Error        (20) . . . . . . . :        0
+     Severe Error (30+)  . . . . . . :        0
+     ---------------------------------  -------
+     Total . . . . . . . . . . . . . :        3
+-  Source Totals:
+0    Records . . . . . . . . . . . . :       86
+     Specifications  . . . . . . . . :       81
+     Data records  . . . . . . . . . :        0
+     Comments  . . . . . . . . . . . :        2
+0         * * * * *   E N D   O F   F I N A L   S U M M A R Y   * * * * *
+ Program SML006 placed in library {lib}. 00 highest severity. Created on dd-dd-dd at tt:tt:tt.
+           * * * * *   E N D   O F   C O M P I L A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-

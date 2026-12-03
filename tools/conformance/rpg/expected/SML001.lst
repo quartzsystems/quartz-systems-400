@@ -1,0 +1,330 @@
+1{heading} page 1
+0  Command  . . . . . . . . . . . . :   CRTBNDRPG
+     Issued by  . . . . . . . . . . :     {user}
+   Program  . . . . . . . . . . . . :   SML001
+     Library  . . . . . . . . . . . :     {lib}
+   Text 'description' . . . . . . . :   *SRCMBRTXT
+0  Source Member  . . . . . . . . . :   SML001
+   Source File  . . . . . . . . . . :   QRPGLESRC
+     Library  . . . . . . . . . . . :     {lib}
+     CCSID  . . . . . . . . . . . . :     37
+   Text 'description' . . . . . . . :
+   Last Change  . . . . . . . . . . :   dd-dd-dd  tt:tt:tt
+0  Generation severity level  . . . :   10
+   Default activation group . . . . :   *YES
+   Compiler options . . . . . . . . :   *XREF      *GEN       *NOSECLVL  *SHOWCPY
+                                        *EXPDDS    *EXT       *NOSHOWSKP *NOSRCSTMT
+                                        *DEBUGIO   *UNREF     *NOEVENTF
+   Debugging views  . . . . . . . . :   *NONE
+   Debug encryption key . . . . . . :   *NONE
+   Output . . . . . . . . . . . . . :   *PRINT
+   Optimization level . . . . . . . :   *NONE
+   Source listing indentation . . . :   *NONE
+   Type conversion options  . . . . :   *NONE
+   Sort sequence  . . . . . . . . . :   *HEX
+   Language identifier  . . . . . . :   *JOBRUN
+   Replace program  . . . . . . . . :   *YES
+   User profile . . . . . . . . . . :   *USER
+   Authority  . . . . . . . . . . . :   *LIBCRTAUT
+   Truncate numeric . . . . . . . . :   *YES
+   Fix numeric  . . . . . . . . . . :   *NONE
+   Target release . . . . . . . . . :   *CURRENT
+   Allow null values  . . . . . . . :   *NO
+   Define condition names . . . . . :   *NONE
+   Enable performance collection  . :   *PEP
+   Profiling data . . . . . . . . . :   *NOCOL
+   Licensed Internal Code options . :
+   Generate program interface . . . :   *NO
+   Include directory  . . . . . . . :
+   Preprocessor options . . . . . . :   *NONE
+   Require prototype for export . . :   *NO
+-
+-
+-
+-
+-
+-
+1{heading} page 2
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+0                          S o u r c e   L i s t i n g
+0     1 **FREE                                                                                                    000000     000100
+      2 //; with: SMLHX                                                                                           000000     000200
+      3 ctl-opt dftactgrp(*no);                                                                                   000000     000300
+         *--------------------------------------------------------------------*
+         * Compiler Options in Effect:                                        *
+         *--------------------------------------------------------------------*
+         *  Text 'description' . . . . . . . :                                *
+0        *  Generation severity level  . . . :   10                           *
+         *  Default activation group . . . . :   *NO                          *
+         *  Compiler options . . . . . . . . :   *XREF      *GEN              *
+         *                                       *NOSECLVL  *SHOWCPY          *
+         *                                       *EXPDDS    *EXT              *
+         *                                       *NOSHOWSKP *NOSRCSTMT        *
+         *                                       *DEBUGIO   *UNREF            *
+         *                                       *NOEVENTF                    *
+         *  Optimization level . . . . . . . :   *NONE                        *
+         *  Source listing indentation . . . :   *NONE                        *
+         *  Type conversion options  . . . . :   *NONE                        *
+         *  Sort sequence  . . . . . . . . . :   *HEX                         *
+         *  Language identifier  . . . . . . :   *JOBRUN                      *
+         *  User profile . . . . . . . . . . :   *USER                        *
+         *  Authority  . . . . . . . . . . . :   *LIBCRTAUT                   *
+         *  Truncate numeric . . . . . . . . :   *YES                         *
+         *  Fix numeric  . . . . . . . . . . :   *NONE                        *
+         *  Allow null values  . . . . . . . :   *NO                          *
+         *  Storage model . . .  . . . . . . :   *SNGLVL                      *
+         *  Binding directory from Command . :   *NONE                        *
+         *  Binding directory from Source  . :   *NONE                        *
+         *  Activation group . . . . . . . . :   *STGMDL                      *
+         *  Enable performance collection  . :   *PEP                         *
+         *  Profiling data . . . . . . . . . :   *NOCOL                       *
+         *  Generate program interface . . . :   *NO                          *
+         *  Require prototype for export . . :   *NO                          *
+         *--------------------------------------------------------------------*
+-     4 dcl-f QSYSPRT printer(132);                                                                               000000     000400
+-     5 dcl-ds line len(132) end-ds;                                                                              000000     000500
+ ======>       aaaa
+ *RNF3530 00 a      000500  Data structure LINE has no valid subfields.
+      6 // %STR read with a maximum known only at run time.                                                       000000     000600
+      7 dcl-s buf char(20) inz('abcdefgh');                                                                       000000     000700
+      8 dcl-s p pointer;                                                                                          000000     000800
+      9 dcl-s n int(10);                                                                                          000000     000900
+     10 dcl-s v varchar(30);                                                                                      000000     001000
+ *RNF2318 00      4 000400  Overflow indicator *INOA is assigned to PRINTER file
+                            QSYSPRT.
+-    11 p = %addr(buf);                                                                                           000000     001100
+1{heading} page 3
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     12 %subst(buf : 9 : 1) = x'00';                                                                              000000     001200
+     13 for n = 1 to 10;                                                                                     B01  000000     001300
+     14   v = %str(p : n);                                                                                    01  000000     001400
+     15   line = %char(n) + ':' + v + ':' + %char(%len(v));                                                   01  000000     001500
+     16   write QSYSPRT line;                                                                                 01  000000     001600
+     17 endfor;                                                                                              E01  000000     001700
+     18 n = 3;                                                                                                    000000     001800
+     19 line = 'cat ' + %str(p : n) + %str(p : n + 2) + ' ' + %char(%len(%str(p : n * 2)));                       000000     001900
+     20 write QSYSPRT line;                                                                                       000000     002000
+     21 n = 0;                                                                                                    000000     002100
+     22 monitor;                                                                                             B01  000000     002200
+     23   v = %str(p : n);                                                                                    01  000000     002300
+     24   line = 'zero ' + v + ' ' + %char(%len(v));                                                          01  000000     002400
+     25 on-error;                                                                                            X01  000000     002500
+     26   line = 'zero status ' + %char(%status);                                                             01  000000     002600
+     27 endmon;                                                                                              E01  000000     002700
+     28 write QSYSPRT line;                                                                                       000000     002800
+     29 n = -1;                                                                                                   000000     002900
+     30 monitor;                                                                                             B01  000000     003000
+     31   v = %str(p : n);                                                                                    01  000000     003100
+     32   line = 'neg ' + v + ' ' + %char(%len(v));                                                           01  000000     003200
+     33 on-error;                                                                                            X01  000000     003300
+     34   line = 'neg status ' + %char(%status);                                                              01  000000     003400
+     35 endmon;                                                                                              E01  000000     003500
+     36 write QSYSPRT line;                                                                                       000000     003600
+     37 *inlr = *on;                                                                                              000000     003700
+     38 /copy QRPGLESRC,SMLHX                                                                                     000000     003800
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+         *--------------------------------------------------------------------------------------------*
+         * RPG member name  . . . . . :  SMLHX                                                        *                     1
+         * External name  . . . . . . :  {lib}/QRPGLESRC(SMLHX)                                   *                     1
+         * Last change  . . . . . . . :  dd-dd-dd  tt:tt:tt                                           *                     1
+         *--------------------------------------------------------------------------------------------*
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     39+**FREE                                                                                                    000000    1000100
+-    40+dcl-proc hx;                                                                                              000000    1000200
+-    41+  dcl-pi *n varchar(120);                                                                                 000000    1000300
+     42+    p pointer value;                                                                                      000000    1000400
+     43+    n int(10) value;                                                                                      000000    1000500
+     44+  end-pi;                                                                                                 000000    1000600
+     45+  dcl-s q pointer;                                                                                        000000    1000700
+     46+  dcl-s b char(1) based(q);                                                                               000000    1000800
+     47+  dcl-s r varchar(120);                                                                                   000000    1000900
+     48+  dcl-s k int(10);                                                                                        000000    1001000
+-
+1{heading} page 4
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     49+  for k = 0 to n - 1;                                                                                B01  000000    1001100
+     50+    q = p + k;                                                                                        01  000000    1001200
+     51+    r += hd(b);                                                                                       01  000000    1001300
+     52+  endfor;                                                                                            E01  000000    1001400
+     53+  return r;                                                                                               000000    1001500
+     54+end-proc;                                                                                                 000000    1001600
+     55+dcl-proc hd;                                                                                              000000    1001700
+-    56+  dcl-pi *n char(2);                                                                                      000000    1001800
+     57+    c char(1) value;                                                                                      000000    1001900
+     58+  end-pi;                                                                                                 000000    1002000
+     59+  dcl-s digits char(16) inz('0123456789ABCDEF');                                                          000000    1002100
+     60+  dcl-ds u;                                                                                               000000    1002200
+     61+    n uns(3);                                                                                             000000    1002300
+     62+    ch char(1) overlay(n);                                                                                000000    1002400
+     63+  end-ds;                                                                                                 000000    1002500
+-    64+  ch = c;                                                                                                 000000    1002600
+     65+  return %subst(digits : %div(n : 16) + 1 : 1) + %subst(digits : %rem(n : 16) + 1 : 1);                   000000    1002700
+     66+end-proc;                                                                                                 000000    1002800
+0       * * * * *   E N D   O F   S O U R C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 5
+0          A d d i t i o n a l   D i a g n o s t i c   M e s s a g e s
+0 Msg id  Sv Number Seq     Message text
+0 * * * * *   E N D   O F   A D D I T I O N A L   D I A G N O S T I C   M E S S A G E S   * * * * *
+-                            / C o p y   M e m b e r s
+0Line   Src  RPG name   <-------- External name -------> CCSID  <- Last change ->
+0Number Id              Library    File       Member            Date     Time
+     38    1 SMLHX      {lib}  QRPGLESRC  SMLHX         37  dd-dd-dd tt:tt:tt
+0         * * * * *   E N D   O F   / C O P Y   M E M B E R S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 6
+0                          C r o s s   R e f e r e n c e
+0      File and Record References:
+0         File              Device             References (D=Defined)
+            Record
+          QSYSPRT           PRINTER                 4D     16      20      28
+                                                   36
+0      Global Field References:
+0         Field             Attributes         References (D=Defined M=Modified)
+          *INLR             N(1)                   37M
+          BUF               A(20)                   7D     11      12M
+          HD                A(2)                   51      55
+                            PROTOTYPE
+          HX                A(120)                 40
+                            VARYING(2)
+                            PROTOTYPE
+          LINE              DS(132)                 5D     15M     16      19M
+                                                   20      24M     26M     28
+                                                   32M     34M     36
+          N                 I(10,0)                 9D     13      14      15
+                                                   18M     19      19      19
+                                                   21M     23      29M     31
+          P                 *(16)                   8D     11M     14      19
+                                                   19      19      23      31
+          V                 A(30)                  10D     14M     15      15
+                            VARYING(2)             23M     24      24      31M
+                                                   32      32
+       Field References for subprocedure HX
+0         Field             Attributes         References (D=Defined M=Modified)
+          B                 A(1)                   46D     51
+                            BASED(Q)
+          K                 I(10,0)                48D     49      50
+          N                 I(10,0)                43D     49
+          P                 *(16)                  42D     50
+          Q                 *(16)                  45D     46      50M
+          R                 A(120)                 47D     51M     53
+                            VARYING(2)
+       Field References for subprocedure HD
+0         Field             Attributes         References (D=Defined M=Modified)
+          C                 A(1)                   57D     64
+          CH                A(1)                   62D     64M
+          DIGITS            A(16)                  59D     65      65
+          N                 U(3,0)                 61D     62      65      65
+ *RNF7031 U                 DS(1)                  60D
+0      Indicator References:
+0         Indicator                            References (D=Defined M=Modified)
+          LR                                       37M
+0       * * * * *   E N D   O F   C R O S S   R E F E R E N C E   * * * * *
+-
+1{heading} page 7
+0                      E x t e r n a l   R e f e r e n c e s
+0      Statically bound procedures:
+          Procedure                            References
+          No references in the source.
+0      Imported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0      Exported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0   * * * * *   E N D   O F   E X T E R N A L   R E F E R E N C E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 8
+0                          M e s s a g e   S u m m a r y
+0 Msg id  Sv Number Message text
+ *RNF2318 00      1 No overflow indicator is specified; indicator assigned and
+                    automatic skip to 06 generated.
+ *RNF3530 00      1 Data structure has no valid subfields.
+ *RNF7031 00      1 The name or indicator is not referenced.
+0       * * * * *   E N D   O F   M E S S A G E   S U M M A R Y   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 9
+0                            F i n a l   S u m m a r y
+0  Message Totals:
+0    Information  (00) . . . . . . . :        3
+     Warning      (10) . . . . . . . :        0
+     Error        (20) . . . . . . . :        0
+     Severe Error (30+)  . . . . . . :        0
+     ---------------------------------  -------
+     Total . . . . . . . . . . . . . :        3
+-  Source Totals:
+0    Records . . . . . . . . . . . . :       66
+     Specifications  . . . . . . . . :       57
+     Data records  . . . . . . . . . :        0
+     Comments  . . . . . . . . . . . :        2
+0         * * * * *   E N D   O F   F I N A L   S U M M A R Y   * * * * *
+ Program SML001 placed in library {lib}. 00 highest severity. Created on dd-dd-dd at tt:tt:tt.
+           * * * * *   E N D   O F   C O M P I L A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-

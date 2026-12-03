@@ -1,0 +1,53 @@
+**FREE
+//; dds: CUSTF
+//; sqlfile: CUSTF
+ctl-opt dftactgrp(*no);
+dcl-f CUSTF keyed usropn;
+dcl-f QSYSPRT printer(132);
+dcl-ds line len(132) end-ds;
+// The PSDS against the values RPG gives elsewhere: UDATE, *DATE, *USER.
+dcl-ds sds psds;
+  exid char(4) pos(171);
+  lfile char(8) pos(201);
+  lstat char(35) pos(209);
+  jdate char(8) pos(191);
+  jcen char(2) pos(199);
+  rdate char(6) pos(270);
+  sdate char(6) pos(276);
+  cdate char(6) pos(288);
+  cuser char(10) pos(358);
+  f374 char(10) pos(374);
+  excd char(80) pos(91);
+  sysnm char(8) pos(396);
+end-ds;
+dcl-s me char(10) inz(*user);
+dcl-s k packed(5 : 0) inz(101);
+line = 'jdate ' + %char(jdate = %editc(*date : 'X')) + ' jcen ' + jcen;
+write QSYSPRT line;
+line = 'rdate ' + %char(rdate = %editc(udate : 'X'));
+line = %trimr(line) + ' sdate ' + %char(sdate = %editc(udate : 'X'));
+write QSYSPRT line;
+line = 'cdate ' + %char(cdate = %editc(udate : 'X'));
+write QSYSPRT line;
+line = 'cuser ' + %char(cuser = me) + ' 374 ' + %char(f374 = me);
+line = %trimr(line) + ' sys ' + %char(sysnm <> *blanks);
+write QSYSPRT line;
+chain(e) k CUSTF;
+line = 'chain ' + %char(%status) + ' lfile ' + lfile + ' exid ' + exid;
+write QSYSPRT line;
+line = 'lstat ' + %xlate('0123456789' : '9999999999' : lstat);
+write QSYSPRT line;
+monitor;
+  chain k CUSTF;
+on-error;
+  line = 'unmon ' + %char(%status) + ' lfile ' + lfile + ' exid ' + exid;
+  write QSYSPRT line;
+  line = 'lstat ' + %xlate('0123456789' : '9999999999' : lstat);
+  write QSYSPRT line;
+  line = 'excd ' + %char(excd <> *blanks);
+  write QSYSPRT line;
+endmon;
+if k = 0;
+  open CUSTF;
+endif;
+*inlr = *on;

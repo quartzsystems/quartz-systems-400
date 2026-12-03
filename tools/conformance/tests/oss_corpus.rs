@@ -179,6 +179,13 @@ fn open_source_members_compile_without_compiler_failures() {
             match r {
                 Err(_) => failures.push(format!("{shown}: the compiler panicked")),
                 Ok(c) => {
+                    // QS400_OSS_LST=DIR keeps each member's listing there.
+                    if let Ok(dir) = std::env::var("QS400_OSS_LST") {
+                        let _ = std::fs::write(
+                            Path::new(&dir).join(format!("{name}.lst")),
+                            c.listing.join("\n"),
+                        );
+                    }
                     if let Some(d) = c.diags.iter().find(|d| d.msgid == "RNF0001") {
                         failures.push(format!("{shown}: {}", d.args.join(" ")));
                     }
