@@ -1125,9 +1125,10 @@ model and prints `QPSECCHK` (through `QSYSPRT`): one line per check,
 `PASS`, `WARN` (weaker than Quartz recommends) or `FAIL` (an
 exposure), and the totals. It needs `*ALLOBJ` and `*AUDIT`. The checks
 are `sec::cmd::seccheck`; the service adds the exit points and the TLS
-policy and the directory server's instances
+policy, the directory server's instances
 (`lic/slic/src/svc/security.rs`, each instance's `ibmslapd.conf` read
-through the service's IFS as `CHGDIRSVRA` reads it).
+through the service's IFS as `CHGDIRSVRA` reads it) and the SNMP
+agent's configuration (`QUSRSYS/QATOSCFG`, as the agent reads it).
 
 | Area | Checked | Fails | Warns |
 |---|---|---|---|
@@ -1139,6 +1140,7 @@ through the service's IFS as `CHGDIRSVRA` reads it).
 | `AUDIT` | `QAUDCTL`, `QAUDJRN`, `QAUDLVL` | auditing on and no `QSYS/QAUDJRN` | `QAUDCTL(*NONE)`; `QAUDLVL` without `*AUTFAIL` and `*SECURITY`; `QAUDCTL` without `*AUDLVL` |
 | `TLS` | `QSSLPCL`, `QSSLCSL`, `QSSLCSLCTL` through the TLS policy | an enabled protocol below TLS 1.2; a usable suite with RC4, DES, NULL, export, MD5 or CBC with SHA-1 | no protocol enabled; protocols listed that are never enabled; suites listed that are not implemented |
 | `DIRSRV` | each instance of the directory server's instance list: `ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | an administrator password that verifies as a well-known one: `secret`, `password`, `admin`, `administrator`, `root`, `qsecofr` or the instance's name, each in lower, upper and capitalized case | anonymous binds allowed (`TRUE`); `ibm-slapdSecurity: none` (no TLS on 389 or 636, so simple binds send passwords in the clear); no administrator password; a configuration that cannot be read |
+| `SNMP` | the SNMP agent's communities, SNMPv3 users and attributes (docs/SNMP.md §8), whether or not the agent runs | a community whose object access is `*WRITE` (its own, or the attributes' through `*SNMPATR`) from `*ANY` manager: whoever knows the name may set values | the community `public`; `ALWSNMPV3` taking v1 and v2c while SNMPv3 users exist (communities cross in the clear); each user with `PVYPCL(*NONE)`; `SNDAUTTRP(*NO)`; a configuration that cannot be read |
 
 An unset administrator password is a warning, not a failure: with none
 the server refuses every bind as the administrator (49), so nothing is
@@ -1156,9 +1158,10 @@ history log files (`QHST...`) took `QCRTAUT`'s `*CHANGE`, so any user
 could change the job counter, the recorded security level or the
 history. The system now makes them `*USE` (`shipped::system_kept`, in the
 guard's creation hook) and narrows existing ones at each IPL.
-At V1R2M0 a fresh install gives 26 checks, 17 passed and 9 warnings
-(V1R1M0's 23 checks and 6 warnings, and the three of the shipped
-directory server instance `QUSRDIR`); QEMU step 107 asserts no failure.
+At V1R2M0 a fresh install gives 27 checks, 17 passed and 10 warnings
+(V1R1M0's 23 checks and 6 warnings, the three of the shipped
+directory server instance `QUSRDIR`, and the shipped SNMP community
+`public`); QEMU step 107 asserts no failure.
 Its warnings are IBM's shipped values,
 kept so that applications and operators find what they expect; each is
 one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
@@ -1171,6 +1174,7 @@ one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
 | `QDSPSGNINF(0)`, `QINACTITV(*NONE)`, `QLMTDEVSSN(0)` | IBM's defaults; they change how every sign-on behaves |
 | `QAUDCTL(*NONE)` | IBM ships auditing off, and `QSYS/QAUDJRN` is not shipped (§7) |
 | `DIRSRV QUSRDIR ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | IBM ships `QUSRDIR` so: anonymous reads allowed, no certificate (so no TLS), no administrator password (`docs/DIRSRV.md` §9, §10) |
+| `SNMP COM public` | IBM ships the community `public`, read-only from any manager (docs/SNMP.md §3.1); the agent does not run until started, and `RMVCOMSNMP` or `CHGCOMSNMP INTNETADR()` closes it |
 | `PROFILE QSECOFR` | the shipped `QSECOFR` password is `QSECOFR`, expired, as IBM's (§1): the first sign-on must set another; an install with a response file sets it |
 
 ## 11. Function usage, security attributes and the profile exit points

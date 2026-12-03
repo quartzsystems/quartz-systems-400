@@ -919,6 +919,48 @@ mod tests {
     }
 
     #[test]
+    fn the_snmp_agents_ports_show_with_their_jobs() {
+        // QTMSNMP's UDP 161 and QTMSNMPTRP's 162 (docs/SNMP.md 8), named
+        // as the services table names them.
+        let names = |p: u16, tcp: bool| match (p, tcp) {
+            (161, false) => Some("snmp".to_string()),
+            (162, false) => Some("snmp-trap".to_string()),
+            _ => None,
+        };
+        let udp = |p: u16, job: &str, nbr: &str| Conn {
+            tcp: false,
+            local: SocketAddr::new("0.0.0.0".parse().unwrap(), p),
+            remote: "0.0.0.0:0".parse().unwrap(),
+            state: "Closed".into(),
+            idle_ms: 0,
+            user: "QTCP".into(),
+            jobs: vec![(
+                job.into(),
+                "QTCP".into(),
+                nbr.into(),
+                "*BCH".into(),
+                "QTCP".into(),
+            )],
+            counters: Counters::default(),
+            passive: true,
+        };
+        let list = [
+            udp(161, "QTMSNMP", "000310"),
+            udp(162, "QTMSNMPTRP", "000312"),
+        ];
+        let rows = conns(&list, false, &names);
+        assert_eq!(val(&rows[0], "CLPORT"), "snmp");
+        assert_eq!(val(&rows[0], "CSTATE"), "*UDP");
+        assert_eq!(val(&rows[0], "CUSER"), "QTCP");
+        assert_eq!(val(&rows[1], "CLPORT"), "snmp-trap");
+        let (vars, lists) = conn_jobs(&list[1]);
+        assert_eq!(val(&vars, "JCTYPE"), "*UDP");
+        assert_eq!(val(&vars, "JLPORT"), "162");
+        assert_eq!(val(&lists[0].1[0], "JNAME"), "QTMSNMPTRP");
+        assert_eq!(val(&lists[0].1[0], "JNBR"), "000312");
+    }
+
+    #[test]
     fn mapped_addresses_count_as_ipv4() {
         let conn = Conn {
             tcp: true,

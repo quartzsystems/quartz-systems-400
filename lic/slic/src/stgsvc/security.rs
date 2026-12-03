@@ -225,6 +225,7 @@ pub fn as_user(req: &Request) -> bool {
             | R::QapDevRead { .. }
             | R::QapDevWrite { .. }
             | R::QapDevUnlock { .. }
+            | R::SnmpAdmin { .. }
     )
 }
 

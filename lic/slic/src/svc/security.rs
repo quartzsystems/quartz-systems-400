@@ -302,8 +302,9 @@ pub fn audit_command(system: &mut System, cmd: &str, line: &str) -> Option<super
             let system_name = system.system_name();
             let product = format!("{} {}", release::PRODUCT_ID, release::RELEASE);
             let dir = dirsrv_facts(system);
+            let snmp = snmp_facts(system);
             let lines = in_store(system, |txn, env| {
-                let inputs = seccheck_inputs(txn, env, dir);
+                let inputs = seccheck_inputs(txn, env, dir, snmp);
                 let found = sec::cmd::seccheck::run(txn, env, &inputs)?;
                 Ok(sec::cmd::seccheck::report(
                     &found,
@@ -407,13 +408,52 @@ fn dirsrv_facts(system: &mut System) -> Vec<sec::cmd::seccheck::DirFacts> {
     out
 }
 
+/// The SNMP agent's configuration, for `QSSECCHK` (docs/SNMP.md 8).
+fn snmp_facts(system: &mut System) -> sec::cmd::seccheck::SnmpFacts {
+    use sec::cmd::seccheck::{SnmpCommunity, SnmpFacts, SnmpUser};
+    let cfg = match crate::stgsvc::snmp::load(system) {
+        Ok(c) => c,
+        Err(e) => {
+            return SnmpFacts {
+                unreadable: Some(e),
+                ..SnmpFacts::default()
+            };
+        }
+    };
+    let a = &cfg.attrs;
+    SnmpFacts {
+        unreadable: None,
+        communities: cfg
+            .communities
+            .iter()
+            .map(|c| SnmpCommunity {
+                name: c.name.clone(),
+                any_address: c.managers.is_empty(),
+                write: c.access.resolve(a.access) == snmp::config::Access::Write,
+            })
+            .collect(),
+        v1_v2c: a.v3.v1_v2c(),
+        users: cfg
+            .users
+            .iter()
+            .map(|u| SnmpUser {
+                name: u.name.clone(),
+                privacy: u.privacy != snmp::config::user::PrivProtocol::None,
+            })
+            .collect(),
+        auth_traps: a.auth_traps,
+    }
+}
+
 /// What `QSSECCHK` needs from outside `sec`: the registered exit
 /// programs, the TLS policy the system values make, the commands
-/// shipped `*PUBLIC *EXCLUDE`, and the directory server's instances.
+/// shipped `*PUBLIC *EXCLUDE`, the directory server's instances and the
+/// SNMP agent's configuration.
 fn seccheck_inputs(
     txn: &mut store::Txn<'_>,
     env: &Env<'_>,
     dirsrv: Vec<sec::cmd::seccheck::DirFacts>,
+    snmp: sec::cmd::seccheck::SnmpFacts,
 ) -> sec::cmd::seccheck::Inputs<'static> {
     use sec::cmd::seccheck::{ExitReg, Inputs, TlsFacts};
     let reg = regfac::store::load(txn, env.qsys).unwrap_or_default();
@@ -464,6 +504,7 @@ fn seccheck_inputs(
         tls,
         exclude_cmds: sys_cpps::inventory::PUBLIC_EXCLUDE,
         dirsrv,
+        snmp,
     }
 }
 

@@ -155,6 +155,42 @@ pub fn admin_defaults(instance: &str) -> Vec<String> {
     out
 }
 
+/// An SNMP community as `QSSECCHK` looks at it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SnmpCommunity {
+    /// Its name.
+    pub name: String,
+    /// `INTNETADR(*ANY)`: any manager may use it.
+    pub any_address: bool,
+    /// Its object access in effect is `*WRITE`.
+    pub write: bool,
+}
+
+/// An SNMP v3 user as `QSSECCHK` looks at it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SnmpUser {
+    /// Its name.
+    pub name: String,
+    /// It has a privacy protocol.
+    pub privacy: bool,
+}
+
+/// The SNMP agent's configuration (`QUSRSYS/QATOSCFG`) as the service
+/// reads it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SnmpFacts {
+    /// Why the configuration could not be read; the rest is then unset.
+    pub unreadable: Option<String>,
+    /// The communities.
+    pub communities: Vec<SnmpCommunity>,
+    /// `ALWSNMPV3` takes SNMP v1 and v2c messages.
+    pub v1_v2c: bool,
+    /// The SNMP v3 users.
+    pub users: Vec<SnmpUser>,
+    /// `SNDAUTTRP`.
+    pub auth_traps: bool,
+}
+
 /// What the caller supplies besides the store.
 #[derive(Clone, Debug, Default)]
 pub struct Inputs<'a> {
@@ -166,6 +202,8 @@ pub struct Inputs<'a> {
     pub exclude_cmds: &'a [&'a str],
     /// Every directory server instance in the instance list.
     pub dirsrv: Vec<DirFacts>,
+    /// The SNMP agent's configuration.
+    pub snmp: SnmpFacts,
 }
 
 /// A value's judge.
@@ -245,6 +283,7 @@ pub fn run(txn: &mut Txn<'_>, env: &Env<'_>, inputs: &Inputs<'_>) -> Result<Vec<
     out.extend(audit(txn, env)?);
     out.extend(tls(&inputs.tls));
     out.extend(dirsrv(&inputs.dirsrv));
+    out.extend(snmp(&inputs.snmp));
     Ok(out)
 }
 
@@ -700,6 +739,68 @@ pub fn dirsrv(instances: &[DirFacts]) -> Vec<Finding> {
     out
 }
 
+/// The SNMP agent's configuration: the shipped `public` community, a
+/// community that lets any manager set values, v1 and v2c taken while
+/// v3 users exist, v3 users without privacy, no authentication traps.
+#[must_use]
+pub fn snmp(s: &SnmpFacts) -> Vec<Finding> {
+    if let Some(why) = &s.unreadable {
+        return vec![f(
+            "SNMP",
+            "QATOSCFG",
+            Status::Warn,
+            format!("configuration not read: {why}"),
+        )];
+    }
+    let mut out = Vec::new();
+    for c in &s.communities {
+        let item = format!("COM {}", c.name);
+        if c.write && c.any_address {
+            out.push(f(
+                "SNMP",
+                item,
+                Status::Fail,
+                "OBJACC(*WRITE) from INTNETADR(*ANY): any manager that knows the name may set values",
+            ));
+        } else if c.name == "public" {
+            out.push(f(
+                "SNMP",
+                item,
+                Status::Warn,
+                "the shipped community: any manager that knows its well-known name may read",
+            ));
+        }
+    }
+    if s.v1_v2c && !s.users.is_empty() {
+        out.push(f(
+            "SNMP",
+            "ALWSNMPV3",
+            Status::Warn,
+            "v1 and v2c still taken while v3 users exist: communities cross the network in the clear",
+        ));
+    }
+    for u in s.users.iter().filter(|u| !u.privacy) {
+        out.push(f(
+            "SNMP",
+            format!("USR {}", u.name),
+            Status::Warn,
+            "PVYPCL(*NONE): this user's requests and answers are not encrypted",
+        ));
+    }
+    if !s.auth_traps {
+        out.push(f(
+            "SNMP",
+            "SNDAUTTRP",
+            Status::Warn,
+            "*NO: a request with a wrong community or digest sends no trap",
+        ));
+    }
+    if out.is_empty() {
+        out.push(f("SNMP", "*ALL", Status::Pass, "no exposure found"));
+    }
+    out
+}
+
 /// How many of each status.
 #[must_use]
 pub fn counts(findings: &[Finding]) -> (usize, usize, usize) {
@@ -788,6 +889,49 @@ mod tests {
         let r = dirsrv(&[bad]);
         assert_eq!(counts(&r), (2, 0, 1));
         assert_eq!(dirsrv(&[])[0].status, Status::Pass);
+    }
+
+    #[test]
+    fn snmp_agent() {
+        let shipped = SnmpFacts {
+            communities: vec![SnmpCommunity {
+                name: "public".into(),
+                any_address: true,
+                write: false,
+            }],
+            v1_v2c: true,
+            auth_traps: true,
+            ..SnmpFacts::default()
+        };
+        let r = snmp(&shipped);
+        assert_eq!(counts(&r), (0, 1, 0));
+        assert_eq!(r[0].item, "COM public");
+        let open = SnmpFacts {
+            communities: vec![SnmpCommunity {
+                name: "ops".into(),
+                any_address: true,
+                write: true,
+            }],
+            users: vec![SnmpUser {
+                name: "mon".into(),
+                privacy: false,
+            }],
+            auth_traps: false,
+            ..shipped
+        };
+        let r = snmp(&open);
+        assert_eq!(counts(&r), (0, 3, 1));
+        assert!(r.iter().any(|x| x.item == "ALWSNMPV3"));
+        assert!(r.iter().any(|x| x.item == "USR mon"));
+        assert!(r.iter().any(|x| x.item == "SNDAUTTRP"));
+        assert_eq!(
+            snmp(&SnmpFacts {
+                auth_traps: true,
+                ..SnmpFacts::default()
+            })[0]
+                .status,
+            Status::Pass
+        );
     }
 
     #[test]
