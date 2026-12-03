@@ -1193,6 +1193,9 @@ impl Gen<'_> {
                 ..self.tmp(&prm.ty.clone())
             };
             self.assign(&t, &v, false);
+            if prm.varsize && prm.dim > 0 && v.dim == 0 {
+                return Some(self.array_view(&t.op, prm));
+            }
             return Some(t.op);
         }
         // By reference: the argument must be a place of the type.
@@ -1205,7 +1208,20 @@ impl Gen<'_> {
             self.err(ids::PARM_TYPE, 30, "");
             return None;
         }
+        // A character field to an OPTIONS(*VARSIZE) array: its storage,
+        // seen as the array.
+        if varsize_ok && prm.dim > 0 && v.dim == 0 {
+            return Some(self.array_view(&v.op, prm));
+        }
         Some(v.op)
+    }
+
+    /// A field's storage seen as a parameter's array.
+    fn array_view(&mut self, op: &str, prm: &Parm) -> String {
+        let at = self.b.reg();
+        self.b.ins(format!("{at} = addr {op}"));
+        let ty = format!("array[{}] of {}", prm.dim, self.t.ir_type(&prm.ty));
+        format!("[{at} +0]:{ty}")
     }
 
     /// Generate a call; the return value when `want_value`.

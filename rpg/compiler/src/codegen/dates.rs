@@ -194,6 +194,7 @@ impl Gen<'_> {
             "_QRNX_DTNOW",
             "($dst: bytes(1) *VARSIZE, byval $dd: i64, byval $df: i64)",
         );
+        self.rt_proc("_QRNX_DTUNIQ", "($dst: bytes(1) *VARSIZE, byval $dd: i64)");
     }
 
     /// An operand in storage with its descriptor and format word; `fmt`
@@ -418,7 +419,9 @@ impl Gen<'_> {
                 return None;
             }
         };
-        Some(dtfmt::word(c, 0))
+        let jobrun = matches!(e, Some(Expr::Special { word, .. })
+            if word.trim_start_matches('*').eq_ignore_ascii_case("JOBRUN"));
+        Some(dtfmt::word(c, 0) | if jobrun { dtfmt::JOBRUN } else { 0 })
     }
 
     fn ctl_date(&self) -> Conv {
@@ -477,9 +480,45 @@ impl Gen<'_> {
             "%DATE" => (Class::Date, Ty::Date(DatFmt::Iso, '-')),
             "%TIME" => (Class::Time, Ty::Time(TimFmt::Iso, '.')),
             _ => {
-                let p = match args.get(2) {
-                    Some(Expr::Lit(Lit::Num(n), _)) => n.parse().unwrap_or(6),
-                    _ => 6,
+                let first = special(args.first());
+                let p = match first {
+                    // Twelve digits, the last six telling calls apart.
+                    Some("*UNIQUE") => {
+                        if args.len() > 1 {
+                            self.err(ids::UNIQUE_PRECISION, 20, "");
+                            return None;
+                        }
+                        let ty = Ty::Timestamp(12);
+                        let out = V::place(ty.clone(), self.b.temp(&self.ir_ty(&ty)));
+                        self.dt_procs();
+                        let dd = self.desc_of(&out);
+                        self.b.ins(format!("callb _QRNX_DTUNIQ({}, {dd})", out.op));
+                        return Some(out);
+                    }
+                    Some("*SYS") => match args.get(1) {
+                        None | Some(Expr::Empty(_)) => 6,
+                        Some(Expr::Lit(Lit::Num(n), _))
+                            if n.parse::<u8>().is_ok_and(|p| p <= 12) =>
+                        {
+                            n.parse().unwrap_or(6)
+                        }
+                        Some(e) => {
+                            let what = match e {
+                                Expr::Lit(Lit::Num(n), _) => n.clone(),
+                                e => e.name().unwrap_or_default().to_string(),
+                            };
+                            self.err(ids::STAMP_SECOND, 20, what);
+                            return None;
+                        }
+                    },
+                    Some(w) if !w.starts_with("*IN") => {
+                        self.err(ids::STAMP_FIRST, 20, w.to_string());
+                        return None;
+                    }
+                    _ => match args.get(2) {
+                        Some(Expr::Lit(Lit::Num(n), _)) => n.parse().unwrap_or(6),
+                        _ => 6,
+                    },
                 };
                 (Class::Stamp, Ty::Timestamp(p))
             }
@@ -547,6 +586,15 @@ impl Gen<'_> {
                 dtfmt::conv_len(Conv { sep: None, ..c }, class),
             ),
             _ => (0, 0),
+        };
+        // A timestamp's precision sets its fractional digits.
+        let want = match (&out.ty, args.get(2)) {
+            (Ty::Timestamp(p), Some(_)) if want > 0 => {
+                let p = usize::from(*p);
+                let whole = if want == 26 { 19 } else { 14 };
+                whole + p + usize::from(want == 26 && p > 0)
+            }
+            _ => want,
         };
         if have < want {
             let what = match &args[0] {
@@ -718,6 +766,53 @@ impl Gen<'_> {
         Some(out)
     }
 
+    /// `MOVE` and `MOVEL` with a date, time or timestamp on one side:
+    /// factor 1 names the other side's format (the control
+    /// specification's by default; numbers have no separators). Into a
+    /// date the move is done here (`None`); out of one, the value in that
+    /// format, which is then moved as characters or digits.
+    pub fn dt_move(&mut self, f1: Option<&Expr>, v: &V, t: &V) -> Option<Option<V>> {
+        let dft = |g: &Self, c: Class| match c {
+            Class::Date => g.ctl_date(),
+            Class::Time => g.ctl_time(),
+            Class::Stamp => Conv {
+                code: dtfmt::STAMP,
+                sep: Some('-'),
+            },
+        };
+        if let Some(class) = class_of(&t.ty) {
+            if v.ty.is_datetime() {
+                self.dt_convert(t, v, 0);
+                return Some(None);
+            }
+            let mut f = self.fmt_arg(f1, class, dft(self, class))?;
+            if v.ty.is_numeric() {
+                f &= !0xFF00;
+            }
+            self.dt_convert(t, v, f);
+            return Some(None);
+        }
+        let class = class_of(&v.ty)?;
+        let mut f = self.fmt_arg(f1, class, dft(self, class))?;
+        let frac = if let Ty::Timestamp(p) = v.ty { p } else { 0 };
+        f |= i64::from(frac) << 16;
+        let sep = u8::try_from((f >> 8) & 0xFF).unwrap_or(0);
+        let conv = Conv {
+            code: u8::try_from(f & 0xFF).unwrap_or(1),
+            sep: (sep != 0).then_some(char::from(sep)),
+        };
+        let ty = if t.ty.is_numeric() {
+            f &= !0xFF00;
+            let n = dtfmt::conv_len(Conv { sep: None, ..conv }, class);
+            Ty::Zoned(u8::try_from(n).unwrap_or(63), 0)
+        } else {
+            Ty::Char(u32::try_from(dtfmt::conv_len(conv, class)).unwrap_or(10))
+        };
+        let out = V::place(ty.clone(), self.b.temp(&self.ir_ty(&ty)));
+        self.dt_convert(&out, v, f);
+        Some(Some(out))
+    }
+
     /// `INZ(*SYS)` and `INZ(*JOB)` of a date, time or timestamp.
     pub fn dt_inz(&mut self, ty: &Ty, place: &str, e: &Expr) -> bool {
         if !ty.is_datetime() || !matches!(special(Some(e)), Some("*SYS" | "*JOB")) {
@@ -821,6 +916,17 @@ impl Gen<'_> {
                         6,
                     );
                 }
+                // A character field longer than the format: a warning.
+                if let Ty::Char(n) = v.ty {
+                    let sep = u8::try_from((f >> 8) & 0xFF).unwrap_or(0);
+                    let conv = Conv {
+                        code: u8::try_from(f & 0xFF).unwrap_or(1),
+                        sep: (sep != 0).then_some(char::from(sep)),
+                    };
+                    if usize::try_from(n).unwrap_or(0) > dtfmt::conv_len(conv, c) {
+                        self.err(ids::TEST_TOO_LONG, 10, "");
+                    }
+                }
                 f
             }
         };
@@ -831,6 +937,9 @@ impl Gen<'_> {
             .ins(format!("{r} = callb _QRNX_DTTEST({x}, {xd}, {xf})"));
         let bad = self.b.reg();
         self.b.ins(format!("{bad} = cmp.eq {r}, 0"));
+        if op.ext.contains('E') {
+            self.b.ins(format!("store $errind, {bad}"));
+        }
         if !op.resind[1].is_empty() {
             let ind = op.resind[1].clone();
             self.set_ind(&ind, &bad);
@@ -901,12 +1010,13 @@ impl Gen<'_> {
             self.assign(t, &hms, false);
             return;
         }
-        // hhmmss then the date in the job's format (QS/400: *MDY).
+        // hhmmss then the date in the job's format, its four-digit-year
+        // form for 14 digits (pub400: *YMD gives *ISO).
         let (dd, f) = if d >= 14 { (8, 2) } else { (6, 5) };
         let date = V::place(Ty::Zoned(dd, 0), self.b.temp(&format!("zoned({dd},0)")));
         self.dt_procs();
         let desc = self.desc_of(&date);
-        let w = dtfmt::word(Conv { code: f, sep: None }, 0);
+        let w = dtfmt::word(Conv { code: f, sep: None }, 0) | dtfmt::JOBRUN;
         self.b
             .ins(format!("callb _QRNX_DTNOW({}, {desc}, {w})", date.op));
         let scale = V::lit(

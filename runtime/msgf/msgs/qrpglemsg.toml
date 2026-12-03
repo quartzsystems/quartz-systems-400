@@ -101,8 +101,8 @@ help = "A float literal is a mantissa, the letter E and a signed exponent, for e
 [[msg]]
 id = "RNF0618"
 sev = 20
-text = "The length or number of digits for &1 is not valid."
-help = "The length is outside what the data type holds, or the decimals exceed the digits."
+text = "The length, digits or format given for &1 is not valid."
+help = "The length is outside what the data type holds, the decimals exceed the digits, or TIMFMT names *JOBRUN, which only a conversion can take."
 vars = ["*CHAR 50"]
 
 [[msg]]
@@ -2131,3 +2131,45 @@ id = "RNF1529"
 sev = 10
 text = "An exported procedure has no prototype."
 help = "REQPREXP(*WARN) reports exported procedures declared without a prototype."
+
+[[msg]]
+id = "RNF0344"
+sev = 20
+text = "The maximum length &1 given to %STR is not valid; 1 is used."
+help = "The second argument of %STR must be a positive whole number."
+
+[[msg]]
+id = "RNF0359"
+sev = 20
+text = "%STR needs a maximum length when it is the target of an assignment."
+help = "Give the second argument: the bytes the area at the pointer holds, the null included."
+
+[[msg]]
+id = "RNF0538"
+sev = 20
+text = "The first argument &1 of %TIMESTAMP is not valid."
+help = "%TIMESTAMP takes a value to convert, *SYS or *UNIQUE."
+
+[[msg]]
+id = "RNF0539"
+sev = 20
+text = "The second argument &1 of %TIMESTAMP is not valid."
+help = "With *SYS the second argument is a literal number of fractional digits, 0 to 12."
+
+[[msg]]
+id = "RNF0617"
+sev = 20
+text = "This date format cannot be given to DATFMT."
+help = "*JOBRUN, *CYMD, *CMDY, *CDMY and *LONGJUL are formats for conversions only."
+
+[[msg]]
+id = "RNF0746"
+sev = 20
+text = "%TIMESTAMP(*UNIQUE) takes no second argument."
+help = "A unique timestamp always has 12 fractional digits."
+
+[[msg]]
+id = "RNF5287"
+sev = 10
+text = "The result field is longer than the format it is tested against."
+help = "TEST with a date, time or timestamp format looks only at as many characters as the format has."

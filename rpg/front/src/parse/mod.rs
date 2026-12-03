@@ -72,11 +72,13 @@ pub fn items(read: &Read, diags: &mut Vec<Diag>) -> Vec<Item> {
                 // IBM reports text past it in a /FREE block, and outside
                 // one on the lines of a statement that takes more than one.
                 let (semi, open_after) = statement_ends(&rpgspecs::cut(&l.text, 8, 80));
-                // A `//` comment there is not reported.
+                // A `//` comment there, or one begun before it, is not
+                // reported.
                 let past = rpgspecs::cut(&l.text, 81, 100);
                 if !l.fully_free
                     && !past.trim().is_empty()
                     && !past.trim_start().starts_with("//")
+                    && !in_comment(&rpgspecs::cut(&l.text, 8, 80))
                     && (in_free_block || open_stmt || !semi)
                 {
                     diags.push(Diag::new(ids::FREE_COMMENT, 20, l.pos(81)));
@@ -130,7 +132,12 @@ pub fn items(read: &Read, diags: &mut Vec<Diag>) -> Vec<Item> {
                         continue;
                     }
                     // Conditional compilation between continuation lines.
-                    if form == 'C'
+                    let blank_to = match form {
+                        'C' => 35,
+                        'D' | 'P' | 'F' => 43,
+                        _ => 0,
+                    };
+                    if blank_to > 0
                         && let Class::Directive(d) = &n.class
                         && matches!(
                             d,
@@ -153,8 +160,8 @@ pub fn items(read: &Read, diags: &mut Vec<Diag>) -> Vec<Item> {
                                 )
                             })
                             .is_some_and(|m| {
-                                m.class == Class::Spec('C')
-                                    && rpgspecs::cut(&m.text, 7, 35).trim().is_empty()
+                                m.class == Class::Spec(form)
+                                    && rpgspecs::cut(&m.text, 7, blank_to).trim().is_empty()
                             })
                     {
                         i += 1;
@@ -522,4 +529,19 @@ pub fn parse(read: &Read) -> (Module, Vec<Diag>) {
         b.end_proc(at);
     }
     (b.module, b.diags)
+}
+
+/// Whether free-form text ends inside a `//` comment.
+fn in_comment(text: &str) -> bool {
+    let mut quoted = false;
+    let mut prev = ' ';
+    for c in text.chars() {
+        if c == '\'' {
+            quoted = !quoted;
+        } else if !quoted && c == '/' && prev == '/' {
+            return true;
+        }
+        prev = c;
+    }
+    false
 }

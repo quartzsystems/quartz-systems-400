@@ -50,6 +50,7 @@ pub fn procedures() -> Vec<(&'static str, usize)> {
         ("_QRNX_DTCVT", dtnat::cvt as *const () as usize),
         ("_QRNX_DTDIFF", dtnat::diff as *const () as usize),
         ("_QRNX_DTNOW", dtnat::now as *const () as usize),
+        ("_QRNX_DTUNIQ", dtnat::unique as *const () as usize),
         ("_QRNX_DTSUB", dtnat::sub as *const () as usize),
         ("_QRNX_DTTEST", dtnat::test as *const () as usize),
         ("_QRNX_EDITC", natives::editc as *const () as usize),

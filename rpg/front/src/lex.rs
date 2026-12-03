@@ -215,8 +215,10 @@ pub fn lex(segments: &[Segment<'_>], diags: &mut Vec<Diag>) -> Vec<Tok> {
                 continue;
             }
             // A special word follows no operand, or a blank (`if *in01`,
-            // `x AND *INLR`); `a*b` and `a * b` multiply.
-            let blank_before = i > 0 && chars[i - 1] == ' ';
+            // `x AND *INLR`); `a*b`, `a * b` and `(a) *10` multiply.
+            let blank_before = i > 0
+                && chars[i - 1] == ' '
+                && chars.get(i + 1).is_some_and(char::is_ascii_alphabetic);
             if c == '*'
                 && (!operand_ended(&out) || blank_before)
                 && chars.get(i + 1).is_some_and(char::is_ascii_alphanumeric)

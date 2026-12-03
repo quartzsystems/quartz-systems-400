@@ -129,6 +129,24 @@ pub fn time_code(f: TimFmt) -> u8 {
         .map_or(33, |x| x.1)
 }
 
+/// Whether a format name is one only conversions take (RNF0617,
+/// RNF0618 on `DATFMT`, `TIMFMT`, `DATE` and `TIME`): `*JOBRUN`, and for
+/// dates the century and long Julian formats.
+#[must_use]
+pub fn conversion_only(word: &str, time: bool) -> bool {
+    let w = word.trim().to_ascii_uppercase();
+    let w = w.trim_end_matches(['/', '-', '.', ',', '&', '0', ':']);
+    if time {
+        w == "*JOBRUN"
+    } else {
+        matches!(w, "*JOBRUN" | "*CYMD" | "*CMDY" | "*CDMY" | "*LONGJUL")
+    }
+}
+
+/// A format word's `*JOBRUN` bit (`qrpgrt::dates::JOBRUN`): the job's
+/// format at run time in place of the `*MDY`, `*USA` or `*HMS` code.
+pub const JOBRUN: i64 = 1 << 24;
+
 /// The format word of a conversion format.
 #[must_use]
 pub fn word(c: Conv, frac: u8) -> i64 {
@@ -172,6 +190,9 @@ pub fn of_type(t: &Ty) -> i64 {
 /// separator a date field may have, `'\0'` for none.
 #[must_use]
 pub fn field_date(word: &str) -> Option<(DatFmt, char)> {
+    if conversion_only(word, false) {
+        return None;
+    }
     let c = parse(word, Class::Date)?;
     let f = DatFmt::parse(DATES.iter().find(|x| x.1 == c.code)?.0)?;
     Some((f, c.sep.unwrap_or('\0')))
@@ -180,6 +201,9 @@ pub fn field_date(word: &str) -> Option<(DatFmt, char)> {
 /// A field's `TIMFMT` argument.
 #[must_use]
 pub fn field_time(word: &str) -> Option<(TimFmt, char)> {
+    if conversion_only(word, true) {
+        return None;
+    }
     let c = parse(word, Class::Time)?;
     let f = TimFmt::parse(TIMES.iter().find(|x| x.1 == c.code)?.0)?;
     Some((f, c.sep.unwrap_or('\0')))

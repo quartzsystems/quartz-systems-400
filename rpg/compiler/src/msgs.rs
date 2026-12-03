@@ -81,7 +81,7 @@ const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "RNF0618",
-        "The length or number of digits for &1 is not valid.",
+        "The length, digits or format given for &1 is not valid.",
     ),
     (
         "RNF0955",
@@ -983,6 +983,28 @@ const TEXTS: &[(&str, &str)] = &[
         "An exported procedure has no prototype, which REQPREXP(*REQUIRE) requires.",
     ),
     ("RNF1529", "An exported procedure has no prototype."),
+    (
+        "RNF0344",
+        "The maximum length &1 given to %STR is not valid; 1 is used.",
+    ),
+    (
+        "RNF0359",
+        "%STR needs a maximum length when it is the target of an assignment.",
+    ),
+    (
+        "RNF0538",
+        "The first argument &1 of %TIMESTAMP is not valid.",
+    ),
+    (
+        "RNF0539",
+        "The second argument &1 of %TIMESTAMP is not valid.",
+    ),
+    ("RNF0617", "This date format cannot be given to DATFMT."),
+    ("RNF0746", "%TIMESTAMP(*UNIQUE) takes no second argument."),
+    (
+        "RNF5287",
+        "The result field is longer than the format it is tested against.",
+    ),
 ];
 
 /// The text of a diagnostic, its values filled in.

@@ -316,6 +316,19 @@ impl Gen<'_> {
             return;
         };
         let v = self.move_ccsid(v, &t);
+        // A date, time or timestamp on either side: in factor 1's format.
+        let v = if v.ty.is_datetime() || t.ty.is_datetime() {
+            match self.dt_move(op.f1.first(), &v, &t) {
+                Some(Some(conv)) => conv,
+                Some(None) => {
+                    self.move_inds(op, &t);
+                    return;
+                }
+                None => return,
+            }
+        } else {
+            v
+        };
         // An indicator takes only '0' or '1'.
         if t.ty == Ty::Ind
             && let Expr::Lit(Lit::Char(s), _) = &f2

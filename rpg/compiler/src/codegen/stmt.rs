@@ -2844,9 +2844,15 @@ pub fn subprocedure(g: &mut Gen<'_>, p: &Proc, scope: usize) -> String {
     // OPDESC on the interface (or a prototype): callers pass descriptors.
     let opdesc = proto.as_ref().is_some_and(|x| x.opdesc)
         || p.pi.as_ref().is_some_and(|d| d.kw("OPDESC").is_some());
+    // A prototype's EXTPROC names the procedure: its callers use it.
+    let ir_name = proto
+        .as_ref()
+        .filter(|x| !x.extproc_word)
+        .and_then(|x| x.extproc.as_ref())
+        .map_or_else(|| name.clone(), |e| e.to_ascii_uppercase());
     let header = format!(
         "proc {}({}){ret}{}{}",
-        mangle(&name),
+        mangle(&ir_name),
         params.join(", "),
         if export { " export" } else { "" },
         if opdesc { " opdesc" } else { "" }

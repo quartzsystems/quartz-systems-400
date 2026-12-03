@@ -55,6 +55,41 @@ pub mod code {
     pub const STAMP: u8 = 64;
 }
 
+/// A format word's `*JOBRUN` bit: the code is `*MDY` (`*USA` for a
+/// four-digit year) or `*HMS`, standing for the job's format.
+pub const JOBRUN: i64 = 1 << 24;
+
+/// A `*JOBRUN` format as the job's: its date format and separator, its
+/// time separator. A format without separators stays without.
+#[must_use]
+pub fn jobrun(f: Fmt, datfmt: ccsid::nls::DateFmt, datsep: char, timsep: char) -> Fmt {
+    use ccsid::nls::DateFmt;
+    let sep = |c: char| f.sep.map(|_| u8::try_from(u32::from(c)).unwrap_or(b'/'));
+    if f.is_time() {
+        return Fmt {
+            code: code::HMS,
+            sep: sep(timsep),
+            ..f
+        };
+    }
+    let long = f.code == code::USA;
+    let c = match (datfmt, long) {
+        (DateFmt::Mdy, false) => code::MDY,
+        (DateFmt::Dmy, false) => code::DMY,
+        (DateFmt::Ymd, false) => code::YMD,
+        (DateFmt::Jul, false) => code::JUL,
+        (DateFmt::Mdy, true) => code::USA,
+        (DateFmt::Dmy, true) => code::EUR,
+        (DateFmt::Ymd, true) => code::ISO,
+        (DateFmt::Jul, true) => code::LONGJUL,
+    };
+    Fmt {
+        code: c,
+        sep: sep(datsep),
+        ..f
+    }
+}
+
 /// Duration units, as the compiler numbers them.
 pub mod unit {
     /// `*YEARS`.

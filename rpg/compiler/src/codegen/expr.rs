@@ -560,6 +560,24 @@ impl Gen<'_> {
             (self.expr(a, w), self.expr(b, w))
         };
         let (va, vb) = (va?, vb?);
+        // A hexadecimal literal beside a number in arithmetic or a
+        // comparison is one.
+        let (va, vb) = if relational
+            || matches!(
+                op,
+                BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow
+            ) {
+            match (va.ty.is_numeric(), vb.ty.is_numeric()) {
+                (true, false) => {
+                    let vb = hex_as_number(&vb).unwrap_or(vb);
+                    (va, vb)
+                }
+                (false, true) => (hex_as_number(&va).unwrap_or(va), vb),
+                _ => (va, vb),
+            }
+        } else {
+            (va, vb)
+        };
         // An operand whose type could not be resolved: its own error
         // was given; the expression is reported as undefined.
         if [&va, &vb]

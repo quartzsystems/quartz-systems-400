@@ -498,23 +498,62 @@ impl Gen<'_> {
             self.err(ids::BIF_ARGS, 30, "%STR");
             return None;
         }
-        let cap: u32 = match args.get(1) {
-            Some(Expr::Lit(Lit::Num(n), _)) => n.parse().unwrap_or(65_535),
-            Some(_) => {
-                self.err(ids::UNSUPPORTED, 30, "%STR");
-                return None;
-            }
-            None => 65_535,
+        let max = match args.get(1) {
+            Some(e) => self.str_max(e)?,
+            None => "65535".into(),
         };
         let r = self.ptr_reg(&p);
+        // The longest a %STR can be: its maximum's value is known only
+        // at run time.
+        let cap = 65_535;
         let t = self.b.temp(&format!("varchar({cap})"));
         self.rt_proc(
             "_QRNX_STRGET",
-            "($d: bytes(1) *VARSIZE, byval $cap: i64, $s: bytes(1) *VARSIZE)",
+            "($d: bytes(1) *VARSIZE, byval $cap: i64, $s: bytes(1) *VARSIZE, byval $max: i64)",
         );
-        self.b
-            .ins(format!("callb _QRNX_STRGET({t}, {cap}, [{r}]:char({cap}))"));
+        self.b.ins(format!(
+            "callb _QRNX_STRGET({t}, {cap}, [{r}]:char(1), {max})"
+        ));
         Some(V::place(Ty::varchar(cap), t))
+    }
+
+    /// `%STR`'s maximum length: a register (or literal) of its value,
+    /// status 100 when it is not positive. A literal 0, a fraction or a
+    /// value that is not a number is RNF0344.
+    fn str_max(&mut self, e: &Expr) -> Option<String> {
+        let bad = match e {
+            Expr::Lit(Lit::Num(n), _) => {
+                let v: Option<i64> = n.parse().ok();
+                match v {
+                    Some(v) if v > 0 => return Some(v.to_string()),
+                    _ => Some(n.clone()),
+                }
+            }
+            _ => None,
+        };
+        if let Some(n) = bad {
+            self.err(ids::STR_MAX, 20, n);
+            return None;
+        }
+        let v = self.expr(e, Want::default())?;
+        let whole = match &v.ty {
+            Ty::Packed(_, s) | Ty::Zoned(_, s) | Ty::Bin(_, s) => *s == 0,
+            Ty::Int(_) | Ty::Uns(_) => true,
+            _ => false,
+        };
+        if !whole {
+            let name = match e {
+                Expr::Ref { name, .. } => name.clone(),
+                _ => String::new(),
+            };
+            self.err(ids::STR_MAX, 20, name);
+            return None;
+        }
+        let m = self.int_reg(&v)?;
+        let low = self.b.reg();
+        self.b.ins(format!("{low} = cmp.lt {m}, 1"));
+        self.signal_if(&low, 100);
+        Some(m)
     }
 
     /// `%SUBST(base : start {: length}) = value` with run-time positions:
@@ -603,13 +642,11 @@ impl Gen<'_> {
     /// `%STR(pointer : maximum) = value`.
     pub fn str_assign(&mut self, args: &[Expr], v: &Expr) -> Option<()> {
         let p = self.expr(args.first()?, Want::default())?;
-        let cap: u32 = match args.get(1) {
-            Some(Expr::Lit(Lit::Num(n), _)) => n.parse().ok()?,
-            _ => {
-                self.err(ids::BIF_ARGS, 30, "%STR");
-                return None;
-            }
+        let Some(m) = args.get(1) else {
+            self.err(ids::STR_MAX_NEEDED, 20, "%STR");
+            return None;
         };
+        let cap = self.str_max(m)?;
         let (src, _) = self.str_rt(v)?;
         let r = self.ptr_reg(&p);
         self.rt_proc(
@@ -617,7 +654,7 @@ impl Gen<'_> {
             "($d: bytes(1) *VARSIZE, byval $cap: i64, $s: bytes(1) *VARSIZE, byval $sd: i64)",
         );
         self.b.ins(format!(
-            "callb _QRNX_STRSET([{r}]:char({cap}), {cap}, {}, {})",
+            "callb _QRNX_STRSET([{r}]:char(1), {cap}, {}, {})",
             src.op, src.desc
         ));
         Some(())

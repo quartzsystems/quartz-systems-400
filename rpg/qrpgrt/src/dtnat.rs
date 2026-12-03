@@ -34,9 +34,36 @@ fn class(d: &Desc, f: Fmt) -> Class {
     }
 }
 
-fn read(addr: i64, desc: i64, fmt: i64) -> Result<(Dt, Class), DtErr> {
+/// A format word, `*JOBRUN` as the job's format and separators.
+fn fmt_of(env: *mut Env, word: i64) -> Fmt {
+    let f = Fmt::of(word);
+    if word & dates::JOBRUN == 0 {
+        return f;
+    }
+    let j = mi::storage::job_of(env).formats;
+    dates::jobrun(f, j.datfmt, j.datsep, j.timsep)
+}
+
+fn read(env: *mut Env, addr: i64, desc: i64, fmt: i64) -> Result<(Dt, Class), DtErr> {
     let d = Desc::of(desc);
-    let f = Fmt::of(fmt);
+    let f = fmt_of(env, fmt);
+    // Characters in the job's format have the job's separators only
+    // (pub400: TEST *JOBRUN of 26/03/08 in a *YMD- job is an error).
+    if fmt & dates::JOBRUN != 0
+        && d.kind == Kind::Char
+        && let Some(s) = f.sep
+    {
+        let n = usize::try_from(d.len).unwrap_or(0);
+        let text = crate::value::bytes(addr.cast_unsigned(), n);
+        let sep = ccsid::to_ebcdic(&char::from(s).to_string()).unwrap_or_default();
+        let digit = |b: u8| (0xF0..=0xF9).contains(&b);
+        if text
+            .iter()
+            .any(|&b| !digit(b) && b != 0x40 && sep.first() != Some(&b))
+        {
+            return Err(DtErr::Invalid);
+        }
+    }
     Ok((dates::read(addr.cast_unsigned(), &d, f)?, class(&d, f)))
 }
 
@@ -63,9 +90,9 @@ pub extern "sysv64" fn cvt(
     sd: i64,
     sf: i64,
 ) {
-    let r = read(src, sd, sf).and_then(|(v, from)| {
+    let r = read(env, src, sd, sf).and_then(|(v, from)| {
         let d = Desc::of(dd);
-        let f = Fmt::of(df);
+        let f = fmt_of(env, df);
         let v = dates::recast(v, from, class(&d, f));
         dates::write(dst.cast_unsigned(), &d, f, v)
     });
@@ -86,7 +113,7 @@ pub extern "sysv64" fn cmp(
     bd: i64,
     bf: i64,
 ) -> i32 {
-    match read(a, ad, af).and_then(|x| Ok((x, read(b, bd, bf)?))) {
+    match read(env, a, ad, af).and_then(|x| Ok((x, read(env, b, bd, bf)?))) {
         Ok((x, y)) => {
             let (x, y) = pair(x, y);
             match x.cmp(&y) {
@@ -116,10 +143,10 @@ pub extern "sysv64" fn add(
     n: i64,
     unit: i32,
 ) {
-    let r = read(src, sd, sf).and_then(|(v, c)| {
+    let r = read(env, src, sd, sf).and_then(|(v, c)| {
         let v = dates::add(v, c, n, unit)?;
         let d = Desc::of(dd);
-        let f = Fmt::of(df);
+        let f = fmt_of(env, df);
         dates::write(
             dst.cast_unsigned(),
             &d,
@@ -145,8 +172,8 @@ pub extern "sysv64" fn diff(
     bf: i64,
     unit: i32,
 ) -> i64 {
-    let r = read(a, ad, af)
-        .and_then(|x| Ok((x, read(b, bd, bf)?)))
+    let r = read(env, a, ad, af)
+        .and_then(|x| Ok((x, read(env, b, bd, bf)?)))
         .and_then(|(x, y)| {
             let (x, y) = pair(x, y);
             dates::diff(x, y, unit)
@@ -167,7 +194,7 @@ pub extern "sysv64" fn sub(
     sf: i64,
     unit: i32,
 ) -> i64 {
-    read(src, sd, sf)
+    read(env, src, sd, sf)
         .and_then(|(v, _)| dates::part(v, unit))
         .unwrap_or_else(|e| {
             signal(env, e);
@@ -178,20 +205,39 @@ pub extern "sysv64" fn sub(
 /// `_QRNX_DTTEST(src, sd, sf) -> 1|0`: whether the operand holds a
 /// valid value (`TEST`).
 pub extern "sysv64" fn test(
-    _env: *mut Env,
+    env: *mut Env,
     _argc: i64,
     _od: i64,
     src: i64,
     sd: i64,
     sf: i64,
 ) -> i32 {
-    i32::from(read(src, sd, sf).is_ok())
+    i32::from(read(env, src, sd, sf).is_ok())
+}
+
+/// `_QRNX_DTUNIQ(dst, dd)`: `%TIMESTAMP(*UNIQUE)`, the current
+/// microsecond and a count in the last six of its twelve digits, so no
+/// two calls of the process give the same value.
+pub extern "sysv64" fn unique(env: *mut Env, _argc: i64, _od: i64, dst: i64, dd: i64) {
+    use std::sync::atomic::{AtomicI64, Ordering};
+    static COUNT: AtomicI64 = AtomicI64::new(0);
+    let d = Desc::of(dd);
+    let mut v = dates::now();
+    v.pico += COUNT.fetch_add(1, Ordering::Relaxed).rem_euclid(1_000_000);
+    let f = Fmt {
+        code: dates::code::STAMP,
+        sep: None,
+        frac: 12,
+    };
+    if let Err(e) = dates::write(dst.cast_unsigned(), &d, f, v) {
+        signal(env, e);
+    }
 }
 
 /// `_QRNX_DTNOW(dst, dd, df)`: the current date, time or timestamp.
 pub extern "sysv64" fn now(env: *mut Env, _argc: i64, _od: i64, dst: i64, dd: i64, df: i64) {
     let d = Desc::of(dd);
-    let f = Fmt::of(df);
+    let f = fmt_of(env, df);
     let v = dates::recast(dates::now(), Class::Stamp, class(&d, f));
     if let Err(e) = dates::write(dst.cast_unsigned(), &d, f, v) {
         signal(env, e);

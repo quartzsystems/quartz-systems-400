@@ -415,11 +415,26 @@ pub extern "sysv64" fn extreme(
     .unwrap_or(0)
 }
 
-/// `_QRNX_STRGET(dst, cap, src)`: the bytes before the first null.
-pub extern "sysv64" fn strget(_env: *mut Env, _argc: i64, _od: i64, dst: i64, cap: i64, src: i64) {
-    let s = bytes(a(src), n(cap));
-    let end = s.iter().position(|b| *b == 0).unwrap_or(s.len());
-    let t = s[..end].to_vec();
+/// `_QRNX_STRGET(dst, cap, src, max)`: the bytes before the first null,
+/// `max` at most; no byte past the null is read.
+pub extern "sysv64" fn strget(
+    _env: *mut Env,
+    _argc: i64,
+    _od: i64,
+    dst: i64,
+    cap: i64,
+    src: i64,
+    max: i64,
+) {
+    let limit = n(max.min(cap));
+    let mut t = Vec::new();
+    while t.len() < limit {
+        let b = bytes(a(src) + t.len() as u64, 1)[0];
+        if b == 0 {
+            break;
+        }
+        t.push(b);
+    }
     put_var(dst, cap, &t);
 }
 

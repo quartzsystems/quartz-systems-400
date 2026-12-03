@@ -94,6 +94,23 @@ pub mod ids {
     pub const UNKNOWN_BIF: &str = "RNF0604";
     /// A built-in function's arguments are wrong.
     pub const BIF_ARGS: &str = "RNF7014";
+    /// `%STR`'s maximum length is zero, a fraction or not a number.
+    pub const STR_MAX: &str = "RNF0344";
+    /// `%STR` assigned to without a maximum length.
+    pub const STR_MAX_NEEDED: &str = "RNF0359";
+    /// `%TIMESTAMP`'s first argument is not a value or `*SYS`/`*UNIQUE`.
+    pub const STAMP_FIRST: &str = "RNF0538";
+    /// `%TIMESTAMP`'s second argument is not a precision 0 to 12.
+    pub const STAMP_SECOND: &str = "RNF0539";
+    /// `%TIMESTAMP(*UNIQUE)` given a precision.
+    pub const UNIQUE_PRECISION: &str = "RNF0746";
+    /// `DATFMT(*JOBRUN)`, or a century or long Julian format, for a
+    /// field or the module.
+    pub const DATFMT_JOBRUN: &str = "RNF0617";
+    /// `TEST`'s result field is longer than the format.
+    pub const TEST_TOO_LONG: &str = "RNF5287";
+    /// `TIMFMT(*JOBRUN)` for a field or the module.
+    pub const TIMFMT_JOBRUN: &str = "RNF0618";
     /// The prototype for a call is missing.
     pub const NO_PROTOTYPE: &str = "RNF5410";
     /// The number of parameters does not match the prototype.

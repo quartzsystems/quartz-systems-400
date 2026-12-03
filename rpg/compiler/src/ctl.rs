@@ -343,6 +343,9 @@ pub fn resolve(o: &Options, kws: &[Keyword], diags: &mut Vec<Diag>) -> Ctl {
                 if let Some((f, s)) = word_arg(k, 0).and_then(|w| crate::dtfmt::field_date(&w)) {
                     c.datfmt = f;
                     c.datsep = Some(s);
+                } else if word_arg(k, 0).is_some_and(|w| crate::dtfmt::conversion_only(&w, false)) {
+                    let at = k.arg(0).and_then(|a| a.toks.first()).map_or(k.at, |t| t.at);
+                    diags.push(Diag::new(ids::DATFMT_JOBRUN, 20, at));
                 } else {
                     // Not valid: *ISO, and the rest is skipped.
                     let at = k.arg(0).and_then(|a| a.toks.first()).map_or(k.at, |t| t.at);
@@ -354,6 +357,9 @@ pub fn resolve(o: &Options, kws: &[Keyword], diags: &mut Vec<Diag>) -> Ctl {
                 if let Some((f, s)) = word_arg(k, 0).and_then(|w| crate::dtfmt::field_time(&w)) {
                     c.timfmt = f;
                     c.timsep = Some(s);
+                } else if word_arg(k, 0).is_some_and(|w| crate::dtfmt::conversion_only(&w, true)) {
+                    let at = k.arg(0).and_then(|a| a.toks.first()).map_or(k.at, |t| t.at);
+                    diags.push(Diag::new(ids::TIMFMT_JOBRUN, 20, at));
                 } else {
                     bad_parm(diags, k, ids::BAD_TIMFMT, true);
                 }

@@ -136,6 +136,9 @@ pub struct Sym {
     pub ovl_root: Option<SymId>,
     /// Character data's CCSID (`crate::ccsid`): 0 the job's.
     pub ccsid: u16,
+    /// A UCS-2 definition's CCSID as given (1200 for `*UTF16`), 0 for
+    /// the default 13488: what the listing shows.
+    pub ucs2_ccsid: u16,
 }
 
 /// A data structure's layout.
@@ -155,6 +158,8 @@ pub struct Ds {
     pub inz: bool,
     /// Holds a pointer, so aligned to 16.
     pub has_ptr: bool,
+    /// `ALIGN`: the widest alignment its subfields need; 0 without.
+    pub align: u32,
     /// `OCCURS(n)`: a multiple-occurrence structure.
     pub occurs: u32,
     /// The program status data structure.

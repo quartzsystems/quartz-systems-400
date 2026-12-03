@@ -108,6 +108,13 @@ fn datfmt_arg(k: &Keyword) -> Option<(DatFmt, char)> {
     crate::dtfmt::field_date(&text)
 }
 
+/// A keyword's first argument as written.
+fn arg_text(k: &Keyword) -> String {
+    k.arg(0)
+        .map(|a| a.toks.iter().map(rpgfront::lex::Tok::text).collect())
+        .unwrap_or_default()
+}
+
 fn timfmt_arg(k: &Keyword) -> Option<(TimFmt, char)> {
     let a = k.arg(0)?;
     let text: String = a.toks.iter().map(rpgfront::lex::Tok::text).collect();
@@ -200,7 +207,10 @@ pub fn type_of(cx: &mut Cx<'_>, d: &Def, subfield: bool) -> Option<Ty> {
                 let (f, s) = match datfmt_arg(k) {
                     Some(fs) => fs,
                     None => {
-                        if k.arg(0).is_some() {
+                        if crate::dtfmt::conversion_only(&arg_text(k), false) {
+                            let at = k.arg(0).and_then(|a| a.toks.first()).map_or(k.at, |t| t.at);
+                            cx.diags.push(Diag::new(ids::DATFMT_JOBRUN, 20, at));
+                        } else if k.arg(0).is_some() {
                             bad_datfmt(cx, k);
                         }
                         (cx.datfmt, cx.datsep)
@@ -212,7 +222,10 @@ pub fn type_of(cx: &mut Cx<'_>, d: &Def, subfield: bool) -> Option<Ty> {
                 let (f, s) = match timfmt_arg(k) {
                     Some(fs) => fs,
                     None => {
-                        if k.arg(0).is_some() {
+                        if crate::dtfmt::conversion_only(&arg_text(k), true) {
+                            let at = k.arg(0).and_then(|a| a.toks.first()).map_or(k.at, |t| t.at);
+                            cx.diags.push(Diag::new(ids::TIMFMT_JOBRUN, 20, at));
+                        } else if k.arg(0).is_some() {
                             skip_bad(cx, k, ids::BAD_TIMFMT);
                         }
                         (cx.timfmt, cx.timsep)
@@ -597,12 +610,15 @@ fn like(cx: &mut Cx<'_>, d: &Def, k: &Keyword) -> Option<Ty> {
     if let Some(Some(Expr::Ref { name, steps, .. })) = k.arg(0).map(|a| a.expr.clone())
         && let Some(rpgfront::ast::Step::Field(f)) = steps.first()
     {
-        let ds =
-            cx.t.find(cx.scope, &name)
-                .and_then(|id| match cx.t.syms[id].kind {
-                    Some(Kind::Ds(i)) if cx.t.ds[i].qualified => Some(i),
-                    _ => None,
-                });
+        let ds = cx.t.find(cx.scope, &name).and_then(|id| {
+            match (&cx.t.syms[id].kind, &cx.t.syms[id].ty) {
+                (Some(Kind::Ds(i)), _) if cx.t.ds[*i].qualified => Some(*i),
+                // A LIKEDS parameter is qualified.
+                (Some(Kind::Ds(_)), _) => None,
+                (_, Ty::Ds(i)) => Some(*i),
+                _ => None,
+            }
+        });
         let sub = ds
             .and_then(|i| cx.t.subfield(i, f))
             .filter(|_| steps.len() == 1);
@@ -826,6 +842,17 @@ const NOT_FOR_FIELD: &[&str] = &[
     "PSDS",
     "QUALIFIED",
 ];
+
+/// A UCS-2 definition's `CCSID(1200)` or `CCSID(*UTF16)`: 1200, which
+/// the listing shows (pub400, HON002); 0 otherwise.
+fn ucs2_listed(d: &Def, ty: &Ty) -> u16 {
+    if !matches!(ty, Ty::Ucs2(_) | Ty::VarUcs2(..)) {
+        return 0;
+    }
+    let Some(k) = d.kw("CCSID") else { return 0 };
+    let utf16 = word_arg(k, 0).as_deref() == Some("*UTF16") || int_arg(k, 0) == Some(1200);
+    if utf16 { 1200 } else { 0 }
+}
 
 /// The CCSID of a definition's character data (`crate::ccsid`): its
 /// `CCSID` keyword, else its `LIKE`'s, else the default `CCSID(*CHAR)` or
@@ -1116,7 +1143,7 @@ pub fn check_keywords(cx: &mut Cx<'_>, d: &Def, ds: Option<&Def>) -> Def {
             Some(Diag::new(ids::TEXT_SKIPPED, 0, at))
         } else if n == "STATIC" && cx.scope == 0 {
             Some(Diag::new(ids::NOT_IN_MAIN_SOURCE, 20, k.at).arg(n))
-        } else if n == "VARYING" && d.fixed.is_none() {
+        } else if matches!(n, "VARYING" | "DATFMT" | "TIMFMT") && d.fixed.is_none() {
             Some(Diag::new(ids::FIXED_ONLY_KEYWORD, 20, k.at).arg(n))
         } else if n == "CTDATA" && d.kw("DIM").is_none() {
             Some(Diag::new(ids::CTDATA_NOT_ARRAY, 20, k.at))
@@ -1228,6 +1255,7 @@ pub fn declare(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
             }
             let ty = ty.unwrap_or(Ty::Unknown);
             let ccsid = def_ccsid(cx, d, &ty);
+            let ucs2_ccsid = ucs2_listed(d, &ty);
             // NULLIND needs ALWNULL(*USRCTL).
             let nullind = match d.kw("NULLIND") {
                 Some(k) if !cx.t.alwnull_usrctl => {
@@ -1244,6 +1272,7 @@ pub fn declare(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
                 kind: Some(Kind::Field),
                 ty,
                 ccsid,
+                ucs2_ccsid,
                 dim,
                 ir: ir_name(cx, &d.name),
                 scope: cx.scope,
@@ -1377,6 +1406,22 @@ fn dim_of(cx: &mut Cx<'_>, d: &Def) -> u32 {
             0
         }
     }
+}
+
+/// A definition's `DIM` when it is a number or a named constant,
+/// without diagnostics.
+fn dim_peek(cx: &Cx<'_>, d: &Def) -> Option<u32> {
+    let k = d.kw("DIM")?;
+    if let Some(n) = int_arg(k, 0) {
+        return u32::try_from(n).ok();
+    }
+    if let Some(Some(Expr::Ref { name, .. })) = k.arg(0).map(|a| a.expr.clone())
+        && let Some(id) = cx.t.find(cx.scope, &name)
+        && let Some(Kind::Const(ConstVal::Expr(Expr::Lit(Lit::Num(n), _)))) = &cx.t.syms[id].kind
+    {
+        return n.parse().ok();
+    }
+    None
 }
 
 fn storage_of(cx: &Cx<'_>, d: &Def) -> Storage {
@@ -1573,6 +1618,7 @@ fn declare_ds(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
         dsr.subfields = subs;
         dsr.len = src.len;
         dsr.has_ptr = src.has_ptr;
+        dsr.align = src.align;
         dsr.ir_type = src.ir_type;
         if inz_likeds {
             dsr.inz |= src.inz;
@@ -1643,6 +1689,8 @@ fn declare_ds(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
     // Subfields.
     let mut next: u32 = 0;
     let mut end: u32 = 0;
+    // The widest alignment an ALIGN structure's subfields need.
+    let mut maxal: u32 = 1;
     let mut overlay_next: std::collections::HashMap<SymId, u32> = std::collections::HashMap::new();
     let is_psds = cx.t.ds[ds_index].psds;
     for c in &d.children {
@@ -1677,6 +1725,23 @@ fn declare_ds(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
             cx.diags
                 .push(Diag::new(ids::SUBFIELD_TWICE, 20, c.at).arg(cname.clone()));
         }
+        // An array subfield's positions span the whole array: each
+        // element takes its share.
+        let per_elem;
+        let c = match (&c.fixed, dim_peek(cx, c)) {
+            (Some(f), Some(n)) if n > 1 => match (f.from.parse::<u32>(), f.to.parse::<u32>()) {
+                (Ok(from), Ok(to)) if to >= from && (to - from + 1) % n == 0 => {
+                    let mut e = c.clone();
+                    if let Some(ef) = e.fixed.as_mut() {
+                        ef.to = (from + (to - from + 1) / n - 1).to_string();
+                    }
+                    per_elem = e;
+                    &per_elem
+                }
+                _ => c,
+            },
+            _ => c,
+        };
         let special = crate::extfiles::special_subfield(c, is_psds);
         let ty = match &special {
             Some((t, _)) => Some(t.clone()),
@@ -1805,18 +1870,18 @@ fn declare_ds(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
                 }
             }
         } else {
-            // ALIGN: integers and floats on a multiple of their size.
+            // ALIGN: integers and floats on a multiple of their size, a
+            // nested structure declared with ALIGN on its own alignment
+            // (pub400, SML008 and SML012).
+            let aligned = d.kw("ALIGN").is_some();
             let align = match &ty {
-                Ty::Int(_) | Ty::Uns(_) | Ty::Float(_) if d.kw("ALIGN").is_some() => {
-                    cx.t.size(&ty).max(1)
-                }
+                _ if is_ptr => 16,
+                Ty::Int(_) | Ty::Uns(_) | Ty::Float(_) if aligned => cx.t.size(&ty).max(1),
+                Ty::Ds(i) if aligned => cx.t.ds[*i].align.max(1),
                 _ => 1,
             };
-            let at = if is_ptr {
-                next.div_ceil(16) * 16
-            } else {
-                next.div_ceil(align) * align
-            };
+            maxal = maxal.max(align);
+            let at = next.div_ceil(align) * align;
             next = at + size;
             at
         };
@@ -1852,11 +1917,13 @@ fn declare_ds(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
             None => (sdim, 0, None),
         };
         let ccsid = def_ccsid(cx, c, &ty);
+        let ucs2_ccsid = ucs2_listed(c, &ty);
         let sub = Sym {
             name: cname.clone(),
             kind: Some(Kind::Subfield),
             ty,
             ccsid,
+            ucs2_ccsid,
             dim: sdim,
             stride,
             ovl_root,
@@ -1904,6 +1971,13 @@ fn declare_ds(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
                 cx.diags
                     .push(Diag::new(ids::PAST_DS_LEN, 30, at).arg(sym.name.clone()));
             }
+        }
+    }
+    // ALIGN(*FULL): the length a multiple of the alignment.
+    if let Some(k) = d.kw("ALIGN") {
+        cx.t.ds[ds_index].align = maxal;
+        if word_arg(k, 0).as_deref() == Some("*FULL") {
+            end = end.div_ceil(maxal) * maxal;
         }
     }
     // A given length stands even when the subfields pass it.
