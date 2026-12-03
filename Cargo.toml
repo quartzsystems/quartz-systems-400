@@ -147,6 +147,7 @@ members = [
     "net/nfs",
     "net/ldap",
     "net/dirsrv",
+    "net/snmp",
     # Save and restore: the save stream, the engine.
     "save/savfmt",
     "save/saverst",
