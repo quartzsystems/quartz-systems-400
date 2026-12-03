@@ -9,6 +9,7 @@
 //! (1582), answered to job `QTMSNMP` running as `QTCP` only.
 
 pub(crate) mod keys;
+pub(crate) mod host;
 
 use osobjects::snmp::{BACKUP_FILE, CONFIG_FILE, read_records, required_file, write_records};
 use snmp::config::Config;

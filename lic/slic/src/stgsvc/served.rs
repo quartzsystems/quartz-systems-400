@@ -2657,6 +2657,12 @@ impl Service for Served<'_> {
         super::netsvr::call(self.system, &me, 37, &api, &parms)
     }
 
+    // --- SNMP (1580-1599; stgsvc/snmp/)
+    fn snmp_host(&mut self) -> Result<stg::snmp_host::SnmpHostData, String> {
+        self.system.current_job = self.ctx.job.number;
+        super::snmp::host::request(self.system, &self.ctx.job)
+    }
+
     fn qsi(&mut self, op: stg::qsi::QsiOp) -> stg::qsi::QsiReply {
         self.system.current_job = self.ctx.job.number;
         super::qsi::request(self.system, self.ctx, op)

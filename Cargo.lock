@@ -4318,6 +4318,7 @@ dependencies = [
  "qsyslib",
  "regfac",
  "sec",
+ "snmp",
  "sql",
  "store",
  "svctools",

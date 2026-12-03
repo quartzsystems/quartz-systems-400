@@ -18,6 +18,7 @@ msgf = { path = "../../runtime/msgf", version = "0.1.0" }
 qap-proto = { path = "../../work/qap-proto", version = "0.1.0" }
 qsi = { path = "../../lic/qsi", version = "0.1.0" }
 sysapi = { path = "../../runtime/sysapi", version = "0.1.0" }
+snmp = { path = "../../net/snmp", version = "0.1.0", features = ["wire"] }
 regfac = { path = "../../net/regfac", version = "0.1.0" }
 wm = { path = "../../work/wm", version = "0.1.0" }
 sec = { path = "../../security/sec", version = "0.1.0" }
