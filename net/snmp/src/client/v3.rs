@@ -124,6 +124,13 @@ impl Session {
         Ok(UsmUser::from_localized(&self.name, auth, privacy)?)
     }
 
+    /// Takes a peer's engine discovered earlier (by another session).
+    pub(super) fn assume(&mut self, e: &EngineState) {
+        self.cache.set(&e.id, e.boots, e.time);
+        self.user = self.user_for(&e.id).ok();
+        self.engine = Some(e.id.clone());
+    }
+
     /// The discovery request: no user, no engine, an empty Get.
     pub(super) fn discovery(&mut self, id: i32, max_size: i32) -> Vec<u8> {
         let scoped = ScopedPdu {

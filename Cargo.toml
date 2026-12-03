@@ -53,6 +53,7 @@ members = [
     "runtime/sysapi",
     "runtime/sqlcli",
     "runtime/ldapclnt",
+    "runtime/snmpmgr",
     "runtime/msgf",
     # Work management: jobs, spooling, process messages.
     "work/wm",

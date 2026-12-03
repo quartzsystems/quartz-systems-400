@@ -152,6 +152,20 @@ impl Client {
         self.v3.as_ref().and_then(v3::Session::engine_id)
     }
 
+    /// Takes the peer's engine as an earlier discovery found it (v3), so
+    /// the first request needs none; a stale one is set right as a
+    /// discovered one is (one resynchronization or rediscovery).
+    ///
+    /// # Errors
+    /// [`ClientError::Request`] for a community client.
+    pub fn assume_engine(&mut self, e: &EngineState) -> Result<(), ClientError> {
+        self.v3
+            .as_mut()
+            .ok_or(ClientError::Request("discovery is v3's"))?
+            .assume(e);
+        Ok(())
+    }
+
     /// `GetRequest`.
     ///
     /// # Errors

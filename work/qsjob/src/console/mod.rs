@@ -15,6 +15,7 @@ pub mod drda;
 pub mod host;
 pub mod jobcmd;
 pub mod log;
+mod snmpapi;
 pub mod sqlcall;
 
 use std::cell::RefCell;
@@ -389,6 +390,8 @@ pub fn build_job(host: &Host) -> (Box<Job>, Rc<RefCell<RemoteProvider>>) {
     ldapclnt::set_tls_source(Some(Rc::new(move |w: &ldapclnt::TlsWant| {
         crate::work::tls::ldap_client_config(&mut ldap_link.borrow_mut(), w)
     })));
+    // The SNMP manager API (QTOMEAPI) and the refused DPI API (QTOSSAPI).
+    snmpapi::install(&mut job, link, ccsid);
     // Domain and state are enforced at the level of this IPL.
     job.act.qsecurity = link.borrow_mut().with(Client::whoami).qsecurity;
     let ctl = host.ctl.clone();

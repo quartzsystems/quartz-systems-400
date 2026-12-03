@@ -29,6 +29,7 @@ pub mod qsi;
 pub mod remote;
 pub mod snmp;
 pub mod snmp_host;
+pub mod snmp_mgr;
 pub mod tcp;
 
 pub use link::{Link, Shared};

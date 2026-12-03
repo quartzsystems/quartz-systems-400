@@ -3225,6 +3225,7 @@ dependencies = [
  "servers",
  "seu",
  "snmp",
+ "snmpmgr",
  "sockets",
  "spool",
  "sql",
@@ -4155,6 +4156,21 @@ dependencies = [
  "sha1",
  "sha2 0.11.0",
  "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "snmpmgr"
+version = "0.1.0"
+dependencies = [
+ "ccsid",
+ "codegen",
+ "ile",
+ "mi",
+ "qrpgrt",
+ "rpgc",
+ "rpgfront",
+ "snmp",
  "tracing",
 ]
 

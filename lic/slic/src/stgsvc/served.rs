@@ -2663,6 +2663,14 @@ impl Service for Served<'_> {
         super::snmp::host::request(self.system, &self.ctx.job)
     }
 
+    fn snmp_mgr(
+        &mut self,
+        ask: stg::snmp_mgr::SnmpMgrAsk,
+    ) -> Result<stg::snmp_mgr::SnmpMgrReply, String> {
+        self.system.current_job = self.ctx.job.number;
+        super::snmpmgr::request(self.system, &ask)
+    }
+
     fn qsi(&mut self, op: stg::qsi::QsiOp) -> stg::qsi::QsiReply {
         self.system.current_job = self.ctx.job.number;
         super::qsi::request(self.system, self.ctx, op)

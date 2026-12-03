@@ -58,6 +58,7 @@ pub(crate) mod regfac;
 pub(crate) mod sbs;
 pub(crate) mod security;
 pub(crate) mod snmp;
+pub(crate) mod snmpmgr;
 pub(crate) mod splcmd;
 pub(crate) mod spool;
 pub(crate) mod sst;

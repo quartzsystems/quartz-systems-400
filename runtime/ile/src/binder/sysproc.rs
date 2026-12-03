@@ -7,7 +7,7 @@
 //! descriptor and IFS calls (`QP0LLIB1`, `QP0LLIB2`, `QP0LLIB3`),
 //! `errno` (`QC2UTIL1`), C's `perror`, `rename` and `sscanf` (`QC2IO`), the
 //! C runtime calls of `crt` in `sysapi` (`QC2UTIL1`, `QC2UTIL2`,
-//! `QTQICONV`, `QC2IFS`), the SQL CLI (`QSQCLI`), the LDAP client (`QGLDCLNT`) and the MI built-in `_CIPHER`. An import of one is a `*SYSTEM` import like `QLEAWI`'s;
+//! `QTQICONV`, `QC2IFS`), the SQL CLI (`QSQCLI`), the LDAP client (`QGLDCLNT`), the SNMP manager and DPI APIs (`QTOMEAPI`, `QTOSSAPI`) and the MI built-in `_CIPHER`. An import of one is a `*SYSTEM` import like `QLEAWI`'s;
 //! `DSPPGM` names the service program IBM binds it from. Names are
 //! matched without regard to case: the RPG compiler upper-cases every
 //! `EXTPROC` name, C-style headers spell them in lower case.
@@ -518,6 +518,39 @@ pub const LDAP_CLIENT_PROCS: &[&str] = &[
     "ldap_xlate_utf8_to_local",
 ];
 
+/// The SNMP manager API's procedures (`QTOMEAPI`) and the refused DPI
+/// subagent API's (`QTOSSAPI`) (`runtime/snmpmgr`; its tests keep this
+/// list and its procedures the same).
+pub const SNMP_PROCS: &[(&str, &str)] = &[
+    ("snmpGet", "QTOMEAPI"),
+    ("snmpGetnext", "QTOMEAPI"),
+    ("snmpSet", "QTOMEAPI"),
+    ("snmpDiscover_v3", "QTOMEAPI"),
+    ("snmpFreeAuthCB_v3", "QTOMEAPI"),
+    ("snmpGet_v3", "QTOMEAPI"),
+    ("snmpGetbulk_v3", "QTOMEAPI"),
+    ("snmpGetnext_v3", "QTOMEAPI"),
+    ("snmpSet_v3", "QTOMEAPI"),
+    ("snmpSetContext_v3", "QTOMEAPI"),
+    ("connectSNMP", "QTOSSAPI"),
+    ("disconnectSNMP", "QTOSSAPI"),
+    ("receiveDPIpacket", "QTOSSAPI"),
+    ("sendDPIpacket", "QTOSSAPI"),
+    ("waitDPIpacket", "QTOSSAPI"),
+    ("mkDPIayt", "QTOSSAPI"),
+    ("mkDPIclose", "QTOSSAPI"),
+    ("mkDPIopen", "QTOSSAPI"),
+    ("mkDPIregister", "QTOSSAPI"),
+    ("mkDPIresponse", "QTOSSAPI"),
+    ("mkDPIset", "QTOSSAPI"),
+    ("mkDPItrap", "QTOSSAPI"),
+    ("mkDPIunregister", "QTOSSAPI"),
+    ("pDPIpacket", "QTOSSAPI"),
+    ("debugDPI", "QTOSSAPI"),
+    ("fDPIparse", "QTOSSAPI"),
+    ("fDPIset", "QTOSSAPI"),
+];
+
 /// Names of the table no captured export list has: `#pragma map`
 /// names a header gives another export (`QlgOpen` is `Qp0lOpen`), C
 /// library calls of service programs not captured, and `openat`, which
@@ -558,6 +591,12 @@ pub fn system_srvpgm(name: &str) -> Option<&'static str> {
     {
         return Some("QGLDCLNT");
     }
+    if let Some((_, s)) = SNMP_PROCS
+        .iter()
+        .find(|(n, _)| n.eq_ignore_ascii_case(name))
+    {
+        return Some(s);
+    }
     SYSTEM_SRVPGM_PROCS
         .iter()
         .find(|(n, _)| n.eq_ignore_ascii_case(name))
@@ -573,6 +612,7 @@ pub fn is_system_srvpgm_proc(name: &str) -> bool {
         || LDAP_CLIENT_PROCS
             .iter()
             .any(|n| n.eq_ignore_ascii_case(name))
+        || SNMP_PROCS.iter().any(|(n, _)| n.eq_ignore_ascii_case(name))
 }
 
 #[cfg(test)]

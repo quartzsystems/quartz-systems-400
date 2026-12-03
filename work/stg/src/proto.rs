@@ -1098,6 +1098,10 @@ ipc::rpc! {
     /// A `SET` of `sysContact` or `sysLocation` kept (`None` leaves it):
     /// the new change counter. Only to `QTMSNMP` as `QTCP`.
     1586 => fn snmp_keep / SnmpKeep (contact: Option<String>, location: Option<String>) -> Result<u64, String>;
+    /// The SNMP manager API's questions (`crate::snmp_mgr`): the
+    /// versions allowed and a user's keys localized to an agent's
+    /// engine; to any job, as IBM's `QTOMEAPI` reads the users.
+    1587 => fn snmp_mgr / SnmpMgr (ask: crate::snmp_mgr::SnmpMgrAsk) -> Result<crate::snmp_mgr::SnmpMgrReply, String>;
     // --- the QSI server (1600-1609, docs/QSID.md section 12)
     /// One QSI operation (`crate::qsi`): the identity, the pins and the
     /// pairing password, the system a console asks about.
