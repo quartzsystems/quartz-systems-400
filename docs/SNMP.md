@@ -969,3 +969,48 @@ Not served, `noSuchObject`: `entLogicalTable` (1.3.6.1.2.1.47.1.2), `entityMappi
 | 1 | SN-1 `net/snmp` protocol (BER, PDUs, messages, USM, VACM, engine, client, fuzz targets); SN-2 commands, messages, configuration model and file, service side, CPPs, `CFGTCPSNMP` option 2; SN-3 `tools/snmptest`; SN-4 the MIB modules over `Host` with Linux readers |
 | 2 | SN-5 the agent, the subagent and the jobs, `*SNMP` in the framework, the `Host` from the service; SN-6 traps, the trap manager, logging; SN-7 `QTOMEAPI`, `QTOSSAPI` refused, QSYSINC, QSH tools |
 | 3 | SN-8 Navigator, QAP 14, `QSSECCHK`, `NETSTAT`, KC, help, textaudit; SN-9 QEMU steps from 211, `snmptest` under QEMU, perf, fuzz runs, the acceptance table |
+
+## 13. The test manager (`tools/snmptest`)
+
+`tools/snmptest` is a manager written apart from the agent: BER and the
+messages are `rasn-snmp`'s, the USM is its own from RFC 3414, 3826 and
+7860 over RustCrypto, and it depends on no crate of the workspace, so a
+misreading of an RFC cannot hide in both. It sits outside the workspace
+with its own `Cargo.lock`; `build deny` checks its graph. Its README has
+the command line and every scenario.
+
+What it checks, by suite (`snmptest run --target HOST[:PORT] --suite
+...`, one `ok`, `fail` or `skip` line a scenario, the exit code the
+number failed):
+
+| Suite | Checks |
+|---|---|
+| `read` | the system group and its types, sysUpTime advancing, ifTable and ifXTable (columns, types, rows consistent across columns, ifNumber), ip, tcp and udp scalars and tables (the agent's own port), hrStorage, hrSWRun, hrSWInstalled, GetNext and GetBulk walks agreeing, endOfMibView (v1 noSuchName), GetBulk's non-repeaters and max-repetitions, tooBig at msgMaxSize 484 |
+| `errors` | a wrong community unanswered and counted, a bad version, noSuchObject and noSuchInstance, Counter64 left out of v1, a set of a read-only object, malformed packets dropped and counted in snmpInASNParseErrs |
+| `v3` | discovery, Reports for an unknown user, engine, wrong digest, unsupported level, decryption error, notInTimeWindow and resynchronization, every `--users` user at its level |
+| `set` | sysContact and sysLocation set, read back, restored; a request refused whole; wrongType |
+| `traps` | coldStart, warmStart, linkDown, linkUp, authenticationFailure and an acknowledged inform on `--trap-port` |
+| `structure` | a walk's objects and types against a record (`snmptest record`), for the primary's walk (`NEEDS-CODY` 4) |
+
+`snmptest bench` gives GETs a second and the time of a whole walk by
+GetNext and by GetBulk.
+
+For the QEMU steps (from 211): `snmptest users` prints the 31
+`ADDUSRSNMP` commands of the matrix (`STNOAUTH`, then `ST` + the
+protocols, `STMD5` to `STSHA512AES256`, passwords `auth-` and `priv-`
+the name in lower case); the step runs them, then `snmptest run --target
+127.0.0.1:PORT --users matrix -u USER --write-community C ...`. The
+`AUTPCL` and `PVYPCL` values it prints beyond IBM's (`*HMACMD5`,
+`*HMACSHA`, `*HMACSHA256`, `*HMACSHA512`, `*CBCDES`, `*CFBAES`; 7.5 has
+the two SHA-2 values, oracle `cmdd75/ADDUSRSNMP.xml`) are
+`*HMACSHA224`, `*HMACSHA384`, `*CFBAES192` and `*CFBAES256`, to match the
+names QS/400's commands give those protocols (`tools/snmptest/src/usm/`,
+`cl_value`).
+
+Run it:
+
+```
+cargo test --manifest-path tools/snmptest/Cargo.toml                 # USM vectors, loopback against a fake agent
+cargo test --manifest-path tools/snmptest/Cargo.toml --test interop -- --ignored   # Net-SNMP (WSL)
+cargo run --manifest-path tools/snmptest/Cargo.toml -- run --target HOST --users matrix ...
+```
