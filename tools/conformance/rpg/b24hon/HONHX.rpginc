@@ -1,0 +1,16 @@
+**FREE
+dcl-proc hx;
+  dcl-pi *n varchar(80);
+    p pointer value;
+    n int(10) value;
+  end-pi;
+  dcl-s q pointer;
+  dcl-s b uns(3) based(q);
+  dcl-s r varchar(80);
+  dcl-s k int(10);
+  for k = 0 to n - 1;
+    q = p + k;
+    r += %char(b) + ' ';
+  endfor;
+  return r;
+end-proc;

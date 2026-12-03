@@ -1,0 +1,9 @@
+# HON050 V7R5M0 pub400.com
+# captured 2026-12-03 by rpg-oracle
+created: yes
+diag: RNF2318 00 line 4 seq 000400
+diag: RNF3530 00 line 5 seq 000500
+run: ok
+spool: QSYSPRT
+  |1/1   02/01/26 13:14:15 2026-01-02 13:14:15 13.14.15
+  |1/2   65 98 32 / 193 130 64

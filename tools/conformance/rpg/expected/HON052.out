@@ -1,0 +1,11 @@
+# HON052 V7R5M0 pub400.com
+# captured 2026-12-03 by rpg-oracle
+created: no (RNS9310)
+diag: RNF0607 00 line 4 seq 000400
+diag: RNF1014 20 line 4 seq 000400
+diag: RNF0607 00 line 5 seq 000500
+diag: RNF0612 20 line 5 seq 000500
+diag: RNF1356 20 line 6 seq 000600
+diag: RNF0566 20 line 9 seq 000900
+diag: RNF0633 20 line 10 seq 001000
+diag: RNF1013 20 line 10 seq 001000

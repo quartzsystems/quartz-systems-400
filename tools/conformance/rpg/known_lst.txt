@@ -128,3 +128,24 @@ DTF002 listing: IBM's cross-reference lists the *XML_ event constants (CONST) it
 SQL074 listing: the external description of a BLOB column in a file reference case reads CHARACTER(32) CCSID 37 where IBM gives BLOB(1000)
 SQL075 listing: the precompiler keeps a file reference variable's declaration as written where IBM comments it out (//*) and declares the structure
 SQL076 listing: the cross-reference takes ASSOCIATE's and ALLOCATE's words and names for columns, where IBM lists the locators and cursors
+HON002 a UCS-2 definition's CCSID(1200) is held as the IR's 13488 and listed so
+HON003 the CCSID conversion diagnostics' marker columns are not matched yet
+HON005 CAT's mixed-CCSID RNF5430 is placed at the operand, IBM's at the statement
+HON006 a prototype's reference from a CALLP of an OVERLOAD is listed on the candidate
+HON010 OVERLOAD: IBM lists the calls' resolution diagnostics in other places
+HON011 OVERLOAD: IBM lists the calls' resolution diagnostics in other places
+HON012 OVERLOAD: IBM lists the calls' resolution diagnostics in other places
+HON013 OVERLOAD: IBM stops listing source after RNF3247 and RNF0603
+HON020 OPTIONS(*NULLIND): IBM's ALWNULL and BASED(_QRNL_NUL+) attributes are not listed
+HON021 OPTIONS(*EXACT): IBM's marker placement differs and the RNF0203 for *CONVERT on a reference parameter is listed in another place
+HON022 OPTIONS(*CONVERT): diagnostic placement not matched
+HON023 OPTIONS(*NULLIND): the marker column not matched
+HON030 DCL-ENUM: IBM lists the enumeration's lines unmarked and RNF2318 elsewhere
+HON031 DCL-ENUM: IBM lists the enumeration's lines unmarked and RNF2318 elsewhere
+HON032 DCL-ENUM: IBM lists the enumeration's lines unmarked and RNF2318 elsewhere
+HON033 DCL-ENUM: IBM lists the enumeration's lines unmarked; diagnostic placement differs
+HON040 REQPREXP: the RNF1528 marker column not matched
+HON041 REQPREXP: the RNF1529 marker column not matched
+HON042 REQPREXP: the marker column not matched
+HON051 /SET CCSID(*CHAR:*JOBRUN): IBM lists CCSID(JOBRUN) on the data it covers
+HON052 /SET and /RESTORE: the directives' listing lines and diagnostics not matched

@@ -1,0 +1,24 @@
+**FREE
+ctl-opt dftactgrp(*no);
+dcl-f QSYSPRT printer(132);
+dcl-ds line len(132) end-ds;
+dcl-enum color;
+  red 'R';
+  green 'G';
+end-enum;
+dcl-enum size qualified;
+  small 1;
+  big 10;
+end-enum;
+dcl-s s packed(5:0);
+line = red + green + ' ' + %char(size.big + size.small);
+write QSYSPRT line;
+s = size.big;
+select s;
+  when-is size.small;
+    line = 'small';
+  when-is size.big;
+    line = 'big';
+endsl;
+write QSYSPRT line;
+*inlr = *on;

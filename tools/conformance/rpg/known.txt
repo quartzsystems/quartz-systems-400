@@ -31,3 +31,4 @@ SQL056 DESCRIBE gives dates and times the job's CCSID: 273 on pub400, 37 here
 SQL057 the job's CCSID (273 on pub400, 37 here) in the entries of dates and markers; IBM leaves earlier bytes in an extended entry's reserved area
 SQL058 a SENSITIVE cursor is refused with SQL0243: QS/400 reads a cursor's rows when it opens (BLOCKED(rel))
 SQL067 BEGIN/END DECLARE SECTION in RPG: SQL0084 on pub400, accepted and ignored here (kept so by decision, the compound statements are refused as IBM)
+HON013 a parameter line after an OVERLOAD prototype: IBM reads it as an EVAL without an operator (RNF5347) and the END-PR of the next group as out of sequence; QS/400 reports RNF5377 and RNF7503 there and takes END-PR as ending the group
