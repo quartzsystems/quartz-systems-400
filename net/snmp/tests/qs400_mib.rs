@@ -38,18 +38,19 @@ fn parse(text: &str) -> BTreeMap<String, Def> {
     for line in text.lines() {
         let line = line.split("--").next().unwrap_or("");
         let t = line.trim();
-        if !line.starts_with(' ') {
-            if let Some((name, rest)) = t.split_once(char::is_whitespace) {
-                if let Some(m) = MACROS.iter().find(|m| rest.trim_start().starts_with(**m)) {
-                    cur = Some((
-                        name.to_string(),
-                        Def {
-                            macro_: (*m).to_string(),
-                            ..Def::default()
-                        },
-                    ));
-                }
-            }
+        let head = (!line.starts_with(' '))
+            .then(|| t.split_once(char::is_whitespace))
+            .flatten();
+        if let Some((name, rest)) = head
+            && let Some(m) = MACROS.iter().find(|m| rest.trim_start().starts_with(**m))
+        {
+            cur = Some((
+                name.to_string(),
+                Def {
+                    macro_: (*m).to_string(),
+                    ..Def::default()
+                },
+            ));
         }
         let Some((_, def)) = cur.as_mut() else {
             continue;

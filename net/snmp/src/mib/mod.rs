@@ -9,9 +9,12 @@
 //!   `next`, the two-phase `SET`.
 //! - [`index`]: table index encodings.
 //! - [`host`]: the data the modules read, in groups, and [`host::MemHost`].
+//! - [`modules`]: every MIB module and the agent's and subagent's sets.
+//! - [`linux`]: the readers of what Linux knows.
 
 pub mod host;
 pub mod index;
+pub mod linux;
 pub mod modules;
 mod tree;
 
