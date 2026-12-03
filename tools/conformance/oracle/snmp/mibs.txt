@@ -1,0 +1,202 @@
+# QSYS/QANMMIB members (primary V7R1M0): module name and root OIDs only
+## IBMSNMPSA records=432
+SUBAGENT-MIB DEFINITIONS ::= BEGIN 
+ibm OBJECT IDENTIFIER ::= { enterprises 2 } 
+ibmResearch OBJECT IDENTIFIER ::= { ibm 2 } 
+saMIB OBJECT IDENTIFIER ::= { ibmResearch 12 } 
+## IBMRWS records=250
+IBM-AS400-RWS-MIB DEFINITIONS ::= BEGIN 
+ibm OBJECT IDENTIFIER ::= { enterprises 2 } 
+ibmProd OBJECT IDENTIFIER ::= { ibm 6 } 
+ibmAs400Agent OBJECT IDENTIFIER ::= { ibmProd 11 } 
+ibmAs400Rws OBJECT IDENTIFIER ::= { ibmAs400Agent 1 } 
+rwsGeneralInfo OBJECT IDENTIFIER ::= { ibmAs400Rws 99 } 
+## IBMCLTM records=1346
+CLIENT-MIB DEFINITIONS ::= BEGIN 
+ibm OBJECT IDENTIFIER ::= { enterprises 2 } 
+ibmProd OBJECT IDENTIFIER ::= { ibm 6 } 
+clientMgmtSubAgent OBJECT IDENTIFIER ::= { ibmProd 50 } 
+clntSystem OBJECT IDENTIFIER ::= { clientMgmtSubAgent 1 } 
+clntHardware OBJECT IDENTIFIER ::= { clientMgmtSubAgent 2 } 
+clntSoftware OBJECT IDENTIFIER ::= { clientMgmtSubAgent 3 } 
+## IBMNV6SA records=39
+NV6000-MIB DEFINITIONS ::= BEGIN 
+ibm OBJECT IDENTIFIER ::= { enterprises 2 } 
+ibmProd OBJECT IDENTIFIER ::= { ibm 6 } 
+netView6000SubAgent OBJECT IDENTIFIER ::= { ibmProd 4 } 
+nv6saComputerSystem OBJECT IDENTIFIER ::= { netView6000SubAgent 5 } 
+## IBMAPPN records=3920
+IBM-6611-APPN-MIB DEFINITIONS ::= BEGIN 
+ibm OBJECT IDENTIFIER ::= { enterprises 2 } 
+ibmProd OBJECT IDENTIFIER ::= { ibm 6 } 
+ibm6611 OBJECT IDENTIFIER ::= { ibmProd 2 } 
+ibmappn OBJECT IDENTIFIER ::= { ibm6611 13 } 
+ibmappnNode OBJECT IDENTIFIER ::= { ibmappn 1 } 
+ibmappnGeneralInfoAndCaps OBJECT IDENTIFIER ::= { ibmappnNode 1 } 
+ibmappnNnUniqueInfoAndCaps OBJECT IDENTIFIER ::= { ibmappnNode 2 } 
+ibmappnEnUniqueCaps OBJECT IDENTIFIER ::= { ibmappnNode 3 } 
+ibmappnPortInformation OBJECT IDENTIFIER ::= { ibmappnNode 4 } 
+ibmappnLinkStationInformation OBJECT IDENTIFIER ::= { ibmappnNode 5 } 
+ibmappnSnmpInformation OBJECT IDENTIFIER ::= { ibmappnNode 6 } 
+ibmappnNn OBJECT IDENTIFIER ::= { ibmappn 2 } 
+ibmappnNnTopo OBJECT IDENTIFIER ::= { ibmappnNn 1 } 
+ibmappnNnTopology OBJECT IDENTIFIER ::= { ibmappnNn 3 } 
+ibmappnLocalTopology OBJECT IDENTIFIER ::= { ibmappn 3 } 
+ibmappnLocalThisNode OBJECT IDENTIFIER ::= { ibmappnLocalTopology 1 } 
+ibmappnLocalGeneral OBJECT IDENTIFIER ::= { ibmappnLocalThisNode 1} 
+ibmappnLocalNnSpecific OBJECT IDENTIFIER ::= { ibmappnLocalThisNode 2} 
+ibmappnLocalTg OBJECT IDENTIFIER ::= { ibmappnLocalThisNode 3} 
+ibmappnLocalEnTopology OBJECT IDENTIFIER ::= { ibmappnLocalTopology 2 } 
+ibmappnDir OBJECT IDENTIFIER ::= { ibmappn 5 } 
+ibmappnDirPerf OBJECT IDENTIFIER ::= { ibmappnDir 1 } 
+
+# Object names and their parent arcs (IBMCLTM, IBMRWS, IBMSNMPSA): the OIDs QS/400 serves or answers noSuchObject for
+## IBMCLTM
+OBJECT-TYPE { enterprises 2 } 
+clntSystemTable { clntSystem 1 } 
+clntSystemEntry { clntSystemTable 1 } 
+clntSystemIndex { clntSystemEntry 1 } 
+clntSysName { clntSystemEntry 2 } 
+clntSysDescr { clntSystemEntry 3 } 
+clntCommunity { clntSystemEntry 4 } 
+clntIpAddress { clntSystemEntry 5 } 
+clntAppnCpNetId { clntSystemEntry 6 } 
+clntMemorySize { clntSystemEntry 7 } 
+clntSystemUpTime { clntSystemEntry 8 } 
+clntSystemStatus { clntSystemEntry 9 } 
+clntSupportMibII { clntSystemEntry 10 } 
+clntSupportHostMib { clntSystemEntry 11 } 
+clntSupportAppnMib { clntSystemEntry 12 } 
+clntSupportDmiMib { clntSystemEntry 13 } 
+clntLastHwRefresh { clntSystemEntry 14 } 
+clntLastSwRefresh { clntSystemEntry 15 } 
+clntSysContact { clntSystemEntry 16 } 
+clntSysLocation { clntSystemEntry 17 } 
+clntMachineType { clntSystemEntry 18 } 
+clntMachineModel { clntSystemEntry 19 } 
+clntUserProfile { clntSystemEntry 20 } 
+clntOwner { clntSystemEntry 21 } 
+clntOwnerPhone { clntSystemEntry 22 } 
+clntOwnerOffice { clntSystemEntry 23 } 
+clntStorageTable { clntHardware 1 } 
+clntStorageEntry { clntStorageTable 1 } 
+clntStorageIndex { clntStorageEntry 1 } 
+clntStorageType { clntStorageEntry 2 } 
+clntStorageDescr { clntStorageEntry 3 } 
+clntStorageAllocationUnits { clntStorageEntry 4 } 
+clntStorageSize { clntStorageEntry 5 } 
+clntStorageUsed { clntStorageEntry 6 } 
+clntStorageAllocationFailures { clntStorageEntry 7 } 
+clntDeviceTable { clntHardware 2 } 
+clntDeviceEntry { clntDeviceTable 1 } 
+clntDeviceIndex { clntDeviceEntry 1 } 
+clntDeviceType { clntDeviceEntry 2 } 
+clntDeviceDescr { clntDeviceEntry 3 } 
+clntDeviceID { clntDeviceEntry 4 } 
+clntDeviceStatus { clntDeviceEntry 5 } 
+clntDeviceErrors { clntDeviceEntry 6 } 
+clntProcessorTable { clntHardware 3 } 
+clntProcessorEntry { clntProcessorTable 1 } 
+clntProcessorFrwID { clntProcessorEntry 1 } 
+clntProcessorLoad { clntProcessorEntry 2 } 
+clntNetworkTable { clntHardware 4 } 
+clntNetworkEntry { clntNetworkTable 1 } 
+clntNetworkIfIndex { clntNetworkEntry 1 } 
+clntPrinterTable { clntHardware 5 } 
+clntPrinterEntry { clntPrinterTable 1 } 
+clntPrinterStatus { clntPrinterEntry 1 } 
+clntPrinterDetectedErrorState { clntPrinterEntry 2 } 
+clntDiskStorageTable { clntHardware 6 } 
+clntDiskStorageEntry { clntDiskStorageTable 1 } 
+clntDiskStorageAccess { clntDiskStorageEntry 1 } 
+clntDiskStorageMedia { clntDiskStorageEntry 2 } 
+clntDiskStorageRemoveble { clntDiskStorageEntry 3 } 
+clntDiskStorageCapacity { clntDiskStorageEntry 4 } 
+clntPartitionTable { clntHardware 7 } 
+clntPartitionEntry { clntPartitionTable 1 } 
+clntPartitionIndex { clntPartitionEntry 1 } 
+clntPartitionLabel { clntPartitionEntry 2 } 
+clntPartitionID { clntPartitionEntry 3 } 
+clntPartitionSize { clntPartitionEntry 4 } 
+clntPartitionFSIndex { clntPartitionEntry 5 } 
+clntFSTable { clntHardware 8 } 
+clntFSEntry { clntFSTable 1 } 
+clntFSIndex { clntFSEntry 1 } 
+clntFSMountPoint { clntFSEntry 2 } 
+clntFSRemoteMountPoint { clntFSEntry 3 } 
+clntFSType { clntFSEntry 4 } 
+clntFSAccess { clntFSEntry 5 } 
+clntFSBootable { clntFSEntry 6 } 
+clntFSStorageIndex { clntFSEntry 7 } 
+clntFSLastFullBackupDate { clntFSEntry 8 } 
+clntFSLastPartialBackupDate { clntFSEntry 9 } 
+clntSWInstalledTable { clntSoftware 1 } 
+clntSWInstalledEntry { clntSWInstalledTable 1 } 
+clntSWInstalledIndex { clntSWInstalledEntry 1 } 
+clntSWInstalledManf { clntSWInstalledEntry 2 } 
+clntSWInstalledID { clntSWInstalledEntry 3 } 
+clntSWInstalledVersion { clntSWInstalledEntry 4 } 
+clntSWInstalledDateTime { clntSWInstalledEntry 5 } 
+clntSWInstalledType { clntSWInstalledEntry 6 } 
+clntSWInstalledPath { clntSWInstalledEntry 7 } 
+clntSWInstalledOption { clntSWInstalledEntry 8 } 
+clntSWInstalledLoad { clntSWInstalledEntry 9 } 
+clntSWInstalledStatus { clntSWInstalledEntry 10 } 
+clntSWInstalledSoftwareName { clntSWInstalledEntry 11 } 
+clntSWInstalledSerialNumber { clntSWInstalledEntry 12 } 
+clntSWFixTable { clntSoftware 3 } 
+clntSWFixEntry { clntSWFixTable 1 } 
+clntSWFixIndex { clntSWFixEntry 1 } 
+clntSWFixID { clntSWFixEntry 2 } 
+## IBMRWS
+OBJECT-TYPE { enterprises 2 } 
+rwsNumCtls { rwsGeneralInfo 1 } 
+rwsTable { ibmAs400Rws 1 } 
+rwsEntry { rwsTable 1 } 
+rwsCtlName { rwsEntry 1 } 
+rwsOperState { rwsEntry 2 } 
+rwsAppcDevName { rwsEntry 3 } 
+rwsAppcDevState { rwsEntry 4 } 
+rwsAppcCtlName { rwsEntry 5 } 
+rwsCpName { rwsEntry 6 } 
+rwsType { rwsEntry 7 } 
+rwsModel { rwsEntry 8 } 
+rwsSerial { rwsEntry 9 } 
+rwsRelease { rwsEntry 10 } 
+rwsDevTable { ibmAs400Rws 2 } 
+rwsDevEntry { rwsDevTable 1 } 
+rwsDevCtlName { rwsDevEntry 1 } 
+rwsDevName { rwsDevEntry 2 } 
+rwsDevOperState { rwsDevEntry 3 } 
+rwsDevSerial { rwsDevEntry 4 } 
+## IBMSNMPSA
+OBJECT-TYPE { enterprises 2 } 
+saDefaultTimeout { saMIB 1 } 
+saMaxTimeout { saMIB 2 } 
+saAllowDuplicateIDs { saMIB 3 } 
+saNumber { saMIB 4 } 
+saAllPacketsIn { saMIB 5 } 
+saAllPacketsOut { saMIB 6 } 
+saTable { saMIB 7 } 
+saEntry { saTable 1 } 
+saIndex { saEntry 1 } 
+saIdentifier { saEntry 2 } 
+saDescription { saEntry 3 } 
+saStatus { saEntry 4 } 
+saStatusChangeTime { saEntry 5 } 
+saProtocol { saEntry 6 } 
+saProtocolVersion { saEntry 7 } 
+saProtocolRelease { saEntry 8 } 
+saTransport { saEntry 9 } 
+saTransportAddress { saEntry 10 } 
+saTimeout { saEntry 11 } 
+saMaxVarBinds { saEntry 12 } 
+saPacketsIn { saEntry 13 } 
+saPacketsOut { saEntry 14 } 
+saTreeTable { saMIB 8 } 
+saTreeEntry { saTreeTable 1 } 
+saTsubtree { saTreeEntry 1 } 
+saTpriority { saTreeEntry 2 } 
+saTindex { saTreeEntry 3 } 
+saTstatus { saTreeEntry 4 } 
+saTtimeout { saTreeEntry 5 } 

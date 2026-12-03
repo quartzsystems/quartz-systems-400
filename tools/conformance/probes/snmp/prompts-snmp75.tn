@@ -1,0 +1,143 @@
+# SNMP handoff: the 7.5 SNMP commands' prompts on pub400 (V7R5M0): the
+# VACM commands exist only there, CHGSNMPA and ADDUSRSNMP have more
+# parameters than at 7.1. Prompted with F4, F10 and Page Down, left with
+# F12. Nothing runs.
+settle 3000
+key enter
+wait "Main Menu"
+timeout 30000
+type call qcmd
+key enter
+wait "Command Entry"
+continue
+key eraseinput
+type chgsnmpa
+key f4
+settle 1500
+snap prompt-chgsnmpa-75
+key f10
+settle 1200
+snap prompt-chgsnmpa-75-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-chgsnmpa-75-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-chgsnmpa-75-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type addusrsnmp
+key f4
+settle 1500
+snap prompt-addusrsnmp-75
+key f10
+settle 1200
+snap prompt-addusrsnmp-75-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-addusrsnmp-75-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-addusrsnmp-75-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type chgusrsnmp
+key f4
+settle 1500
+snap prompt-chgusrsnmp-75
+key f10
+settle 1200
+snap prompt-chgusrsnmp-75-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-chgusrsnmp-75-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-chgusrsnmp-75-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type addvacsnmp
+key f4
+settle 1500
+snap prompt-addvacsnmp-75
+key f10
+settle 1200
+snap prompt-addvacsnmp-75-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-addvacsnmp-75-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-addvacsnmp-75-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type chgvacsnmp
+key f4
+settle 1500
+snap prompt-chgvacsnmp-75
+key f10
+settle 1200
+snap prompt-chgvacsnmp-75-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-chgvacsnmp-75-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-chgvacsnmp-75-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type rmvvacsnmp
+key f4
+settle 1500
+snap prompt-rmvvacsnmp-75
+key f10
+settle 1200
+snap prompt-rmvvacsnmp-75-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-rmvvacsnmp-75-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-rmvvacsnmp-75-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type go cmdsnmp
+key enter
+settle 1500
+snap menu-cmdsnmp-75
+key pgdn
+settle 1000
+snap menu-cmdsnmp-75-2
+key f12
+settle 1500
+key eraseinput
+type cfgtcpsnmp
+key enter
+wait "Selection or command"
+snap menu-cfgtcpsnmp-75
+key f12
+settle 1500

@@ -1,0 +1,24 @@
+ CMDSNMP                         SNMP Commands                                  
+                                                                                
+ Select one of the following:                                                   
+                                                                                
+   Commands                                                                     
+      1. Add Community for SNMP                                      ADDCOMSNMP 
+      2. Add User for SNMP                                           ADDUSRSNMP 
+      3. Configure TCP/IP SNMP                                       CFGTCPSNMP 
+      4. Change Community for SNMP                                   CHGCOMSNMP 
+      5. Change SNMP Attributes                                      CHGSNMPA   
+      6. Change User for SNMP                                        CHGUSRSNMP 
+      7. Remove Community for SNMP                                   RMVCOMSNMP 
+      8. Remove User for SNMP                                        RMVUSRSNMP 
+                                                                                
+   Related Command Menus                                                        
+      9. TCP/IP Commands                                             CMDTCP     
+                                                                                
+                                                                                
+                                                                         Bottom 
+ Selection or command                                                           
+ ===>                                                                           
+                                                                                
+ F3=Exit   F4=Prompt   F9=Retrieve   F12=Cancel   F16=Major menu                
+ (C) COPYRIGHT IBM CORP. 1980, 2021.                                            

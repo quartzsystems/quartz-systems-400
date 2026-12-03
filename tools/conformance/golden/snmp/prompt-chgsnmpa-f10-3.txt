@@ -1,0 +1,24 @@
+                        Change SNMP Attributes (CHGSNMPA)                       
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Allow duplicate identifiers  . .   *NO           *SAME, *YES, *NO              
+ SNMP engine identifier . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ SNMP engine boots  . . . . . . .   63            0-2147483647, *SAME, *DFT     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

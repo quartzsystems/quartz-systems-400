@@ -1,0 +1,24 @@
+                        Change User for SNMP (CHGUSRSNMP)                       
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ User name  . . . . . . . . . . . USRNAME                                       
+                                                                                
+ Authentication protocol  . . . . AUTPCL         *SAME                          
+ Authentication password  . . . . AUTPWD         *SAME                          
+                                                                                
+                                                                                
+                                                                                
+ Privacy protocol . . . . . . . . PVYPCL         *SAME                          
+ Privacy password . . . . . . . . PVYPWD         *SAME                          
+                                                                                
+                                                                                
+                                                                                
+ Storage type . . . . . . . . . . STGTYPE        *SAME                          
+ Log set requests . . . . . . . . LOGSET         *SAME                          
+ Log get requests . . . . . . . . LOGGET         *SAME                          
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Function key not allowed.                                                      

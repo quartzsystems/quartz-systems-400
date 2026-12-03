@@ -1,0 +1,24 @@
+                         Add User for SNMP (ADDUSRSNMP)                         
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ User name  . . . . . . . . . . .                                               
+ Authentication protocol  . . . .   *HMACSHA      *HMACSHA, *HMACMD5, *NONE     
+ Authentication password  . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Privacy protocol . . . . . . . .   *CBCDES       *CBCDES, *NONE                
+ Privacy password . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Key type . . . . . . . . . . . .   *LOCALIZED                                  
+ Storage type . . . . . . . . . .   *NONVOLATILE  *NONVOLATILE, *PERMANENT...   
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

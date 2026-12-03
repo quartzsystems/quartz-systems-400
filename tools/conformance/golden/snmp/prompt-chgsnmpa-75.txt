@@ -1,0 +1,24 @@
+                        Change SNMP Attributes (CHGSNMPA)                       
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ System description . . . . . . . SYSD           *NONE                          
+                                                                                
+                                                                                
+                                                                                
+ System contact . . . . . . . . . SYSCONTACT     *NONE                          
+                                                                                
+                                                                                
+                                                                                
+ System location  . . . . . . . . SYSLOC         *NONE                          
+                                                                                
+                                                                                
+                                                                                
+ Send authentication traps  . . . SNDAUTTRP      *YES                           
+ Automatic start  . . . . . . . . AUTOSTART      *NO                            
+ Object access  . . . . . . . . . OBJACC         *READ                          
+ Log set requests . . . . . . . . LOGSET         *NO                            
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

@@ -1,0 +1,24 @@
+                         Add VACM for SNMP (ADDVACSNMP)                         
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Rule name  . . . . . . . . . . . RULNAME                                       
+ Access type  . . . . . . . . . . ACCTYPE        *INCLUDE                       
+ View type  . . . . . . . . . . . VIEWTYPE       *ALL                           
+                                                                                
+ Object identifiers . . . . . . . OBJID          *ALL                           
+                                                                                
+                           + for more values                                    
+                                                                                
+ User names . . . . . . . . . . . USRNAME        *ALL                           
+                                                                                
+                           + for more values                                    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

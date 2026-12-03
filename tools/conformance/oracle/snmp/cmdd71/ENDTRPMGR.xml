@@ -1,0 +1,1 @@
+<QcdCLCmd DTDVersion="1.0"><Cmd CmdName="ENDTRPMGR" CmdLib="QSYS" CCSID="37" HlpPnlGrp="QHTOMCMD" HlpPnlGrpLib="__LIBL" HlpID="ENDTRPMGR" MaxPos="99" Prompt="End Trap Manager" MsgF="QCPFMSG" MsgFLib="__LIBL" ExecBatch="YES" ChgCmdExit="NO" RtvCmdExit="NO"></Cmd></QcdCLCmd>

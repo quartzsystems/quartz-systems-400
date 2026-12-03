@@ -1,0 +1,24 @@
+                        Change SNMP Attributes (CHGSNMPA)                       
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ System description . . . . . . .   *NONE                                       
+                                                                                
+                                                                                
+                                                                                
+ System contact . . . . . . . . .   *NONE                                       
+                                                                                
+                                                                                
+                                                                                
+ System location  . . . . . . . .   *NONE                                       
+                                                                                
+                                                                                
+                                                                                
+ Send authentication traps  . . .   *YES          *SAME, *YES, *NO              
+ Automatic start  . . . . . . . .   *NO           *SAME, *YES, *NO              
+ Object access  . . . . . . . . .   *READ         *SAME, *READ, *WRITE, *NONE   
+ Log set requests . . . . . . . .   *NO           *SAME, *YES, *NO              
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

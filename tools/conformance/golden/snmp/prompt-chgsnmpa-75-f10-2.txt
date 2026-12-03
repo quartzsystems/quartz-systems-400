@@ -1,0 +1,24 @@
+                        Change SNMP Attributes (CHGSNMPA)                       
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Log get requests . . . . . . . . LOGGET         *NO                            
+ Log traps  . . . . . . . . . . . LOGTRP         *NO                            
+ Trap managers:                   TRPMGR                                        
+   Manager internet address . . .                *NONE                          
+                                                                                
+   Manager internet address mask                                                
+                                                                                
+   Community or user name . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+   Translate community name . . .                                               
+   Message type . . . . . . . . .                                               
+                           + for more values                                    
+                                                                                
+                                                                                
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

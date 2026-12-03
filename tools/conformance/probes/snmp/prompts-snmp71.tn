@@ -1,0 +1,258 @@
+# SNMP handoff: the SNMP commands' prompts and menus on the primary
+# (V7R1M0). Each command is prompted with F4; the prompt, F10 and two Page
+# Downs are captured and left with F12. Nothing runs. Option 2 of
+# CFGTCPSNMP lists communities: review the capture before committing it.
+wait "Sign On"
+signon
+settle 3000
+timeout 30000
+key enter
+settle 2000
+type call qcmd
+key enter
+wait "Command Entry"
+continue
+key eraseinput
+type chgsnmpa
+key f4
+settle 1500
+snap prompt-chgsnmpa
+key f10
+settle 1200
+snap prompt-chgsnmpa-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-chgsnmpa-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-chgsnmpa-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type addcomsnmp
+key f4
+settle 1500
+snap prompt-addcomsnmp
+key f10
+settle 1200
+snap prompt-addcomsnmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-addcomsnmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-addcomsnmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type chgcomsnmp
+key f4
+settle 1500
+snap prompt-chgcomsnmp
+key f10
+settle 1200
+snap prompt-chgcomsnmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-chgcomsnmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-chgcomsnmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type rmvcomsnmp
+key f4
+settle 1500
+snap prompt-rmvcomsnmp
+key f10
+settle 1200
+snap prompt-rmvcomsnmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-rmvcomsnmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-rmvcomsnmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type addusrsnmp
+key f4
+settle 1500
+snap prompt-addusrsnmp
+key f10
+settle 1200
+snap prompt-addusrsnmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-addusrsnmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-addusrsnmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type chgusrsnmp
+key f4
+settle 1500
+snap prompt-chgusrsnmp
+key f10
+settle 1200
+snap prompt-chgusrsnmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-chgusrsnmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-chgusrsnmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type rmvusrsnmp
+key f4
+settle 1500
+snap prompt-rmvusrsnmp
+key f10
+settle 1200
+snap prompt-rmvusrsnmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-rmvusrsnmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-rmvusrsnmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type strtrpmgr
+key f4
+settle 1500
+snap prompt-strtrpmgr
+key f10
+settle 1200
+snap prompt-strtrpmgr-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-strtrpmgr-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-strtrpmgr-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type endtrpmgr
+key f4
+settle 1500
+snap prompt-endtrpmgr
+key f10
+settle 1200
+snap prompt-endtrpmgr-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-endtrpmgr-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-endtrpmgr-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type strtcpsvr server(*snmp)
+key f4
+settle 1500
+snap prompt-strtcpsvr-snmp
+key f10
+settle 1200
+snap prompt-strtcpsvr-snmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-strtcpsvr-snmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-strtcpsvr-snmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type endtcpsvr server(*snmp)
+key f4
+settle 1500
+snap prompt-endtcpsvr-snmp
+key f10
+settle 1200
+snap prompt-endtcpsvr-snmp-f10
+key reset
+key pgdn
+settle 1000
+snap prompt-endtcpsvr-snmp-f10-2
+key reset
+key pgdn
+settle 1000
+snap prompt-endtcpsvr-snmp-f10-3
+key reset
+key f12
+wait "Command Entry"
+key eraseinput
+type go cmdsnmp
+key enter
+settle 1500
+snap menu-cmdsnmp
+key pgdn
+settle 1000
+snap menu-cmdsnmp-2
+key f12
+settle 1500
+key eraseinput
+type go cmdcom
+key enter
+settle 1500
+snap menu-cmdcom
+key f12
+settle 1500
+key eraseinput
+type go cmdtrp
+key enter
+settle 1500
+snap menu-cmdtrp
+key f12
+settle 1500
+key eraseinput
+type cfgtcpsnmp
+key enter
+wait "Selection or command"
+snap menu-cfgtcpsnmp
+type 2
+key enter
+settle 2500
+snap cfgtcpsnmp-2-communities
+key f12
+settle 1500

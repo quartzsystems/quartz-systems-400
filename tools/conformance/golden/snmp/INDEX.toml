@@ -1,0 +1,272 @@
+[[golden]]
+name = "prompt-chgsnmpa"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-chgsnmpa-f10-2"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-chgsnmpa-f10-3"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-addcomsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-chgcomsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-chgcomsnmp-f10"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-rmvcomsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-addusrsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-chgusrsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-chgusrsnmp-f10"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-rmvusrsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-strtrpmgr"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-endtrpmgr"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-strtcpsvr-snmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-endtcpsvr-snmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "menu-cmdsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "menu-cmdsnmp-2"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "menu-cmdcom"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "menu-cmdtrp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "menu-cfgtcpsnmp"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "cfgtcpsnmp-2-communities"
+source = "oracle"
+release = ""
+date = "2026-12-03"
+script = "prompts-snmp71"
+width = 80
+
+[[golden]]
+name = "prompt-chgsnmpa-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-chgsnmpa-75-f10-2"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-chgsnmpa-75-f10-3"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-addusrsnmp-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-chgusrsnmp-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-chgusrsnmp-75-f10"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-addvacsnmp-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-chgvacsnmp-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-chgvacsnmp-75-f10"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "prompt-rmvvacsnmp-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "menu-cmdsnmp-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "menu-cmdsnmp-75-2"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+
+[[golden]]
+name = "menu-cfgtcpsnmp-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-03"
+script = "prompts-snmp75"
+width = 80
+

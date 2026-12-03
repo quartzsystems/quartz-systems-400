@@ -1,0 +1,24 @@
+                        Remove VACM for SNMP (RMVVACSNMP)                       
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Rule name  . . . . . . . . . . . RULNAME                                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

@@ -1,0 +1,24 @@
+                     Change Community for SNMP (CHGCOMSNMP)                     
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Community name . . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Translate community name . . . .   *YES          *YES, *NO                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

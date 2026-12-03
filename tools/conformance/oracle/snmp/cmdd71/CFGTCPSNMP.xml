@@ -1,0 +1,1 @@
+<QcdCLCmd DTDVersion="1.0"><Cmd CmdName="CFGTCPSNMP" CmdLib="QSYS" CCSID="37" HlpPnlGrp="QHTOSCMD" HlpPnlGrpLib="__LIBL" HlpID="CFGTCPSNMP" MaxPos="0" Prompt="Configure TCP/IP SNMP" MsgF="QCPFMSG" MsgFLib="__LIBL" ExecBatch="NO" ChgCmdExit="NO" RtvCmdExit="NO"></Cmd></QcdCLCmd>

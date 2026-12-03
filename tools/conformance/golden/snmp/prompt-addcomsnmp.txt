@@ -1,0 +1,24 @@
+                       Add Community for SNMP (ADDCOMSNMP)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Community name . . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Translate community name . . . .   *YES          *YES, *NO                     
+ Manager internet address:                                                      
+   Manager internet address . . .   *ANY                                        
+                                                                                
+   Manager internet address mask                                                
+                                                                                
+                + for more values                                               
+ Object access  . . . . . . . . .   *SNMPATR      *SNMPATR, *READ, *WRITE...    
+ Log set requests . . . . . . . .   *SNMPATR      *SNMPATR, *YES, *NO           
+ Log get requests . . . . . . . .   *SNMPATR      *SNMPATR, *YES, *NO           
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

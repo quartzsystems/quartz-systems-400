@@ -1,0 +1,24 @@
+                        Change SNMP Attributes (CHGSNMPA)                       
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Log get requests . . . . . . . .   *NO           *SAME, *YES, *NO              
+ Log traps  . . . . . . . . . . .   *NO           *SAME, *YES, *NO              
+ Trap managers:                                                                 
+   Manager internet address . . .   *NONE                                       
+                                                                                
+   Manager internet address mask                                                
+                                                                                
+   Community name . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+   Translate community name . . .                 *YES, *NO                     
+                + for more values                                               
+ Allow SNMPv3 support . . . . . .   *NO           *SAME, *YES, *NO              
+ Default sub-agent timeout  . . .   5             1-3600, *SAME, *DFT           
+ Maximum sub-agent timeout  . . .   60            1-3600, *SAME, *DFT           
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                
