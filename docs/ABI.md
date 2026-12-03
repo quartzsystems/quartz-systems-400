@@ -42,9 +42,12 @@ The job record begins with three words generated code touches:
 | 0 | `pending` | `u64`, nonzero while an exception percolates |
 | 8 | `cur_region` | `u32`, the `monitor` region the running code is in, 0 outside every region |
 | 12 | `cur_stmt` | `u32`, the statement the running code is at |
+| 16 | `depth` | `u32`, the call-stack depth: entries entered and not yet left (code generator version 2) |
 
 Generated code stores `cur_region` before every call and every
 runtime call that can raise, and `cur_stmt` at every `debug.stmt`.
+`enter` and `leave` keep `depth`; a prologue reads it once, before
+`enter`, to name the owner of the argument pointers it makes (§3.1).
 The runtime's `enter` copies both into the caller's call-stack entry
 and `leave` restores them, so each suspended entry's region and
 statement are known at raise time (§7) and for the call stack display.
@@ -93,17 +96,115 @@ proc(env: i64, argc: i64, opdesc: i64, [retbuf: i64,] params...) -> [value]
   `mi::opdesc`). The codes are a QS/400 reading of `CEEDOD`'s.
 - `retbuf`: present when the return type is not a register type; the
   caller provides storage of the type's size and the callee writes it.
-- Parameters in declaration order: a by-reference parameter is the
-  native address of the caller's storage (an `*OMIT` argument is 0); a
+- Parameters in declaration order: a by-reference parameter is a
+  16-byte pointer to the caller's storage, an `i128` like a pointer
+  passed by value (§3.1; an `*OMIT` argument is the null pointer); a
   by-value parameter of a register type is the value itself; a by-value
-  parameter of a storage type is the address of the caller's storage,
-  and the callee copies it into its own frame on entry.
+  parameter of a storage type is the native address of the caller's
+  storage, and the callee copies it into its own frame on entry.
 - The return value, for a register return type, in the convention's
   return register.
 
 Register types map to Cranelift types: `i8 u8 ind` are `i8` (`ind` is
 0 or 1 in a register, `'0'`/`'1'` in storage), `i16 u16` `i16`, `i32
 u32` `i32`, `i64 u64` `i64`, `f32`, `f64`, `ptr procptr` `i128`.
+
+Code generator version 1 (V1R1M0, V1R2M0) passed a by-reference
+argument as an 8-byte native address. Version 2 passes a pointer, as
+IBM i does, for two reasons: a parameter passed by reference and a
+pointer passed by value are then the same argument, so a call through
+a procedure pointer whose prototype says one while the procedure
+declares the other works (HTTPAPI's `recvdoc` calls `rcvToBuf` that
+way); and the callee learns which entry owns the storage behind a
+parameter, so `%ADDR` of the parameter addresses the caller's space and
+lives as long as the caller does (HTTPAPI's `getBufferInfo`).
+
+### 3.1 Argument pointers
+
+A pointer a caller makes for its own storage would cost a runtime call
+per argument if it named a space (§4). It is an *argument pointer*
+instead, built inline from the storage's native address:
+
+| Bytes | Field | Meaning |
+|---|---|---|
+| 0 | kind | 4 (`PtrKind::Arg`) |
+| 1 | flags | bit 0: the owner's automatic storage (its frame space, §4) |
+| 2-3 | owner | the call-stack depth of the entry that owns the storage, `u16`; `0xFFFF` deeper than that |
+| 4-7 | end | the low 32 bits of the address one past the argument's last byte |
+| 8-15 | address | the native address |
+
+The caller is the owner of its automatics, by-value parameters,
+literal and register temporaries (flag set) and of its large
+automatics, statics and imported data (flag clear; the runtime knows a
+static by its address). A program entry procedure's parameters come as
+native addresses (`argv`); its prologue makes them argument pointers
+owned by the entry's caller, each covering 16 MiB (a space's largest
+size), as the caller's storage may be longer than the parameter
+declares. Everything else is passed as the pointer
+it already is, moved on by the place's offset (added to bytes 8-15,
+which serves both forms): a based variable or a `[%p]` place passes its
+basing pointer (a space pointer the callee validates), and a
+by-reference parameter passed on passes the pointer it came in as, so
+the owner stays the entry that owns the storage. A based variable or a
+deref place with an offset or an index raises `MCH3601` in the caller
+when its pointer is null; a whole one passes the null pointer.
+
+The callee's prologue, before `enter`, takes each by-reference
+parameter's native address from its pointer: an argument pointer's
+bytes 8-15, null's 0, and any other kind through `deref` (a dead space
+raises `MCH3402` against the caller, as a caller's own `deref` did in
+version 1, and the procedure returns without entering). A pointer
+parameter passed by value that arrives as an argument pointer (the
+caller's prototype passed by reference) is made a space pointer there
+through `ptr_arg`, so no argument pointer is ever stored: they exist in
+registers and on the native stack only for the length of a call.
+
+`addr` of a place inside a by-reference parameter, a based variable or
+a deref place calls `ptr_arg` with the pointer moved on by the place's
+offset and the place's length: an argument pointer becomes a space
+pointer over that length or to the pointer's end, whichever is
+further, owned by the depth it names (the owner's frame space when its
+flag is set), so it dies when that entry returns and not before; a
+space pointer is returned as it is. Owner 0 (a Rust caller at command
+level) counts as 1, and `0xFFFF` as the depth `ptr_arg` runs at,
+which is never shallower than the owner. The runtime's other pointer
+functions accept an argument pointer as the bytes from its address to
+its end, refusing one whose owner is deeper than the running entry
+(`MCH3402`).
+
+### 3.2 Native procedures
+
+Bound procedures the runtime provides (`*SYSTEM` imports: `QLEAWI`,
+`QC2LE`, the RPG runtime's `_QRNX_*`, `QGLDCLNT`, `QSQCLI` and the
+rest) keep version 1's convention: a by-reference parameter is a native
+address. When the loader resolves a `*SYSTEM` import whose prototype in
+the importing module has a by-reference parameter, it places an
+*adaptor* there instead (`codegen::adaptor`, made once per procedure
+and prototype shape and kept for the process): it takes each
+by-reference pointer's native address as a prologue does (a `deref`
+that raises returns zeros, the caller's poll seeing the condition) and
+calls the procedure with the version 1 arguments. A prototype without
+one resolves to the procedure itself. A procedure pointer taken to a
+`*SYSTEM` import is the adaptor's address.
+
+Rust code that calls generated procedures (condition and cancel
+handlers, `XML-SAX`, `XML-INTO` and `DATA-INTO` handlers, user exit
+procedures, external procedures called dynamically) passes argument
+pointers it makes with `FatPtr::arg` over its native addresses, owned
+by the depth that called the runtime and covering 16 MiB, as a
+program's parameters do.
+
+### 3.3 Objects made by version 1
+
+A `*MODULE`, `*PGM` or `*SRVPGM` keeps the IR its code came from and
+the version of the code generator that made the code (`ModuleCode::
+version`, the module header's `codegen_version`). The payload formats
+are unchanged by version 2 (no `fmtcheck` version moves); what changed
+is the code inside. The loader translates a module made by another
+version again from its IR when it activates the program (`act::load`,
+counted in `Activator::retranslated`), and `QFRCCVNRST` and the release
+upgrade (`ile::store::retranslate`) write the new code back, so version
+1 and version 2 code never call each other.
 
 ## 4. Frames and storage
 
@@ -132,6 +233,9 @@ depth, grown over every automatic address the entry takes, so a pointer
 advanced past one automatic variable reads its neighbour (as on the
 machine, where the stack is one space) and dies when the entry returns.
 A static area, a heap block and a mapped user space keep exact bounds.
+`addr` of a place in a by-reference parameter, a based variable or a
+deref place goes through `ptr_arg` instead (§3.1): its storage is the
+owner's, not the entry's.
 Array indexes are bounds-checked against the declared element count;
 an index out of range raises `MCH0603`.
 
@@ -229,6 +333,7 @@ absent optional length is -1.
 | 56 | `auto_alloc` | `size, fill` | `i64` address of `size` bytes of `fill`, owned by the running entry |
 | 57 | `file_ref` | `file` | `i32` handle on the open file |
 | 58 | `file_bind` | `file, handle` | |
+| 59 | `ptr_arg` | `out, lo, hi, len` | 16 bytes at `out`: the pointer `lo, hi` as a space pointer, an argument pointer resolved over `len` bytes (-1: to its end) (§3.1) |
 
 `fileref` gives a handle (an index into the job's table of passed
 files) on the file as the running activation has it; `filebind` makes

@@ -214,7 +214,7 @@ and its documented `CONFIG_H` choices.
 
 | Project (licence) | What | Compiles | Runs |
 |---|---|---|---|
-| HTTPAPI 1.53 (BSD-2-Clause), `ScottKlement/httpapi` | HTTP client in RPG: the `HTTPAPIR4` service program and 33 examples | the 9 modules of the service program, `CRTSRVPGM`, the 3 examples run | `EXAMPLE1` (GET to a stream file) and `EXAMPLE15` (form POST, 302, GET) pass: the server gets the requests and the files hold the bytes served. `EXAMPLE16` (SOAP POST, `XML-INTO`) ends before it sends: BLOCKED(rel), the ABI items below |
+| HTTPAPI 1.53 (BSD-2-Clause), `ScottKlement/httpapi` | HTTP client in RPG: the `HTTPAPIR4` service program and 33 examples | the 9 modules of the service program, `CRTSRVPGM`, the 3 examples run | `EXAMPLE1` (GET to a stream file) and `EXAMPLE15` (form POST, 302, GET) pass: the server gets the requests and the files hold the bytes served. `EXAMPLE16` (SOAP POST, `XML-INTO`) ended before it sent on the two ABI items below, both fixed by code generator version 2 (`ABI.md` §3.1); `oss_net` runs it on Linux |
 | HTTPAPI over TLS | `COMMSSLR4` over GSKit | compiles | BLOCKED(rel): no ILE binding of `QSOSSLSR` (`gsk_*`) exists; `net/tls` has the semantics only (`docs/CERTS.md`), so `CONFIG_H` is built without `HAVE_SSLAPI` |
 | HTTPAPI NTLM | `NTLMR4`, `MD4R4`, `ENCRYPTR4` | no (`RNF7535` on prototypes with continued names, `RNF7503` on `MD4_CTX_t`'s positional `DIM` subfields; not chased) | built without `NTLM_SUPPORT` |
 | si-ibmi-apis (MIT), `jsranko/si-ibmi-apis` | IFS utility service programs (`SIISF`, `SIDIR`, `SIPATH`, `SIIOF`, `SIIMF`) and IBM's pure-RPG JSON parser `JSONPARSE` | counted by `oss_corpus` | BLOCKED(rel): `SIIOF` and `SIIMF` copy `QSYSINC/QRPGLESRC,FCNTL` and `SYSSTAT`, IBM's headers, which QS/400 does not ship; `JSONPARSE` is a `DATA-INTO` parser (see "Blocked" above) |
@@ -257,24 +257,22 @@ What running HTTPAPI found and fixed:
   `strtok`, `atoi`, `atoll`, `sscanf`, `cvthc`, `cvtch`, `QtqIconvOpen`,
   `iconv_open`, `iconv`, `iconv_close`, `_C_IFS_tmpnam`, `_CIPHER` MD5);
   the pad an `i64` needs after a second pointer (`ABI.md` §1).
-- BLOCKED(rel) (a change of the call ABI, `ABI.md` §3, which the V1R1M0 freeze of the module format holds to a version bump): a pointer taken to a by-reference parameter
-  (`%ADDR` of it) addresses a space the taking entry owns, so it dies
-  when that entry returns, though the storage is the caller's.
-  HTTPAPI's `getBufferInfo` hands `http_req` such a pointer to the
-  string `http_string` was given; `iconv` then finds it dead (`EFAULT`,
-  "CCSID conversion failed"). Letting such spaces outlive the entry was
-  tried and let a stale wider space cover later heap blocks; it needs
-  the runtime to know which entry owns the storage behind a parameter.
-- BLOCKED(rel) (the same ABI change): a parameter passed by reference and a pointer
-  passed by value are not interchangeable in a call through a
-  procedure pointer, as they are on IBM i. QS/400 passes a by-reference
-  argument as a native address and a pointer as a 16-byte fat pointer
-  (`ABI.md` §3); HTTPAPI's `recvdoc` calls `rcvToBuf` (data by
-  reference) through a prototype that passes `* value`, so
-  `http_string` (`EXAMPLE16`, past the block above) gets "Not all data
-  was written" (seen while the block above was worked around). Making
-  them agree means passing every by-reference argument as a fat
-  pointer, a change of the ABI.
+- Fixed by code generator version 2 (`ABI.md` §3.1 to §3.3): a pointer
+  taken to a by-reference parameter (`%ADDR` of it) addressed a space
+  the taking entry owned, so it died when that entry returned, though
+  the storage was the caller's (HTTPAPI's `getBufferInfo` to
+  `http_req` to `iconv`, `EFAULT`). A by-reference argument is now an
+  argument pointer that names its owner's invocation depth; `%ADDR`
+  of the parameter resolves to the owner's space (a heap block's or a
+  static's as is), so it lives as long as the storage.
+- Fixed the same way: a parameter passed by reference and a pointer
+  passed by value were not interchangeable in a call through a
+  procedure pointer, as they are on IBM i (HTTPAPI's `recvdoc` calling
+  `rcvToBuf` through a `* value` prototype). Both are 16-byte pointers
+  now. Objects made by version 1 are retranslated from their stored
+  IR when loaded; `*SYSTEM` natives keep the native-address
+  convention behind generated adaptors. `runtime/mi/tests/argptr.rs`
+  holds both cases.
 - Not fixed: `QCPFMSG` has no `CPExxxx` (`errno`) messages, so a
   program that sends one (HTTPAPI does when its debug file cannot be
   opened) gets `CPF2499` instead; `res_init` answers `ENOENT`.

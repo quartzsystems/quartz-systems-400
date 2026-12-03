@@ -23,7 +23,7 @@ The start of a `*MODULE` payload.
 |---|---|---|---|
 | 0 | 8 | magic | `QS400MOD` |
 | 8 | 4 | version | 1 |
-| 12 | 4 | codegen_version | the code generator that made the native output |
+| 12 | 4 | codegen_version | the code generator that made the native output: 2 since by-reference arguments became argument pointers (`ABI.md` §3.3); a module of an older version is retranslated from its IR when loaded |
 | 16 | 2 | ir_version | the IR format version of the IR section |
 | 18 | 1 | lang | 0 QIR, 1 RPGLE, 2 CLLE |
 | 19 | 1 | dbgview | 0 `*NONE`, 1 `*STMT`, 2 `*SOURCE`, 3 `*LIST`, 4 `*ALL` |
