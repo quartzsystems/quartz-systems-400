@@ -15,6 +15,7 @@ mod hostsvr;
 mod httpsvr;
 mod netsvr;
 mod small;
+pub mod snmp;
 mod starter;
 
 pub use builtin::{Ftp, HttpAdmin, Standard, Telnet};
@@ -26,6 +27,7 @@ pub use httpsvr::{
 };
 pub use netsvr::NetSvr;
 pub use small::{Lpd, Ntp};
+pub use snmp::Snmp;
 pub use starter::Starter;
 
 use tcpcfg::model::svr::ServerAttrs;

@@ -7,7 +7,7 @@
 //! not run, a server registered later, and `STRTCP`/`ENDTCP` through
 //! `tcpcfg`'s starter.
 
-use servers::framework::Standard;
+use servers::framework::{Snmp, Standard};
 use servers::{Env, Framework, Instance, JobStart, Request, TcpServer};
 use tcpcfg::model::svr::{ServerAttrs, Servers};
 use tcpcfg::server::{end_all, start_all};
@@ -148,9 +148,9 @@ fn http_admin_instance_and_subsystem() {
 fn servers_not_in_this_release() {
     let fw = Framework::standard();
     let mut env = Fake::default();
-    let e = fw.start(&mut env, &Request::new("*SNMP")).unwrap_err();
+    let e = fw.start(&mut env, &Request::new("*ROUTED")).unwrap_err();
     assert_eq!(e.msgid, "TCP1A04");
-    assert!(e.text.contains("*SNMP"), "{}", e.text);
+    assert!(e.text.contains("*ROUTED"), "{}", e.text);
     let e = fw.start(&mut env, &Request::new("*SSHD")).unwrap_err();
     assert!(e.text.contains("net/sshd"), "{}", e.text);
     assert_eq!(
@@ -162,6 +162,74 @@ fn servers_not_in_this_release() {
             .unwrap_err()
             .msgid,
         "TCP1A04"
+    );
+}
+
+#[test]
+fn snmp_starts_the_agent_and_the_subagent() {
+    let mut fw = Framework::standard();
+    fw.register(Box::new(Snmp));
+    let mut env = Fake::default();
+    let req = Request::new("*SNMP");
+    assert_eq!(
+        fw.start(&mut env, &req).unwrap(),
+        "TCP1A07 SNMP server starting."
+    );
+    let names: Vec<_> = env.running.iter().map(|j| j.name.as_str()).collect();
+    assert_eq!(names, ["QTMSNMP", "QSNMPSA"]);
+    for j in &env.running {
+        assert_eq!(
+            (j.user.as_str(), j.subsystem.as_str(), j.jobd.as_str()),
+            ("QTCP", "QSYSWRK", "QSYS/QTMSNMP")
+        );
+    }
+    assert_eq!(env.running[0].role, "SNMP");
+    assert_eq!(env.running[1].role, "SNMPSA");
+    // Running: TCP400B; either job running counts.
+    assert_eq!(fw.start(&mut env, &req).unwrap_err().msgid, "TCP400B");
+    env.running.retain(|j| j.name == "QSNMPSA");
+    assert_eq!(fw.start(&mut env, &req).unwrap_err().msgid, "TCP400B");
+    assert_eq!(
+        fw.end(&mut env, &req, false).unwrap(),
+        "TCP1A0A SNMP server ending."
+    );
+    assert_eq!(env.ended, ["QSNMPSA"]);
+    // Not running: TCP400C.
+    assert_eq!(fw.end(&mut env, &req, false).unwrap_err().msgid, "TCP400C");
+    // Both end, the subagent first.
+    fw.start(&mut env, &req).unwrap();
+    env.ended.clear();
+    fw.end(&mut env, &req, true).unwrap();
+    assert_eq!(env.ended, ["QSNMPSA", "QTMSNMP"]);
+}
+
+#[test]
+fn snmp_autostart_follows_chgsnmpa() {
+    let mut fw = Framework::standard();
+    fw.register(Box::new(Snmp));
+    let mut env = Fake::default();
+    let auto = Request::autostart("*SNMP");
+    assert_eq!(fw.start(&mut env, &auto).unwrap(), "");
+    assert!(env.running.is_empty());
+    // CHGSNMPA AUTOSTART(*YES), mirrored into the server table.
+    env.cfg.get_mut("*SNMP").autostart = true;
+    let out = fw.run(
+        &mut env,
+        &list(&["*AUTOSTART"]),
+        &Instance::Default,
+        true,
+        false,
+    );
+    assert!(
+        out.iter().any(|(s, r)| s == "*SNMP" && r.is_ok()),
+        "{out:?}"
+    );
+    assert_eq!(
+        env.running
+            .iter()
+            .filter(|j| j.role.starts_with("SNMP"))
+            .count(),
+        2
     );
 }
 

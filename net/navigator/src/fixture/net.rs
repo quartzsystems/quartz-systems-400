@@ -88,7 +88,7 @@ const SERVERS: &[Svr] = &[
     ("*SSHD", "SSH server", true, "", &[22]),
     ("*DDM", "DDM/DRDA server", true, "CHGDDMTCPA", &[446, 448]),
     ("*NTP", "NTP client/server", true, "CHGNTPA", &[123]),
-    ("*SNMP", "SNMP agent", false, "", &[161]),
+    ("*SNMP", "SNMP agent", false, "CHGSNMPA", &[161]),
     ("*NETSVR", "File and print server (SMB)", true, "", &[445]),
     ("*SMTP", "SMTP server", false, "CHGSMTPA", &[25]),
     ("*DNS", "DNS server", false, "", &[53]),

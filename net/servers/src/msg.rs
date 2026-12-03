@@ -94,6 +94,11 @@ pub const TLS_NOT_STARTED: &str = "TCP1A63";
 /// `Automatic sign-on of &1 at device &2 refused: &3.`
 pub const AUTO_SIGNON_REFUSED: &str = "TCP1A64";
 
+/// `STRTCPSVR SERVER(*SNMP)`: the agent is already active.
+pub const SNMP_ACTIVE: &str = "TCP400B";
+/// `ENDTCPSVR SERVER(*SNMP)`: the agent is not active, or ending.
+pub const SNMP_NOT_ACTIVE: &str = "TCP400C";
+
 /// Every identifier above.
 pub const ALL: &[&str] = &[
     NOT_AVAILABLE,
@@ -138,5 +143,7 @@ pub const ALL: &[&str] = &[
     QSI_REMOVED,
     QSI_PASSWORD_ENDED,
     TLS_NOT_STARTED,
+    SNMP_ACTIVE,
+    SNMP_NOT_ACTIVE,
     AUTO_SIGNON_REFUSED,
 ];
