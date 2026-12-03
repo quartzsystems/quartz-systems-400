@@ -835,6 +835,38 @@ pub const TARGETS: &[Target] = &[
         dict: qsisvr::fuzzing::DICT,
         max_len: 8192,
     },
+    Target {
+        name: "snmpber",
+        what: "the BER subset SNMP reads: lengths, nesting, integers by width, OIDs, the application types and exceptions",
+        run: snmp::fuzzing::ber,
+        seeds: snmp::fuzzing::MSG_SEEDS,
+        dict: &[b"\x30\x80", b"\x84\x7f\xff\xff\xff", b"\x02\x05\x00", b"\x06\x01", b"\x46\x09", b"\x82\x00"],
+        max_len: 4096,
+    },
+    Target {
+        name: "snmpmsg",
+        what: "SNMP messages: v1 and v2c with every PDU, v3 headers, security parameters and scoped PDUs",
+        run: snmp::fuzzing::msg,
+        seeds: snmp::fuzzing::MSG_SEEDS,
+        dict: &[b"\xa0", b"\xa4", b"\xa5", b"\xa8", b"\x02\x01\x03", b"\x04\x01\x07", b"\x40\x04"],
+        max_len: 8192,
+    },
+    Target {
+        name: "snmpusm",
+        what: "USM's inbound processing with one user (SHA-1, AES-128), as agent and as manager, and the Reports it builds",
+        run: snmp::fuzzing::usm,
+        seeds: snmp::fuzzing::MSG_SEEDS,
+        dict: &[b"\x04\x04fuzz", b"\x04\x01\x07", b"\x04\x0c", b"\x04\x08", b"\x02\x01\x01"],
+        max_len: 4096,
+    },
+    Target {
+        name: "snmptext",
+        what: "SNMP text: dotted OIDs, ADDVACSNMP object identifiers and special values, engine IDs in hex",
+        run: snmp::fuzzing::text,
+        seeds: snmp::fuzzing::TEXT_SEEDS,
+        dict: &[b".", b"*", b"0x", b":", b"4294967295"],
+        max_len: 512,
+    },
 ];
 
 /// The target named `name`.

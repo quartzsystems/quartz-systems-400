@@ -51,6 +51,7 @@ dirsrv = { path = "../../net/dirsrv", version = "0.1.0" }
 qsipart = { path = "../../lic/qsipart", version = "0.1.0" }
 qsisess = { path = "../../lic/qsisess", version = "0.1.0" }
 qsisvr = { path = "../../net/qsisvr", version = "0.1.0" }
+snmp = { path = "../../net/snmp", version = "0.1.0" }
 
 [lints]
 workspace = true
