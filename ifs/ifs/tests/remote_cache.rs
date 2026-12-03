@@ -15,7 +15,8 @@ use ifs::Errno;
 use ifs::client::{IfsClient, read_all, write_all};
 use ifs::ops::OpenArgs;
 use ifs::ops::flags::{O_CREAT, O_RDONLY, O_RDWR, O_WRONLY};
-use remote_common::mounted;
+use ifs::remote::RemoteConfig;
+use remote_common::{info, mounted, mounted_with};
 
 /// Past the longest attribute time of `remote_common::info`.
 const PAST: Duration = Duration::from_millis(700);
@@ -55,7 +56,14 @@ fn an_open_asks_the_server() {
 
 #[test]
 fn data_goes_when_the_change_value_moves() {
-    let r = mounted();
+    // No read-ahead: a helper's late read would count as the cache's.
+    let r = mounted_with(
+        info(),
+        RemoteConfig {
+            readahead: 0,
+            ..RemoteConfig::default()
+        },
+    );
     let c = r.client("BOB", 1);
     r.server.put_file("f", &[b'a'; 3000]);
     let fd = c.open("/mnt/f", OpenArgs::new(O_RDONLY)).unwrap();
