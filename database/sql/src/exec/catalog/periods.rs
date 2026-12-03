@@ -6,8 +6,9 @@
 //! tables), `SYSCONTROLS` and `SYSCONTROLSDEP` (row permissions and
 //! column masks). Columns, types and order are pub400's (V7R5M0,
 //! `tools/conformance/sql/oracle/probes/temporal/`; the primary has
-//! none of them). `RULETEXT` is a `VARGRAPHIC(2000)` here: computed
-//! views have no LOB columns (BLOCKED(rel)).
+//! none of them). `RULETEXT` is a `VARGRAPHIC(2000)` here.
+//!
+//! BLOCKED(rel): computed views have no LOB columns.
 
 use db::file::FileDesc;
 use dds::DataType;
