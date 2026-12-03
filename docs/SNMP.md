@@ -1635,7 +1635,8 @@ and the trap manager's 162 are forwarded UDP ports.
 
 Runs (2026-12-03, WSL, under `unshare -rn`): 211, 212 and 213 pass in one
 run and 214 to 217 in the next (214 16.9 s, 215 2.3 s, 216 3.6 s, 218
-0.8 s, 217 3.7 s). What they found and was fixed: `ifSpeed` and
+0.8 s, 217 3.7 s); 215's program asked `sysName.0` then (empty in the
+guest) and asks `sysDescr.0` since, not run again. What they found and was fixed: `ifSpeed` and
 `ifHighSpeed` left out for an interface whose driver gives no speed
 (virtio; now 0, §5); the SNMP jobs' warnings went nowhere (now to the
 serial console, `work/qsjob/src/work/snmp/mod.rs`); `QSNMPSA` said only
@@ -1690,5 +1691,5 @@ Handoff 04's items and where each stands.
 | `CFGTCPSNMP` and the menus against the oracle | goldens in `tools/conformance/golden/snmp/` (§8) |
 | `tools/snmptest` walking every MIB under QEMU, the v3 matrix, traps | QEMU 212 (read, errors, v3, set), 211-214 (traps); the structure against the primary's walk `NEEDS-CODY` 4 |
 | LibreNMS or Zabbix; a trap collector | `NEEDS-CODY` 5 |
-| fuzz: BER, USM, communities and text | `snmpber`, `snmpmsg`, `snmpusm`, `snmptext` (§2) |
+| fuzz: BER, USM, communities and text | `snmpber`, `snmpmsg`, `snmpusm`, `snmptext` (§2); SN-9's 180 s runs of each not done (the build host's disk was full) |
 | Knowledge Center, help audit, text audit | SN-8 (wave 3) |
