@@ -563,7 +563,7 @@ directory or an empty file is a document that does not parse (351;
 it, both in the file's CCSID, which they keep; a missing file is
 created with `fileccsid=` (UTF-8 by default, no byte order mark); a file
 that cannot be written is 364. SQL file reference variables
-(`SQLTYPE(CLOB_FILE)`, `BLOB_FILE`, `DBCLOB_FILE`, `rpg/b11sql/SQL068`):
+(`SQLTYPE(CLOB_FILE)`, `BLOB_FILE`, `DBCLOB_FILE`, `rpg/b11sql/SQL074`):
 the precompiler's structure is `_NL`, `_DL`, `_FO`, `_NAME` (255); an
 input must be `SQFRD` and reads the file (character data in its CCSID,
 binary as stored), an output writes with `SQFCRT` (the file must not
@@ -572,7 +572,7 @@ double-byte value in UTF-16, a new file tagged 1200; character data in
 the existing file's CCSID or the job's); a null output sets the
 indicator and leaves the file and `_DL` alone. Problems are SQLCODE
 -452 (SQLSTATE 428A1); SQLERRMC is two binary halfwords, as on pub400
-(`rpg/b11sql/SQL069`): the host variable's direction (1 input, 2
+(`rpg/b11sql/SQL075`): the host variable's direction (1 input, 2
 output) and the reason: 3 an output's file option not valid, 4 not
 found (a name length of 0 or a missing directory too), 5 `SQFCRT` on a
 file that exists, otherwise the IBM `errno` value (3021 `EINVAL` for an
