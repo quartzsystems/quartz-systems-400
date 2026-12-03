@@ -5,9 +5,14 @@
 //! The MIB modules (docs/SNMP.md §5), one file each, and the two sets
 //! QS/400's jobs build their trees from.
 
+pub mod client;
+pub mod entity;
 pub mod forward;
+pub mod hr;
 pub mod ifmib;
 pub mod ip;
+pub mod qs400;
+pub mod rws;
 pub mod snmp;
 pub mod system;
 pub mod tcp;
@@ -43,12 +48,27 @@ pub fn agent(stats: &Arc<AgentStats>, or: Vec<Capability>) -> Vec<Box<dyn Module
 /// The modules the subagent `QSNMPSA` serves.
 #[must_use]
 pub fn subagent() -> Vec<Box<dyn Module>> {
-    vec![]
+    vec![
+        Box::new(hr::HrSystem),
+        Box::new(hr::device::HrDevices),
+        Box::new(hr::software::HrSoftware),
+        Box::new(entity::EntityMib),
+        Box::new(rws::RwsMib),
+        Box::new(client::ClientMib),
+        Box::new(qs400::Qs400Mib),
+    ]
 }
 
 /// The subtrees the agent forwards to the subagent (each a
-/// [`crate::mib::Remote`] in the agent's tree).
-pub const SUBAGENT_ROOTS: &[&[u32]] = &[];
+/// [`crate::mib::Remote`] in the agent's tree): every object of
+/// [`subagent`]'s modules is under one.
+pub const SUBAGENT_ROOTS: &[&[u32]] = &[
+    hr::HOST,
+    entity::ENTITY_MIB,
+    &[1, 3, 6, 1, 4, 1, 2, 6, 11, 1],
+    &[1, 3, 6, 1, 4, 1, 2, 6, 50],
+    crate::oid::arcs::QS400,
+];
 
 /// The `sysORTable` rows of every module of both sets.
 #[must_use]

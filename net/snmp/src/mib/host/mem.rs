@@ -564,42 +564,42 @@ fn resources() -> Resources {
         ),
     ];
     let date = Some(date_and_time((2026, 12, 3), (10, 30, 0, 0), 0));
-    let inst = |index, name: &str, product: &str, ptf, kind| Installed {
+    let inst = |index, name: &str, product: &str, ptf: Option<&str>, kind| Installed {
         index,
         name: name.into(),
         kind,
         date: date.clone(),
         product: product.into(),
         release: "V1R2M0".into(),
-        ptf,
+        ptf: ptf.map(str::to_string),
     };
     let installed = vec![
         inst(
             1,
             "QS00SS1 V1R2M0 *BASE QS/400",
             "QS00SS1",
-            false,
+            None,
             SwKind::OperatingSystem,
         ),
         inst(
             2,
             "QS00WDS V1R2M0 *BASE Development tools",
             "QS00WDS",
-            false,
+            None,
             SwKind::Application,
         ),
         inst(
             3,
             "QS00005 PTF for QS00SS1 V1R2M0",
             "QS00SS1",
-            true,
+            Some("QS00005"),
             SwKind::OperatingSystem,
         ),
         inst(
             4,
             "QS00006 PTF for QS00SS1 V1R2M0",
             "QS00SS1",
-            true,
+            Some("QS00006"),
             SwKind::OperatingSystem,
         ),
     ];

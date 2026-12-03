@@ -222,8 +222,8 @@ pub struct Installed {
     pub product: String,
     /// The release (`V1R2M0`), for CLIENT-MIB.
     pub release: String,
-    /// Whether it is a PTF rather than a product option.
-    pub ptf: bool,
+    /// The PTF's ID (`QS00006`) when this is a PTF, not a product option.
+    pub ptf: Option<String>,
 }
 
 /// Host resources.

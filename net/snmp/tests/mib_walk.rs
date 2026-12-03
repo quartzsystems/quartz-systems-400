@@ -68,18 +68,23 @@ fn walk(t: &Tree) -> Vec<(Oid, Value)> {
             return out;
         }
         assert!(vb.oid > at, "{} after {at}", vb.oid);
-        let obj = t
-            .object(&vb.oid)
-            .unwrap_or_else(|| panic!("{} has no object", vb.oid));
-        assert!(obj.readable(), "{} ({}) is not readable", vb.oid, obj.name);
-        assert!(
-            obj.syntax.matches(&vb.value),
-            "{} ({}) is {:?}, not {:?}",
-            vb.oid,
-            obj.name,
-            vb.value,
-            obj.syntax
-        );
+        if let Some(obj) = t.object(&vb.oid) {
+            assert!(obj.readable(), "{} ({}) is not readable", vb.oid, obj.name);
+            assert!(
+                obj.syntax.matches(&vb.value),
+                "{} ({}) is {:?}, not {:?}",
+                vb.oid,
+                obj.name,
+                vb.value,
+                obj.syntax
+            );
+        } else {
+            assert!(
+                t.remote_roots().any(|r| vb.oid.starts_with(r)),
+                "{} has no object",
+                vb.oid
+            );
+        }
         assert_eq!(t.get(&vb.oid).unwrap(), vb.value, "get {}", vb.oid);
         at = vb.oid.clone();
         out.push((vb.oid, vb.value));
@@ -91,7 +96,7 @@ fn the_whole_tree_walks_in_order() {
     let t = tree_of(every_module());
     let all = walk(&t);
     assert_eq!(all.len(), t.len(), "a walk sees every instance once");
-    assert!(all.len() > 400);
+    assert!(all.len() > 600);
 }
 
 #[test]
@@ -126,5 +131,121 @@ fn goldens_per_module() {
     assert!(
         stale.is_empty(),
         "goldens differ: {stale:?} (QS400_UPDATE_GOLDEN=1 rewrites them)"
+    );
+}
+
+/// A subagent's tree behind the agent's, as `QSNMPSA` and `QTMSNMP`.
+struct Sub(Arc<Tree>);
+
+impl snmp::mib::Remote for Sub {
+    fn get(&self, oid: &Oid) -> Result<Value, snmp::mib::RemoteError> {
+        self.0.get(oid)
+    }
+
+    fn next(&self, oid: &Oid) -> Result<Option<snmp::value::VarBind>, snmp::mib::RemoteError> {
+        let vb = self.0.next(oid)?;
+        Ok((vb.value != Value::EndOfMibView).then_some(vb))
+    }
+}
+
+// Each remote answers only below its root.
+struct Under(Sub, Oid);
+impl snmp::mib::Remote for Under {
+    fn get(&self, oid: &Oid) -> Result<Value, snmp::mib::RemoteError> {
+        self.0.get(oid)
+    }
+    fn next(&self, oid: &Oid) -> Result<Option<snmp::value::VarBind>, snmp::mib::RemoteError> {
+        let from = if *oid < self.1 {
+            self.1.clone()
+        } else {
+            oid.clone()
+        };
+        Ok(self.0.next(&from)?.filter(|vb| vb.oid.starts_with(&self.1)))
+    }
+}
+
+#[test]
+fn the_split_trees_answer_as_one() {
+    let sub = Arc::new(tree_of(modules::subagent()));
+    for m in modules::subagent() {
+        for o in m.objects() {
+            let oid = o.oid();
+            assert!(
+                modules::SUBAGENT_ROOTS
+                    .iter()
+                    .any(|r| oid.starts_with(&Oid::from_slice(r))),
+                "{} is under no subagent root",
+                o.name
+            );
+        }
+    }
+    let mut agent = Tree::new();
+    for m in modules::agent(&stats(), modules::capabilities()) {
+        agent.add(m).unwrap();
+    }
+    for r in modules::SUBAGENT_ROOTS {
+        // One remote per subtree, each over the one subagent tree.
+        let sub = Sub(Arc::clone(&sub));
+        let root = Oid::from_slice(r);
+        agent
+            .add_remote(root.clone(), Box::new(Under(sub, root)))
+            .unwrap();
+    }
+    agent.refresh(&MemHost::sample());
+    let joined = walk(&agent);
+    let whole = walk(&tree_of(every_module()));
+    assert_eq!(joined, whole);
+    let hr: Oid = "1.3.6.1.2.1.25.1.1.0".parse().unwrap();
+    assert_eq!(agent.get(&hr).unwrap(), Value::TimeTicks(8_640_000));
+}
+
+struct Keep(Vec<(String, Value)>);
+
+impl snmp::mib::SetSink for Keep {
+    fn commit(&mut self, changes: &[snmp::mib::Change<'_>]) -> Result<(), snmp::mib::SetError> {
+        self.0.extend(
+            changes
+                .iter()
+                .map(|c| (c.name.to_string(), c.value.clone())),
+        );
+        Ok(())
+    }
+}
+
+#[test]
+fn sys_contact_and_location_are_settable() {
+    use snmp::mib::ErrorStatus;
+    use snmp::value::VarBind;
+    let mut t = tree_of(every_module());
+    let o = |s: &str| -> Oid { s.parse().unwrap() };
+    let mut keep = Keep(Vec::new());
+    let set = [
+        VarBind::new(o("1.3.6.1.2.1.1.4.0"), Value::text("Night shift")),
+        VarBind::new(o("1.3.6.1.2.1.1.6.0"), Value::text("Rack 9")),
+        VarBind::new(o("1.3.6.1.6.3.1.1.6.1.0"), Value::Integer(0)),
+    ];
+    t.set(&set, &mut keep).unwrap();
+    assert_eq!(keep.0.len(), 3);
+    assert_eq!(keep.0[2].0, "snmpSetSerialNo");
+    assert_eq!(
+        t.get(&o("1.3.6.1.2.1.1.6.0")).unwrap(),
+        Value::text("Rack 9")
+    );
+    let deny = |s: &str, v: Value| t.set_check(&[VarBind::new(o(s), v)]).unwrap_err().status;
+    assert_eq!(
+        deny("1.3.6.1.2.1.1.5.0", Value::text("x")),
+        ErrorStatus::NotWritable
+    );
+    assert_eq!(
+        deny("1.3.6.1.2.1.1.1.0", Value::text("x")),
+        ErrorStatus::NotWritable
+    );
+    assert_eq!(
+        deny("1.3.6.1.2.1.2.2.1.7.2", Value::Integer(2)),
+        ErrorStatus::NotWritable
+    );
+    assert_eq!(
+        deny("1.3.6.1.2.1.1.4.0", Value::text(&"x".repeat(256))),
+        ErrorStatus::WrongLength
     );
 }

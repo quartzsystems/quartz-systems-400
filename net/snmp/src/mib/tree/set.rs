@@ -32,8 +32,9 @@ pub struct Change<'a> {
     pub value: &'a Value,
 }
 
-/// Where a `SET`'s changes go: the agent writes them (`CHGSNMPA`'s
-/// `SYSCONTACT` and `SYSLOC`, the serial number). All or none.
+/// Where a `SET`'s changes go: the agent writes them, all or none:
+/// `sysContact` and `sysLocation` to `CHGSNMPA`'s `SYSCONTACT` and
+/// `SYSLOC`; `snmpSetSerialNo` by `AgentStats::next_serial`.
 pub trait SetSink {
     /// Make every change, or none.
     ///
