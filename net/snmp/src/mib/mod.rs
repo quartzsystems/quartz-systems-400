@@ -2,4 +2,29 @@
 // licensed under the terms of the MIT license which can be found in the
 // root directory of this project.
 
-//! The MIB tree and its modules, each answering from a Host snapshot (docs/SNMP.md section 5). SN-4.
+//! The MIB tree and its modules, each answering from a [`host::Host`]
+//! snapshot (docs/SNMP.md §5).
+//!
+//! - [`Tree`]: modules' instances in order, remote subtrees, `get`,
+//!   `next`, the two-phase `SET`.
+//! - [`index`]: table index encodings.
+//! - [`host`]: the data the modules read, in groups, and [`host::MemHost`].
+
+pub mod host;
+pub mod index;
+mod tree;
+
+pub use tree::module::{Capability, Cell, Instances, Module, Row};
+pub use tree::object::{Access, Obj, State, Syntax, Write};
+pub use tree::remote::{Remote, RemoteError};
+pub use tree::status::ErrorStatus;
+pub use tree::{Change, SetError, SetSink, Tree, TreeError};
+
+use crate::oid::QUARTZ_PEN;
+
+/// `sysObjectID`: QS/400's agent, `qs400Agent` in QS400-MIB
+/// (`qs400.4.1`).
+pub const AGENT_OID: &[u32] = &[1, 3, 6, 1, 4, 1, QUARTZ_PEN, 400, 4, 1];
+
+#[cfg(test)]
+mod tests;
