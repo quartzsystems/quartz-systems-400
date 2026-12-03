@@ -31,6 +31,11 @@ des = "=0.9.0"
 aes = "=0.9.3"
 thiserror = "=2.0.21"
 
+# The USM's key derivation hashes a megabyte a user: optimize the crypto
+# crates even in test builds.
+[profile.dev.package."*"]
+opt-level = 2
+
 # The workspace's lints, repeated (an excluded crate cannot inherit them).
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
