@@ -466,8 +466,7 @@ Generated from the tables above; the rows are the authority.
 - `ALTER TABLE ... ADD/DROP PARTITION`, materialized query tables: refused SQL0084
 - `RENAME TABLE/INDEX` (`TO SYSTEM NAME`, `FOR SYSTEM NAME`): supported; refused SQL0084 for an object other views read
 - `EXPLAIN` (a Quartz statement; pub400 answers SQL0104): partial: a query's plan text with `QQRID`, `QQRCOD`, `QVC13` per line; ACS Visual Explain (`QSYS.QQQDBVE`, undocumented) not provided
-- `CREATE SEQUENCE` (long and delimited names with generated system names; `START WITH` below `MINVALUE` accepted, as the primary), `ALTER SEQUENCE`, `DROP SEQUENCE`, `NEXT VALUE FOR`, `PREVIOUS VALUE FOR`: supported, IBM's cache blocks matched; `ALTER SEQUENCE AS` refused SQL0084; a failed statement gives back the value it used, where IBM keeps it used
-- `GRANT` on sequences: refused SQL0084
+- `CREATE SEQUENCE` (long and delimited names with generated system names; `START WITH` below `MINVALUE` accepted, as the primary), `ALTER SEQUENCE`, `DROP SEQUENCE`, `NEXT VALUE FOR`, `PREVIOUS VALUE FOR`: supported, IBM's cache blocks matched; `ALTER SEQUENCE AS` refused SQL0084; a value a failed statement drew stays used, as IBM
 - `CREATE PROCEDURE ... EXTERNAL` (RPGLE, CL; `PARAMETER STYLE SQL`, `GENERAL`, `GENERAL WITH NULLS`): supported, also before the program exists (SQL7909); service program procedures up to 64 parameters in the call; `LANGUAGE C/COBOL/PLI/JAVA`, `DB2GENERAL`, `JAVA`, `DB2SQL` refused SQL0084
 - `DESCRIBE` in routines, `EXECUTE ... INTO`, cursors and handlers in functions, `AS LOCATOR`, `AUTONOMOUS`: refused SQL0084
 - `CALL` from QAP: partial: the first result set only; OUT/INOUT refused SQL0084
@@ -478,14 +477,14 @@ Generated from the tables above; the rows are the authority.
 - Distinct types as SQL PL variables or parameters, sequence types: refused SQL0084: BLOCKED(rel)
 - Several events (`INSERT OR UPDATE OR DELETE`), the predicates `INSERTING`, `UPDATING`, `DELETING`; `SECURED`, `NOT SECURED`: partial: one program; a trigger entry and a `SYSTRIGGERS` row per event in the V7R1M0 catalog shape (V7R5M0's `EVENTINSERT`, `EVENTUPDATE`, `EVENTDELETE`, `SECURE` columns not given); an event given twice SQL0104; the predicates outside a trigger SQL0109 as pub400; `SECURED` kept in the trigger's entry, needs `*SECADM` where IBM asks `QIBM_DB_SECADM` (not in V7R1M0's function registry), SQL0552, and has no effect without row and column access control
 - `FOR EACH STATEMENT`, `REFERENCING OLD TABLE/NEW TABLE`, `INSTEAD OF` on views: partial: a statement trigger is called once its statement has changed every row, with no record, and also when it changed none (`CPYF` calls it once); `MODE DB2SQL` after triggers go trigger by trigger in `ACTION_ORDER`, each over all its rows before the next; transition tables are files in the job's `QTEMP` named from the trigger's program (`QT`, seven characters, `O` or `N`), filled before each call, the body compiled against them; a view's `INSTEAD OF` trigger takes its `INSERT`, `UPDATE` or `DELETE`: the rows are found first, then the trigger is called for each row, or once for a statement trigger, the view's base untouched and the count the rows named; `SYSTABLES` and `SYSVIEWS` call a view insertable, updatable or deletable when a trigger makes that change; SQL0155, SQL0212, SQL0607, SQL0628, SQL0696, SQL0697, SQ20178, SQ20179 and SQL0160 as the primary; transition tables of a table with LOB columns, `INSTEAD OF` triggers on a view with LOB columns, and `MERGE` into, `WHERE CURRENT OF` on and a data change table reference to a view with `INSTEAD OF` triggers refused SQL0084: BLOCKED(rel)
-- `GRANT`, `REVOKE` on schemas, routines, sequences, variables, types; column privileges: refused SQL0084
-- `LOCK TABLE`: refused SQL0084
+- `GRANT`, `REVOKE` on procedures and functions (by name, signature or `SPECIFIC`), packages, sequences and schemas (`WITH GRANT OPTION`, +569): `XSROBJECT` refused SQL0084 (no such objects)
+- Column privileges (`GRANT UPDATE (col)`, `REFERENCES (col)`): refused SQL0084 (BLOCKED(rel): the store keeps no column authorities)
+- `LOCK TABLE ... IN SHARE MODE`, `IN EXCLUSIVE MODE [ALLOW READ]`: partial: IBM's release at the end of a `COMMIT(*NONE)` program's activation group is not done (held to the job's end)
 - `PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE`, `DESCRIBE`, cursor statements, `WHENEVER`, `INCLUDE`, locator statements given to a dynamic interface (JDBC, STRSQL, RUNSQLSTM, `PREPARE` text): refused as IBM refuses them: SQL0104, SQL0084, SQL0312 for host variables, SQL0199
 - `SET OPTION` (every program option, SQL5066 order): supported; values QS/400 cannot honour refused SQL0084
 - `CONNECT TO [USER ... USING ...]`, `CONNECT RESET`, `SET CONNECTION`, `RELEASE`, `DISCONNECT` (DRDA client, DUW): partial: programs' embedded SQL and the job-side requesters; queries, cursors, immediate statements and `PREPARE`/`EXECUTE` run remotely; remote input values, scrolling `FETCH`, `DESCRIBE`, `GET DIAGNOSTICS` refused SQL0084; SQL0842, 0843, 0752, 0950, 30080, 30082
 - `RDBCNNMTH(*RUW)`: refused SQL0084 (accepted and ignored before)
 - Three-part object names (`rdb.schema.table`), column names of four parts, `CREATE ALIAS` over a remote table: refused SQL0104 naming the whole reference; `schema.table.column` and `schema.table.*` are supported where `FROM` exposes the table under that name (no correlation name)
-- `TRUNCATE` (all options): supported; SQL0100 on an empty table; `RESTART IDENTITY` on an identity table refused SQL0084 (BLOCKED(rel), joins identity state)
 - `REFRESH TABLE`: refused SQL0084
 - `CREATE TABLE/VIEW/INDEX/ALIAS` in QTEMP: supported; sequences and variables in QTEMP SQL0707; types, routines and triggers there refused SQL0084; a permanent view over a QTEMP table SQL7008
 
@@ -498,7 +497,6 @@ Generated from the tables above; the rows are the authority.
 - OLAP: `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `PERCENT_RANK`, `CUME_DIST`, `LAG`/`LEAD` with `RESPECT/IGNORE NULLS`, `FIRST_VALUE`/`LAST_VALUE`/`NTH_VALUE`, `RATIO_TO_REPORT`, aggregates `OVER` with `ROWS` and `RANGE` frames: supported; `NTH_VALUE ... FROM LAST` refused SQL0084
 - `LIKE_REGEX`: refused SQL0104, as pub400
 - `ARRAY_EXISTS`, `XMLEXISTS`: refused SQL0084
-- `SKIP LOCKED DATA` on queries: supported; on other statements refused SQL0084
 - `USE AND KEEP ... LOCKS`, `WAIT FOR OUTCOME`, `USE CURRENTLY COMMITTED`: refused SQL0084
 - `UPDATE ... FROM`: refused SQL0199, as pub400
 
@@ -520,7 +518,6 @@ Generated from the tables above; the rows are the authority.
 
 - `ENCRYPT_AES`, `ENCRYPT_RC2`, `ENCRYPT_TDES`, `DECRYPT_*`, `GETHINT`: refused SQL0084: IBM's encrypted layout is unpublished, so nothing made here could be read there
 - `VERIFY_GROUP_FOR_USER`: refused SQL0084
-- `XMLAGG`: refused SQL0084
 
 ### 7. Data types
 
@@ -530,7 +527,8 @@ Generated from the tables above; the rows are the authority.
 - Changes through a read-only view: refused SQL0150
 - `CLOB ... FOR BIT DATA`: refused SQL0683
 - LOB locators, `FREE LOCATOR`: refused: BLOCKED(rel), the engine's locator table exists; the statements come with dynamic and embedded SQL
-- `XML` as a column or `CAST` type, `XMLPARSE(CONTENT)`, `XMLQUERY`, `XMLTABLE`, `XMLEXISTS`, `XMLVALIDATE`, `XMLAGG` and the rest: refused SQL0084
+- `XMLTABLE`: partial: XQuery's `if`, `for`, `let`, `some` and `every` refused SQ16031, as pub400; an error found as rows are fetched comes at OPEN
+- `XML` as a column type, `XMLPARSE(CONTENT)`, `XMLQUERY`, `XMLEXISTS`, `XMLVALIDATE`, `XSLTRANSFORM`: refused SQL0084
 - `ROWID`, `DATALINK`: refused SQL0084
 - SQL/JSON path filters, item methods, `**`, `@`, variables, `PASSING`: refused SQL0084 (pub400 runs them)
 - `JSON_UPDATE`: refused SQL0204, as pub400 (7.5 has none)
@@ -547,6 +545,7 @@ Generated from the tables above; the rows are the authority.
 - `DISPLAY_JOURNAL`: partial: `GENERATE_SYSLOG`, `EOF_DELAY` refused SQL0443; thread, remote and syslog columns null
 - `OBJECT_LOCK_INFO`, `MEMORY_POOL_INFO`, `MEMORY_POOL`, `SYSTEM_ACTIVITY_INFO`, `ASP_INFO`, `SYSDISKSTAT`, `HARDWARE_RESOURCE_INFO`, `MEDIA_LIBRARY_INFO`, `COLLECTION_SERVICES_INFO`, `EXIT_POINT_INFO`, `EXIT_PROGRAM_INFO`, `ENVIRONMENT_VARIABLE_INFO`, `GROUP_PTF_INFO`, `SYSTOOLS.GROUP_PTF_DETAILS`, `TCPIP_INFO`, `IFS_OBJECT_PRIVILEGES`, `IFS_OBJECT_LOCK_INFO`: partial: columns QS/400 keeps no value for are null (listed per service in `services/`); `RESET_STATISTICS => 'YES'` refused SQL0443; job-level environment variables not shown
 - `DNS_LOOKUP`: partial: the system resolver; `DOMAIN_SERVER` refused SQL0084
+- `DATA_QUEUE_INFO`, `DATA_QUEUE_ENTRIES`, `SEND_DATA_QUEUE`, `RECEIVE_DATA_QUEUE`, `CLEAR_DATA_QUEUE`, `DATA_AREA_INFO`: partial: size, allocation, force and reclaim columns, the time an entry arrived and the sender's current user null; `ASYNCHRONOUS => 'YES'` SQL0443; `*LDA`, `*GDA`, `*PDA` SQL0443
 - `SYSTOOLS.CHANGE_USER_PROFILE`: partial: preview or run; special-authority actions other than `*SAME` refused SQL0084
 - `GENERATE_SQL`, `GENERATE_SQL_OBJECTS`: partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options refused SQL0084; no member written in QTEMP
 - `OVERRIDE_QAQQINI`: partial: tuning options kept as no-ops; options that change results or messages refused SQL0084 unless `*DEFAULT`
@@ -599,7 +598,6 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/column.rs` | queries have no implicitly hidden column yet".into(), |
 | `BLOCKED(rel)` | `database/sql/src/exec/dml.rs` | MERGE into a view through its INSTEAD OF triggers. |
 | `BLOCKED(rel)` | `database/sql/src/exec/func/services.rs` | the encoding modes pub400 accepts are not |
-| `BLOCKED(rel)` | `database/sql/src/exec/grant.rs` | routines, sequences, schemas and packages as |
 | `BLOCKED(rel)` | `database/sql/src/exec/grant.rs` | the store keeps no column authorities. |
 | `BLOCKED(rel)` | `database/sql/src/exec/locator.rs` | locator host variables (`SQL TYPE IS CLOB_LOCATOR`), |
 | `BLOCKED(rel)` | `database/sql/src/exec/mod.rs` | statements run where no trigger program can |
@@ -630,6 +628,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/view.rs` | an expression column has no type until the |
 | `BLOCKED(rel)` | `database/sql/src/options.rs` | the job's connections follow the distributed unit |
 | `BLOCKED(rel)` | `database/sql/src/parse/ddl.rs` | derived keys need key expressions in the |
+| `BLOCKED(rel)` | `database/sql/src/parse/json.rs` | XQuery beyond XMLTABLE's paths (XMLQUERY, |
 | `BLOCKED(rel)` | `database/sql/src/parse/mod.rs` | an XML column needs a stored field type (DB_FORMAT |
 | `BLOCKED(rel)` | `database/sql/src/parse/mod.rs` | a distinct type is a column's or a CAST's |
 | `BLOCKED(rel)` | `database/sql/src/pl/compile.rs` | a CALL passes values, and an array |
@@ -677,7 +676,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `docs/SQL.md` | primary \| `sqlpl/ARRAYS` |
 | `BLOCKED(rel)` | `docs/SQL.md` | primary \| |
 | `BLOCKED(rel)` | `docs/SQL.md` | primary \| `trigger/TRGSTMT`, `trigger/TRGINST`, `trigger/TRGINSTS`, `sql::trigger` |
-| `BLOCKED(rel)` | `docs/SQL.md` | joins identity state) \| pub400 \| `query/CHANGES` |
+| `BLOCKED(rel)` | `docs/SQL.md` | the store keeps no column authorities) \| primary \| `ddl/SHOPGRT1` |
 | `BLOCKED(rel)` | `docs/SQL.md` | `ORDER` kept, without effect on one system \| primary \| `integrity/IDENTITY` |
 | `BLOCKED(rel)` | `docs/SQL.md` | queries have no hidden-column flag yet (IBM accepts it) \| pub400 \| `integrity/AUDITCOL` |
 | `BLOCKED(rel)` | `docs/SQL.md` | access paths hold no key expressions \| primary \| `ddl/INDEXEXT` |
@@ -689,7 +688,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `docs/SQL.md` | Array parameters, array arguments in `CALL`: refused SQL0084: |
 | `BLOCKED(rel)` | `docs/SQL.md` | Distinct types as SQL PL variables or parameters, sequence types: refused SQL0084: |
 | `BLOCKED(rel)` | `docs/SQL.md` | `FOR EACH STATEMENT`, `REFERENCING OLD TABLE/NEW TABLE`, `INSTEAD OF` on views: partial: a statement trigger is called once its statement has changed every row, with no record, and also when it change |
-| `BLOCKED(rel)` | `docs/SQL.md` | joins identity state) |
+| `BLOCKED(rel)` | `docs/SQL.md` | the store keeps no column authorities) |
 | `BLOCKED(rel)` | `docs/SQL.md` | `ORDER` kept, without effect on one system |
 | `BLOCKED(rel)` | `docs/SQL.md` | queries have no hidden-column flag yet (IBM accepts it) |
 | `BLOCKED(rel)` | `docs/SQL.md` | access paths hold no key expressions |
