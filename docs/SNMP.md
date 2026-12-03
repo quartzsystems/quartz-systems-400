@@ -159,8 +159,9 @@ The crate's protocol core is neutral: nothing of QS/400 in it but
 - Engine IDs (`engine::EngineId`, RFC 3411 §5): 5 to 32 bytes, not all
   zeros or all `ff`; formats 1 (IPv4), 3 (MAC), 4 (text) and 5 (octets)
   under an enterprise number. QS/400's default is format 4 under
-  Quartz's number (§9): `80 00 7e d9 04` and the text `QS400-` followed
-  by `QSRLNBR`, cut at 32 bytes. `CHGSNMPA SNMPENGID` sets another as
+  Quartz's number (§9): `80 00 7e d9 04` and the system's name
+  (`SNMPENGID(*SYSGEN)`, the service's `sysgen_engine_id`), cut at 32
+  bytes. `CHGSNMPA SNMPENGID` sets another as
   hexadecimal pairs (`EngineId::parse_hex`: an optional `0x`, `:`, `-` or
   blanks between pairs).
 - Boots are kept with the configuration and counted at each start of
@@ -326,11 +327,13 @@ keys localized to its engine ID; a user whose keys are localized to
 another engine ID (`SNMPENGID` changed since) is left out until its keys
 are given again, as RFC 3414 says of localized keys. `CHGUSRSNMP` that
 changes `AUTPCL` needs the passwords again (`TCP401A`, `TCP401B`): a key
-belongs to its hash. The key derivation is SN-1's USM
-(`snmp::usm`); until it is on main the service's call stands behind a
-trait (`stgsvc/snmp/keys.rs`, `KeyMaker`, `BLOCKED(rel)`), and a
-password (`KEYTYPE(*NONLOCALIZED)`) is refused with `TCP402D` reason 12
-on `KEYTYPE` before `TCP4027`/`TCP4028`; `*LOCALIZED` keys are taken.
+belongs to its hash. The keys are made with `snmp::usm::key`
+(`password_to_key`, `localize`; the privacy key through the
+authentication hash, RFC 3414 §A.2) in `stgsvc/snmp/keys.rs`, tested
+against RFC 3414 §A.3's vectors. For a user made from passwords 1580
+also gives the keys before localization (`master_auth`,
+`master_privacy`): a v3 inform is localized to its receiver's engine and
+the trap manager localizes a trap's user to its sender's (§6).
 
 ### 3.4 What the commands check, and their messages
 
@@ -339,9 +342,11 @@ authority, as IBM's documentation of each command says (its
 Restrictions; not settled on an oracle, neither runs the commands).
 `CHGSNMPA`, `ADD/CHG/RMVCOMSNMP`, `ADD/CHG/RMVUSRSNMP` and
 `ADD/CHG/RMVVACSNMP` run in the storage service
-(`lic/slic/src/cpp/snmpcmd.rs`); `STRTRPMGR` and `ENDTRPMGR` are stubs in the inventory until the trap
-manager exists (wave 2): they send `CPD9D60` (the command is not
-available in this release) and do nothing.
+(`lic/slic/src/cpp/snmpcmd.rs`); `STRTRPMGR` and `ENDTRPMGR` run in the
+job (`work/qsjob/src/command/trpmgr.rs`, §6.4). `CHGSNMPA` writes
+`AUTOSTART`, and `LCLTRPMGR`'s start and forwarding, into `*SNMP`'s
+entry of the server table (`TcpOp::SetServer`), where `STRTCP` and
+`STRTCPSVR` read them.
 
 | Message | When |
 |---|---|
@@ -370,9 +375,8 @@ printable ASCII without blanks; 3 a localized key is not hexadecimal of
 its protocol's length; 4 a password is shorter than 8; 5 an object
 identifier is not valid; 6 the VACM rule exists already; 7 no such VACM
 rule; 8 a value is listed twice or too many are; 9 `LCLTRPMGR`'s or a
-`*TRAPV3`/`*INFORMV3` trap manager's user is not a v3 user; 10 not used;
-11 `SYSD` is not printable ASCII; 12 `KEYTYPE(*NONLOCALIZED)` cannot be
-taken yet (§3.3).
+`*TRAPV3`/`*INFORMV3` trap manager's user is not a v3 user; 10 and 12
+not used; 11 `SYSD` is not printable ASCII.
 
 `RMVUSRSNMP` of a user `TRPMGR` or `LCLTRPMGR` names is refused
 (`TCP4029` after `TCP402D` reason 9).
@@ -381,12 +385,13 @@ taken yet (§3.3).
 
 | No. | Request | What |
 |---|---|---|
-| 1580 | `snmp_config` | the whole configuration the agent runs with, the keys unsealed and localized: only to job `QTMSNMP` running as `QTCP` (others `CPF2189`); with the change counter |
+| 1580 | `snmp_config` | the whole configuration the agent runs with, the keys unsealed and localized (and before localization when made from passwords), `*CNTINF` made the contact information's text: only to jobs `QTMSNMP` and `QTMSNMPTRP` running as `QTCP` (others `CPF2189`); with the change counter |
 | 1581 | `snmp_change` | reserved: one change from Navigator or QAP (wave 3) |
 | 1582 | `snmp_boots` | count the engine boots (`SNMPENGB` plus one, kept) and answer the new value: only to `QTMSNMP` as `QTCP`; at 2147483647 it is refused with `TCP401E` |
-| 1583 | `snmp_log` | reserved: write a log entry to the journal (wave 2) |
+| 1583 | `snmp_log` | the log (§7): an entry journaled, `TCP4015`/`TCP4016`/`TCP4018` sent to `QSYSOPR`, the operator messages `msgtrap.conf` names since a mark (§6): only to `QTMSNMP` and `QTMSNMPTRP` as `QTCP` |
 | 1584 | `snmp_host` | the subagent's data: storage, devices, processors, jobs, products, ASPs, SRCs, PTF level (`work/stg/src/snmp_host.rs`, the service's `stgsvc/snmp/host.rs`; only to `QSNMPSA` as `QTCP`) |
 | 1585 | `snmp_admin` | reserved: Navigator's and QAP's reads and changes (wave 3) |
+| 1586 | `snmp_keep` | a `SET` of `sysContact` or `sysLocation` kept as `CHGSNMPA` keeps it (printable ASCII, at most 255, else `TCP4005`), `TCP4015` to `QSYSOPR`; the new change counter: only to `QTMSNMP` as `QTCP` |
 
 Every command that changes the configuration adds one to the change
 counter (tag 16 of the attributes). 1580 answers it with the
@@ -394,7 +399,11 @@ configuration; the agent asks 1580 again when a cheaper question, the
 same request with the counter it holds (`SnmpConfigAsk::since`), is
 answered `Unchanged`. The agent asks at most once a second, so a change
 takes effect within a second, without a restart, as IBM's does for a
-community; a change of `SNMPENGID` restarts the engine's boots.
+community; a change of `SNMPENGID` counts the boots again (1582) and
+the engine starts over with the new ID. A kept `SET` adds one to the
+counter too; 1586 answers the new counter, and the agent takes it as
+its own when it is one more than what it holds, so it does not read
+its own change back.
 
 ### 3.6 As built (wave 1)
 
@@ -472,11 +481,13 @@ one thread.
   bindings, v1 with the request's), and one that still does not fit is
   dropped (`snmpSilentDrops`).
 - `SET` reaches `sysContact`, `sysLocation` and `snmpSetSerialNo` only
-  (§5); the first two are kept as `CHGSNMPA SYSCONTACT` and `SYSLOC` keep
-  them. `BLOCKED(rel)` until SN-2's requests are on main: the job runs
-  `AgentConfig::shipped()` (request 1580), counts boots as the seconds
-  since 2020 (1582), keeps a `SET` by running `CHGSNMPA` as `QTCP`, and
-  writes log entries to its trace, not the journal (1583).
+  (§5); the first two are kept through 1586, as `CHGSNMPA SYSCONTACT`
+  and `SYSLOC` keep them, and `TCP4015` goes to `QSYSOPR`. The
+  configuration is 1580's (`snmp::agent::model::agent_config`: the
+  communities' bytes, `*SNMPATR` resolved, the users with keys, the trap
+  managers on port 162, the VACM rules; `ALWSNMPV3(*ONLY)` takes no v1
+  or v2c message, counted in `snmpInBadVersions`), asked again at most
+  once a second; the boots are 1582's, and `TCP401E` there ends the job.
 - The tree is read again at most once a second (`agent::REFRESH`), on
   the next request or idle turn; the configuration's system group lies
   over the host's.
@@ -587,6 +598,8 @@ Center. It does not ship IETF or IBM MIB files.
 
 ## 6. Traps
 
+### 6.1 The agent's notifications
+
 - Generic: `coldStart` at the agent's first start after an IPL,
   `warmStart` at a restart within one IPL, `authenticationFailure` when
   `SNDAUTTRP(*YES)` (a bad community or address, a v3 wrong digest),
@@ -596,38 +609,104 @@ Center. It does not ship IETF or IBM MIB files.
   The varbinds are RFC 2863's (`ifIndex`, `ifAdminStatus`,
   `ifOperStatus`); a v1 trap's enterprise is `sysObjectID` and its agent
   address the IPv4 address the trap is sent from (`0.0.0.0` to an IPv6
-  manager) (`agent/trap.rs`). `agent::trap::Notifier` is where they go;
-  `UdpNotifier` sends v1, v2c and v3 (`noAuthNoPriv` to `authPriv`)
-  without waiting for an answer (`BLOCKED(rel)`: a v3 inform and the
-  retries are SN-6's).
-- Sent to every `CHGSNMPA TRPMGR` entry: v1 traps or v2c notifications
-  with the entry's community, v3 notifications with its user (7.5's
-  `*TRAP` or `*INFORM`; an inform retried 3 times, 5 seconds apart).
+  manager) (`agent/trap/`). `agent::trap::Notifier` is where they go;
+  `UdpNotifier` (`agent/trap/send.rs`) sends them.
+
+### 6.2 Where they go
+
+- Sent to every `CHGSNMPA TRPMGR` entry by its message type: `*TRAPV1` a
+  v1 trap with the entry's community; `*TRAPV3` a v3 notification as its
+  user at the highest level the user's keys allow; `*INFORMV3` a v3
+  inform. An inform goes on a thread of its own (`snmp::client`):
+  discovery of the receiver's engine, the user's keys localized to it
+  (so the user must be made from passwords: keys given localized cannot
+  be, and the inform is not sent), three tries five seconds apart; one
+  not answered is logged in the job's trace. A notification of QS/400's
+  own in v1 form follows RFC 3584 §3.2: the enterprise is the trap's OID
+  less its last arc (and the `0` before it), the specific trap that
+  arc, `Counter64` bindings left out.
+- `TCP4016` goes to `QSYSOPR` for every notification sent to at least
+  one manager; with `LOGTRP(*YES)` a journal entry (type `T`) for each
+  manager (§7).
+
+### 6.3 Message traps
+
 - QS/400's addition: messages sent to `QSYSOPR` become traps when their
   IDs are listed in `/QIBM/UserData/OS400/SNMP/msgtrap.conf` (one message
-  ID or generic `CPF*` a line; IBM's `CHGSNMPA` has no parameter for
-  this, so it is a file). Each becomes a `qs400MessageTrap` with the ID,
-  severity and first-level text.
-- `TCP4016` goes to `QSYSOPR` for every trap generated.
+  ID or generic `CPF*` a line, `#` a comment; IBM's `CHGSNMPA` has no
+  parameter for this, so it is a file; `agent::trap::msgtrap`). The
+  service reads the file at most every 10 seconds and keeps the last 256
+  messages it names (`stgsvc/snmp/log.rs`, from `msgs::send`); the agent
+  asks for them once a second (1583) and sends each as
+  `qs400MessageTrap` (`qs400Notifications.0.1`) with `qs400MsgId`,
+  `qs400MsgSeverity` and `qs400MsgText` (cut at 255). Messages the SNMP
+  jobs send (`TCP4015`, `TCP4016`, `TCP4018`, any from `QTMSNMP*`) are
+  never trapped, so a trap cannot breed another; messages sent before
+  the agent started are not sent.
+
+### 6.4 The trap manager (`QTMSNMPTRP`)
+
+`STRTRPMGR FWDTRP(*YES|*NO)` starts it and `ENDTRPMGR` ends it (7.1's
+commands; their messages are the servers' `TCP1A07` to `TCP1A0A`, as
+IBM's are not known); `STRTCPSVR *SNMP` starts it with the agent when
+`CHGSNMPA LCLTRPMGR` says `*YES` (`FWDTRP` from the same parameter) and
+`ENDTCPSVR *SNMP` ends it. It binds UDP 162 on `LCLTRPMGR`'s inform
+address, or on every address, and takes (`snmp::trapmgr::Receiver`):
+
+- v1 traps and v2c traps and informs under any community; a v2c inform
+  is answered;
+- v3 traps and informs as `LCLTRPMGR`'s user. A trap's sender is
+  authoritative: the user's keys before localization are localized to
+  its engine and its clock is tracked (RFC 3414 §3.2 step 7b). An
+  inform names this system's engine (the agent's engine ID and boots as
+  last counted), which answers discovery with a Report and the inform
+  with a Response. Anything else refused is logged in the job's trace.
+
+Each trap taken goes to the programs of exit point
+`QIBM_QZCA_SNMPTRAP` (format `ZCAT0100`, QS/400's layout,
+docs/HOSTSVR.md; `NEEDS-CODY` 8), called in the job; a program that
+fails is passed over. With `LOGTRP(*YES)` it is journaled (§7, type
+`R`). With `FWDTRP(*YES)` it is forwarded to `TRPMGR`'s managers as the
+agent sends its own, never back to the address it came from; a v1 trap
+keeps its enterprise, agent address and trap numbers in v1 and gives
+`snmpTrapAddress.0` and `snmpTrapEnterprise.0` in v2 (RFC 3584 §3.1).
+The configuration is asked for once a second (1580); a new inform
+address is bound at the next start.
 
 ## 7. Logging
 
 `LOGSET`, `LOGGET`, `LOGTRP` (on the attributes, a community or a v3
 user) write entries to the journal `QUSRSYS/QSNMP` (receivers
-`QSNMPnnnn`), created at the first entry with the texts `TCP4070` and
-`TCP4071`; journal code `M`, entry type `SN`. `DSPJRN
-OUTFILEFMT(*TYPE1..*TYPE3)` writes the `QSYS/QATOSLOG` format, `*TYPE4`
+`QSNMPnnnn`, the first `QSNMP0001`, managed by the system), created at
+the first entry with the texts `TCP4070` and `TCP4071`, owned by
+`QTCP`; journal code `M`, entry type `SN` (1583, `stgsvc/snmp/log.rs`).
+Every authentication failure is journaled too (type `A`), and a v3 one
+goes to `QSYSOPR` as `TCP4018`; its two protocol values are `*UNKNOWN`
+(the agent does not keep what a refused request named). The
+entry-specific data is `QATOSLOG`'s after its 125-byte heading, 237
+bytes (`osobjects::snmp::log`). QS/400's reading of the fields
+(`NEEDS-CODY` 2): `SNTYPE` `G` get, `S` set, `T` trap sent, `R` trap
+received, `A` failed authentication; `SNCOMM` the community; `SNIPAD`
+an IPv4 address as 12 digits, `SNFMTA` the address as text (IPv6 too);
+`SNERST` the error status as one base-36 digit, `SNERIX` the error
+index in 4 digits; `SNTRAP` and `SNSPTR` a v1 trap's generic and
+specific numbers; `SNOBDE` the first object named or the trap's OID;
+`SNV3US`, `SNSECLV` (`NONE`, `AUTH`, `PRIV`), `SNMSGER` (`COMM` a bad
+community, `DGST` a wrong digest), `SNENGLN` and `SNENGID` (its bytes)
+for v3. `DSPJRN JRN(QUSRSYS/QSNMP) OUTPUT(*OUTFILE)
+OUTFILFMT(*TYPE1..*TYPE3)` writes the `QSYS/QATOSLOG` format, `*TYPE4`
 and `*TYPE5` the `QATOSLO4` format, both as 7.5 lays them out
-(`layouts.txt`). The journal's name, code and type are from IBM's
-documentation (`NEEDS-CODY` 2). Authentication failures go to `QSYSOPR`
-as `TCP4018` (v3) as well.
+(`layouts.txt`), a new file made in that format; only the `M`/`SN`
+entries are written (`lic/slic/src/svc/db/journal.rs`). The journal's
+name, code and type are from IBM's documentation (`NEEDS-CODY` 2).
 
 ## 8. Integration
 
 - `*SNMP` in `net/servers` (Built, `framework/snmp.rs`), jobs as §4,
   UDP 161, `CHGSNMPA` its attributes command. `STRTCPSVR` starts
-  `QTMSNMP` then `QSNMPSA` with job description `QSYS/QTMSNMP`;
-  `ENDTCPSVR` ends `QSNMPSA` then `QTMSNMP`. Either job running is the
+  `QTMSNMP` then `QSNMPSA` with job description `QSYS/QTMSNMP`, and
+  `QTMSNMPTRP` when the entry's `LCLTRPMGR` is `*YES`; `ENDTCPSVR` ends
+  `QTMSNMPTRP`, `QSNMPSA` then `QTMSNMP`. Either job running is the
   server running: a start then is `TCP400B`, an end with neither is
   `TCP400C` (both escape messages of severity 30, as IBM's). `STRTCP`
   and `*AUTOSTART` read the `*SNMP` entry of the server table:
@@ -1257,6 +1336,10 @@ Not served, `noSuchObject`: `entLogicalTable` (1.3.6.1.2.1.47.1.2), `entityMappi
    (read-only: `DSPPFM` or a copy to `QTEMP`), so CLIENT-MIB's and
    IBM-AS400-RWS-MIB's syntaxes are IBM's, and the objects left out for
    want of them can be served.
+8. `QIBM_QZCA_SNMPTRAP`'s format `ZCAT0100`: IBM's layout (a header
+   `QSYSINC/H` member, if the primary has one, or IBM's documentation of
+   the exit point), to replace QS/400's (docs/HOSTSVR.md); and the
+   messages `STRTRPMGR` and `ENDTRPMGR` send on the primary.
 
 ## 12. Waves
 
