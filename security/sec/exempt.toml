@@ -32,8 +32,8 @@ reason = "APYJRNCHG/RMVJRNCHG check the journal and files before they call these
 fns = ["resolve_members", "undo", "apply", "undo_paused"]
 
 [file."database/db/src/member/mod.rs"]
-reason = "members are reached through a file the caller checked (open, CLRPFM, RGZPFM, ADDPFM); reopen after a pause of a checked operation; clear_keeping_lobs only from RGZPFM (file.reorganize); rebuild_cst_tree from ADDPFCST/RMVPFCST (file.constraint); rebuild_path_paused from ADDLFM/CRTLF (file.base-on, file.member) and an open's rebuild"
-fns = ["load", "base_members", "read_slot", "invalidate", "create", "create_logical", "destroy", "open", "open_by", "open_base", "next_identity", "read", "scan", "delete", "clear", "set_reuse_deleted", "set_limits", "refresh", "keys", "keys_back", "read_entry", "ensure_path", "rebuild_path", "read_entries", "reformat", "reopen", "clear_keeping_lobs", "rebuild_cst_tree", "rebuild_path_paused"]
+reason = "members are reached through a file the caller checked (open, CLRPFM, RGZPFM, ADDPFM); reopen after a pause of a checked operation; clear_keeping_lobs only from RGZPFM (file.reorganize); rebuild_cst_tree from ADDPFCST/RMVPFCST (file.constraint); rebuild_path_paused from ADDLFM/CRTLF (file.base-on, file.member) and an open's rebuild; rekey and relink only from chgpf_srcfile_paused (file.change) for the changed file's dependents"
+fns = ["load", "base_members", "read_slot", "invalidate", "create", "create_logical", "destroy", "open", "open_by", "open_base", "next_identity", "read", "scan", "delete", "clear", "set_reuse_deleted", "set_limits", "refresh", "keys", "keys_back", "read_entry", "ensure_path", "rebuild_path", "read_entries", "reformat", "reopen", "clear_keeping_lobs", "rebuild_cst_tree", "rebuild_path_paused", "rekey", "relink"]
 
 [file."database/db/src/member/join.rs"]
 reason = "a join is read through the logical member the caller opened and checked"
@@ -44,8 +44,8 @@ reason = "record I/O through an open data path: authority was checked when it op
 fns = ["allocate", "deallocate", "close", "after_commit", "setll", "setgt", "read", "readp", "reade", "readpe", "chain", "write", "update", "delete", "delete_key", "unlock_op", "feod", "next_identity"]
 
 [file."database/db/src/odp/session.rs"]
-reason = "the job's own session: its opens were checked"
-fns = ["close", "clof", "strcmtctl", "commit", "rollbck", "endcmtctl", "end", "reclaim_in", "strcmtctl_in", "rollbck_paused", "rollback_to_savepoint"]
+reason = "the job's own session: its opens were checked; end_actgrp_in commits or rolls back the ending activation group's own commitment definition"
+fns = ["close", "clof", "strcmtctl", "commit", "rollbck", "endcmtctl", "end", "reclaim_in", "strcmtctl_in", "rollbck_paused", "rollback_to_savepoint", "end_actgrp_in"]
 
 [file."database/db/src/source/mod.rs"]
 reason = "source reads for a member the caller checked"
@@ -222,3 +222,7 @@ fns = ["rgzpfm"]
 [file."work/wm/src/obj/upgrade.rs"]
 reason = "the shipped objects across a release change, as the system: add_missing from the IPL's install of the shipped objects, keep and put_back from the installer around the operating system's load"
 fns = ["add_missing", "keep", "put_back"]
+
+[file."database/db/src/chg/deps.rs"]
+reason = "the dependents of a file being changed: planned and applied by chgpf_srcfile_paused after it checks the file (file.change); dependents_using from ALTER TABLE after its check of the table"
+fns = ["plan", "apply", "refusal", "dependents_using"]

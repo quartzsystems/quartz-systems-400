@@ -123,3 +123,7 @@ SQL067 BEGIN/END DECLARE SECTION in RPG: SQL0084 on pub400, accepted and ignored
 SQL068 listing: the generated date and time fields take the job's format where IBM's take DATFMT and TIMFMT (as SQL061)
 SQL073 listing: IBM numbers SET OPTION's statements and puts an input's indicator after its variable in the generated structure
 SQL071 listing: the cross-reference looks up unqualified tables in the library list, not in DFTRDBCOL's schema
+DTF001 listing: IBM's cross-reference lists the *XML_ event constants (CONST) it references; ours does not
+DTF002 listing: IBM's cross-reference lists the *XML_ event constants (CONST) it references; ours does not
+SQL074 listing: the external description of a BLOB column in a file reference case reads CHARACTER(32) CCSID 37 where IBM gives BLOB(1000)
+SQL075 listing: the precompiler keeps a file reference variable's declaration as written where IBM comments it out (//*) and declares the structure
