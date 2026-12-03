@@ -188,11 +188,13 @@ pub fn call(name: &str, args: &[Value], ctx: &SqlContext) -> Result<Value> {
                     Some("USA") => d.render(dds::DateFmt::Usa, None),
                     Some("EUR") => d.render(dds::DateFmt::Eur, None),
                     Some("JIS") => d.render(dds::DateFmt::Jis, None),
+                    Some("LOCAL") | None => crate::exec::cast::text::date_text(*d),
                     _ => d.render(dds::DateFmt::Iso, None),
                 },
                 Value::Time(t) => match args.get(1).map(Value::as_text).as_deref() {
                     Some("USA") => t.render(dds::TimeFmt::Usa, None),
                     Some("JIS") => t.render(dds::TimeFmt::Jis, None),
+                    Some("LOCAL") | None => crate::exec::cast::text::time_text(*t),
                     _ => t.render(dds::TimeFmt::Iso, None),
                 },
                 v => {

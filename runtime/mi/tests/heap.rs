@@ -101,7 +101,7 @@ fn user_heaps_and_group_reclaim() {
     j.act.current = g;
     let c = j.alloc(8).unwrap();
     j.act.current = 0;
-    j.rclactgrp("GRP").unwrap();
+    j.rclactgrp("GRP", true).unwrap();
     assert_eq!(j.spaces.deref(c), Err(Cond::Mch3402));
 }
 

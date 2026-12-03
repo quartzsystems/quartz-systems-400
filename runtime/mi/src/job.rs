@@ -425,17 +425,19 @@ impl Job {
         crate::act::escape(self);
         self.act.current = saved;
         if let Some(id) = created {
-            self.reclaim_group(id);
+            // An exception the program left unhandled ends it abnormally.
+            let normal = self.exception.is_none();
+            self.reclaim_group(id, normal);
         }
         Ok(())
     }
 
     /// Destroy an activation group by number; its static areas and
-    /// heap storage die.
-    pub fn reclaim_group(&mut self, id: u32) {
+    /// heap storage die; `normal` when it ended normally.
+    pub fn reclaim_group(&mut self, id: u32, normal: bool) {
         self.run_group_exits(id);
         if let Ok(bases) = self.act.reclaim_id(id) {
-            self.end_sql_group(id);
+            self.end_sql_group(id, normal);
             self.close_files_of(&bases);
             for b in bases {
                 self.spaces.kill_static(b);
@@ -445,13 +447,15 @@ impl Job {
     }
 
     /// An activation group ended: its embedded SQL cursors close and
-    /// its prepared statements go (`CLOSQLCSR(*ENDACTGRP)`).
-    fn end_sql_group(&mut self, id: u32) {
+    /// its prepared statements go (`CLOSQLCSR(*ENDACTGRP)`); its own
+    /// commit definition commits when it ended normally, else rolls back.
+    fn end_sql_group(&mut self, id: u32, normal: bool) {
         if let Some(s) = self.sql.as_mut() {
             let req = sql::embed::Request {
                 scope: format!("{id}:"),
                 desc: sql::embed::Desc {
                     op: sql::embed::Op::End,
+                    orient: if normal { "" } else { "ABNORMAL" }.into(),
                     ..sql::embed::Desc::default()
                 },
                 inputs: Vec::new(),
@@ -642,8 +646,8 @@ impl Job {
         self.usrspcs.sync();
     }
 
-    /// `RCLACTGRP(name)`.
-    pub fn rclactgrp(&mut self, name: &str) -> Result<(), &'static str> {
+    /// `RCLACTGRP(name) OPTION(*NORMAL|*ABNORMAL)`.
+    pub fn rclactgrp(&mut self, name: &str, normal: bool) -> Result<(), &'static str> {
         let id = self
             .act
             .groups()
@@ -651,7 +655,7 @@ impl Job {
             .map(|g| g.id)
             .ok_or("no such activation group")?;
         let bases = self.act.reclaim_id(id)?;
-        self.end_sql_group(id);
+        self.end_sql_group(id, normal);
         for b in bases {
             self.spaces.kill_static(b);
         }
@@ -682,7 +686,7 @@ impl Job {
     }
 
     /// `RCLACTGRP(*ELIGIBLE)`.
-    pub fn rclactgrp_eligible(&mut self) {
+    pub fn rclactgrp_eligible(&mut self, normal: bool) {
         let live: Vec<u32> = self.act.groups().map(|g| g.id).collect();
         let bases = self.act.reclaim_eligible();
         let gone: Vec<u32> = live
@@ -690,7 +694,7 @@ impl Job {
             .filter(|id| !self.act.groups().any(|g| g.id == *id))
             .collect();
         for id in gone {
-            self.end_sql_group(id);
+            self.end_sql_group(id, normal);
         }
         for b in bases {
             self.spaces.kill_static(b);

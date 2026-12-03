@@ -610,7 +610,8 @@ fn start_sql(mut svc: Box<Svc>, id: u64, i: usize, req: Request) -> Box<Svc> {
     super::security::freshen(system, &session);
     let entered = served::enter(system, ctx);
     let shared = Rc::clone(&system.lent);
-    let mut engine = match served::sql_session(&shared, system.locks.clone(), ctx) {
+    let formats = served::job_formats(system, number);
+    let mut engine = match served::sql_session(&shared, system.locks.clone(), ctx, formats) {
         Ok(_) => ctx.sql.take().expect("just made"),
         Err(w) => {
             served::leave(system, entered);
@@ -630,11 +631,14 @@ fn start_sql(mut svc: Box<Svc>, id: u64, i: usize, req: Request) -> Box<Svc> {
         inputs: inputs.iter().map(sql::embed::from_wire).collect(),
     };
     let body = move || {
-        let reply = if user {
-            sec::guard::as_job(&session, || engine.run(&req))
-        } else {
-            engine.run(&req)
-        };
+        let unadopt = req.desc.opts.unadopt.clone();
+        let reply = super::security::without_adoption(&session, unadopt.as_deref(), || {
+            if user {
+                sec::guard::as_job(&session, || engine.run(&req))
+            } else {
+                engine.run(&req)
+            }
+        });
         engine.ctx.yielder = None;
         engine.ctx.midcall = None;
         park(finish(unpark(), &turn, engine, &reply));

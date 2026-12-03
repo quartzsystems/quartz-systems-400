@@ -458,6 +458,24 @@ pub fn now() -> u64 {
     now_unix()
 }
 
+/// The running job's date and time formats, for the `*JOB` values of
+/// the SQL options.
+#[must_use]
+pub fn job_formats(system: &System) -> Option<sql::options::JobFormats> {
+    let a = system.attrs.get(&system.current_job)?;
+    Some(sql::options::resolve_job(&a.datfmt, &a.datsep, &a.timsep))
+}
+
+/// Whether the running job's decimal format (`DECFMT` `I` or `J`)
+/// takes a decimal comma.
+#[must_use]
+pub fn job_decimal_comma(system: &System) -> bool {
+    system
+        .attrs
+        .get(&system.current_job)
+        .is_some_and(|a| matches!(a.decfmt.trim(), "I" | "J"))
+}
+
 /// The SQL naming mode in force.
 pub fn naming(system: &System) -> Naming {
     system.svc.sql.as_ref().map_or(Naming::Sys, |c| c.naming)

@@ -566,15 +566,22 @@ pub fn ovrmsgf(system: &mut System, p: &Params) -> Result<String, String> {
     ))
 }
 
-/// `agend ACTGRP(name)`: the job says a named activation group ended:
-/// its overrides and its commitment definition go.
+/// `agend ACTGRP(name) OPTION(*NORMAL|*ABNORMAL)`: the job says a named
+/// activation group ended: its overrides go, its commitment definition
+/// commits (`*NORMAL`) or rolls back and ends.
 pub fn agend(system: &mut System, p: &Params) -> Result<String, String> {
     let name = p.pos_or(0, "ACTGRP")?.to_ascii_uppercase();
+    let normal = p.upper("OPTION").as_deref() != Some("*ABNORMAL");
     let (store, ctx) = db(system)?;
     ctx.session.reclaim(&name);
     with_txn(store, |txn| {
+        let ended = ctx.session.end_actgrp_in(txn, &name, normal);
         ctx.session.reclaim_in(txn, &name);
-        Ok(String::new())
+        // What was undone stays undone: the transaction is kept.
+        Ok(ended.map_or_else(
+            |e| format!("activation group {name}: {e}"),
+            |()| String::new(),
+        ))
     })
 }
 

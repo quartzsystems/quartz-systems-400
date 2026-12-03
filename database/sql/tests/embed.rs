@@ -728,3 +728,128 @@ fn a_calls_markers_describe_with_their_parameters_modes() {
     );
     assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
 }
+
+/// The number of rows in T.
+fn rows_in_t(s: &mut Session) -> i64 {
+    let r = run(
+        s,
+        "1:Q",
+        op(Op::Query, "", "SELECT COUNT(*) FROM QSTEST.T"),
+        vec![],
+    );
+    r.rows[0][0].as_i64().unwrap()
+}
+
+#[test]
+fn a_groups_end_commits_or_rolls_back_its_definition() {
+    use db::cmt::LckLvl::Chg;
+    let mut s = session();
+    let ins = |id: i64| {
+        under(
+            &format!("INSERT INTO QSTEST.T VALUES ({id}, 'X', 'X', 1)"),
+            Some(Chg),
+        )
+    };
+    // Ended normally: committed.
+    assert_eq!(run(&mut s, "3:P", ins(3), vec![]).sqlca.sqlcode, 0);
+    run(&mut s, "3:", op(Op::End, "", ""), vec![]);
+    assert!(!s.ctx.session.has_actgrp_def("*SQL3"));
+    assert_eq!(rows_in_t(&mut s), 3);
+    // Ended abnormally: rolled back.
+    assert_eq!(run(&mut s, "4:P", ins(4), vec![]).sqlca.sqlcode, 0);
+    let mut end = op(Op::End, "", "");
+    end.orient = "ABNORMAL".into();
+    run(&mut s, "4:", end, vec![]);
+    assert_eq!(rows_in_t(&mut s), 3);
+    // A module's end leaves the group's unit of work open.
+    assert_eq!(run(&mut s, "5:P", ins(5), vec![]).sqlca.sqlcode, 0);
+    run(&mut s, "5:P", op(Op::End, "", ""), vec![]);
+    assert!(s.ctx.session.has_actgrp_def("*SQL5"));
+}
+
+#[test]
+fn dates_take_the_programs_format() {
+    let mut s = session();
+    let query = |datfmt: &str| {
+        let mut d = op(
+            Op::Query,
+            "",
+            "SELECT DATE('2026-12-31'), CHAR(DATE('2026-12-31')) FROM QSTEST.T WHERE ID = 1",
+        );
+        d.opts.datfmt = datfmt.into();
+        d.opts.chars = "0".into();
+        d
+    };
+    let r = run(&mut s, "1:P", query("*USA"), vec![]);
+    assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
+    assert_eq!(r.rows[0][0], Value::Str("12/31/2026".into()));
+    assert_eq!(r.rows[0][1].as_text(), "12/31/2026");
+    // *JOB: the job's format and separator.
+    s.ctx.job_formats = Some(sql::options::resolve_job("*DMY", ".", ":"));
+    let r = run(&mut s, "1:P", query("*JOB"), vec![]);
+    assert_eq!(r.rows[0][0], Value::Str("31.12.26".into()));
+    // Text in the format is a date.
+    let mut d = op(
+        Op::Query,
+        "",
+        "SELECT DAY(CAST(? AS DATE)) FROM QSTEST.T WHERE ID = 1",
+    );
+    d.opts.datfmt = "*JOB".into();
+    let r = run(&mut s, "1:P", d, vec![Value::Str("30.11.26".into())]);
+    assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
+    assert_eq!(r.rows[0][0].as_i64().unwrap(), 30);
+}
+
+#[test]
+fn extended_indicators_default_or_leave_a_column() {
+    let mut s = session();
+    let mut ins = op(
+        Op::Exec,
+        "",
+        "INSERT INTO QSTEST.T (ID, NAME, DEPT) VALUES(?, ?, ?)",
+    );
+    ins.opts.extind = true;
+    ins.opts.marks = "D2".into();
+    let r = run(
+        &mut s,
+        "1:P",
+        ins,
+        vec![Value::int(5), Value::Str("Eve".into()), Value::Null],
+    );
+    assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
+    let mut upd = op(
+        Op::Exec,
+        "",
+        "UPDATE QSTEST.T SET NAME = ?, DEPT = ? WHERE ID = ?",
+    );
+    upd.opts.extind = true;
+    upd.opts.marks = "U0".into();
+    let r = run(
+        &mut s,
+        "1:P",
+        upd.clone(),
+        vec![Value::Null, Value::Str("XYZ".into()), Value::int(5)],
+    );
+    assert_eq!(r.sqlca.sqlcode, 0, "{:?}", r.sqlca);
+    let r = run(
+        &mut s,
+        "1:Q",
+        op(
+            Op::Query,
+            "",
+            "SELECT NAME, DEPT FROM QSTEST.T WHERE ID = 5",
+        ),
+        vec![],
+    );
+    assert_eq!(r.rows[0][0].as_text(), "Eve");
+    assert_eq!(r.rows[0][1].as_text(), "XYZ");
+    // A marked value in the condition: SQL0365.
+    upd.opts.marks = "U2".into();
+    let r = run(
+        &mut s,
+        "1:P",
+        upd,
+        vec![Value::Str("A".into()), Value::Str("B".into()), Value::Null],
+    );
+    assert_eq!(r.sqlca.sqlcode, -365);
+}

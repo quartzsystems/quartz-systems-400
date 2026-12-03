@@ -25,6 +25,7 @@ pub mod dml;
 pub mod drop;
 pub mod dynamic;
 pub mod eval;
+pub mod extind;
 mod from;
 pub use from::ORDER_COLUMN;
 pub mod func;
@@ -252,6 +253,13 @@ pub struct SqlContext {
     pub dbmon: crate::dbmon::JobState,
     /// The job's SQL `QTEMP` (`qtemp`), shared by its contexts.
     pub qtemp: qtemp::Qtemp,
+    /// The job's date and time formats, for the `*JOB` values of a
+    /// program's options; `None` where the job's are not known.
+    pub job_formats: Option<crate::options::JobFormats>,
+    /// Extended indicators of the statement running (`EXTIND(*YES)`):
+    /// the parameter markers that stand for `DEFAULT` (false) or a
+    /// value not assigned (true).
+    pub ext_ind: Vec<(usize, bool)>,
     /// The planner's state for the statement running.
     pub(crate) plan: plan::State,
 }
@@ -366,6 +374,8 @@ impl SqlContext {
             dbmon: crate::dbmon::JobState::default(),
             qtemp: qtemp::Qtemp::default(),
             plan: plan::State::default(),
+            job_formats: None,
+            ext_ind: Vec::new(),
         }
     }
 
@@ -560,7 +570,7 @@ impl SqlContext {
             return Ok(false);
         }
         RECORD_WAITS.with(|w| w.set(w.get() + 1));
-        let stop = y();
+        let stop = Self::give_turn(&y);
         RECORD_WAITS.with(|w| w.set(w.get() - 1));
         txn.resume()?;
         self.yields += 1;
@@ -599,7 +609,7 @@ impl SqlContext {
         if !txn.suspend() {
             return Ok(Some(false));
         }
-        let stop = y();
+        let stop = Self::give_turn(&y);
         txn.resume()?;
         self.yields += 1;
         self.last_yield = Some(std::time::Instant::now());
@@ -618,7 +628,7 @@ impl SqlContext {
         {
             return Ok(());
         }
-        let stop = y();
+        let stop = Self::give_turn(&y);
         self.yields += 1;
         self.last_yield = Some(std::time::Instant::now());
         if stop {
@@ -626,6 +636,13 @@ impl SqlContext {
         } else {
             Ok(())
         }
+    }
+
+    /// Call the yielder with the engine's own options in force: the
+    /// others run with theirs, and this statement's come back after.
+    fn give_turn(y: &Yielder) -> bool {
+        let _aside = crate::options::standby();
+        y()
     }
 
     /// Give back the locks a yielding statement took.
@@ -1077,6 +1094,17 @@ impl Prepared {
         ctx: &mut SqlContext,
         params: &[Value],
     ) -> Result<Outcome> {
+        // Extended indicators: the statement as they make it.
+        if !ctx.ext_ind.is_empty() {
+            let marks = std::mem::take(&mut ctx.ext_ind);
+            let mut statement = self.statement.clone();
+            extind::apply(&mut statement, &marks)?;
+            let p = Prepared {
+                statement,
+                naming: self.naming,
+            };
+            return p.execute(txn, ctx, params);
+        }
         ctx.naming = self.naming;
         ctx.warning = None;
         udt::registry::enter(txn, ctx);

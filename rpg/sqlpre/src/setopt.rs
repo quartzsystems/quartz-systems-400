@@ -68,7 +68,8 @@ mod tests {
     fn values_are_checked() {
         assert_eq!(check("DATFMT", "*XYZ"), Check::Invalid);
         assert_eq!(check("DATFMT", "*ISO"), Check::Ok);
-        assert!(matches!(check("DATFMT", "*USA"), Check::Unsupported(_)));
+        assert_eq!(check("DATFMT", "*USA"), Check::Ok);
+        assert!(matches!(check("SQLCA", "*NO"), Check::Unsupported(_)));
         assert_eq!(check("DECRESULT", "(31,31,0)"), Check::Ok);
         assert_eq!(check("ALWBLK", "*ALLREAD"), Check::Ok);
         assert!(rank("NAMING") < rank("COMMIT"));

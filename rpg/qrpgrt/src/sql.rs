@@ -40,6 +40,8 @@ struct Pending {
     inputs: Vec<Value>,
     /// Where each input came from, for a `CALL`'s outputs.
     in_vars: Vec<Out>,
+    /// Each input's indicator (0 without one), for `EXTIND(*YES)`.
+    in_inds: Vec<i16>,
     outs: Vec<Out>,
     /// A blocked INSERT's inputs: each a structure array.
     rows_in: Vec<Out>,
@@ -202,7 +204,12 @@ pub extern "sysv64" fn sql_in(
         PENDING.with(|p| p.borrow_mut().file_ref = true);
     }
     let d = Desc::of(desc);
-    let v = if has != 0 && read_ind(ind.cast_unsigned()) < 0 {
+    let iv = if has == 0 {
+        0
+    } else {
+        read_ind(ind.cast_unsigned())
+    };
+    let v = if iv < 0 {
         Value::Null
     } else {
         read_value(var.cast_unsigned(), &d, extra)
@@ -219,7 +226,45 @@ pub extern "sysv64" fn sql_in(
         let mut p = p.borrow_mut();
         p.inputs.push(v);
         p.in_vars.push(o);
+        p.in_inds.push(iv);
     });
+}
+
+/// The run-time options of a statement: under `EXTIND(*YES)` the inputs
+/// whose indicator is -5 (`DEFAULT`) or -7 (not assigned); the outputs
+/// that are character variables (a date or time is text for them); for
+/// a dynamic statement of a program that adopts, under
+/// `DYNUSRPRF(*USER)`, the program whose owner it runs without.
+fn run_options(job: &mi::Job, desc: &mut SqlDesc, p: &Pending) {
+    let o = &mut desc.opts;
+    if o.extind && p.rows_in.is_empty() {
+        o.marks = p
+            .in_inds
+            .iter()
+            .enumerate()
+            .filter_map(|(k, i)| match i {
+                -5 => Some(format!("D{k}")),
+                -7 => Some(format!("U{k}")),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+    }
+    if p.da.is_none() && (!o.datfmt.is_empty() || !o.timfmt.is_empty()) {
+        o.chars = p
+            .outs
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| {
+                matches!(x.desc.kind, Kind::Char | Kind::VarChar) && sqltype(x.extra).is_none()
+            })
+            .map(|(k, _)| k.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+    }
+    if !o.dynusrprf_owner && sql::embed::is_dynamic(desc) {
+        desc.opts.unadopt = job.act.adopting_program();
+    }
 }
 
 /// `_QRNX_SQLOUT(var, desc, extra, ind, has_ind, stride)`: an output
@@ -816,6 +861,7 @@ pub extern "sysv64" fn sql_run(
         return;
     }
     let job = mi::storage::job_of(env);
+    run_options(job, &mut desc, &pending);
     // A module's statements belong to it in its activation group.
     let end = desc.op == sql::embed::Op::End;
     let using = desc

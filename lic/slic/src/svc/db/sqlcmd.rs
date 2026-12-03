@@ -194,6 +194,7 @@ pub fn sqlrun(system: &mut System, p: &Params) -> Result<String, String> {
         dftrdbcol: p.kw("DFTRDBCOL").map(str::to_string),
         show_rows: 20,
         command: false,
+        settings: sql::options::Settings::default(),
     };
     let (store, ctx) = db(system)?;
     let report = runsqlstm(store, ctx, &text, &opts).map_err(|e| e.to_string())?;

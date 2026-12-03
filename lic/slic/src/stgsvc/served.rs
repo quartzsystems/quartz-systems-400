@@ -737,6 +737,7 @@ pub fn sql_session<'c>(
     shared: &ile::Shared,
     locks: db::odp::SharedLocks,
     c: &'c mut JobCtx,
+    formats: Option<sql::options::JobFormats>,
 ) -> Result<&'c mut sql::embed::Session, Box<sql::embed::WireReply>> {
     use sql::embed::{Reply, Session};
     let Ok((names, qsys)) = with_main(shared, |txn, qsys| Ok((ile::name_context(txn, qsys), qsys)))
@@ -761,6 +762,7 @@ pub fn sql_session<'c>(
         Session::with_ctx(Box::new(MainStore::new(Rc::clone(shared))), ctx)
     });
     s.ctx.names = names;
+    s.ctx.job_formats = formats;
     if s.ctx.dbmon.ident.is_none() {
         s.ctx.dbmon.ident = Some(sql::dbmon::JobIdent {
             name: c.job.name.clone(),
@@ -780,6 +782,14 @@ pub fn sql_session<'c>(
         s.ctx.interrupt = Some(Rc::new(move || std::path::Path::new(&flag).exists()));
     }
     Ok(s)
+}
+
+/// A job's date and time formats, for the `*JOB` values of its
+/// programs' SQL options.
+#[must_use]
+pub fn job_formats(system: &System, number: u32) -> Option<sql::options::JobFormats> {
+    let a = system.attrs.get(&number)?;
+    Some(sql::options::resolve_job(&a.datfmt, &a.datsep, &a.timsep))
 }
 
 /// Undo [`enter`]: the service as it is between requests.
@@ -1788,17 +1798,21 @@ impl Service for Served<'_> {
         let shared = Rc::clone(&self.system.lent);
         let locks = self.system.locks.clone();
         let sysname = sql::dbmon::watching(self.ctx.job.number).then(|| self.system.system_name());
-        self.lent(|c| match sql_session(&shared, locks, c) {
+        let formats = job_formats(self.system, self.ctx.job.number);
+        let session = Rc::clone(&self.ctx.session);
+        self.lent(|c| match sql_session(&shared, locks, c, formats) {
             Ok(s) => {
                 if let Some(n) = sysname {
                     s.ctx.dbmon.system = n;
                 }
+                let unadopt = desc.opts.unadopt.clone();
                 let req = Request {
                     scope,
                     desc,
                     inputs: inputs.iter().map(from_wire).collect(),
                 };
-                s.run(&req).to_wire()
+                super::security::without_adoption(&session, unadopt.as_deref(), || s.run(&req))
+                    .to_wire()
             }
             Err(w) => *w,
         })

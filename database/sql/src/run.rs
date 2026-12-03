@@ -51,6 +51,9 @@ pub struct RunOpts {
     /// The run is the `RUNSQLSTM` or `RUNSQL` command's: a query is
     /// refused SQL0084 (severity 30), as IBM i refuses it there.
     pub command: bool,
+    /// The date, time and decimal options (`DATFMT`, `DATSEP`,
+    /// `TIMFMT`, `TIMSEP`, `DECMPT`, `DECRESULT`).
+    pub settings: crate::options::Settings,
 }
 
 /// What a run did.
@@ -265,6 +268,27 @@ pub fn runsqlstm_lent(
     let begin = || Txn::lent(Box::new(|| lender.store()));
     let mut report = RunReport::default();
     ctx.naming = opts.naming;
+    let _forced = crate::options::apply(opts.settings.in_force(ctx.job_formats.as_ref()));
+    // DECMPT(*COMMA): the numbers' decimal commas read as points.
+    let commas;
+    let text = if opts.settings.comma {
+        match crate::lex::decimal_comma(text) {
+            Ok(t) => {
+                commas = t;
+                commas.as_str()
+            }
+            Err(e) => {
+                let ca = Sqlca::from_error(&e);
+                report.listing.push_str(&ca.line());
+                report.listing.push('\n');
+                report.errors = 1;
+                report.severity = 40;
+                return Ok(report);
+            }
+        }
+    } else {
+        text
+    };
     let statements = match parse_all(text, opts.naming) {
         Ok(s) => s,
         Err(e) => {

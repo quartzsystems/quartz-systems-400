@@ -71,8 +71,30 @@ pub fn char_text(v: &Value) -> String {
         Value::Real(x) => float_char(f64::from(*x)),
         Value::DecFloat(d) => decfloat_char(d),
         Value::Timestamp(t) => t.render_field(),
+        Value::Date(d) => date_text(*d),
+        Value::Time(t) => time_text(*t),
         v => v.as_text(),
     }
+}
+
+/// A date as character text: in the program's format (`DATFMT`,
+/// `DATSEP`) when one is in force, else ISO.
+#[must_use]
+pub fn date_text(d: db::record::datetime::Date) -> String {
+    let (f, sep) = crate::options::current()
+        .date
+        .unwrap_or((dds::DateFmt::Iso, None));
+    d.render(f, sep)
+}
+
+/// A time as character text: in the program's format (`TIMFMT`,
+/// `TIMSEP`) when one is in force, else ISO.
+#[must_use]
+pub fn time_text(t: db::record::datetime::Time) -> String {
+    let (f, sep) = crate::options::current()
+        .time
+        .unwrap_or((dds::TimeFmt::Iso, None));
+    t.render(f, sep)
 }
 
 #[cfg(test)]

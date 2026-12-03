@@ -519,6 +519,32 @@ impl Session {
         self.reclaim(actgrp);
     }
 
+    /// Whether the activation group has a commit definition of its own.
+    #[must_use]
+    pub fn has_actgrp_def(&self, actgrp: &str) -> bool {
+        self.actgrp_cmt.contains_key(actgrp)
+    }
+
+    /// An activation group ended and its own commit definition with it:
+    /// its open cycle committed when the group ended normally, rolled
+    /// back when not.
+    ///
+    /// # Errors
+    /// The commit's error; the definition is ended (rolled back) anyway.
+    pub fn end_actgrp_in(&mut self, txn: &mut Txn<'_>, actgrp: &str, normal: bool) -> Result<()> {
+        let Some(c) = self.actgrp_cmt.remove(actgrp) else {
+            return Ok(());
+        };
+        let committed = if normal {
+            c.borrow_mut().commit(txn, None).map(|_| ())
+        } else {
+            Ok(())
+        };
+        let ended = c.borrow_mut().end(txn, None).map(|_| ());
+        self.refresh_odps(txn)?;
+        committed.and(ended)
+    }
+
     /// Release everything the job holds: an open commit cycle (rolled
     /// back), shared paths, overrides, record and object locks.
     pub fn end(&mut self, txn: &mut Txn<'_>) {

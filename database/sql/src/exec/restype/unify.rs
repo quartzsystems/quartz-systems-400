@@ -110,30 +110,46 @@ pub fn arith(a: &SqlType, op: BinOp, b: &SqlType) -> Option<SqlType> {
         }
     } else {
         let ((p1, s1), (p2, s2)) = (as_decimal(x)?, as_decimal(y)?);
-        let (p, s) = match op {
-            BinOp::Add | BinOp::Sub => {
-                let s = s1.max(s2);
-                ((p1 - s1).max(p2 - s2) + s + 1, s)
-            }
-            BinOp::Mul => (p1 + p2, s1 + s2),
-            BinOp::Div => (
-                MAX_PRECISION,
-                (i32::from(MAX_PRECISION) - i32::from(p1) + i32::from(s1) - i32::from(s2))
-                    .max(0)
-                    .try_into()
-                    .ok()?,
-            ),
-            BinOp::Concat => return None,
-        };
-        DataType::Decimal(
-            p.min(MAX_PRECISION),
-            s.min(MAX_PRECISION).min(p.min(MAX_PRECISION)),
-        )
+        let (p, s) = decimal_arith((p1, s1), op, (p2, s2))?;
+        DataType::Decimal(p, s)
     };
     Some(SqlType {
         spec: plain(t),
         nullable,
     })
+}
+
+/// IBM's precision and scale of a decimal `a op b` under the
+/// `DECRESULT` in force (`options::current`): the maximum precision is
+/// 63 when it says so or an operand has more than 31 digits.
+#[must_use]
+pub fn decimal_arith((p1, s1): (u8, u8), op: BinOp, (p2, s2): (u8, u8)) -> Option<(u8, u8)> {
+    let r = crate::options::current().dec;
+    let mp = if r.precision == 63 || p1 > MAX_PRECISION || p2 > MAX_PRECISION {
+        63
+    } else {
+        MAX_PRECISION
+    };
+    let (ms, mds) = (r.scale.min(mp), r.divide_scale);
+    let (p, s) = match op {
+        BinOp::Add | BinOp::Sub => {
+            let s = s1.max(s2);
+            (((p1 - s1).max(p2 - s2) + s + 1).min(mp), s)
+        }
+        BinOp::Mul => ((p1 + p2).min(mp), (s1 + s2).min(ms)),
+        BinOp::Div => {
+            let lead = i32::from(p1) - i32::from(s1) + i32::from(s2);
+            let s = i32::from(mds)
+                .max(i32::from(ms).min(i32::from(mp) - lead))
+                .max(0);
+            (
+                u8::try_from((lead + s).clamp(1, 63)).ok()?,
+                u8::try_from(s).ok()?,
+            )
+        }
+        BinOp::Concat => return None,
+    };
+    Some((p, s.min(p)))
 }
 
 fn plain(t: DataType) -> TypeSpec {

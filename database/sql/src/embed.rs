@@ -29,6 +29,9 @@ use crate::value::Value;
 mod arrays;
 mod atomic;
 pub mod describe;
+mod options;
+
+pub use options::is_dynamic;
 mod package;
 
 /// What a statement does at run time.
@@ -171,6 +174,9 @@ pub struct Desc {
     /// An SQL procedure's statement: arrays may be used
     /// (`crate::exec::array`).
     pub arrays: bool,
+    /// The program's options (`SET OPTION`, `CRTSQLRPGI`), kept after
+    /// the locators in the text form; the engine's own when none.
+    pub opts: crate::options::Settings,
     /// The statement text (the cursor's query for `OPEN`).
     pub text: String,
 }
@@ -220,7 +226,10 @@ impl Desc {
             Some(LckLvl::Cs) => "T",
             Some(LckLvl::All) => "A",
         });
-        let locs = if self.locs.is_empty() {
+        let opts = self.opts.encode();
+        let locs = if !opts.is_empty() {
+            format!(";{};{opts}", self.locs)
+        } else if self.locs.is_empty() {
             String::new()
         } else {
             format!(";{}", self.locs)
@@ -246,6 +255,7 @@ impl Desc {
             stmt: parts.next()?.to_string(),
             orient: parts.next()?.to_string(),
             locs: parts.next().unwrap_or("").to_string(),
+            opts: crate::options::Settings::decode(parts.next().unwrap_or("")),
             hold: rest.contains('H'),
             scroll: rest.contains('S'),
             rows: rest.contains('R'),
@@ -624,9 +634,15 @@ impl Session {
     /// The statement text of `PREPARE` and `EXECUTE IMMEDIATE`: the
     /// first input when there is one, else the literal.
     fn dynamic_text(req: &Request) -> String {
-        match req.inputs.first() {
+        let text = match req.inputs.first() {
             Some(v) => v.as_text().trim_end().to_string(),
             None => req.desc.text.clone(),
+        };
+        // DECMPT(*COMMA): the program's numbers take a decimal comma.
+        if req.desc.opts.comma {
+            crate::lex::decimal_comma(&text).unwrap_or(text)
+        } else {
+            text
         }
     }
 
@@ -684,7 +700,7 @@ impl Session {
         let naming = d.naming();
         match d.op {
             Op::Nothing | Op::Routed => Reply::default(),
-            Op::End => self.end(&req.scope),
+            Op::End => self.end(&req.scope, &d.orient),
             Op::Deallocate => self.deallocate(&req.scope, &d.name),
             Op::Called => self.called(req),
             Op::Package => self.package(req),
@@ -907,13 +923,29 @@ impl Session {
 
     /// The end of a scope, or of every scope of a group (`N:`): its
     /// cursors and prepared statements go.
-    fn end(&mut self, scope: &str) -> Reply {
-        if scope.ends_with(':') {
-            self.scopes.retain(|k, _| !k.starts_with(scope));
-        } else {
+    fn end(&mut self, scope: &str, orient: &str) -> Reply {
+        let Some(n) = scope.strip_suffix(':') else {
             self.scopes.remove(scope);
+            return Reply::default();
+        };
+        self.scopes.retain(|k, _| !k.starts_with(scope));
+        // The group's own commit definition ends with it: committed when
+        // the group ended normally, rolled back when not (`ABNORMAL`).
+        let normal = !orient.eq_ignore_ascii_case("ABNORMAL");
+        let group = format!("*SQL{n}");
+        if !self.ctx.session.has_actgrp_def(&group) {
+            return Reply::default();
         }
-        Reply::default()
+        let store = &self.store;
+        let mut st = store.store();
+        let r = st.begin().map_err(SqlError::from).and_then(|mut txn| {
+            // What was undone stays undone: the transaction is kept.
+            let ended = self.ctx.session.end_actgrp_in(&mut txn, &group, normal);
+            txn.commit().map_err(SqlError::from)?;
+            ended.map_err(SqlError::from)
+        });
+        r.err()
+            .map_or_else(Reply::default, |e| Reply::of(Sqlca::from_error(&e)))
     }
 
     /// A procedure returned ([`Op::Called`]): the cursors it left open
@@ -1134,11 +1166,16 @@ impl Session {
         self.ctx.routine.can_call = req.desc.calls;
         self.ctx.routine.pending = None;
         self.ctx.arrays = req.desc.arrays;
+        let opts = &req.desc.opts;
+        let _forced = crate::options::apply(opts.in_force(self.ctx.job_formats.as_ref()));
+        let saved = options::enter(&mut self.ctx, &req.desc);
         let mut r = match self.commitment(req) {
             Some(r) => r,
             None if arrays::has_arrays(&req.desc.locs) => self.with_arrays(req),
             None => self.with_locators(req),
         };
+        options::leave(&mut self.ctx, saved);
+        options::char_outputs(&mut r.rows, opts);
         self.ctx.arrays = false;
         if !r.sqlca.is_error() {
             r.call = self.ctx.routine.pending.take();

@@ -1167,7 +1167,11 @@ pub fn binary(a: &Value, op: BinOp, b: &Value) -> Result<Value> {
             if y.is_zero() {
                 return Err(SqlError::DivideByZero);
             }
-            let scale = (x.scale().max(y.scale()) + 6).min(31);
+            // DECRESULT: the minimum divide scale, and room to 63 digits.
+            let dec = crate::options::current().dec;
+            let scale = (x.scale().max(y.scale()) + 6)
+                .max(dec.divide_scale)
+                .min(dec.scale.min(dec.precision));
             Ok(Value::Num(x.div_to_scale(&y, scale).map_err(overflow)?))
         }
     }

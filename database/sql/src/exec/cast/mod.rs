@@ -453,7 +453,8 @@ impl crate::exec::SqlContext {
     }
 }
 
-/// A date from text as a `CAST` reads it: ISO, USA, EUR or JIS.
+/// A date from text as a `CAST` reads it: the program's format, ISO,
+/// USA, EUR or JIS.
 fn cast_date(s: &str) -> Option<db::record::datetime::Date> {
     use dds::DateFmt;
     let t = s.trim();
@@ -461,9 +462,11 @@ fn cast_date(s: &str) -> Option<db::record::datetime::Date> {
     if !t.contains(['-', '/', '.']) {
         return None;
     }
-    [DateFmt::Iso, DateFmt::Usa, DateFmt::Eur, DateFmt::Jis]
-        .iter()
-        .find_map(|f| db::record::datetime::Date::parse(t, *f))
+    // The program's format (DATFMT) first.
+    let own = crate::options::current().date.map(|(f, _)| f);
+    own.into_iter()
+        .chain([DateFmt::Iso, DateFmt::Usa, DateFmt::Eur, DateFmt::Jis])
+        .find_map(|f| db::record::datetime::Date::parse(t, f))
 }
 
 /// A column's type options: its CCSID (`SQL0189`), and `FOR BIT DATA`

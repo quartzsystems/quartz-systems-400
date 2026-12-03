@@ -159,18 +159,26 @@ fn wrkjob(job: &mut Job, host: &Host, p: &Params) -> Result<String, String> {
     }
 }
 
-/// `RCLACTGRP ACTGRP(NAME|*ELIGIBLE)`.
+/// `RCLACTGRP ACTGRP(NAME|*ELIGIBLE) OPTION(*NORMAL|*ABNORMAL)`: a
+/// group ended normally commits its own commit definition's changes,
+/// one ended abnormally rolls them back.
 fn rclactgrp(job: &mut Job, host: &Host, p: &Params) -> Result<String, String> {
     let name = p.pos_or(0, "ACTGRP")?.to_ascii_uppercase();
+    let option = p.upper("OPTION").unwrap_or_else(|| "*NORMAL".into());
+    let normal = match option.as_str() {
+        "*NORMAL" => true,
+        "*ABNORMAL" => false,
+        o => return Err(format!("CPD0084 OPTION({o}) is not valid")),
+    };
     if name == "*ELIGIBLE" {
-        job.rclactgrp_eligible();
+        job.rclactgrp_eligible(normal);
         return Ok("Eligible activation groups reclaimed.\n".to_string());
     }
-    Ok(match job.rclactgrp(&name) {
+    Ok(match job.rclactgrp(&name, normal) {
         Ok(()) => {
-            // The service drops the group's overrides and commitment
+            // The service ends the group's overrides and commitment
             // definition.
-            let _ = host.exec(&format!("agend ACTGRP({name})"));
+            let _ = host.exec(&format!("agend ACTGRP({name}) OPTION({option})"));
             format!("Activation group {name} reclaimed.\n")
         }
         Err(e) => format!("{e}\n"),

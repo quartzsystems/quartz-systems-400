@@ -118,6 +118,13 @@ fn pcml(
 #[allow(clippy::too_many_lines)]
 fn create(system: &mut System, req: &Request, lib_name: &str, src: &Source) -> CmdReply {
     let mut options = req.options(&req.object_name(src), lib_name, src);
+    // DECMPT(*SYSVAL|*JOB): the decimal format now, as IBM's precompile
+    // takes it.
+    if let Some(o) = options.sql.as_mut() {
+        let sysval = crate::stgsvc::security::sysval_text(system, "QDECFMT");
+        o.comma_sysval = matches!(sysval.trim(), "I" | "J");
+        o.comma_job = crate::svc::db::job_decimal_comma(system);
+    }
     let shape = req.shape;
     let compiled = compile(system, req, src, &mut options);
     let name = options.name.clone();
@@ -169,7 +176,11 @@ fn create(system: &mut System, req: &Request, lib_name: &str, src: &Source) -> C
         name: name.clone(),
         text: options.text.clone(),
         replace: req.replace,
-        usrprf_owner: req.usrprf_owner,
+        // CRTSQLRPGI: USRPRF as SET OPTION left it, *NAMING resolved.
+        usrprf_owner: compiled
+            .precompiled
+            .as_ref()
+            .map_or(req.usrprf_owner, |p| p.options.owner()),
         bnddir: compiled.ctl.bnddir.clone(),
         source: source_view(&options.dbgview, &compiled),
     };

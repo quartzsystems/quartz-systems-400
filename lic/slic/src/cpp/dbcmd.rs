@@ -384,6 +384,16 @@ const CHECKED_OPTIONS: &[&str] = &[
 ];
 
 fn check_run_options(parms: &Parms) -> Result<(), String> {
+    // The statements run dynamically, under the user's own authority:
+    // a program's owner has nothing to adopt here.
+    for name in ["USRPRF", "DYNUSRPRF"] {
+        let v = parms.name(name);
+        if parms.specified(name) && !matches!(v.as_str(), "" | "*NAMING" | "*USER") {
+            return Err(format!(
+                "SQL0084 {name}({v}): the statements run with the user's authority"
+            ));
+        }
+    }
     for name in CHECKED_OPTIONS {
         if !parms.specified(name) {
             continue;
@@ -473,7 +483,46 @@ fn run_opts(parms: &Parms, system: &System) -> Result<RunOpts, String> {
             .filter(|c| c != "*NONE"),
         show_rows: 20,
         command: true,
+        settings: run_settings(parms, system),
     })
+}
+
+/// The date, time and decimal options of a run: `*JOB` values are the
+/// job's (`SqlContext::job_formats`), `DECMPT(*JOB|*SYSVAL)` the job's
+/// decimal format now.
+fn run_settings(parms: &Parms, system: &System) -> sql::options::Settings {
+    let word = |k: &str| {
+        if parms.specified(k) {
+            parms.text(k).trim().to_ascii_uppercase()
+        } else {
+            String::new()
+        }
+    };
+    let datfmt = match word("DATFMT").as_str() {
+        "" => "*JOB".to_string(),
+        w => w.to_string(),
+    };
+    let timfmt = match word("TIMFMT").as_str() {
+        "" => "*HMS".to_string(),
+        w => w.to_string(),
+    };
+    let decresult = parms
+        .specified("DECRESULT")
+        .then(|| sql::options::decresult(&parms.text("DECRESULT")))
+        .flatten();
+    sql::options::Settings {
+        datfmt,
+        datsep: word("DATSEP"),
+        timfmt,
+        timsep: word("TIMSEP"),
+        comma: match word("DECMPT").as_str() {
+            "*COMMA" => true,
+            "*PERIOD" => false,
+            _ => crate::svc::db::job_decimal_comma(system),
+        },
+        decresult,
+        ..sql::options::Settings::default()
+    }
 }
 
 /// `RUNSQL SQL('statement')`: one statement, `SQL9010` when it fails.
@@ -487,8 +536,11 @@ fn runsql(system: &mut System, parms: &Parms) -> CmdReply {
         Ok(o) => o,
         Err(e) => return failed("RUNSQL", &e),
     };
-    let report = crate::svc::db::db(system)
-        .and_then(|(store, ctx)| runsqlstm(store, ctx, &text, &opts).map_err(|e| e.to_string()));
+    let formats = crate::svc::db::job_formats(system);
+    let report = crate::svc::db::db(system).and_then(|(store, ctx)| {
+        ctx.job_formats = formats;
+        runsqlstm(store, ctx, &text, &opts).map_err(|e| e.to_string())
+    });
     runsql_reply(report, &mut msg_data(system))
 }
 
@@ -566,8 +618,11 @@ fn runsqlstm_cmd(system: &mut System, parms: &Parms) -> CmdReply {
         let report = syntax_report(&text, opts.naming);
         return runsqlstm_done(system, parms, &text, Ok(report), opts.errlvl);
     }
-    let report = crate::svc::db::db(system)
-        .and_then(|(store, ctx)| runsqlstm(store, ctx, &text, &opts).map_err(|e| e.to_string()));
+    let formats = crate::svc::db::job_formats(system);
+    let report = crate::svc::db::db(system).and_then(|(store, ctx)| {
+        ctx.job_formats = formats;
+        runsqlstm(store, ctx, &text, &opts).map_err(|e| e.to_string())
+    });
     runsqlstm_done(system, parms, &text, report, opts.errlvl)
 }
 
@@ -747,6 +802,7 @@ pub(super) fn runsql_long(
         Ok(v) => v,
         Err(e) => return Err(Box::new(failed(name, &e))),
     };
+    ctx.job_formats = crate::svc::db::job_formats(system);
     let parms = parms.clone();
     if !runsql && syntax_only(&parms) {
         let report = syntax_report(&text, opts.naming);

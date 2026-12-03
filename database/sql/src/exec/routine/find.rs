@@ -65,6 +65,25 @@ pub fn path(txn: &mut Txn<'_>, ctx: &SqlContext) -> Vec<ObjectId> {
             out.push(id);
         }
     };
+    // `SET PATH` or a program's `SQLPATH`: its schemas in order, the
+    // library list where it says `*LIBL`.
+    if let Some(p) = &ctx.registers.path {
+        for entry in split_path(p) {
+            if entry == "*LIBL" {
+                if let Some(c) = ctx.names.curlib {
+                    add(c, &mut out);
+                }
+                for &l in &ctx.names.libl {
+                    add(l, &mut out);
+                }
+            } else if let Ok(name) = Name::parse(&entry)
+                && let Some(id) = library(txn, ctx, name)
+            {
+                add(id, &mut out);
+            }
+        }
+        return out;
+    }
     match ctx.naming {
         Naming::Sql => {
             for n in path_names(ctx) {
@@ -84,6 +103,27 @@ pub fn path(txn: &mut Txn<'_>, ctx: &SqlContext) -> Vec<ObjectId> {
             }
         }
     }
+    out
+}
+
+/// The entries of a path as `CURRENT PATH` spells it (`"A","B",*LIBL`):
+/// quoted names unquoted.
+#[must_use]
+pub fn split_path(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut quoted = false;
+    for c in text.chars() {
+        match c {
+            '"' => quoted = !quoted,
+            ',' if !quoted => out.push(std::mem::take(&mut cur)),
+            c if quoted => cur.push(c),
+            c if !c.is_whitespace() => cur.push(c.to_ascii_uppercase()),
+            _ => {}
+        }
+    }
+    out.push(cur);
+    out.retain(|e| !e.is_empty());
     out
 }
 

@@ -725,6 +725,37 @@ fn activation_group_scope() {
     s.close(&mut t, &o);
     s.reclaim_in(&mut t, "GRP2");
     assert!(std::rc::Rc::ptr_eq(s.commit_def().unwrap(), &job_def));
+    // A group that ends normally commits first; abnormally, rolls back.
+    for (no, who, normal) in [(7, "Gus", true), (8, "Hal", false)] {
+        s.set_opener("GRP3");
+        s.strcmtctl_in(
+            &mut t,
+            LckLvl::Chg,
+            None,
+            NOW,
+            CmtScope::ActGrp("GRP3".into()),
+        )
+        .unwrap();
+        assert!(s.has_actgrp_def("GRP3"));
+        let o = s
+            .open(
+                &mut t,
+                &fr,
+                &mut resolve,
+                OpenOpts {
+                    usage: Usage::ALL,
+                    commit: true,
+                    ..OpenOpts::input(JobHandle(0))
+                },
+            )
+            .unwrap();
+        o.borrow_mut()
+            .write(&mut t, &record(no, who), &[0])
+            .unwrap();
+        s.close(&mut t, &o);
+        s.end_actgrp_in(&mut t, "GRP3", normal).unwrap();
+        assert!(!s.has_actgrp_def("GRP3"));
+    }
     s.end(&mut t);
     t.commit().unwrap();
     assert_eq!(
@@ -733,7 +764,8 @@ fn activation_group_scope() {
             (1, "Alice".into()),
             (2, "Bob".into()),
             (3, "Carol".into()),
-            (5, "Eve".into())
+            (5, "Eve".into()),
+            (7, "Gus".into())
         ]
     );
 }

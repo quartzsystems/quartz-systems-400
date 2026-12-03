@@ -779,6 +779,14 @@ impl Activator {
         out
     }
 
+    /// The running program (`LIB/NAME`) when it adopts its owner's
+    /// authority.
+    #[must_use]
+    pub fn adopting_program(&self) -> Option<String> {
+        let p = self.frames.last()?.program.as_ref()?;
+        (p.object.attr.usrprf == ile::UserProfile::Owner).then(|| p.key.clone())
+    }
+
     /// A frame came or went for `program`: tell the source when what is
     /// adopted changed. Costs nothing while no program adopts.
     pub fn frame_changed(&mut self, program: Option<&Arc<LoadedProgram>>, pushed: bool) {

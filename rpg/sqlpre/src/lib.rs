@@ -86,6 +86,29 @@ pub struct Options {
     pub closqlcsr: String,
     /// `GENLVL`.
     pub genlvl: u8,
+    /// `DECMPT`: `*PERIOD`, `*COMMA`, `*SYSVAL`, `*JOB`.
+    pub decmpt: String,
+    /// What `*SYSVAL` and `*JOB` of `DECMPT` mean at this precompile:
+    /// the system's and the job's decimal format take a comma.
+    pub comma_sysval: bool,
+    /// The job's, for `DECMPT(*JOB)`.
+    pub comma_job: bool,
+    /// `USRPRF`: `*NAMING`, `*OWNER`, `*USER`.
+    pub usrprf: String,
+    /// `DYNUSRPRF`: `*USER`, `*OWNER`.
+    pub dynusrprf: String,
+    /// `DFTRDBCOL`: `*NONE` or a schema.
+    pub dftrdbcol: String,
+    /// `DYNDFTCOL`: `*NO`, `*YES`.
+    pub dyndftcol: String,
+    /// `SQLPATH`: `*NAMING`, `*LIBL` or schema names.
+    pub sqlpath: String,
+    /// `DECRESULT` as written.
+    pub decresult: String,
+    /// `DECFLTRND`.
+    pub decfltrnd: String,
+    /// `EXTIND`: `*NO`, `*YES`.
+    pub extind: String,
     /// Other options, as given.
     pub other: Vec<(String, String)>,
 }
@@ -101,6 +124,17 @@ impl Default for Options {
             timsep: "*JOB".into(),
             closqlcsr: "*ENDACTGRP".into(),
             genlvl: 10,
+            decmpt: "*JOB".into(),
+            comma_sysval: false,
+            comma_job: false,
+            usrprf: "*NAMING".into(),
+            dynusrprf: "*USER".into(),
+            dftrdbcol: "*NONE".into(),
+            dyndftcol: "*NO".into(),
+            sqlpath: "*NAMING".into(),
+            decresult: "(31 31 0)".into(),
+            decfltrnd: "*HALFEVEN".into(),
+            extind: "*NO".into(),
             other: Vec::new(),
         }
     }
@@ -111,6 +145,82 @@ impl Options {
     #[must_use]
     pub fn sql_naming(&self) -> bool {
         self.naming == "*SQL"
+    }
+
+    /// Whether the program adopts its owner (`USRPRF(*OWNER)`, or
+    /// `*NAMING` under `*SQL` naming).
+    #[must_use]
+    pub fn owner(&self) -> bool {
+        match self.usrprf.as_str() {
+            "*OWNER" => true,
+            "*NAMING" => self.sql_naming(),
+            _ => false,
+        }
+    }
+
+    /// Whether numbers in the statements take a decimal comma.
+    #[must_use]
+    pub fn comma(&self) -> bool {
+        match self.decmpt.as_str() {
+            "*COMMA" => true,
+            "*SYSVAL" => self.comma_sysval,
+            "*JOB" => self.comma_job,
+            _ => false,
+        }
+    }
+
+    /// The options each statement carries into the run.
+    #[must_use]
+    pub fn settings(&self) -> sql::options::Settings {
+        // A separator as written: `'/'`, `/`, a blank.
+        let unquote = |s: &str| {
+            let t = s.trim_matches('\'');
+            if !t.is_empty() && t.trim().is_empty() {
+                " ".to_string()
+            } else {
+                t.trim().to_string()
+            }
+        };
+        let path = match self
+            .sqlpath
+            .trim()
+            .trim_matches('\'')
+            .to_ascii_uppercase()
+            .as_str()
+        {
+            // *NAMING: the library list, or the system path and the
+            // user under *SQL naming: the engine's own default.
+            "*NAMING" | "" => None,
+            "*LIBL" => Some("*LIBL".to_string()),
+            p => Some(
+                p.trim_matches(|c| c == '(' || c == ')')
+                    .split(|c: char| c == ',' || c.is_whitespace())
+                    .filter(|n| !n.is_empty())
+                    .map(|n| match n.to_ascii_uppercase().as_str() {
+                        "*LIBL" => "*LIBL".to_string(),
+                        u => format!("\"{}\"", u.trim_matches('"')),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(","),
+            ),
+        };
+        sql::options::Settings {
+            datfmt: self.datfmt.to_ascii_uppercase(),
+            datsep: unquote(&self.datsep),
+            timfmt: self.timfmt.to_ascii_uppercase(),
+            timsep: unquote(&self.timsep),
+            comma: self.comma(),
+            dftrdbcol: Some(self.dftrdbcol.to_ascii_uppercase())
+                .filter(|c| c != "*NONE" && !c.is_empty()),
+            dyndftcol: self.dyndftcol.eq_ignore_ascii_case("*YES"),
+            dynusrprf_owner: self.owner() && self.dynusrprf.eq_ignore_ascii_case("*OWNER"),
+            path,
+            decresult: sql::options::decresult(&self.decresult)
+                .filter(|d| *d != sql::options::DecResult::default()),
+            decfltrnd: sql::options::rounding(&self.decfltrnd),
+            extind: self.extind.eq_ignore_ascii_case("*YES"),
+            ..sql::options::Settings::default()
+        }
     }
 }
 
@@ -235,6 +345,12 @@ pub fn precompile(srcs: &[Source], env: &mut dyn Env, opts: &Options) -> Precomp
     let mut stmts = Vec::new();
     for s in srcs {
         if let Some(mut x) = st.statement(s) {
+            // DECMPT(*COMMA): the engine reads numbers with a point.
+            if x.desc.opts.comma
+                && let Ok(t) = sql::lex::decimal_comma(&x.desc.text)
+            {
+                x.desc.text = t;
+            }
             x.n_in = count(st.env, x.scope, &x.inputs);
             x.n_out = count(st.env, x.scope, &x.outputs);
             x.desc.locs = locators(st.env, &x);

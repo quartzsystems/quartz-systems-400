@@ -82,14 +82,14 @@ fn activation_groups_scope_static_storage() {
     // The named group keeps its activation across a second top-level call.
     job.call_program("NAMED", "*LIBL", &[]).unwrap();
     assert_eq!(job.console.last().map(String::as_str), Some("3"));
-    job.rclactgrp("GRP1").unwrap();
+    job.rclactgrp("GRP1", true).unwrap();
     job.call_program("NAMED", "*LIBL", &[]).unwrap();
     assert_eq!(
         job.console.last().map(String::as_str),
         Some("1"),
         "reclaimed: statics start over"
     );
-    assert!(job.rclactgrp("NOSUCH").is_err());
+    assert!(job.rclactgrp("NOSUCH", true).is_err());
 }
 
 const UTIL: &str = "module UTIL\nstatic $n: i32\nproc BUMP() -> i32 export {\nL0:\n  %n = load $n\n  %n2 = add %n, 1\n  store $n, %n2\n  ret %n2\n}\nproc TWICE(byval $v: i32) -> i32 export {\nL0:\n  %v = load $v\n  %r = mul %v, 2\n  ret %r\n}\n";

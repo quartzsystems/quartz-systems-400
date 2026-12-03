@@ -226,9 +226,10 @@ pub fn request(cmdname: &str, parms: &Parms) -> Result<Request, String> {
     })
 }
 
-/// `CRTSQLRPGI`'s options the precompile does not apply: a value other
-/// than the one it runs with is refused (`SQL0084`), not ignored.
-const UNAPPLIED: &[&str] = &[
+/// `CRTSQLRPGI`'s options checked against what the precompile and the
+/// engine honour: a value they do not is refused (`SQL0084`), not
+/// ignored (`sql::options::check`).
+const CHECKED: &[&str] = &[
     "RPGPPOPT",
     "CONACC",
     "DECFLTRND",
@@ -251,7 +252,7 @@ fn check_sql_options(parms: &Parms) -> Result<(), String> {
     {
         return Err(format!("CPF0006 {what}"));
     }
-    for name in UNAPPLIED {
+    for name in CHECKED {
         if !parms.specified(name) {
             continue;
         }
@@ -267,24 +268,58 @@ fn check_sql_options(parms: &Parms) -> Result<(), String> {
 }
 
 /// `CRTSQLRPGI`'s precompile options: `COMMIT`, `CLOSQLCSR`, the date
-/// and time formats, and the naming in `OPTION` (`*SYS` or `*SQL`).
+/// and time formats, the naming and the decimal point in `OPTION`, the
+/// profiles, the default schema, the path and the decimal results.
 fn sql_options(parms: &Parms, genlvl: u8) -> rpgc::sqlpre::Options {
     let dft = rpgc::sqlpre::Options::default();
-    let naming = if words(parms, "OPTION").iter().any(|w| w == "*SQL") {
+    let option = words(parms, "OPTION");
+    let naming = if option.iter().any(|w| w == "*SQL") {
         "*SQL"
     } else {
         "*SYS"
+    };
+    let decmpt = option
+        .iter()
+        .rev()
+        .find(|w| matches!(w.as_str(), "*PERIOD" | "*COMMA" | "*SYSVAL" | "*JOB"))
+        .cloned()
+        .unwrap_or_else(|| dft.decmpt.clone());
+    let text = |kw: &str, d: &str| {
+        if parms.specified(kw) {
+            parms.text(kw)
+        } else {
+            d.to_string()
+        }
+    };
+    let sqlpath = if parms.specified("SQLPATH") {
+        parms
+            .list("SQLPATH")
+            .iter()
+            .map(|v| v.source().trim_matches('\'').trim().to_ascii_uppercase())
+            .filter(|w| !w.is_empty())
+            .collect::<Vec<_>>()
+            .join(",")
+    } else {
+        dft.sqlpath.clone()
     };
     rpgc::sqlpre::Options {
         commit: named(parms, "COMMIT", &dft.commit),
         naming: naming.into(),
         datfmt: named(parms, "DATFMT", &dft.datfmt),
-        datsep: named(parms, "DATSEP", &dft.datsep),
+        datsep: text("DATSEP", &dft.datsep),
         timfmt: named(parms, "TIMFMT", &dft.timfmt),
-        timsep: named(parms, "TIMSEP", &dft.timsep),
+        timsep: text("TIMSEP", &dft.timsep),
         closqlcsr: named(parms, "CLOSQLCSR", &dft.closqlcsr),
         genlvl,
-        other: Vec::new(),
+        decmpt,
+        usrprf: named(parms, "USRPRF", &dft.usrprf),
+        dynusrprf: named(parms, "DYNUSRPRF", &dft.dynusrprf),
+        dftrdbcol: named(parms, "DFTRDBCOL", &dft.dftrdbcol),
+        dyndftcol: named(parms, "DYNDFTCOL", &dft.dyndftcol),
+        sqlpath,
+        decresult: text("DECRESULT", &dft.decresult),
+        decfltrnd: named(parms, "DECFLTRND", &dft.decfltrnd),
+        ..dft
     }
 }
 

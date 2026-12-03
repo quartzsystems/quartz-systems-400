@@ -121,6 +121,30 @@ pub fn freshen(system: &mut System, s: &Rc<RefCell<Session>>) {
     *sess = Session::new(p);
 }
 
+/// Run `f` with the adoption of `program` (`LIB/NAME`) set aside: a
+/// dynamic statement of a program precompiled `DYNUSRPRF(*USER)` runs
+/// without its owner's authority (`sql::options::Settings::unadopt`).
+pub fn without_adoption<T>(
+    session: &Rc<RefCell<Session>>,
+    program: Option<&str>,
+    f: impl FnOnce() -> T,
+) -> T {
+    let Some(p) = program else {
+        return f();
+    };
+    let kept = {
+        let mut s = session.borrow_mut();
+        let all = s.principal.adopted.clone();
+        s.principal
+            .adopted
+            .retain(|a| !a.program.eq_ignore_ascii_case(p));
+        all
+    };
+    let out = f();
+    session.borrow_mut().principal.adopted = kept;
+    out
+}
+
 /// Whether a request is the job acting on objects (checked as the job)
 /// rather than the system keeping its books for the job (not checked).
 pub fn as_user(req: &Request) -> bool {

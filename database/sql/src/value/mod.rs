@@ -88,9 +88,15 @@ fn number_of(s: &str, num: &Value) -> Result<Value> {
     })
 }
 
-/// A date from text in the ISO, USA, EUR or two-digit forms.
+/// A date from text in the program's format (`DATFMT`, when one is in
+/// force), the ISO, USA, EUR or two-digit forms.
 #[must_use]
 pub fn parse_date(text: &str) -> Option<Date> {
+    if let Some((f, _)) = crate::options::current().date
+        && let Some(d) = Date::parse(text, f)
+    {
+        return Some(d);
+    }
     [
         DateFmt::Iso,
         DateFmt::Usa,

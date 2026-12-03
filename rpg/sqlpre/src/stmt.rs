@@ -139,6 +139,22 @@ impl State<'_> {
     /// Parse the engine's text: a syntax error is SQL0104; the tables
     /// it names must be found (SQL1103, a warning).
     fn check_text(&mut self, cx: &Cx<'_>, text: &str) {
+        // DECMPT(*COMMA): the statement as the engine reads it.
+        let commas;
+        let text = if self.opts.comma() {
+            match sql::lex::decimal_comma(text) {
+                Ok(t) => {
+                    commas = t;
+                    commas.as_str()
+                }
+                Err(_) => text,
+            }
+        } else {
+            text
+        };
+        // DFTRDBCOL: the schema of unqualified tables.
+        let dft = Some(self.opts.dftrdbcol.to_ascii_uppercase())
+            .filter(|c| c != "*NONE" && !c.is_empty());
         match sql::parse(text, self.naming()) {
             Ok(st) => {
                 if let sql::Statement::Update(sql::ast::Update {
@@ -156,7 +172,11 @@ impl State<'_> {
                     self.diag(cx.src.line, "SQL0088", 0, vec!["DELETE".into()]);
                 }
                 for t in sql::embed::tables(&st) {
-                    let schema = t.schema.as_ref().map(|s| s.value.clone());
+                    let schema = t
+                        .schema
+                        .as_ref()
+                        .map(|s| s.value.clone())
+                        .or_else(|| dft.clone());
                     if schema
                         .as_deref()
                         .is_some_and(|s| SYSTEM_SCHEMAS.contains(&s))
@@ -252,6 +272,7 @@ impl State<'_> {
                 op,
                 sql_naming: self.opts.sql_naming(),
                 commit: sql::embed::commit_level(&self.opts.commit),
+                opts: self.opts.settings(),
                 ..Desc::default()
             },
             whenever: self.whenever.clone(),
@@ -529,6 +550,15 @@ impl State<'_> {
                 "TIMFMT" => o.timfmt = value,
                 "TIMSEP" => o.timsep = value,
                 "CLOSQLCSR" => o.closqlcsr = value,
+                "DECMPT" => o.decmpt = value.to_ascii_uppercase(),
+                "USRPRF" => o.usrprf = value.to_ascii_uppercase(),
+                "DYNUSRPRF" => o.dynusrprf = value.to_ascii_uppercase(),
+                "DFTRDBCOL" => o.dftrdbcol = value,
+                "DYNDFTCOL" => o.dyndftcol = value.to_ascii_uppercase(),
+                "SQLPATH" => o.sqlpath = value,
+                "DECRESULT" => o.decresult = value,
+                "DECFLTRND" => o.decfltrnd = value.to_ascii_uppercase(),
+                "EXTIND" => o.extind = value.to_ascii_uppercase(),
                 _ => o.other.push((name, value)),
             }
             i = end + 1;
