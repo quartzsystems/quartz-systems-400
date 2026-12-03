@@ -72,8 +72,8 @@ fn links_going_down_and_up_are_told() {
     a.tick();
     let got = notes.0.lock().unwrap().clone();
     assert_eq!(got.len(), 3, "{got:?}");
-    assert!(matches!(got[1], Notification::LinkDown(l) if l.index == index));
-    assert!(matches!(got[2], Notification::LinkUp(l) if l.index == index));
+    assert!(matches!(&got[1], Notification::LinkDown(l) if l.index == index));
+    assert!(matches!(&got[2], Notification::LinkUp(l) if l.index == index));
 }
 
 #[derive(Clone, Default)]

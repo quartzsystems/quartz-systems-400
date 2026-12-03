@@ -14,6 +14,7 @@
 //! - [`client`]: a manager's requests, discovery and walks.
 //! - [`mib`]: the MIB tree and its modules over a `Host`.
 //! - [`agent`]: message processing, dispatch, the subagent channel, traps.
+//! - [`trapmgr`]: the local trap manager's receiver.
 //! - [`config`]: the configuration model and `QATOSCFG`'s records.
 //! - [`fuzzing`]: the entry points of the fuzz targets.
 
@@ -37,6 +38,7 @@ pub mod mib;
 pub mod msg;
 pub mod oid;
 pub mod pdu;
+pub mod trapmgr;
 pub mod usm;
 pub mod vacm;
 pub mod value;

@@ -3,7 +3,8 @@
 // root directory of this project.
 
 //! The agent's logging hooks (docs/SNMP.md §7): a request the
-//! configuration logs (`LOGGET`, `LOGSET`) and a failed authentication.
+//! configuration logs (`LOGGET`, `LOGSET`), a failed authentication and
+//! a notification sent (`LOGTRP`).
 //! The journal `QUSRSYS/QSNMP` and the `QSYSOPR` messages are the job's.
 
 use std::net::SocketAddr;
@@ -55,6 +56,20 @@ pub struct AuthFailure {
     pub why: &'static str,
 }
 
+/// A notification the agent sent (`TCP4016`; with `LOGTRP(*YES)` a
+/// journal entry too).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrapSent {
+    /// Its name (`coldStart`, `qs400MessageTrap`).
+    pub name: &'static str,
+    /// `snmpTrapOID.0`.
+    pub trap_oid: Oid,
+    /// The trap managers it went to.
+    pub to: Vec<SocketAddr>,
+    /// `LOGTRP(*YES)`: it is journaled.
+    pub journal: bool,
+}
+
 /// Receives the agent's log events.
 pub trait AgentLog: Send {
     /// A request the configuration logs.
@@ -63,6 +78,11 @@ pub trait AgentLog: Send {
     /// A request that failed authentication.
     fn auth_failure(&mut self, failure: &AuthFailure) {
         let _ = failure;
+    }
+
+    /// A notification sent to at least one trap manager.
+    fn trap(&mut self, sent: &TrapSent) {
+        let _ = sent;
     }
 }
 

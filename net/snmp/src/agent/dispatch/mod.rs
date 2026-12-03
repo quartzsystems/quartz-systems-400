@@ -26,7 +26,7 @@ pub use sink::{NoPersist, Persist, TextAttr};
 use self::request::Ctx;
 use self::sink::AgentSink;
 use super::config::AgentConfig;
-use super::log::{AgentLog, AuthFailure, LogEntry, LogKind, NoLog};
+use super::log::{AgentLog, AuthFailure, LogEntry, LogKind, NoLog, TrapSent};
 use super::mibs;
 use super::state::{AgentState, Count, Published};
 use super::sub::Hub;
@@ -169,7 +169,22 @@ impl Agent {
     /// Send a notification to the trap managers.
     pub fn notify(&mut self, n: &Notification) -> usize {
         tracing::info!("notification {}", n.name());
-        self.notifier.notify(n)
+        let sent = self.notifier.notify(n);
+        if sent > 0 {
+            self.log.trap(&TrapSent {
+                name: n.name(),
+                trap_oid: n.trap_oid(),
+                to: self
+                    .cfg
+                    .attrs
+                    .trap_managers
+                    .iter()
+                    .map(|t| t.addr)
+                    .collect(),
+                journal: self.cfg.attrs.log_traps,
+            });
+        }
+        sent
     }
 
     /// The start: `coldStart` at the first after an IPL, `warmStart`
@@ -288,6 +303,11 @@ impl Agent {
                 None
             }
             Ok(Version::V3) => self.handle_v3(raw, peer),
+            Ok(_) if !self.cfg.attrs.allow_v1 => {
+                // ALWSNMPV3(*V3ONLY): v1 and v2c are versions not taken.
+                self.state.stats.bump(Counter::InBadVersions);
+                None
+            }
             Ok(_) => self.handle_community(raw, peer),
         };
         if out.is_some() {

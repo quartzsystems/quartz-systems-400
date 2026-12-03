@@ -9,8 +9,9 @@
 
 use std::net::{IpAddr, SocketAddr};
 
+use crate::client::{KeySource, UsmCredentials};
 use crate::msg::Version;
-use crate::usm::{SecurityLevel, UsmUser};
+use crate::usm::{AuthProtocol, PrivProtocol, SecurityLevel, UsmUser};
 use crate::vacm::Vacm;
 use crate::vacm::ibm::{Community, IbmModel, ObjAccess, VacmRule};
 
@@ -34,6 +35,8 @@ pub struct Attributes {
     pub log_traps: bool,
     /// `ALWSNMPV3`: v3 messages are taken.
     pub allow_v3: bool,
+    /// v1 and v2c messages are taken (not under `*V3ONLY`, `*V3AGENT`).
+    pub allow_v1: bool,
     /// `DFTTIMEOUT`: a subagent's timeout when it asks none, seconds.
     pub default_timeout: u32,
     /// `MAXTIMEOUT`: the longest a subagent may ask, seconds.
@@ -56,6 +59,7 @@ impl Default for Attributes {
             log_get: false,
             log_traps: false,
             allow_v3: false,
+            allow_v1: true,
             default_timeout: 5,
             max_timeout: 60,
             max_message: crate::msg::MAX_MESSAGE,
@@ -161,7 +165,48 @@ pub enum TrapSecurity {
         user: UsmUser,
         /// The level.
         level: SecurityLevel,
+        /// The keys before localization, for an inform (its receiver is
+        /// authoritative); `None` for keys given localized, which reach
+        /// no other engine.
+        master: Option<MasterKeys>,
     },
+}
+
+/// A user's keys before localization (`Ku`), with their protocols.
+#[derive(Clone, PartialEq, Eq)]
+pub struct MasterKeys {
+    /// The user's name.
+    pub name: Vec<u8>,
+    /// Authentication.
+    pub auth: Option<(AuthProtocol, Vec<u8>)>,
+    /// Privacy.
+    pub privacy: Option<(PrivProtocol, Vec<u8>)>,
+}
+
+impl std::fmt::Debug for MasterKeys {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MasterKeys")
+            .field("name", &String::from_utf8_lossy(&self.name))
+            .finish_non_exhaustive()
+    }
+}
+
+impl MasterKeys {
+    /// The client's credentials (`Ku` keys).
+    #[must_use]
+    pub fn credentials(&self) -> UsmCredentials {
+        UsmCredentials {
+            name: self.name.clone(),
+            auth: self
+                .auth
+                .as_ref()
+                .map(|(p, k)| (*p, KeySource::Master(k.clone()))),
+            privacy: self
+                .privacy
+                .as_ref()
+                .map(|(p, k)| (*p, KeySource::Master(k.clone()))),
+        }
+    }
 }
 
 /// One `TRPMGR` entry.

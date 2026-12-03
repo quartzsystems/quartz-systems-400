@@ -159,7 +159,7 @@ pub struct Recorder(pub Arc<Mutex<Vec<Notification>>>);
 impl Notifier for Recorder {
     fn notify(&mut self, n: &Notification) -> usize {
         if let Ok(mut v) = self.0.lock() {
-            v.push(*n);
+            v.push(n.clone());
         }
         1
     }

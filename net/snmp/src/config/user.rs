@@ -81,6 +81,19 @@ impl AuthProtocol {
             Self::HmacSha512 => 64,
         }
     }
+
+    /// The USM's protocol; `None` for `*NONE`.
+    #[must_use]
+    pub fn usm(self) -> Option<crate::usm::AuthProtocol> {
+        use crate::usm::AuthProtocol as P;
+        match self {
+            Self::None => None,
+            Self::HmacMd5 => Some(P::Md5),
+            Self::HmacSha => Some(P::Sha1),
+            Self::HmacSha256 => Some(P::Sha256),
+            Self::HmacSha512 => Some(P::Sha512),
+        }
+    }
 }
 
 /// `PVYPCL`.
@@ -114,6 +127,17 @@ impl PrivProtocol {
             Self::None => "*NONE",
             Self::CbcDes => "*CBCDES",
             Self::CfbAes => "*CFBAES",
+        }
+    }
+
+    /// The USM's protocol; `None` for `*NONE`.
+    #[must_use]
+    pub fn usm(self) -> Option<crate::usm::PrivProtocol> {
+        use crate::usm::PrivProtocol as P;
+        match self {
+            Self::None => None,
+            Self::CbcDes => Some(P::Des),
+            Self::CfbAes => Some(P::Aes128),
         }
     }
 }

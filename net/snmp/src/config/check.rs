@@ -60,9 +60,6 @@ pub mod reason {
     pub const TRAP_KIND: u16 = 10;
     /// The text holds a character that is not printable ASCII.
     pub const NOT_ASCII: u16 = 11;
-    /// The user's keys are localized and cannot be changed to another
-    /// type here: the passwords must be given again.
-    pub const KEY_TYPE: u16 = 12;
 }
 
 /// The most manager addresses a community has, and the most trap
