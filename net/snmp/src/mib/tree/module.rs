@@ -27,6 +27,12 @@ pub trait Module: Send + Sync {
     /// Every leaf object it knows, served or not.
     fn objects(&self) -> &'static [Obj];
 
+    /// Tables and groups of its MIB it does not serve (`noSuchObject`),
+    /// named for docs/SNMP.md §10.
+    fn absent_subtrees(&self) -> &'static [(&'static str, &'static [u32])] {
+        &[]
+    }
+
     /// Its `sysORTable` row, when it has one.
     fn capability(&self) -> Option<Capability> {
         None

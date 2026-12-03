@@ -1,0 +1,12 @@
+1.3.6.1.2.1.7.1.0 udpInDatagrams = Counter32: 20000
+1.3.6.1.2.1.7.2.0 udpNoPorts = Counter32: 12
+1.3.6.1.2.1.7.3.0 udpInErrors = Counter32: 0
+1.3.6.1.2.1.7.4.0 udpOutDatagrams = Counter32: 19000
+1.3.6.1.2.1.7.5.1.1.0.0.0.0.161 udpLocalAddress = IpAddress: 0.0.0.0
+1.3.6.1.2.1.7.5.1.1.10.0.2.15.40000 udpLocalAddress = IpAddress: 10.0.2.15
+1.3.6.1.2.1.7.5.1.2.0.0.0.0.161 udpLocalPort = INTEGER: 161
+1.3.6.1.2.1.7.5.1.2.10.0.2.15.40000 udpLocalPort = INTEGER: 40000
+1.3.6.1.2.1.7.7.1.8.0.0.161.0.0.0.1 udpEndpointProcess = Gauge32: 410
+1.3.6.1.2.1.7.7.1.8.0.0.161.0.0.0.2 udpEndpointProcess = Gauge32: 410
+1.3.6.1.2.1.7.8.0 udpHCInDatagrams = Counter64: 20000
+1.3.6.1.2.1.7.9.0 udpHCOutDatagrams = Counter64: 19000

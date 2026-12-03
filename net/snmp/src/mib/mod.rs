@@ -12,6 +12,7 @@
 
 pub mod host;
 pub mod index;
+pub mod modules;
 mod tree;
 
 pub use tree::module::{Capability, Cell, Instances, Module, Row};
