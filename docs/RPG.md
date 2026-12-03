@@ -118,6 +118,79 @@ fields, overlays overlap. `*IN01`-`*IN99` are one struct (`$in`) of an
 `all_` and an indicator array; the other indicators are statics of
 their own.
 
+### CCSIDs
+
+A character field's `CCSID` keyword (`*UTF8`, `*HEX`, `*JOBRUN`,
+`*JOBRUNMIX` or a single-byte, mixed or UTF-8 number), the control
+specification's `CCSID(*CHAR:...)` and `/SET CCSID(*CHAR:...)` give its
+data a CCSID (`rpgc::ccsid`, `Sym::ccsid`). QS/400 jobs run under CCSID
+37, so `*JOBRUN`, `*JOBRUNMIX` and 37 are the job's; `*HEX` data is never
+converted. UCS-2 fields take `*UTF16`, 1200, 13488 or 61952, all the
+IR's UCS-2. Another CCSID is `RNF3818`; on a date, time or timestamp
+`RNF3585`; on numbers, indicators and pointers `RNF3588`; on graphic
+data `RNF0566` under `CCSID(*GRAPH:*IGNORE)` and refused (`RNF0201`)
+otherwise.
+
+Data of a converting CCSID is stored in that CCSID. An assignment
+converts the whole value into the target's CCSID in one step
+(`_QRNX_CCSIDCVT`), then cuts it to the target's bytes (a UTF-8
+character may be cut in two, as IBM cuts it) or pads it with the
+target CCSID's blank; a field assigned whole from one of the same CCSID
+or from `*HEX` data is copied as it is. Initial values, `CLEAR`,
+`RESET`, `*BLANKS` and `*ALL'x'` are in the field's CCSID. In an
+expression a converting field reads as the job's CCSID, except a
+comparison with one, which compares both operands as UCS-2, and
+`%XLATE`, which works on the stored bytes as IBM's does; `%ADDR`,
+`%LEN` and `%SIZE` see the stored bytes. `MOVE` and `MOVEL` convert the
+source into the result's CCSID first; `CAT` over different CCSIDs is
+`RNF5430` (with `RNF5269` when it gives no blanks). A `CONST` or
+`VALUE` parameter converts into its CCSID; a by-reference one takes
+only a field of its CCSID (`RNF7535`). `CCSIDCVT(*EXCP)` makes a
+character the target cannot hold status 452; `CCSIDCVT(*LIST)` is
+refused.
+
+### Other definition keywords
+
+`OVERLOAD(a : b ...)`: the prototype has no parameters and no
+`END-PR`; a call goes to the one candidate its arguments fit, each
+candidate tried as a call whose code and messages are dropped, a
+`CONST` or `VALUE` argument fitting only a parameter of its kind of
+data. None is `RNF3245`, more than one `RNF3246` (IBM has no best
+match); a `CALLP` of one that returns a value is `RNF5409`. A candidate
+that is no prototype or is overloaded itself is `RNF3242`, the
+prototype's own name `RNF3247`, a call keyword after `OVERLOAD`
+`RNF3243` (ignored).
+
+`OPTIONS` of a parameter: `*CONVERT` passes a number, date, time or
+timestamp to a `CONST` or `VALUE` character parameter as its `%CHAR`
+text (`RNF0203` on another parameter); `*EXACT` refuses a longer string
+or a number with more integer or decimal digits (`RNF3250`); `*TRIM`
+trims; `*RIGHTADJ` right-adjusts in a fixed parameter; `*NULLIND`
+passes the argument's null indicator as a hidden parameter right after
+it (the callee's `%NULLIND` is the caller's), `RNF7354` for an argument
+that has none, `RNF3380` without `ALWNULL(*USRCTL)`. A null-capable
+argument to another parameter is `RNF7356`. `%PARMS` does not count the
+hidden indicators. `*NULLIND` with `*NOPASS` is refused.
+
+`DCL-ENUM`: each constant a literal of one kind of data (`RNF0203`),
+named once (`RNF0516`); a `QUALIFIED` enumeration's constants are named
+`ENUM.NAME` only. `x IN enum` tests its values and `FOR-EACH x IN enum`
+takes them in order. The enumeration is no value (`RNF0203`), cannot be
+changed (`RNF7418`), is no `%ELEM` operand (`RNF0203`, `RNF0331`) and no
+`%LIST` operand (`RNF0748`).
+
+`REQPREXP(*WARN|*REQUIRE)`: an exported procedure without a prototype is
+`RNF1529` or `RNF1528`. `EXPROPTS(*ALWBLANKNUM)` makes blank text 0 in
+`%DEC`, `%INT`, `%UNS`, `%FLOAT` and their half-adjusting forms (status
+105 without it); `EXPROPTS(*USEDECEDIT)` reads the `DECEDIT` point as
+the decimal point and drops the other of `.` and `,`; `*STRICTKEYS` is
+refused.
+
+`/SET` and `/RESTORE` (`rpgc::directives`) set `CCSID(*CHAR:...)`,
+`CCSID(*UCS2:...)`, `DATFMT` and `TIMFMT` for the definitions after
+them; literals keep the control specification's formats. A keyword the
+directives do not take is `RNF1356`.
+
 ## Generation
 
 One walk over each procedure's calculations checks and generates them
