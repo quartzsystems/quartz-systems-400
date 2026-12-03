@@ -32,6 +32,7 @@ pub mod pwdpgm;
 pub mod qap;
 pub mod qsi;
 pub mod scheduler;
+pub mod snmp;
 pub mod spawn;
 pub mod sqlsrvr;
 pub mod sysjob;

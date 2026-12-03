@@ -70,6 +70,7 @@ drdar = { path = "../../net/drdar", version = "0.1.0" }
 servers = { path = "../../net/servers", version = "0.1.0" }
 dirsrv = { path = "../../net/dirsrv", version = "0.1.0" }
 ntp = { path = "../../net/ntp", version = "0.1.0" }
+snmp = { path = "../../net/snmp", version = "0.1.0" }
 lpd = { path = "../../net/lpd", version = "0.1.0" }
 # HTTP server instances (work/httpsvr.rs).
 httpd = { path = "../../net/httpd", version = "0.1.0" }

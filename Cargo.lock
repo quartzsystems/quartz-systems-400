@@ -3224,6 +3224,7 @@ dependencies = [
  "sec",
  "servers",
  "seu",
+ "snmp",
  "sockets",
  "spool",
  "sql",

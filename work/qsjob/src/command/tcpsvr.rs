@@ -29,6 +29,7 @@ pub fn framework() -> Framework {
     let mut f = Framework::standard();
     f.register(Box::new(servers::framework::Ntp));
     f.register(Box::new(servers::framework::Lpd));
+    f.register(Box::new(servers::framework::Snmp));
     f.register(Box::new(servers::framework::Ftp));
     f.register(Box::new(servers::framework::HostSvr));
     f.register(Box::new(servers::framework::HttpServer));
