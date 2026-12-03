@@ -21,32 +21,33 @@ use crate::names::mangle;
 use crate::syms::Kind;
 use crate::types::Ty;
 
-/// The values of the `*XML_...` special words (`qrpgrt::xml::Kind`).
+/// The values of the `*XML_...` special words (`qrpgrt::xml::Kind`), as
+/// pub400 gives them.
 pub const WORDS: &[(&str, u32)] = &[
-    ("*XML_START_DOCUMENT", 1),
-    ("*XML_VERSION_INFO", 2),
-    ("*XML_ENCODING_DECL", 3),
-    ("*XML_STANDALONE_DECL", 4),
-    ("*XML_DOCTYPE_DECL", 5),
-    ("*XML_START_ELEMENT", 6),
-    ("*XML_CHARS", 7),
+    ("*XML_START_DOCUMENT", 20),
+    ("*XML_VERSION_INFO", 25),
+    ("*XML_ENCODING_DECL", 10),
+    ("*XML_STANDALONE_DECL", 18),
+    ("*XML_DOCTYPE_DECL", 9),
+    ("*XML_START_ELEMENT", 21),
+    ("*XML_CHARS", 5),
     ("*XML_PREDEF_REF", 8),
-    ("*XML_UCS2_REF", 9),
-    ("*XML_UNKNOWN_REF", 10),
-    ("*XML_END_ELEMENT", 11),
-    ("*XML_ATTR_NAME", 12),
-    ("*XML_ATTR_CHARS", 13),
-    ("*XML_ATTR_PREDEF_REF", 14),
-    ("*XML_ATTR_UCS2_REF", 15),
-    ("*XML_UNKNOWN_ATTR_REF", 16),
-    ("*XML_END_ATTR", 17),
-    ("*XML_PI_TARGET", 18),
-    ("*XML_PI_DATA", 19),
-    ("*XML_START_CDATA", 20),
-    ("*XML_END_CDATA", 21),
-    ("*XML_COMMENT", 22),
-    ("*XML_EXCEPTION", 23),
-    ("*XML_END_DOCUMENT", 24),
+    ("*XML_UCS2_REF", 7),
+    ("*XML_UNKNOWN_REF", 24),
+    ("*XML_END_ELEMENT", 13),
+    ("*XML_ATTR_NAME", 2),
+    ("*XML_ATTR_CHARS", 4),
+    ("*XML_ATTR_PREDEF_REF", 3),
+    ("*XML_ATTR_UCS2_REF", 1),
+    ("*XML_UNKNOWN_ATTR_REF", 23),
+    ("*XML_END_ATTR", 26),
+    ("*XML_PI_TARGET", 16),
+    ("*XML_PI_DATA", 17),
+    ("*XML_START_CDATA", 19),
+    ("*XML_END_CDATA", 11),
+    ("*XML_COMMENT", 6),
+    ("*XML_EXCEPTION", 15),
+    ("*XML_END_DOCUMENT", 12),
 ];
 
 /// The value of an `*XML_...` word.

@@ -453,9 +453,14 @@ nothing else (`allowextra=yes` aside); values are trimmed (`trim=all`:
 the ends dropped, inner runs one blank). The number of elements set
 goes to PSDS positions 372-379. A `%HANDLER` gets the elements in
 groups of its array's size; an `XML-SAX` handler gets each event with
-the string as a pointer (length -1 when the event has none). An error
+the string as a pointer (length -1 when the event has none) into the
+document as converted, where the text is the document's own (a name,
+a run of characters; a reference's character has a buffer of its own),
+so the bytes after it are the document's, as on pub400. An error
 in a handler is the operation's error. The special words
-`*XML_START_DOCUMENT`... are integer constants (`codegen::xml::WORDS`).
+`*XML_START_DOCUMENT`... are integer constants (`codegen::xml::WORDS`)
+with pub400's values, which are not in the order IBM lists the words
+(`*XML_START_ELEMENT` is 21, `*XML_CHARS` 5, `*XML_EXCEPTION` 15).
 `ccsid=` is `best` (`XML-INTO`'s default), `job` or `ucs2` for
 `XML-INTO` (a number is 352), and `job` (the default), `ucs2` or a CCSID
 for `XML-SAX` (`best` is 352): `XML-SAX` gives each event's data in it
@@ -532,8 +537,10 @@ otherwise. `countprefix=` gives the elements of an array subfield
 (`QrnDgAddText`, `...Ccsid`, `...String`, `...NewLine` as CR LF) replaces
 the output variable. `QrnDgReportError` is status 363, a misuse of the
 procedures 362. `output=append` adds the document to the varying
-variable's value (a fixed-length one is full and keeps its value, as on
-pub400). `doc=file` writes it to the stream file the first operand
+variable's value (a fixed-length one is full and keeps its value). A
+varying variable the document overflows keeps two bytes less than its
+length, a fixed-length one is filled (pub400, `rpg/b18data/DTF001`).
+`doc=file` writes it to the stream file the first operand
 names (below) and tells the generator so (`outputIsToFile`);
 `fileccsid=utf8|utf16|job|CCSID` is a new file's CCSID. Not supported:
 the `*START`/`*END` sequences (the compiler does not take them), so
@@ -564,10 +571,14 @@ exist), `SQFOVR` or `SQFAPP` and sets `_DL` to the bytes written (a
 double-byte value in UTF-16, a new file tagged 1200; character data in
 the existing file's CCSID or the job's); a null output sets the
 indicator and leaves the file and `_DL` alone. Problems are SQLCODE
--452 (SQLSTATE 428A1) with SQL0452's reason code: 1 a name length of 0,
-over 255 or a name that is a directory, 2 a file option not valid, 3
-not found, 4 `SQFCRT` on a file that exists, 5 not authorized, 6 in
-use, 7 no space, 9 any other error.
+-452 (SQLSTATE 428A1); SQLERRMC is two binary halfwords, as on pub400
+(`rpg/b11sql/SQL069`): the host variable's direction (1 input, 2
+output) and the reason: 3 an output's file option not valid, 4 not
+found (a name length of 0 or a missing directory too), 5 `SQFCRT` on a
+file that exists, otherwise the IBM `errno` value (3021 `EINVAL` for an
+input whose option is not `SQFRD`, 3440 `ENOTSUP` for a directory read,
+3401 `EACCES`, 3029 `EBUSY`, 3404 `ENOSPC`). The SQLCA's unused
+SQLERRMC bytes are zeros.
 
 **Open Access** (`qrpgrt::oa`, `mi::io::oa`). Before a `HANDLER` file
 opens, `_QRNX_OAOPEN` gives the runtime the handler (a program, a

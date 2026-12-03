@@ -862,6 +862,18 @@ fn kit_command(job: &mut Job, text: &str, mode: u8) -> Result<String, (String, V
     Ok(text.to_string())
 }
 
+/// What the job gets before the call: the thread's setup, or a file
+/// system of its own, as the oracle's job has one (stream files a case
+/// writes with `doc=file` or SQL file references live there).
+fn setup_job(job: &mut Job) {
+    if let Some(f) = JOB_SETUP.with(|s| s.borrow().clone()) {
+        f(job);
+    } else {
+        let sys = sysapi::ifs::memory::MemIfs::new();
+        sysapi::ifs::configure(job, Rc::new(sys.client("QSTEST", 1, 37)), 37);
+    }
+}
+
 /// Call a program with the case's service programs at hand, and note
 /// how it ended and what it printed.
 #[allow(clippy::too_many_lines)] // the job's setup, step by step
@@ -913,9 +925,7 @@ fn call_into(
         sysapi::install(&mut job, Rc::new(RefCell::new(provider)));
         qrpgrt::install(&mut job);
         cli::install(&mut job, db);
-        if let Some(f) = JOB_SETUP.with(|s| s.borrow().clone()) {
-            f(&mut job);
-        }
+        setup_job(&mut job);
         if job.cmdexc.is_none() {
             job.cmdexc = Some(Rc::new(kit_command));
         }

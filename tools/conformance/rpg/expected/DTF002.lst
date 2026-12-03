@@ -1,0 +1,591 @@
+1{heading} page 1
+0  Command  . . . . . . . . . . . . :   CRTBNDRPG
+     Issued by  . . . . . . . . . . :     {user}
+   Program  . . . . . . . . . . . . :   DTF002
+     Library  . . . . . . . . . . . :     {lib}
+   Text 'description' . . . . . . . :   *SRCMBRTXT
+0  Source Member  . . . . . . . . . :   DTF002
+   Source File  . . . . . . . . . . :   QRPGLESRC
+     Library  . . . . . . . . . . . :     {lib}
+     CCSID  . . . . . . . . . . . . :     37
+   Text 'description' . . . . . . . :
+   Last Change  . . . . . . . . . . :   dd-dd-dd  tt:tt:tt
+0  Generation severity level  . . . :   10
+   Default activation group . . . . :   *YES
+   Compiler options . . . . . . . . :   *XREF      *GEN       *NOSECLVL  *SHOWCPY
+                                        *EXPDDS    *EXT       *NOSHOWSKP *NOSRCSTMT
+                                        *DEBUGIO   *UNREF     *NOEVENTF
+   Debugging views  . . . . . . . . :   *NONE
+   Debug encryption key . . . . . . :   *NONE
+   Output . . . . . . . . . . . . . :   *PRINT
+   Optimization level . . . . . . . :   *NONE
+   Source listing indentation . . . :   *NONE
+   Type conversion options  . . . . :   *NONE
+   Sort sequence  . . . . . . . . . :   *HEX
+   Language identifier  . . . . . . :   *JOBRUN
+   Replace program  . . . . . . . . :   *YES
+   User profile . . . . . . . . . . :   *USER
+   Authority  . . . . . . . . . . . :   *LIBCRTAUT
+   Truncate numeric . . . . . . . . :   *YES
+   Fix numeric  . . . . . . . . . . :   *NONE
+   Target release . . . . . . . . . :   *CURRENT
+   Allow null values  . . . . . . . :   *NO
+   Define condition names . . . . . :   *NONE
+   Enable performance collection  . :   *PEP
+   Profiling data . . . . . . . . . :   *NOCOL
+   Licensed Internal Code options . :
+   Generate program interface . . . :   *NO
+   Include directory  . . . . . . . :
+   Preprocessor options . . . . . . :   *NONE
+   Require prototype for export . . :   *NO
+-
+-
+-
+-
+-
+-
+1{heading} page 2
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+0                          S o u r c e   L i s t i n g
+0     1 **FREE                                                                                                    000000     000100
+      2 //; with: DTAP                                                                                            000000     000200
+      3 //; with: DTGF                                                                                            000000     000300
+      4 //; setup: CRTBNDRPG PGM({lib}/DTAP) SRCFILE({lib}/QRPGLESRC) SRCMBR(DTAP) DBGVIEW(*NONE)                 000000     000400
+      5 //; setup: CRTBNDRPG PGM({lib}/DTGF) SRCFILE({lib}/QRPGLESRC) SRCMBR(DTGF) DBGVIEW(*NONE)                 000000     000500
+      6 //; cleanup: DLTPGM PGM({lib}/DTAP)                                                                       000000     000600
+      7 //; cleanup: DLTPGM PGM({lib}/DTGF)                                                                       000000     000700
+      8 //; cleanup: RMVLNK OBJLNK('/tmp/QSDTF002*')                                                              000000     000800
+      9 ctl-opt dftactgrp(*no);                                                                                   000000     000900
+         *--------------------------------------------------------------------*
+         * Compiler Options in Effect:                                        *
+         *--------------------------------------------------------------------*
+         *  Text 'description' . . . . . . . :                                *
+0        *  Generation severity level  . . . :   10                           *
+         *  Default activation group . . . . :   *NO                          *
+         *  Compiler options . . . . . . . . :   *XREF      *GEN              *
+         *                                       *NOSECLVL  *SHOWCPY          *
+         *                                       *EXPDDS    *EXT              *
+         *                                       *NOSHOWSKP *NOSRCSTMT        *
+         *                                       *DEBUGIO   *UNREF            *
+         *                                       *NOEVENTF                    *
+         *  Optimization level . . . . . . . :   *NONE                        *
+         *  Source listing indentation . . . :   *NONE                        *
+         *  Type conversion options  . . . . :   *NONE                        *
+         *  Sort sequence  . . . . . . . . . :   *HEX                         *
+         *  Language identifier  . . . . . . :   *JOBRUN                      *
+         *  User profile . . . . . . . . . . :   *USER                        *
+         *  Authority  . . . . . . . . . . . :   *LIBCRTAUT                   *
+         *  Truncate numeric . . . . . . . . :   *YES                         *
+         *  Fix numeric  . . . . . . . . . . :   *NONE                        *
+         *  Allow null values  . . . . . . . :   *NO                          *
+         *  Storage model . . .  . . . . . . :   *SNGLVL                      *
+         *  Binding directory from Command . :   *NONE                        *
+         *  Binding directory from Source  . :   *NONE                        *
+         *  Activation group . . . . . . . . :   *STGMDL                      *
+         *  Enable performance collection  . :   *PEP                         *
+         *  Profiling data . . . . . . . . . :   *NOCOL                       *
+         *  Generate program interface . . . :   *NO                          *
+         *  Require prototype for export . . :   *NO                          *
+         *--------------------------------------------------------------------*
+-    10 dcl-f QSYSPRT printer(132);                                                                               000000     001000
+-    11 dcl-ds line len(132) end-ds;                                                                              000000     001100
+ ======>       aaaa
+ *RNF3530 00 a      001100  Data structure LINE has no valid subfields.
+     12 dcl-pr p_open int(10) extproc('open');                                                                    000000     001200
+     13   path pointer value options(*string);                                                                    000000     001300
+     14   oflag int(10) value;                                                                                    000000     001400
+     15   mode uns(10) value options(*nopass);                                                                    000000     001500
+1{heading} page 3
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     16   cp uns(10) value options(*nopass);                                                                      000000     001600
+     17 end-pr;                                                                                                   000000     001700
+     18 dcl-pr p_read int(10) extproc('read');                                                                    000000     001800
+     19   fd int(10) value;                                                                                       000000     001900
+     20   buf pointer value;                                                                                      000000     002000
+     21   n uns(10) value;                                                                                        000000     002100
+     22 end-pr;                                                                                                   000000     002200
+     23 dcl-pr p_write int(10) extproc('write');                                                                  000000     002300
+     24   fd int(10) value;                                                                                       000000     002400
+     25   buf pointer value;                                                                                      000000     002500
+     26   n uns(10) value;                                                                                        000000     002600
+     27 end-pr;                                                                                                   000000     002700
+     28 dcl-pr p_close int(10) extproc('close');                                                                  000000     002800
+     29   fd int(10) value;                                                                                       000000     002900
+     30 end-pr;                                                                                                   000000     003000
+     31 dcl-ds cust qualified;                                                                                    000000     003100
+     32   id packed(5);                                                                                           000000     003200
+     33   name varchar(20);                                                                                       000000     003300
+     34 end-ds;                                                                                                   000000     003400
+     35 dcl-ds info qualified;                                                                                    000000     003500
+     36   name varchar(20);                                                                                       000000     003600
+     37   qty int(10);                                                                                            000000     003700
+     38 end-ds;                                                                                                   000000     003800
+     39 dcl-s s varchar(20) inz('hi');                                                                            000000     003900
+     40 dcl-s fd int(10);                                                                                         000000     004000
+     41 dcl-s rc int(10);                                                                                         000000     004100
+     42 dcl-s x varchar(100);                                                                                     000000     004200
+     43 dcl-s fx char(120);                                                                                       000000     004300
+     44 dcl-s count int(10);                                                                                      000000     004400
+     45 dcl-s opt varchar(40);                                                                                    000000     004500
+     46 // A DATA-INTO document in UTF-8: ( id: =12 name: =Ann )                                                  000000     004600
+ *RNF2318 00     10 001000  Overflow indicator *INOA is assigned to PRINTER file
+                            QSYSPRT.
+-    47 fd = p_open('/tmp/QSDTF002D.txt' : 2 + 8 + 64 + 32 : 438 : 1208);                                         000000     004700
+     48 x = x'282069643A203D3132206E616D653A203D416E6E2029';                                                      000000     004800
+     49 rc = p_write(fd : %addr(x : *data) : %len(x));                                                            000000     004900
+     50 rc = p_close(fd);                                                                                         000000     005000
+     51 monitor;                                                                                             B01  000000     005100
+     52   data-into cust %data('/tmp/QSDTF002D.txt' : 'doc=file ccsid=job') %parser('DTAP');                  01  000000     005200
+     53   line = 'd1 ' + %char(cust.id) + ' ' + cust.name;                                                    01  000000     005300
+     54 on-error;                                                                                            X01  000000     005400
+     55   line = 'd1 ' + %char(%status);                                                                      01  000000     005500
+     56 endmon;                                                                                              E01  000000     005600
+     57 write QSYSPRT line;                                                                                       000000     005700
+     58 monitor;                                                                                             B01  000000     005800
+     59   data-into cust %data('/tmp/QSDTF002D.txt' : 'doc=file ccsid=ucs2') %parser('DTAP');                 01  000000     005900
+     60   line = 'd2 ' + %char(cust.id) + ' ' + cust.name;                                                    01  000000     006000
+     61 on-error;                                                                                            X01  000000     006100
+     62   line = 'd2 ' + %char(%status);                                                                      01  000000     006200
+     63 endmon;                                                                                              E01  000000     006300
+     64 write QSYSPRT line;                                                                                       000000     006400
+     65 monitor;                                                                                             B01  000000     006500
+     66   data-gen s %data('/tmp/QSDTF002W.txt' : 'doc=file fileccsid=utf16') %gen('DTGF');                   01  000000     006600
+     67   line = 'g1 ok';                                                                                     01  000000     006700
+1{heading} page 4
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     68 on-error;                                                                                            X01  000000     006800
+     69   line = 'g1 ' + %char(%status);                                                                      01  000000     006900
+     70 endmon;                                                                                              E01  000000     007000
+     71 write QSYSPRT line;                                                                                       000000     007100
+     72 show('/tmp/QSDTF002W.txt');                                                                               000000     007200
+     73 monitor;                                                                                             B01  000000     007300
+     74   data-gen s %data('/tmp/QSDTF002V.txt' : 'doc=file fileccsid=1252') %gen('DTGF');                    01  000000     007400
+     75   line = 'g2 ok';                                                                                     01  000000     007500
+     76 on-error;                                                                                            X01  000000     007600
+     77   line = 'g2 ' + %char(%status);                                                                      01  000000     007700
+     78 endmon;                                                                                              E01  000000     007800
+     79 write QSYSPRT line;                                                                                       000000     007900
+     80 show('/tmp/QSDTF002V.txt');                                                                               000000     008000
+     81 fx = 'abc';                                                                                               000000     008100
+     82 monitor;                                                                                             B01  000000     008200
+     83   data-gen s %data(fx : 'output=append') %gen('DTGF');                                                01  000000     008300
+     84   line = 'g3 [' + %subst(fx : 1 : 12) + ']';                                                          01  000000     008400
+     85 on-error;                                                                                            X01  000000     008500
+     86   line = 'g3 ' + %char(%status);                                                                      01  000000     008600
+     87 endmon;                                                                                              E01  000000     008700
+     88 write QSYSPRT line;                                                                                       000000     008800
+     89 count = 0;                                                                                                000000     008900
+     90 monitor;                                                                                             B01  000000     009000
+     91   xml-sax %handler(hdl : count) %xml('<a>hi</a>' : 'ccsid=ucs2');                                     01  000000     009100
+     92   line = 's1 ok ' + %char(count);                                                                     01  000000     009200
+     93 on-error;                                                                                            X01  000000     009300
+     94   line = 's1 ' + %char(%status) + ' ' + %char(count);                                                 01  000000     009400
+     95 endmon;                                                                                              E01  000000     009500
+     96 write QSYSPRT line;                                                                                       000000     009600
+     97 count = 0;                                                                                                000000     009700
+     98 opt = 'ccsid=best';                                                                                       000000     009800
+     99 monitor;                                                                                             B01  000000     009900
+    100   xml-sax %handler(hdl : count) %xml('<a>hi</a>' : opt);                                              01  000000     010000
+    101   line = 's2 ok ' + %char(count);                                                                     01  000000     010100
+    102 on-error;                                                                                            X01  000000     010200
+    103   line = 's2 ' + %char(%status) + ' ' + %char(count);                                                 01  000000     010300
+    104 endmon;                                                                                              E01  000000     010400
+    105 write QSYSPRT line;                                                                                       000000     010500
+    106 count = 0;                                                                                                000000     010600
+    107 monitor;                                                                                             B01  000000     010700
+    108   xml-sax %handler(hdl : count) %xml('<a>hi</a>' : 'ccsid=37');                                       01  000000     010800
+    109   line = 's3 ok ' + %char(count);                                                                     01  000000     010900
+    110 on-error;                                                                                            X01  000000     011000
+    111   line = 's3 ' + %char(%status) + ' ' + %char(count);                                                 01  000000     011100
+    112 endmon;                                                                                              E01  000000     011200
+    113 write QSYSPRT line;                                                                                       000000     011300
+    114 count = 0;                                                                                                000000     011400
+    115 monitor;                                                                                             B01  000000     011500
+    116   xml-sax %handler(hdl : count) %xml('<a>hi</a>' : 'ccsid=1200');                                     01  000000     011600
+    117   line = 's4 ok ' + %char(count);                                                                     01  000000     011700
+    118 on-error;                                                                                            X01  000000     011800
+    119   line = 's4 ' + %char(%status) + ' ' + %char(count);                                                 01  000000     011900
+    120 endmon;                                                                                              E01  000000     012000
+    121 write QSYSPRT line;                                                                                       000000     012100
+    122 count = 0;                                                                                                000000     012200
+    123 monitor;                                                                                             B01  000000     012300
+1{heading} page 5
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    124   xml-sax %handler(hdl : count) %xml('<a>hi</a>' : 'ccsid=819');                                      01  000000     012400
+    125   line = 's5 ok ' + %char(count);                                                                     01  000000     012500
+    126 on-error;                                                                                            X01  000000     012600
+    127   line = 's5 ' + %char(%status) + ' ' + %char(count);                                                 01  000000     012700
+    128 endmon;                                                                                              E01  000000     012800
+    129 write QSYSPRT line;                                                                                       000000     012900
+    130 opt = 'ccsid=bogus';                                                                                      000000     013000
+    131 monitor;                                                                                             B01  000000     013100
+    132   xml-into info %xml('<info><name>a</name><qty>1</qty></info>' : opt);                                01  000000     013200
+    133   line = 'x1 ok';                                                                                     01  000000     013300
+    134 on-error;                                                                                            X01  000000     013400
+    135   line = 'x1 ' + %char(%status);                                                                      01  000000     013500
+    136 endmon;                                                                                              E01  000000     013600
+    137 write QSYSPRT line;                                                                                       000000     013700
+    138 opt = 'ccsid=1208';                                                                                       000000     013800
+    139 monitor;                                                                                             B01  000000     013900
+    140   xml-into info %xml('<info><name>a</name><qty>1</qty></info>' : opt);                                01  000000     014000
+    141   line = 'x2 ok';                                                                                     01  000000     014100
+    142 on-error;                                                                                            X01  000000     014200
+    143   line = 'x2 ' + %char(%status);                                                                      01  000000     014300
+    144 endmon;                                                                                              E01  000000     014400
+    145 write QSYSPRT line;                                                                                       000000     014500
+    146 opt = 'doc=file ccsid=best';                                                                              000000     014600
+    147 monitor;                                                                                             B01  000000     014700
+    148   xml-into info %xml('/tmp/QSDTF002none' : opt);                                                      01  000000     014800
+    149   line = 'x3 ok';                                                                                     01  000000     014900
+    150 on-error;                                                                                            X01  000000     015000
+    151   line = 'x3 ' + %char(%status);                                                                      01  000000     015100
+    152 endmon;                                                                                              E01  000000     015200
+    153 write QSYSPRT line;                                                                                       000000     015300
+    154 // An empty file.                                                                                         000000     015400
+    155 fd = p_open('/tmp/QSDTF002E.xml' : 2 + 8 + 64 + 32 : 438 : 1208);                                         000000     015500
+    156 rc = p_close(fd);                                                                                         000000     015600
+    157 monitor;                                                                                             B01  000000     015700
+    158   xml-into info %xml('/tmp/QSDTF002E.xml' : 'doc=file');                                              01  000000     015800
+    159   line = 'x4 ok';                                                                                     01  000000     015900
+    160 on-error;                                                                                            X01  000000     016000
+    161   line = 'x4 ' + %char(%status);                                                                      01  000000     016100
+    162 endmon;                                                                                              E01  000000     016200
+    163 write QSYSPRT line;                                                                                       000000     016300
+    164 count = 0;                                                                                                000000     016400
+    165 monitor;                                                                                             B01  000000     016500
+    166   xml-sax %handler(hdl : count) %xml('/tmp/QSDTF002E.xml' : 'doc=file');                              01  000000     016600
+    167   line = 's6 ok ' + %char(count);                                                                     01  000000     016700
+    168 on-error;                                                                                            X01  000000     016800
+    169   line = 's6 ' + %char(%status) + ' ' + %char(count);                                                 01  000000     016900
+    170 endmon;                                                                                              E01  000000     017000
+    171 write QSYSPRT line;                                                                                       000000     017100
+    172 *inlr = *on;                                                                                              000000     017200
+    173                                                                                                           000000     017300
+-   174 dcl-proc show;                                                                                            000000     017400
+-   175   dcl-pi *n;                                                                                              000000     017500
+1{heading} page 6
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    176     path varchar(40) const;                                                                               000000     017600
+    177   end-pi;                                                                                                 000000     017700
+    178   dcl-s f int(10);                                                                                        000000     017800
+    179   dcl-s k int(10);                                                                                        000000     017900
+    180   dcl-s total int(10);                                                                                    000000     018000
+    181   dcl-s b char(200);                                                                                      000000     018100
+-   182   f = p_open(path : 1);                                                                                   000000     018200
+    183   if f < 0;                                                                                          B01  000000     018300
+    184     line = ' cannot open';                                                                            01  000000     018400
+    185     write QSYSPRT line;                                                                               01  000000     018500
+    186     return;                                                                                           01  000000     018600
+    187   endif;                                                                                             E01  000000     018700
+    188   k = p_read(f : %addr(b) : 200);                                                                         000000     018800
+    189   total = 0;                                                                                              000000     018900
+    190   dow k > 0;                                                                                         B01  000000     019000
+    191     if total = 0;                                                                                    B02  000000     019100
+    192       line = ' first ' + hex(b);                                                                      02  000000     019200
+    193       write QSYSPRT line;                                                                             02  000000     019300
+    194     endif;                                                                                           E02  000000     019400
+    195     total += k;                                                                                       01  000000     019500
+    196     k = p_read(f : %addr(b) : 200);                                                                   01  000000     019600
+    197   enddo;                                                                                             E01  000000     019700
+    198   rc = p_close(f);                                                                                        000000     019800
+    199   line = ' size ' + %char(total);                                                                         000000     019900
+    200   write QSYSPRT line;                                                                                     000000     020000
+    201 end-proc;                                                                                                 000000     020100
+    202                                                                                                           000000     020200
+    203 dcl-proc hex;                                                                                             000000     020300
+-   204   dcl-pi *n varchar(400);                                                                                 000000     020400
+    205     b char(200) const;                                                                                    000000     020500
+    206   end-pi;                                                                                                 000000     020600
+    207   dcl-s o varchar(400);                                                                                   000000     020700
+    208   dcl-s i int(10);                                                                                        000000     020800
+    209   dcl-s d char(16) inz('0123456789ABCDEF');                                                               000000     020900
+    210   dcl-s cc uns(3);                                                                                        000000     021000
+    211   dcl-ds cv;                                                                                              000000     021100
+    212     ch char(1);                                                                                           000000     021200
+    213     cn uns(3) overlay(ch);                                                                                000000     021300
+    214   end-ds;                                                                                                 000000     021400
+-   215   for i = 1 to 12;                                                                                   B01  000000     021500
+    216     ch = %subst(b : i : 1);                                                                           01  000000     021600
+    217     cc = cn;                                                                                          01  000000     021700
+    218     o += %subst(d : %div(cc : 16) + 1 : 1) + %subst(d : %rem(cc : 16) + 1 : 1);                       01  000000     021800
+    219   endfor;                                                                                            E01  000000     021900
+    220   return o;                                                                                               000000     022000
+    221 end-proc;                                                                                                 000000     022100
+    222                                                                                                           000000     022200
+    223 dcl-proc hdl;                                                                                             000000     022300
+-
+1{heading} page 7
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    224   dcl-pi *n int(10);                                                                                      000000     022400
+    225     cnt int(10);                                                                                          000000     022500
+    226     event int(10) value;                                                                                  000000     022600
+    227     str pointer value;                                                                                    000000     022700
+    228     len int(20) value;                                                                                    000000     022800
+    229     exc int(10) value;                                                                                    000000     022900
+    230   end-pi;                                                                                                 000000     023000
+    231   dcl-s v char(20) based(str);                                                                            000000     023100
+-   232   cnt += 1;                                                                                               000000     023200
+    233   if event = *XML_EXCEPTION;                                                                         B01  000000     023300
+    234     line = ' exc ' + %char(exc) + ' len ' + %char(len);                                               01  000000     023400
+    235     write QSYSPRT line;                                                                               01  000000     023500
+    236   elseif event = *XML_START_ELEMENT or event = *XML_CHARS;                                           X01  000000     023600
+    237     // The event's bytes only: what follows the document is not defined.                                  000000     023700
+    238     line = ' ev ' + %char(event) + ' len ' + %char(len) + ' ' + hex(%subst(v : 1 : len));             01  000000     023800
+    239     write QSYSPRT line;                                                                               01  000000     023900
+    240   endif;                                                                                             E01  000000     024000
+    241   return 0;                                                                                               000000     024100
+    242 end-proc;                                                                                                 000000     024200
+0       * * * * *   E N D   O F   S O U R C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 8
+0          A d d i t i o n a l   D i a g n o s t i c   M e s s a g e s
+0 Msg id  Sv Number Seq     Message text
+0 * * * * *   E N D   O F   A D D I T I O N A L   D I A G N O S T I C   M E S S A G E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 9
+0                          C r o s s   R e f e r e n c e
+0      File and Record References:
+0         File              Device             References (D=Defined)
+            Record
+          QSYSPRT           PRINTER                10D     57      64      71
+                                                   79      88      96     105
+                                                  113     121     129     137
+                                                  145     153     163     171
+                                                  185     193     200     235
+                                                  239
+0      Global Field References:
+0         Field             Attributes         References (D=Defined M=Modified)
+          *INLR             N(1)                  172M
+          COUNT             I(10,0)                44D     89M     91M     92
+                                                   94      97M    100M    101
+                                                  103     106M    108M    109
+                                                  111     114M    116M    117
+                                                  119     122M    124M    125
+                                                  127     164M    166M    167
+                                                  169
+          CUST              DS(25)                 31D     52M     53      53
+                                                   59M     60      60
+            ID              P(5,0)                 32D     53      60
+            NAME            A(20)                  33D     53      60
+                            VARYING(2)
+          FD                I(10,0)                40D     47M     49      50
+                                                  155M    156
+          FX                A(120)                 43D     81M     83      84
+          HDL               I(10,0)                91     100     108     116
+                            PROTOTYPE             124     166     223
+          HEX               A(400)                192     203     238
+                            VARYING(2)
+                            PROTOTYPE
+          INFO              DS(26)                 35D    132M    140M    148M
+                                                  158M
+ *RNF7031   NAME            A(20)                  36D
+                            VARYING(2)
+ *RNF7031   QTY             I(10,0)                37D
+          LINE              DS(132)                11D     53M     55M     57
+                                                   60M     62M     64      67M
+                                                   69M     71      75M     77M
+                                                   79      84M     86M     88
+                                                   92M     94M     96     101M
+                                                  103M    105     109M    111M
+                                                  113     117M    119M    121
+                                                  125M    127M    129     133M
+                                                  135M    137     141M    143M
+                                                  145     149M    151M    153
+                                                  159M    161M    163     167M
+                                                  169M    171     184M    185
+                                                  192M    193     199M    200
+                                                  234M    235     238M    239
+          OPT               A(40)                  45D     98M    100     130M
+                            VARYING(2)            132     138M    140     146M
+1{heading} page 10
+0                                                 148
+          P_CLOSE           I(10,0)                28D     50     156     198
+                            PROTOTYPE
+          P_OPEN            I(10,0)                12D     47     155     182
+                            PROTOTYPE
+          P_READ            I(10,0)                18D    188     196
+                            PROTOTYPE
+          P_WRITE           I(10,0)                23D     49
+                            PROTOTYPE
+          RC                I(10,0)                41D     49M     50M    156M
+                                                  198M
+          S                 A(20)                  39D     66      74      83
+                            VARYING(2)
+          SHOW              PROTOTYPE              72M     80M    174
+          X                 A(100)                 42D     48M     49      49
+                            VARYING(2)
+       Field References for subprocedure SHOW
+0         Field             Attributes         References (D=Defined M=Modified)
+          B                 A(200)                181D    188     192     196
+          F                 I(10,0)               178D    182M    183     188
+                                                  196     198
+          K                 I(10,0)               179D    188M    190     195
+                                                  196M
+          PATH              A(40)                 176D    182
+                            BASED(_QRNL_PST+)
+                            VARYING(2)
+          TOTAL             I(10,0)               180D    189M    191     195M
+                                                  199
+       Field References for subprocedure HEX
+0         Field             Attributes         References (D=Defined M=Modified)
+          B                 A(200)                205D    216
+                            BASED(_QRNL_PST+)
+          CC                U(3,0)                210D    217M    218     218
+          CH                A(1)                  212D    213     216M
+          CN                U(3,0)                213D    217
+ *RNF7031 CV                DS(1)                 211D
+          D                 A(16)                 209D    218     218
+          I                 I(10,0)               208D    215     216
+          O                 A(400)                207D    218M    220
+                            VARYING(2)
+       Field References for subprocedure HDL
+0         Field             Attributes         References (D=Defined M=Modified)
+          *XML_CHARS        CONST                 236
+          *XML_EXCEPTION    CONST                 233
+          *XML_START_ELEMENT...
+                            CONST                 236
+          CNT               I(10,0)               225D    232M
+                            BASED(_QRNL_PST+)
+          EVENT             I(10,0)               226D    233     236     236
+                                                  238
+          EXC               I(10,0)               229D    234
+          LEN               I(20,0)               228D    234     238     238
+          STR               *(16)                 227D    231
+          V                 A(20)                 231D    238
+                            BASED(STR)
+1{heading} page 11
+-      Indicator References:
+0         Indicator                            References (D=Defined M=Modified)
+          LR                                      172M
+0       * * * * *   E N D   O F   C R O S S   R E F E R E N C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 12
+0                      E x t e r n a l   R e f e r e n c e s
+0      Statically bound procedures:
+          Procedure                            References
+          open                                     12      47     155     182
+          read                                     18     188     196
+          write                                    23      49
+          close                                    28      50     156     198
+0      Imported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0      Exported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0   * * * * *   E N D   O F   E X T E R N A L   R E F E R E N C E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 13
+0                          M e s s a g e   S u m m a r y
+0 Msg id  Sv Number Message text
+ *RNF2318 00      1 No overflow indicator is specified; indicator assigned and
+                    automatic skip to 06 generated.
+ *RNF3530 00      1 Data structure has no valid subfields.
+ *RNF7031 00      3 The name or indicator is not referenced.
+0       * * * * *   E N D   O F   M E S S A G E   S U M M A R Y   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 14
+0                            F i n a l   S u m m a r y
+0  Message Totals:
+0    Information  (00) . . . . . . . :        5
+     Warning      (10) . . . . . . . :        0
+     Error        (20) . . . . . . . :        0
+     Severe Error (30+)  . . . . . . :        0
+     ---------------------------------  -------
+     Total . . . . . . . . . . . . . :        5
+-  Source Totals:
+0    Records . . . . . . . . . . . . :      242
+     Specifications  . . . . . . . . :      222
+     Data records  . . . . . . . . . :        0
+     Comments  . . . . . . . . . . . :       13
+0         * * * * *   E N D   O F   F I N A L   S U M M A R Y   * * * * *
+ Program DTF002 placed in library {lib}. 00 highest severity. Created on dd-dd-dd at tt:tt:tt.
+           * * * * *   E N D   O F   C O M P I L A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-

@@ -1,0 +1,1649 @@
+1{heading} page 1
+-Source type...............RPG
+ Object name...............{lib}/SQL074
+ Source file...............{lib}/QRPGLESRC
+ Member....................*OBJ
+ To source file............QTEMP/QSQLTEMP1
+ Options...................*XREF
+ RPG preprocessor options..*NONE
+ Listing option............*PRINT
+ Target release............V7R5M0
+ INCLUDE file..............*SRCFILE
+ Commit....................*NONE
+ Allow copy of data........*OPTIMIZE
+ Close SQL cursor..........*ENDACTGRP
+ Allow blocking............*ALLREAD
+ Delay PREPARE.............*NO
+ Concurrent access
+   resolution..............*DFT
+ Generation level..........10
+ Printer file..............*LIBL/QSYSPRT
+ Date format...............*JOB
+ Date separator............*JOB
+ Time format...............*HMS
+ Time separator ...........*JOB
+ Replace...................*YES
+ Relational database.......*LOCAL
+ User .....................*CURRENT
+ RDB connect method........*DUW
+ Default collection........*NONE
+ Dynamic default
+   collection..............*NO
+ Package name..............*OBJLIB/*OBJ
+ Path......................*NAMING
+ SQL rules.................*DB2
+ Created object type.......*PGM
+ Debugging view............*NONE
+ Debugging encryption key..*NONE
+ User profile .............*NAMING
+ Dynamic user profile......*USER
+ Sort sequence.............*JOB
+ Language ID...............*JOB
+ IBM SQL flagging..........*NOFLAG
+ ANS flagging..............*NONE
+ Text......................*SRCMBRTXT
+ Source file CCSID.........37
+ Job CCSID.................273
+ Decimal result options:
+   Maximum precision.......31
+   Maximum scale...........31
+   Minimum divide scale....0
+ DECFLOAT rounding mode....*HALFEVEN
+ Compiler options..........*NONE
+0Source member changed on dd-dd-dd  tt:tt:tt
+-
+1{heading} page 2
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0    1   **FREE                                                                                                 000100
+     2   //; cmd: CRTSQLRPGI OBJ({lib}/{name}) SRCFILE({lib}/QRPGLESRC) COMMIT(*NONE) OUTPUT(*PRINT)            000200
+     3   //; sqlfile: FRVT                                                                                      000300
+     4   //; cleanup: RMVLNK OBJLNK('/tmp/QSSQL074*')                                                           000400
+     5   ctl-opt dftactgrp(*no);                                                                                000500
+     6   dcl-f QSYSPRT printer(132);                                                                            000600
+     7   dcl-ds line len(132) end-ds;                                                                           000700
+     8   dcl-pr p_open int(10) extproc('open');                                                                 000800
+     9     path pointer value options(*string);                                                                 000900
+    10     oflag int(10) value;                                                                                 001000
+    11     mode uns(10) value options(*nopass);                                                                 001100
+    12     cp uns(10) value options(*nopass);                                                                   001200
+    13   end-pr;                                                                                                001300
+    14   dcl-pr p_read int(10) extproc('read');                                                                 001400
+    15     fd int(10) value;                                                                                    001500
+    16     buf pointer value;                                                                                   001600
+    17     n uns(10) value;                                                                                     001700
+    18   end-pr;                                                                                                001800
+    19   dcl-pr p_write int(10) extproc('write');                                                               001900
+    20     fd int(10) value;                                                                                    002000
+    21     buf pointer value;                                                                                   002100
+    22     n uns(10) value;                                                                                     002200
+    23   end-pr;                                                                                                002300
+    24   dcl-pr p_close int(10) extproc('close');                                                               002400
+    25     fd int(10) value;                                                                                    002500
+    26   end-pr;                                                                                                002600
+    27   dcl-ds info qualified;                                                                                 002700
+    28     name varchar(20);                                                                                    002800
+    29     qty int(10);                                                                                         002900
+    30   end-ds;                                                                                                003000
+    31   dcl-s cf sqltype(clob_file);                                                                           003100
+    32   dcl-s bf sqltype(blob_file);                                                                           003200
+    33   dcl-s df sqltype(dbclob_file);                                                                         003300
+    34   dcl-s fd int(10);                                                                                      003400
+    35   dcl-s rc int(10);                                                                                      003500
+    36   dcl-s x varchar(100);                                                                                  003600
+    37   dcl-s c varchar(60);                                                                                   003700
+    38   dcl-s n int(10);                                                                                       003800
+    39   dcl-s pathc char(40);                                                                                  003900
+    40   dcl-s count int(10);                                                                                   004000
+    41   dcl-s ind int(5);                                                                                      004100
+    42   // An EBCDIC file tagged 37.                                                                           004200
+    43   fd = p_open('/tmp/QSSQL074E.xml' : 2 + 8 + 64 + 32 : 438 : 37);                                        004300
+    44   x = '<info><name>Bolt</name><qty>12</qty></info>';                                                     004400
+    45   rc = p_write(fd : %addr(x : *data) : %len(x));                                                         004500
+    46   rc = p_close(fd);                                                                                      004600
+    47   fd = p_open('/tmp/QSSQL074U.xml' : 2 + 8 + 64 + 32 : 438 : 1208);                                      004700
+    48   x = x'3C696E666F3E3C6E616D653E4E75743C2F6E616D653E3C7174793E373C2F7174793E3C2F696E666F3E';             004800
+    49   rc = p_write(fd : %addr(x : *data) : %len(x));                                                         004900
+    50   rc = p_close(fd);                                                                                      005000
+    51   pathc = '/tmp/QSSQL074E.xml';                                                                          005100
+    52   monitor;                                                                                               005200
+    53     xml-into info %xml(pathc : 'doc=file');                                                              005300
+    54     line = 'x1 ' + info.name + ' ' + %char(info.qty);                                                    005400
+    55   on-error;                                                                                              005500
+    56     line = 'x1 ' + %char(%status);                                                                       005600
+1{heading} page 3
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0   57   endmon;                                                                                                005700
+    58   write QSYSPRT line;                                                                                    005800
+    59   monitor;                                                                                               005900
+    60     xml-into info %xml('/tmp/QSSQL074U.xml' : 'doc=file ccsid=ucs2');                                    006000
+    61     line = 'x2 ' + info.name + ' ' + %char(info.qty);                                                    006100
+    62   on-error;                                                                                              006200
+    63     line = 'x2 ' + %char(%status);                                                                       006300
+    64   endmon;                                                                                                006400
+    65   write QSYSPRT line;                                                                                    006500
+    66   monitor;                                                                                               006600
+    67     xml-into info %xml('/tmp/QSSQL074U.xml' : 'doc=file ccsid=job');                                     006700
+    68     line = 'x3 ' + info.name + ' ' + %char(info.qty);                                                    006800
+    69   on-error;                                                                                              006900
+    70     line = 'x3 ' + %char(%status);                                                                       007000
+    71   endmon;                                                                                                007100
+    72   write QSYSPRT line;                                                                                    007200
+    73   count = 0;                                                                                             007300
+    74   monitor;                                                                                               007400
+    75     xml-sax %handler(hdl : count) %xml('/tmp/QSSQL074U.xml' : 'doc=file');                               007500
+    76     line = 's1 ok ' + %char(count);                                                                      007600
+    77   on-error;                                                                                              007700
+    78     line = 's1 ' + %char(%status) + ' ' + %char(count);                                                  007800
+    79   endmon;                                                                                                007900
+    80   write QSYSPRT line;                                                                                    008000
+    81   count = 0;                                                                                             008100
+    82   monitor;                                                                                               008200
+    83     xml-sax %handler(hdl : count) %xml('/tmp/QSSQL074E.xml' : 'doc=file ccsid=1208');                    008300
+    84     line = 's2 ok ' + %char(count);                                                                      008400
+    85   on-error;                                                                                              008500
+    86     line = 's2 ' + %char(%status) + ' ' + %char(count);                                                  008600
+    87   endmon;                                                                                                008700
+    88   write QSYSPRT line;                                                                                    008800
+    89   count = 0;                                                                                             008900
+    90   monitor;                                                                                               009000
+    91     xml-sax %handler(hdl : count) %xml('/tmp' : 'doc=file');                                             009100
+    92     line = 's3 ok ' + %char(count);                                                                      009200
+    93   on-error;                                                                                              009300
+    94     line = 's3 ' + %char(%status) + ' ' + %char(count);                                                  009400
+    95   endmon;                                                                                                009500
+    96   write QSYSPRT line;                                                                                    009600
+    97   // SQL file reference variables.                                                                       009700
+    98   cf_name = '/tmp/QSSQL074none.txt';                                                                     009800
+    99   cf_nl = %len(%trim(cf_name));                                                                          009900
+   100   cf_fo = SQFRD;                                                                                         010000
+   101   exec sql insert into FRVT (ID, CL) values (2, :cf);                                                    010100
+   102   line = 'q1 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);                010200
+   103   write QSYSPRT line;                                                                                    010300
+   104   cf_name = '/tmp/QSSQL074C.txt';                                                                        010400
+   105   cf_nl = %len(%trim(cf_name));                                                                          010500
+   106   cf_fo = 99;                                                                                            010600
+   107   exec sql select CL into :cf from FRVT where ID = 1;                                                    010700
+   108   line = 'q2 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);                010800
+   109   write QSYSPRT line;                                                                                    010900
+   110   cf_fo = SQFCRT;                                                                                        011000
+   111   exec sql select CL into :cf from FRVT where ID = 1;                                                    011100
+   112   line = 'q3 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                    011200
+1{heading} page 4
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0  113   write QSYSPRT line;                                                                                    011300
+   114   show('/tmp/QSSQL074C.txt');                                                                            011400
+   115   cf_fo = SQFAPP;                                                                                        011500
+   116   exec sql select CL into :cf from FRVT where ID = 1;                                                    011600
+   117   line = 'q4 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                    011700
+   118   write QSYSPRT line;                                                                                    011800
+   119   show('/tmp/QSSQL074C.txt');                                                                            011900
+   120   cf_fo = SQFOVR;                                                                                        012000
+   121   exec sql select CL into :cf from FRVT where ID = 1;                                                    012100
+   122   line = 'q5 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                    012200
+   123   write QSYSPRT line;                                                                                    012300
+   124   show('/tmp/QSSQL074C.txt');                                                                            012400
+   125   cf_name = '/tmp/QSSQL074E.xml';                                                                        012500
+   126   cf_nl = %len(%trim(cf_name));                                                                          012600
+   127   cf_fo = SQFAPP;                                                                                        012700
+   128   exec sql select CL into :cf from FRVT where ID = 1;                                                    012800
+   129   line = 'q6 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                    012900
+   130   write QSYSPRT line;                                                                                    013000
+   131   show('/tmp/QSSQL074E.xml');                                                                            013100
+   132   cf_name = '/tmp/QSSQL074U.xml';                                                                        013200
+   133   cf_nl = %len(%trim(cf_name));                                                                          013300
+   134   cf_fo = SQFRD;                                                                                         013400
+   135   exec sql insert into FRVT (ID, CL) values (3, :cf);                                                    013500
+   136   line = 'q7 ' + %char(sqlcode);                                                                         013600
+   137   write QSYSPRT line;                                                                                    013700
+   138   exec sql select length(CL), substr(CL, 1, 40) into :n, :c from FRVT where ID = 3;                      013800
+   139   line = 'q8 ' + %char(sqlcode) + ' ' + %char(n) + ' ' + c;                                              013900
+   140   write QSYSPRT line;                                                                                    014000
+   141   bf_name = '/tmp/QSSQL074B.bin';                                                                        014100
+   142   bf_nl = %len(%trim(bf_name));                                                                          014200
+   143   bf_fo = SQFOVR;                                                                                        014300
+   144   exec sql select BL into :bf from FRVT where ID = 1;                                                    014400
+   145   line = 'q9 ' + %char(sqlcode) + ' ' + %char(bf_dl);                                                    014500
+   146   write QSYSPRT line;                                                                                    014600
+   147   show('/tmp/QSSQL074B.bin');                                                                            014700
+   148   bf_fo = SQFRD;                                                                                         014800
+   149   exec sql insert into FRVT (ID, BL) values (4, :bf);                                                    014900
+   150   exec sql select length(BL), hex(BL) into :n, :c from FRVT where ID = 4;                                015000
+   151   line = 'q10 ' + %char(sqlcode) + ' ' + %char(n) + ' ' + c;                                             015100
+   152   write QSYSPRT line;                                                                                    015200
+   153   df_name = '/tmp/QSSQL074D.txt';                                                                        015300
+   154   df_nl = %len(%trim(df_name));                                                                          015400
+   155   df_fo = SQFOVR;                                                                                        015500
+   156   exec sql select DB into :df from FRVT where ID = 1;                                                    015600
+   157   line = 'q11 ' + %char(sqlcode) + ' ' + %char(df_dl);                                                   015700
+   158   write QSYSPRT line;                                                                                    015800
+   159   show('/tmp/QSSQL074D.txt');                                                                            015900
+   160   cf_name = '/tmp/QSSQL074N.txt';                                                                        016000
+   161   cf_nl = %len(%trim(cf_name));                                                                          016100
+   162   cf_fo = SQFOVR;                                                                                        016200
+   163   exec sql select CL into :cf :ind from FRVT where ID = 4;                                               016300
+   164   line = 'q12 ' + %char(sqlcode) + ' ' + %char(ind) + ' ' + %char(cf_dl);                                016400
+   165   write QSYSPRT line;                                                                                    016500
+   166   show('/tmp/QSSQL074N.txt');                                                                            016600
+   167   cf_name = '/tmp/QSSQL074E.xml';                                                                        016700
+   168   cf_nl = 3;                                                                                             016800
+1{heading} page 5
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0  169   cf_fo = SQFRD;                                                                                         016900
+   170   exec sql insert into FRVT (ID, CL) values (5, :cf);                                                    017000
+   171   line = 'q13 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);               017100
+   172   write QSYSPRT line;                                                                                    017200
+   173   cf_nl = 0;                                                                                             017300
+   174   exec sql insert into FRVT (ID, CL) values (5, :cf);                                                    017400
+   175   line = 'q14 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);               017500
+   176   write QSYSPRT line;                                                                                    017600
+   177   cf_name = '/tmp/QSSQL074nodir/a.txt';                                                                  017700
+   178   cf_nl = %len(%trim(cf_name));                                                                          017800
+   179   cf_fo = SQFOVR;                                                                                        017900
+   180   exec sql select CL into :cf from FRVT where ID = 1;                                                    018000
+   181   line = 'q15 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);               018100
+   182   write QSYSPRT line;                                                                                    018200
+   183   *inlr = *on;                                                                                           018300
+   184                                                                                                          018400
+   185   dcl-proc show;                                                                                         018500
+   186     dcl-pi *n;                                                                                           018600
+   187       path varchar(40) const;                                                                            018700
+   188     end-pi;                                                                                              018800
+   189     dcl-s f int(10);                                                                                     018900
+   190     dcl-s k int(10);                                                                                     019000
+   191     dcl-s total int(10);                                                                                 019100
+   192     dcl-s b char(200);                                                                                   019200
+   193     f = p_open(path : 1);                                                                                019300
+   194     if f < 0;                                                                                            019400
+   195       line = ' cannot open';                                                                             019500
+   196       write QSYSPRT line;                                                                                019600
+   197       return;                                                                                            019700
+   198     endif;                                                                                               019800
+   199     k = p_read(f : %addr(b) : 200);                                                                      019900
+   200     total = 0;                                                                                           020000
+   201     dow k > 0;                                                                                           020100
+   202       if total = 0;                                                                                      020200
+   203         line = ' first ' + hex(b);                                                                       020300
+   204         write QSYSPRT line;                                                                              020400
+   205       endif;                                                                                             020500
+   206       total += k;                                                                                        020600
+   207       k = p_read(f : %addr(b) : 200);                                                                    020700
+   208     enddo;                                                                                               020800
+   209     rc = p_close(f);                                                                                     020900
+   210     line = ' size ' + %char(total);                                                                      021000
+   211     write QSYSPRT line;                                                                                  021100
+   212   end-proc;                                                                                              021200
+   213                                                                                                          021300
+   214   dcl-proc hex;                                                                                          021400
+   215     dcl-pi *n varchar(400);                                                                              021500
+   216       b char(200) const;                                                                                 021600
+   217     end-pi;                                                                                              021700
+   218     dcl-s o varchar(400);                                                                                021800
+   219     dcl-s i int(10);                                                                                     021900
+   220     dcl-s d char(16) inz('0123456789ABCDEF');                                                            022000
+   221     dcl-s cc uns(3);                                                                                     022100
+   222     dcl-ds cv;                                                                                           022200
+   223       ch char(1);                                                                                        022300
+   224       cn uns(3) overlay(ch);                                                                             022400
+1{heading} page 6
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0  225     end-ds;                                                                                              022500
+   226     for i = 1 to 12;                                                                                     022600
+   227       ch = %subst(b : i : 1);                                                                            022700
+   228       cc = cn;                                                                                           022800
+   229       o += %subst(d : %div(cc : 16) + 1 : 1) + %subst(d : %rem(cc : 16) + 1 : 1);                        022900
+   230     endfor;                                                                                              023000
+   231     return o;                                                                                            023100
+   232   end-proc;                                                                                              023200
+   233                                                                                                          023300
+   234   dcl-proc hdl;                                                                                          023400
+   235     dcl-pi *n int(10);                                                                                   023500
+   236       cnt int(10);                                                                                       023600
+   237       event int(10) value;                                                                               023700
+   238       str pointer value;                                                                                 023800
+   239       len int(20) value;                                                                                 023900
+   240       exc int(10) value;                                                                                 024000
+   241     end-pi;                                                                                              024100
+   242     dcl-s v char(20) based(str);                                                                         024200
+   243     cnt += 1;                                                                                            024300
+   244     if event = *XML_EXCEPTION;                                                                           024400
+   245       line = ' exc ' + %char(exc) + ' len ' + %char(len);                                                024500
+   246       write QSYSPRT line;                                                                                024600
+   247     elseif event = *XML_START_ELEMENT;                                                                   024700
+   248       line = ' start len ' + %char(len) + ' ' + hex(v);                                                  024800
+   249       write QSYSPRT line;                                                                                024900
+   250     endif;                                                                                               025000
+   251     return 0;                                                                                            025100
+   252   end-proc;                                                                                              025200
+0                                * * * * *  E N D  O F  S O U R C E  * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 7
+0                                               CROSS REFERENCE
+0Data Names                    Define    Reference
+0B                                192      CHARACTER(200) IN RPG PROCEDURE SHOW
+0B                                216      CHARACTER(200) CONSTANT IN RPG PROCEDURE HEX
+0BF                               32       BLOB_FILE
+                                           144 149
+ BL                               101      BLOB(1000) COLUMN IN FRVT
+0BL                               ****     COLUMN
+                                           144 149 150 150
+ C                                37       VARCHAR(60)
+                                           138 150
+ CC                               221      DECIMAL(3,0) IN RPG PROCEDURE HEX
+0CF                               31       CLOB_FILE
+                                           101 107 111 116 121 128 135 163 170 174 180
+ CH                               223      CHARACTER(1) IN CV IN RPG PROCEDURE HEX
+0CL                               ****     COLUMN
+                                           101 107 111 116 121 128 135 138 138 163 170 174 180
+ CL                               101      CLOB(1000) CCSID 37 COLUMN IN FRVT
+0CN                               224      DECIMAL(3,0) IN CV IN RPG PROCEDURE HEX
+0CNT                              236      INTEGER PRECISION(9,0) IN RPG PROCEDURE HDL
+0COUNT                            40       INTEGER PRECISION(9,0)
+0CV                               222      STRUCTURE IN RPG PROCEDURE HEX
+0D                                220      CHARACTER(16) IN RPG PROCEDURE HEX
+0DB                               101      DBCLOB(500) CCSID 1200 COLUMN IN FRVT
+0DB                               ****     COLUMN
+                                           156
+ DF                               33       DBCLOB_FILE
+                                           156
+ EVENT                            237      INTEGER PRECISION(9,0) IN RPG PROCEDURE HDL
+0EXC                              240      INTEGER PRECISION(9,0) IN RPG PROCEDURE HDL
+0F                                189      INTEGER PRECISION(9,0) IN RPG PROCEDURE SHOW
+0FD                               34       INTEGER PRECISION(9,0)
+0FRVT                             ****     TABLE
+                                           101 107 111 116 121 128 135 138 144 149 150 156 163 170 174 180
+ HDL                              234      RPG PROCEDURE
+0HEX                              214      RPG PROCEDURE
+0I                                219      INTEGER PRECISION(9,0) IN RPG PROCEDURE HEX
+1{heading} page 8
+0                                               CROSS REFERENCE
+0ID                               ****     COLUMN
+                                           101 107 111 116 121 128 135 138 144 149 150 156 163 170 174 180
+ ID                               101      INTEGER PRECISION(9,0) COLUMN IN FRVT
+0IND                              41       SMALL INTEGER PRECISION(4,0)
+                                           163
+ INFO                             27       STRUCTURE
+0K                                190      INTEGER PRECISION(9,0) IN RPG PROCEDURE SHOW
+0LEN                              239      BIG INTEGER PRECISION(18,0) IN RPG PROCEDURE HDL
+0LINE                             7        CHARACTER(132)
+0N                                38       INTEGER PRECISION(9,0)
+                                           138 150
+ NAME                             28       VARCHAR(20) IN INFO
+0O                                218      VARCHAR(400) IN RPG PROCEDURE HEX
+0P_CLOSE                          24       INTEGER PRECISION(9,0)
+0P_OPEN                           8        INTEGER PRECISION(9,0)
+0P_READ                           14       INTEGER PRECISION(9,0)
+0P_WRITE                          19       INTEGER PRECISION(9,0)
+0PATH                             187      VARCHAR(40) CONSTANT IN RPG PROCEDURE SHOW
+0PATHC                            39       CHARACTER(40)
+0QTY                              29       INTEGER PRECISION(9,0) IN INFO
+0RC                               35       INTEGER PRECISION(9,0)
+0SHOW                             185      RPG PROCEDURE
+0STR                              238
+ TOTAL                            191      INTEGER PRECISION(9,0) IN RPG PROCEDURE SHOW
+0V                                242      CHARACTER(20) IN RPG PROCEDURE HDL
+0X                                36       VARCHAR(100)
+-No errors found in source
+0  252 Source records processed
+                                * * * * *  E N D  O F  L I S T I N G  * * * * *
+-
+-
+1{heading} page 1
+0  Command  . . . . . . . . . . . . :   CRTBNDRPG
+     Issued by  . . . . . . . . . . :     {user}
+   Program  . . . . . . . . . . . . :   SQL074
+     Library  . . . . . . . . . . . :     {lib}
+   Text 'description' . . . . . . . :   *SRCMBRTXT
+0  Source Member  . . . . . . . . . :   SQL074
+   Source File  . . . . . . . . . . :   QSQLTEMP1
+     Library  . . . . . . . . . . . :     QTEMP
+     CCSID  . . . . . . . . . . . . :     37
+   Text 'description' . . . . . . . :
+   Last Change  . . . . . . . . . . :   dd-dd-dd  tt:tt:tt
+0  Generation severity level  . . . :   10
+   Default activation group . . . . :   *YES
+   Compiler options . . . . . . . . :   *XREF      *GEN       *NOSECLVL  *SHOWCPY
+                                        *EXPDDS    *EXT       *NOSHOWSKP *NOSRCSTMT
+                                        *DEBUGIO   *UNREF     *NOEVENTF
+   Debugging views  . . . . . . . . :   *STMT
+   Debug encryption key . . . . . . :   *NONE
+   Output . . . . . . . . . . . . . :   *PRINT
+   Optimization level . . . . . . . :   *NONE
+   Source listing indentation . . . :   *NONE
+   Type conversion options  . . . . :   *NONE
+   Sort sequence  . . . . . . . . . :   *JOB
+   Language identifier  . . . . . . :   *JOB
+   Replace program  . . . . . . . . :   *YES
+   User profile . . . . . . . . . . :   *USER
+   Authority  . . . . . . . . . . . :   *LIBCRTAUT
+   Truncate numeric . . . . . . . . :   *YES
+   Fix numeric  . . . . . . . . . . :   *NONE
+   Target release . . . . . . . . . :   V7R5M0
+   Allow null values  . . . . . . . :   *NO
+   Define condition names . . . . . :   *NONE
+   Enable performance collection  . :   *PEP
+   Profiling data . . . . . . . . . :   *NOCOL
+   Licensed Internal Code options . :
+   Generate program interface . . . :   *NO
+   Include directory  . . . . . . . :
+   Preprocessor options . . . . . . :   *NONE
+   Require prototype for export . . :   *NO
+-
+-
+-
+-
+-
+-
+1{heading} page 2
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+0                          S o u r c e   L i s t i n g
+0     1 **FREE                                                                                                               000100
+      2 //; cmd: CRTSQLRPGI OBJ({lib}/{name}) SRCFILE({lib}/QRPGLESRC) COMMIT(*NONE) OUTPUT(*PRINT)                          000200
+      3 //; sqlfile: FRVT                                                                                                    000300
+      4 //; cleanup: RMVLNK OBJLNK('/tmp/QSSQL074*')                                                                         000400
+      5 ctl-opt dftactgrp(*no);                                                                                              000500
+         *--------------------------------------------------------------------*
+         * Compiler Options in Effect:                                        *
+         *--------------------------------------------------------------------*
+         *  Text 'description' . . . . . . . :                                *
+0        *  Generation severity level  . . . :   10                           *
+         *  Default activation group . . . . :   *NO                          *
+         *  Compiler options . . . . . . . . :   *XREF      *GEN              *
+         *                                       *NOSECLVL  *SHOWCPY          *
+         *                                       *EXPDDS    *EXT              *
+         *                                       *NOSHOWSKP *NOSRCSTMT        *
+         *                                       *DEBUGIO   *UNREF            *
+         *                                       *NOEVENTF                    *
+         *  Optimization level . . . . . . . :   *NONE                        *
+         *  Source listing indentation . . . :   *NONE                        *
+         *  Type conversion options  . . . . :   *NONE                        *
+         *  Sort sequence  . . . . . . . . . :   *JOB                         *
+         *  Language identifier  . . . . . . :   *JOB                         *
+         *  User profile . . . . . . . . . . :   *USER                        *
+         *  Authority  . . . . . . . . . . . :   *LIBCRTAUT                   *
+         *  Truncate numeric . . . . . . . . :   *YES                         *
+         *  Fix numeric  . . . . . . . . . . :   *NONE                        *
+         *  Allow null values  . . . . . . . :   *NO                          *
+         *  Storage model . . .  . . . . . . :   *SNGLVL                      *
+         *  Binding directory from Command . :   *NONE                        *
+         *  Binding directory from Source  . :   *NONE                        *
+         *  Activation group . . . . . . . . :   *STGMDL                      *
+         *  Enable performance collection  . :   *PEP                         *
+         *  Profiling data . . . . . . . . . :   *NOCOL                       *
+         *  Generate program interface . . . :   *NO                          *
+         *  Require prototype for export . . :   *NO                          *
+         *--------------------------------------------------------------------*
+-     6 dcl-f QSYSPRT printer(132);                                                                                          000600
+-     7 dcl-ds line len(132) end-ds;                                                                                         000700
+ ======>       aaaa
+ *RNF3530 00 a      000700  Data structure LINE has no valid subfields.
+      8 dcl-pr p_open int(10) extproc('open');                                                                               000800
+      9   path pointer value options(*string);                                                                               000900
+     10   oflag int(10) value;                                                                                               001000
+     11   mode uns(10) value options(*nopass);                                                                               001100
+     12   cp uns(10) value options(*nopass);                                                                                 001200
+     13 end-pr;                                                                                                              001300
+     14 dcl-pr p_read int(10) extproc('read');                                                                               001400
+     15   fd int(10) value;                                                                                                  001500
+1{heading} page 3
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     16   buf pointer value;                                                                                                 001600
+     17   n uns(10) value;                                                                                                   001700
+     18 end-pr;                                                                                                              001800
+     19 dcl-pr p_write int(10) extproc('write');                                                                             001900
+     20   fd int(10) value;                                                                                                  002000
+     21   buf pointer value;                                                                                                 002100
+     22   n uns(10) value;                                                                                                   002200
+     23 end-pr;                                                                                                              002300
+     24 dcl-pr p_close int(10) extproc('close');                                                                             002400
+     25   fd int(10) value;                                                                                                  002500
+     26 end-pr;                                                                                                              002600
+     27 dcl-ds info qualified;                                                                                               002700
+     28   name varchar(20);                                                                                                  002800
+     29   qty int(10);                                                                                                       002900
+     30 end-ds;                                                                                                              003000
+     31 //*DCL-S CF SQLTYPE(CLOB_FILE);                                                                                      003100
+     32        DCL-DS CF;                                                               //SQL                                003100
+     33          CF_NL UNS(10);                                                         //SQL                                003100
+     34          CF_DL UNS(10);                                                         //SQL                                003100
+     35          CF_FO UNS(10);                                                         //SQL                                003100
+     36          CF_NAME CHAR(255) CCSID(*JOBRUNMIX);                                   //SQL                                003100
+     37        END-DS CF;                                                               //SQL                                003100
+     38 //*DCL-S BF SQLTYPE(BLOB_FILE);                                                                                      003200
+     39        DCL-DS BF;                                                               //SQL                                003200
+     40          BF_NL UNS(10);                                                         //SQL                                003200
+     41          BF_DL UNS(10);                                                         //SQL                                003200
+     42          BF_FO UNS(10);                                                         //SQL                                003200
+     43          BF_NAME CHAR(255) CCSID(*JOBRUNMIX);                                   //SQL                                003200
+     44        END-DS BF;                                                               //SQL                                003200
+     45 //*DCL-S DF SQLTYPE(DBCLOB_FILE);                                                                                    003300
+     46        DCL-DS DF;                                                               //SQL                                003300
+     47          DF_NL UNS(10);                                                         //SQL                                003300
+     48          DF_DL UNS(10);                                                         //SQL                                003300
+     49          DF_FO UNS(10);                                                         //SQL                                003300
+     50          DF_NAME CHAR(255) CCSID(*JOBRUNMIX);                                   //SQL                                003300
+     51        END-DS DF;                                                               //SQL                                003300
+     52 dcl-s fd int(10);                                                                                                    003400
+     53 dcl-s rc int(10);                                                                                                    003500
+     54 dcl-s x varchar(100);                                                                                                003600
+     55 dcl-s c varchar(60);                                                                                                 003700
+     56 dcl-s n int(10);                                                                                                     003800
+     57 dcl-s pathc char(40);                                                                                                003900
+     58 dcl-s count int(10);                                                                                                 004000
+     59 dcl-s ind int(5);                                                                                                    004100
+     60 // An EBCDIC file tagged 37.                                                                                         004200
+     61        /SET CCSID(*CHAR:*JOBRUNMIX)                                                                                  004200
+     62        // SQL COMMUNICATION AREA                                                //SQL                                004200
+     63        DCL-DS SQLCA;                                                            //SQL                                004200
+     64          SQLCAID CHAR(8) INZ(X'0000000000000000');                              //SQL                                004200
+     65           SQLAID CHAR(8) OVERLAY(SQLCAID);                                      //SQL                                004200
+     66          SQLCABC INT(10);                                                       //SQL                                004200
+     67           SQLABC BINDEC(9) OVERLAY(SQLCABC);                                    //SQL                                004200
+     68          SQLCODE INT(10);                                                       //SQL                                004200
+     69           SQLCOD BINDEC(9) OVERLAY(SQLCODE);                                    //SQL                                004200
+     70          SQLERRML INT(5);                                                       //SQL                                004200
+     71           SQLERL BINDEC(4) OVERLAY(SQLERRML);                                   //SQL                                004200
+1{heading} page 4
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     72          SQLERRMC CHAR(70);                                                     //SQL                                004200
+     73           SQLERM CHAR(70) OVERLAY(SQLERRMC);                                    //SQL                                004200
+     74          SQLERRP CHAR(8);                                                       //SQL                                004200
+     75           SQLERP CHAR(8) OVERLAY(SQLERRP);                                      //SQL                                004200
+     76          SQLERR CHAR(24);                                                       //SQL                                004200
+     77           SQLER1 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                004200
+     78           SQLER2 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                004200
+     79           SQLER3 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                004200
+     80           SQLER4 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                004200
+     81           SQLER5 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                004200
+     82           SQLER6 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                004200
+     83           SQLERRD INT(10) DIM(6) OVERLAY(SQLERR);                               //SQL                                004200
+     84          SQLWRN CHAR(11);                                                       //SQL                                004200
+     85           SQLWN0 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     86           SQLWN1 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     87           SQLWN2 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     88           SQLWN3 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     89           SQLWN4 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     90           SQLWN5 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     91           SQLWN6 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     92           SQLWN7 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     93           SQLWN8 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     94           SQLWN9 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     95           SQLWNA CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                004200
+     96           SQLWARN CHAR(1) DIM(11) OVERLAY(SQLWRN);                              //SQL                                004200
+     97          SQLSTATE CHAR(5);                                                      //SQL                                004200
+     98           SQLSTT CHAR(5) OVERLAY(SQLSTATE);                                     //SQL                                004200
+     99        END-DS SQLCA;                                                            //SQL                                004200
+    100        DCL-PR SQLROUTE_CALL EXTPGM(SQLROUTE);                                   //SQL                                004200
+    101          CA LIKEDS(SQLCA);                                                      //SQL                                004200
+    102          *N BINDEC(4) OPTIONS(*NOPASS);                                         //SQL                                004200
+    103          *N CHAR(1) OPTIONS(*NOPASS);                                           //SQL                                004200
+    104        END-PR SQLROUTE_CALL;                                                    //SQL                                004200
+    105        DCL-PR SQLOPEN_CALL EXTPGM(SQLOPEN);                                     //SQL                                004200
+    106          CA LIKEDS(SQLCA);                                                      //SQL                                004200
+    107          *N BINDEC(4);                                                          //SQL                                004200
+    108        END-PR SQLOPEN_CALL;                                                     //SQL                                004200
+    109        DCL-PR SQLCLSE_CALL EXTPGM(SQLCLSE);                                     //SQL                                004200
+    110          CA LIKEDS(SQLCA);                                                      //SQL                                004200
+    111          *N BINDEC(4);                                                          //SQL                                004200
+    112        END-PR SQLCLSE_CALL;                                                     //SQL                                004200
+    113        DCL-PR SQLCMIT_CALL EXTPGM(SQLCMIT);                                     //SQL                                004200
+    114          CA LIKEDS(SQLCA);                                                      //SQL                                004200
+    115          *N BINDEC(4);                                                          //SQL                                004200
+    116        END-PR SQLCMIT_CALL;                                                     //SQL                                004200
+    117        /RESTORE CCSID(*CHAR)                                                                                         004200
+    118        DCL-C SQLROUTE CONST('QSYS/QSQROUTE');                                   //SQL                                004200
+    119        DCL-C SQLOPEN CONST('QSYS/QSQROUTE');                                    //SQL                                004200
+    120        DCL-C SQLCLSE CONST('QSYS/QSQLCLSE');                                    //SQL                                004200
+    121        DCL-C SQLCMIT CONST('QSYS/QSQLCMIT');                                    //SQL                                004200
+    122        DCL-C SQFRD CONST(2);                                                    //SQL                                004200
+    123        DCL-C SQFCRT CONST(8);                                                   //SQL                                004200
+    124        DCL-C SQFOVR CONST(16);                                                  //SQL                                004200
+    125        DCL-C SQFAPP CONST(32);                                                  //SQL                                004200
+    126 **END-FREE                                                                                                           010100
+1{heading} page 5
+0Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    127 D                 DS                                                       INSERT                                    010100
+    128 D  SQL_00000              1      2B 0 INZ(128)                             length of header                          010100
+    129 D  SQL_00001              3      4B 0 INZ(1)                               statement number                          010100
+    130 D  SQL_00002              5      8U 0 INZ(0)                               invocation mark                           010100
+    131 D  SQL_00003              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              010100
+    132 D  SQL_00004             10    128A   CCSID(*JOBRUNMIX)                    end of header                             010100
+    133 D  SQL_00005            129    395A   CCSID(*HEX)                          CF                                        010100
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    134 **FREE                                                                                                               010100
+    135 **END-FREE                                                                                                           010700
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    136 D                 DS                                                       SELECT                                    010700
+    137 D  SQL_00006              1      2B 0 INZ(128)                             length of header                          010700
+    138 D  SQL_00007              3      4B 0 INZ(2)                               statement number                          010700
+    139 D  SQL_00008              5      8U 0 INZ(0)                               invocation mark                           010700
+    140 D  SQL_00009              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              010700
+    141 D  SQL_00010             10    128A   CCSID(*JOBRUNMIX)                    end of header                             010700
+    142 D  SQL_00011            129    395A   CCSID(*HEX)                          CF                                        010700
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    143 **FREE                                                                                                               010700
+    144 **END-FREE                                                                                                           011100
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    145 D                 DS                                                       SELECT                                    011100
+    146 D  SQL_00012              1      2B 0 INZ(128)                             length of header                          011100
+    147 D  SQL_00013              3      4B 0 INZ(3)                               statement number                          011100
+    148 D  SQL_00014              5      8U 0 INZ(0)                               invocation mark                           011100
+    149 D  SQL_00015              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              011100
+    150 D  SQL_00016             10    128A   CCSID(*JOBRUNMIX)                    end of header                             011100
+    151 D  SQL_00017            129    395A   CCSID(*HEX)                          CF                                        011100
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    152 **FREE                                                                                                               011100
+    153 **END-FREE                                                                                                           011600
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    154 D                 DS                                                       SELECT                                    011600
+    155 D  SQL_00018              1      2B 0 INZ(128)                             length of header                          011600
+    156 D  SQL_00019              3      4B 0 INZ(4)                               statement number                          011600
+    157 D  SQL_00020              5      8U 0 INZ(0)                               invocation mark                           011600
+    158 D  SQL_00021              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              011600
+1{heading} page 6
+0Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    159 D  SQL_00022             10    128A   CCSID(*JOBRUNMIX)                    end of header                             011600
+    160 D  SQL_00023            129    395A   CCSID(*HEX)                          CF                                        011600
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    161 **FREE                                                                                                               011600
+    162 **END-FREE                                                                                                           012100
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    163 D                 DS                                                       SELECT                                    012100
+    164 D  SQL_00024              1      2B 0 INZ(128)                             length of header                          012100
+    165 D  SQL_00025              3      4B 0 INZ(5)                               statement number                          012100
+    166 D  SQL_00026              5      8U 0 INZ(0)                               invocation mark                           012100
+    167 D  SQL_00027              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              012100
+    168 D  SQL_00028             10    128A   CCSID(*JOBRUNMIX)                    end of header                             012100
+    169 D  SQL_00029            129    395A   CCSID(*HEX)                          CF                                        012100
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    170 **FREE                                                                                                               012100
+    171 **END-FREE                                                                                                           012800
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    172 D                 DS                                                       SELECT                                    012800
+    173 D  SQL_00030              1      2B 0 INZ(128)                             length of header                          012800
+    174 D  SQL_00031              3      4B 0 INZ(6)                               statement number                          012800
+    175 D  SQL_00032              5      8U 0 INZ(0)                               invocation mark                           012800
+    176 D  SQL_00033              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              012800
+    177 D  SQL_00034             10    128A   CCSID(*JOBRUNMIX)                    end of header                             012800
+    178 D  SQL_00035            129    395A   CCSID(*HEX)                          CF                                        012800
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    179 **FREE                                                                                                               012800
+    180 **END-FREE                                                                                                           013500
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    181 D                 DS                                                       INSERT                                    013500
+    182 D  SQL_00036              1      2B 0 INZ(128)                             length of header                          013500
+    183 D  SQL_00037              3      4B 0 INZ(7)                               statement number                          013500
+    184 D  SQL_00038              5      8U 0 INZ(0)                               invocation mark                           013500
+    185 D  SQL_00039              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              013500
+    186 D  SQL_00040             10    128A   CCSID(*JOBRUNMIX)                    end of header                             013500
+    187 D  SQL_00041            129    395A   CCSID(*HEX)                          CF                                        013500
+-
+1{heading} page 7
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    188 **FREE                                                                                                               013500
+    189 **END-FREE                                                                                                           013800
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    190 D                 DS                                                       SELECT                                    013800
+    191 D  SQL_00042              1      2B 0 INZ(128)                             length of header                          013800
+    192 D  SQL_00043              3      4B 0 INZ(8)                               statement number                          013800
+    193 D  SQL_00044              5      8U 0 INZ(0)                               invocation mark                           013800
+    194 D  SQL_00045              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              013800
+    195 D  SQL_00046             10    128A   CCSID(*JOBRUNMIX)                    end of header                             013800
+    196 D  SQL_00047            129    132I 0                                      N                                         013800
+    197 D  SQL_00048            133    194A   VARYING CCSID(*JOBRUNMIX)            C                                         013800
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    198 **FREE                                                                                                               013800
+    199 **END-FREE                                                                                                           014400
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    200 D                 DS                                                       SELECT                                    014400
+    201 D  SQL_00049              1      2B 0 INZ(128)                             length of header                          014400
+    202 D  SQL_00050              3      4B 0 INZ(9)                               statement number                          014400
+    203 D  SQL_00051              5      8U 0 INZ(0)                               invocation mark                           014400
+    204 D  SQL_00052              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              014400
+    205 D  SQL_00053             10    128A   CCSID(*JOBRUNMIX)                    end of header                             014400
+    206 D  SQL_00054            129    395A   CCSID(*HEX)                          BF                                        014400
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    207 **FREE                                                                                                               014400
+    208 **END-FREE                                                                                                           014900
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    209 D                 DS                                                       INSERT                                    014900
+    210 D  SQL_00055              1      2B 0 INZ(128)                             length of header                          014900
+    211 D  SQL_00056              3      4B 0 INZ(10)                              statement number                          014900
+    212 D  SQL_00057              5      8U 0 INZ(0)                               invocation mark                           014900
+    213 D  SQL_00058              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              014900
+    214 D  SQL_00059             10    128A   CCSID(*JOBRUNMIX)                    end of header                             014900
+    215 D  SQL_00060            129    395A   CCSID(*HEX)                          BF                                        014900
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    216 **FREE                                                                                                               014900
+    217 **END-FREE                                                                                                           015000
+-
+1{heading} page 8
+0Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    218 D                 DS                                                       SELECT                                    015000
+    219 D  SQL_00061              1      2B 0 INZ(128)                             length of header                          015000
+    220 D  SQL_00062              3      4B 0 INZ(11)                              statement number                          015000
+    221 D  SQL_00063              5      8U 0 INZ(0)                               invocation mark                           015000
+    222 D  SQL_00064              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              015000
+    223 D  SQL_00065             10    128A   CCSID(*JOBRUNMIX)                    end of header                             015000
+    224 D  SQL_00066            129    132I 0                                      N                                         015000
+    225 D  SQL_00067            133    194A   VARYING CCSID(*JOBRUNMIX)            C                                         015000
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    226 **FREE                                                                                                               015000
+    227 **END-FREE                                                                                                           015600
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    228 D                 DS                                                       SELECT                                    015600
+    229 D  SQL_00068              1      2B 0 INZ(128)                             length of header                          015600
+    230 D  SQL_00069              3      4B 0 INZ(12)                              statement number                          015600
+    231 D  SQL_00070              5      8U 0 INZ(0)                               invocation mark                           015600
+    232 D  SQL_00071              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              015600
+    233 D  SQL_00072             10    128A   CCSID(*JOBRUNMIX)                    end of header                             015600
+    234 D  SQL_00073            129    395A   CCSID(*HEX)                          DF                                        015600
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    235 **FREE                                                                                                               015600
+    236 **END-FREE                                                                                                           016300
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    237 D                 DS                                                       SELECT                                    016300
+    238 D  SQL_00074              1      2B 0 INZ(128)                             length of header                          016300
+    239 D  SQL_00075              3      4B 0 INZ(13)                              statement number                          016300
+    240 D  SQL_00076              5      8U 0 INZ(0)                               invocation mark                           016300
+    241 D  SQL_00077              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              016300
+    242 D  SQL_00078             10    128A   CCSID(*JOBRUNMIX)                    end of header                             016300
+    243 D  SQL_00079            129    395A   CCSID(*HEX)                          CF                                        016300
+    244 D  SQL_00080            396    397I 0                                      IND                                       016300
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    245 **FREE                                                                                                               016300
+    246 **END-FREE                                                                                                           017000
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    247 D                 DS                                                       INSERT                                    017000
+    248 D  SQL_00081              1      2B 0 INZ(128)                             length of header                          017000
+    249 D  SQL_00082              3      4B 0 INZ(14)                              statement number                          017000
+1{heading} page 9
+0Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    250 D  SQL_00083              5      8U 0 INZ(0)                               invocation mark                           017000
+    251 D  SQL_00084              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              017000
+    252 D  SQL_00085             10    128A   CCSID(*JOBRUNMIX)                    end of header                             017000
+    253 D  SQL_00086            129    395A   CCSID(*HEX)                          CF                                        017000
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    254 **FREE                                                                                                               017000
+    255 **END-FREE                                                                                                           017400
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    256 D                 DS                                                       INSERT                                    017400
+    257 D  SQL_00087              1      2B 0 INZ(128)                             length of header                          017400
+    258 D  SQL_00088              3      4B 0 INZ(15)                              statement number                          017400
+    259 D  SQL_00089              5      8U 0 INZ(0)                               invocation mark                           017400
+    260 D  SQL_00090              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              017400
+    261 D  SQL_00091             10    128A   CCSID(*JOBRUNMIX)                    end of header                             017400
+    262 D  SQL_00092            129    395A   CCSID(*HEX)                          CF                                        017400
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    263 **FREE                                                                                                               017400
+    264 **END-FREE                                                                                                           018000
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    265 D                 DS                                                       SELECT                                    018000
+    266 D  SQL_00093              1      2B 0 INZ(128)                             length of header                          018000
+    267 D  SQL_00094              3      4B 0 INZ(16)                              statement number                          018000
+    268 D  SQL_00095              5      8U 0 INZ(0)                               invocation mark                           018000
+    269 D  SQL_00096              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              018000
+    270 D  SQL_00097             10    128A   CCSID(*JOBRUNMIX)                    end of header                             018000
+    271 D  SQL_00098            129    395A   CCSID(*HEX)                          CF                                        018000
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    272 **FREE                                                                                                               018000
+ *RNF2318 00      6 000600  Overflow indicator *INOA is assigned to PRINTER file
+                            QSYSPRT.
+-   273 fd = p_open('/tmp/QSSQL074E.xml' : 2 + 8 + 64 + 32 : 438 : 37);                                                      004300
+    274 x = '<info><name>Bolt</name><qty>12</qty></info>';                                                                   004400
+    275 rc = p_write(fd : %addr(x : *data) : %len(x));                                                                       004500
+    276 rc = p_close(fd);                                                                                                    004600
+    277 fd = p_open('/tmp/QSSQL074U.xml' : 2 + 8 + 64 + 32 : 438 : 1208);                                                    004700
+    278 x = x'3C696E666F3E3C6E616D653E4E75743C2F6E616D653E3C7174793E373C2F7174793E3C2F696E666F3E';                           004800
+    279 rc = p_write(fd : %addr(x : *data) : %len(x));                                                                       004900
+    280 rc = p_close(fd);                                                                                                    005000
+    281 pathc = '/tmp/QSSQL074E.xml';                                                                                        005100
+1{heading} page 10
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    282 monitor;                                                                                             B01             005200
+    283   xml-into info %xml(pathc : 'doc=file');                                                             01             005300
+    284   line = 'x1 ' + info.name + ' ' + %char(info.qty);                                                   01             005400
+    285 on-error;                                                                                            X01             005500
+    286   line = 'x1 ' + %char(%status);                                                                      01             005600
+    287 endmon;                                                                                              E01             005700
+    288 write QSYSPRT line;                                                                                                  005800
+    289 monitor;                                                                                             B01             005900
+    290   xml-into info %xml('/tmp/QSSQL074U.xml' : 'doc=file ccsid=ucs2');                                   01             006000
+    291   line = 'x2 ' + info.name + ' ' + %char(info.qty);                                                   01             006100
+    292 on-error;                                                                                            X01             006200
+    293   line = 'x2 ' + %char(%status);                                                                      01             006300
+    294 endmon;                                                                                              E01             006400
+    295 write QSYSPRT line;                                                                                                  006500
+    296 monitor;                                                                                             B01             006600
+    297   xml-into info %xml('/tmp/QSSQL074U.xml' : 'doc=file ccsid=job');                                    01             006700
+    298   line = 'x3 ' + info.name + ' ' + %char(info.qty);                                                   01             006800
+    299 on-error;                                                                                            X01             006900
+    300   line = 'x3 ' + %char(%status);                                                                      01             007000
+    301 endmon;                                                                                              E01             007100
+    302 write QSYSPRT line;                                                                                                  007200
+    303 count = 0;                                                                                                           007300
+    304 monitor;                                                                                             B01             007400
+    305   xml-sax %handler(hdl : count) %xml('/tmp/QSSQL074U.xml' : 'doc=file');                              01             007500
+    306   line = 's1 ok ' + %char(count);                                                                     01             007600
+    307 on-error;                                                                                            X01             007700
+    308   line = 's1 ' + %char(%status) + ' ' + %char(count);                                                 01             007800
+    309 endmon;                                                                                              E01             007900
+    310 write QSYSPRT line;                                                                                                  008000
+    311 count = 0;                                                                                                           008100
+    312 monitor;                                                                                             B01             008200
+    313   xml-sax %handler(hdl : count) %xml('/tmp/QSSQL074E.xml' : 'doc=file ccsid=1208');                   01             008300
+    314   line = 's2 ok ' + %char(count);                                                                     01             008400
+    315 on-error;                                                                                            X01             008500
+    316   line = 's2 ' + %char(%status) + ' ' + %char(count);                                                 01             008600
+    317 endmon;                                                                                              E01             008700
+    318 write QSYSPRT line;                                                                                                  008800
+    319 count = 0;                                                                                                           008900
+    320 monitor;                                                                                             B01             009000
+    321   xml-sax %handler(hdl : count) %xml('/tmp' : 'doc=file');                                            01             009100
+    322   line = 's3 ok ' + %char(count);                                                                     01             009200
+    323 on-error;                                                                                            X01             009300
+    324   line = 's3 ' + %char(%status) + ' ' + %char(count);                                                 01             009400
+    325 endmon;                                                                                              E01             009500
+    326 write QSYSPRT line;                                                                                                  009600
+    327 // SQL file reference variables.                                                                                     009700
+    328 cf_name = '/tmp/QSSQL074none.txt';                                                                                   009800
+    329 cf_nl = %len(%trim(cf_name));                                                                                        009900
+    330 cf_fo = SQFRD;                                                                                                       010000
+    331 //*exec sql insert into FRVT (ID, CL) values (2, :cf);                                                               010100
+    332           SQL_00005 = CF;                                                       //SQL                                010100
+    333           SQLER6 = -4;                                                          //SQL 1                              010100
+    334           SQLROUTE_CALL(                                                        //SQL                                010100
+    335                SQLCA                                                            //SQL                                010100
+    336              : SQL_00000                                                        //SQL                                010100
+    337           );                                                                    //SQL                                010100
+1{heading} page 11
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    338 line = 'q1 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);                              010200
+    339 write QSYSPRT line;                                                                                                  010300
+    340 cf_name = '/tmp/QSSQL074C.txt';                                                                                      010400
+    341 cf_nl = %len(%trim(cf_name));                                                                                        010500
+    342 cf_fo = 99;                                                                                                          010600
+    343 //*exec sql select CL into :cf from FRVT where ID = 1;                                                               010700
+    344           SQL_00011 = CF;                                                       //SQL                                010700
+    345           SQLER6 = -4;                                                          //SQL 2                              010700
+    346           SQLROUTE_CALL(                                                        //SQL                                010700
+    347                SQLCA                                                            //SQL                                010700
+    348              : SQL_00006                                                        //SQL                                010700
+    349           );                                                                    //SQL                                010700
+    350           IF SQL_00009 = '1';                                                   //SQL                B01             010700
+    351           EVAL CF = SQL_00011;                                                  //SQL                 01             010700
+    352           ENDIF;                                                                //SQL                E01             010700
+    353 line = 'q2 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);                              010800
+    354 write QSYSPRT line;                                                                                                  010900
+    355 cf_fo = SQFCRT;                                                                                                      011000
+    356 //*exec sql select CL into :cf from FRVT where ID = 1;                                                               011100
+    357           SQL_00017 = CF;                                                       //SQL                                011100
+    358           SQLER6 = -4;                                                          //SQL 3                              011100
+    359           SQLROUTE_CALL(                                                        //SQL                                011100
+    360                SQLCA                                                            //SQL                                011100
+    361              : SQL_00012                                                        //SQL                                011100
+    362           );                                                                    //SQL                                011100
+    363           IF SQL_00015 = '1';                                                   //SQL                B01             011100
+    364           EVAL CF = SQL_00017;                                                  //SQL                 01             011100
+    365           ENDIF;                                                                //SQL                E01             011100
+    366 line = 'q3 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                                  011200
+    367 write QSYSPRT line;                                                                                                  011300
+    368 show('/tmp/QSSQL074C.txt');                                                                                          011400
+    369 cf_fo = SQFAPP;                                                                                                      011500
+    370 //*exec sql select CL into :cf from FRVT where ID = 1;                                                               011600
+    371           SQL_00023 = CF;                                                       //SQL                                011600
+    372           SQLER6 = -4;                                                          //SQL 4                              011600
+    373           SQLROUTE_CALL(                                                        //SQL                                011600
+    374                SQLCA                                                            //SQL                                011600
+    375              : SQL_00018                                                        //SQL                                011600
+    376           );                                                                    //SQL                                011600
+    377           IF SQL_00021 = '1';                                                   //SQL                B01             011600
+    378           EVAL CF = SQL_00023;                                                  //SQL                 01             011600
+    379           ENDIF;                                                                //SQL                E01             011600
+    380 line = 'q4 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                                  011700
+    381 write QSYSPRT line;                                                                                                  011800
+    382 show('/tmp/QSSQL074C.txt');                                                                                          011900
+    383 cf_fo = SQFOVR;                                                                                                      012000
+    384 //*exec sql select CL into :cf from FRVT where ID = 1;                                                               012100
+    385           SQL_00029 = CF;                                                       //SQL                                012100
+    386           SQLER6 = -4;                                                          //SQL 5                              012100
+    387           SQLROUTE_CALL(                                                        //SQL                                012100
+    388                SQLCA                                                            //SQL                                012100
+    389              : SQL_00024                                                        //SQL                                012100
+    390           );                                                                    //SQL                                012100
+    391           IF SQL_00027 = '1';                                                   //SQL                B01             012100
+    392           EVAL CF = SQL_00029;                                                  //SQL                 01             012100
+    393           ENDIF;                                                                //SQL                E01             012100
+1{heading} page 12
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    394 line = 'q5 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                                  012200
+    395 write QSYSPRT line;                                                                                                  012300
+    396 show('/tmp/QSSQL074C.txt');                                                                                          012400
+    397 cf_name = '/tmp/QSSQL074E.xml';                                                                                      012500
+    398 cf_nl = %len(%trim(cf_name));                                                                                        012600
+    399 cf_fo = SQFAPP;                                                                                                      012700
+    400 //*exec sql select CL into :cf from FRVT where ID = 1;                                                               012800
+    401           SQL_00035 = CF;                                                       //SQL                                012800
+    402           SQLER6 = -4;                                                          //SQL 6                              012800
+    403           SQLROUTE_CALL(                                                        //SQL                                012800
+    404                SQLCA                                                            //SQL                                012800
+    405              : SQL_00030                                                        //SQL                                012800
+    406           );                                                                    //SQL                                012800
+    407           IF SQL_00033 = '1';                                                   //SQL                B01             012800
+    408           EVAL CF = SQL_00035;                                                  //SQL                 01             012800
+    409           ENDIF;                                                                //SQL                E01             012800
+    410 line = 'q6 ' + %char(sqlcode) + ' ' + %char(cf_dl);                                                                  012900
+    411 write QSYSPRT line;                                                                                                  013000
+    412 show('/tmp/QSSQL074E.xml');                                                                                          013100
+    413 cf_name = '/tmp/QSSQL074U.xml';                                                                                      013200
+    414 cf_nl = %len(%trim(cf_name));                                                                                        013300
+    415 cf_fo = SQFRD;                                                                                                       013400
+    416 //*exec sql insert into FRVT (ID, CL) values (3, :cf);                                                               013500
+    417           SQL_00041 = CF;                                                       //SQL                                013500
+    418           SQLER6 = -4;                                                          //SQL 7                              013500
+    419           SQLROUTE_CALL(                                                        //SQL                                013500
+    420                SQLCA                                                            //SQL                                013500
+    421              : SQL_00036                                                        //SQL                                013500
+    422           );                                                                    //SQL                                013500
+    423 line = 'q7 ' + %char(sqlcode);                                                                                       013600
+    424 write QSYSPRT line;                                                                                                  013700
+    425 //*exec sql select length(CL), substr(CL, 1, 40) into :n, :c from FRVT where ID = 3;                                 013800
+    426           SQLER6 = -4;                                                          //SQL 8                              013800
+    427           SQLROUTE_CALL(                                                        //SQL                                013800
+    428                SQLCA                                                            //SQL                                013800
+    429              : SQL_00042                                                        //SQL                                013800
+    430           );                                                                    //SQL                                013800
+    431           IF SQL_00045 = '1';                                                   //SQL                B01             013800
+    432           EVAL N = SQL_00047;                                                   //SQL                 01             013800
+    433           EVAL C = SQL_00048;                                                   //SQL                 01             013800
+    434           ENDIF;                                                                //SQL                E01             013800
+    435 line = 'q8 ' + %char(sqlcode) + ' ' + %char(n) + ' ' + c;                                                            013900
+    436 write QSYSPRT line;                                                                                                  014000
+    437 bf_name = '/tmp/QSSQL074B.bin';                                                                                      014100
+    438 bf_nl = %len(%trim(bf_name));                                                                                        014200
+    439 bf_fo = SQFOVR;                                                                                                      014300
+    440 //*exec sql select BL into :bf from FRVT where ID = 1;                                                               014400
+    441           SQL_00054 = BF;                                                       //SQL                                014400
+    442           SQLER6 = -4;                                                          //SQL 9                              014400
+    443           SQLROUTE_CALL(                                                        //SQL                                014400
+    444                SQLCA                                                            //SQL                                014400
+    445              : SQL_00049                                                        //SQL                                014400
+    446           );                                                                    //SQL                                014400
+    447           IF SQL_00052 = '1';                                                   //SQL                B01             014400
+    448           EVAL BF = SQL_00054;                                                  //SQL                 01             014400
+    449           ENDIF;                                                                //SQL                E01             014400
+1{heading} page 13
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    450 line = 'q9 ' + %char(sqlcode) + ' ' + %char(bf_dl);                                                                  014500
+    451 write QSYSPRT line;                                                                                                  014600
+    452 show('/tmp/QSSQL074B.bin');                                                                                          014700
+    453 bf_fo = SQFRD;                                                                                                       014800
+    454 //*exec sql insert into FRVT (ID, BL) values (4, :bf);                                                               014900
+    455           SQL_00060 = BF;                                                       //SQL                                014900
+    456           SQLER6 = -4;                                                          //SQL 10                             014900
+    457           SQLROUTE_CALL(                                                        //SQL                                014900
+    458                SQLCA                                                            //SQL                                014900
+    459              : SQL_00055                                                        //SQL                                014900
+    460           );                                                                    //SQL                                014900
+    461 //*exec sql select length(BL), hex(BL) into :n, :c from FRVT where ID = 4;                                           015000
+    462           SQLER6 = -4;                                                          //SQL 11                             015000
+    463           SQLROUTE_CALL(                                                        //SQL                                015000
+    464                SQLCA                                                            //SQL                                015000
+    465              : SQL_00061                                                        //SQL                                015000
+    466           );                                                                    //SQL                                015000
+    467           IF SQL_00064 = '1';                                                   //SQL                B01             015000
+    468           EVAL N = SQL_00066;                                                   //SQL                 01             015000
+    469           EVAL C = SQL_00067;                                                   //SQL                 01             015000
+    470           ENDIF;                                                                //SQL                E01             015000
+    471 line = 'q10 ' + %char(sqlcode) + ' ' + %char(n) + ' ' + c;                                                           015100
+    472 write QSYSPRT line;                                                                                                  015200
+    473 df_name = '/tmp/QSSQL074D.txt';                                                                                      015300
+    474 df_nl = %len(%trim(df_name));                                                                                        015400
+    475 df_fo = SQFOVR;                                                                                                      015500
+    476 //*exec sql select DB into :df from FRVT where ID = 1;                                                               015600
+    477           SQL_00073 = DF;                                                       //SQL                                015600
+    478           SQLER6 = -4;                                                          //SQL 12                             015600
+    479           SQLROUTE_CALL(                                                        //SQL                                015600
+    480                SQLCA                                                            //SQL                                015600
+    481              : SQL_00068                                                        //SQL                                015600
+    482           );                                                                    //SQL                                015600
+    483           IF SQL_00071 = '1';                                                   //SQL                B01             015600
+    484           EVAL DF = SQL_00073;                                                  //SQL                 01             015600
+    485           ENDIF;                                                                //SQL                E01             015600
+    486 line = 'q11 ' + %char(sqlcode) + ' ' + %char(df_dl);                                                                 015700
+    487 write QSYSPRT line;                                                                                                  015800
+    488 show('/tmp/QSSQL074D.txt');                                                                                          015900
+    489 cf_name = '/tmp/QSSQL074N.txt';                                                                                      016000
+    490 cf_nl = %len(%trim(cf_name));                                                                                        016100
+    491 cf_fo = SQFOVR;                                                                                                      016200
+    492 //*exec sql select CL into :cf :ind from FRVT where ID = 4;                                                          016300
+    493           SQL_00079 = CF;                                                       //SQL                                016300
+    494           SQLER6 = -4;                                                          //SQL 13                             016300
+    495           SQLROUTE_CALL(                                                        //SQL                                016300
+    496                SQLCA                                                            //SQL                                016300
+    497              : SQL_00074                                                        //SQL                                016300
+    498           );                                                                    //SQL                                016300
+    499           IF SQL_00077 = '1';                                                   //SQL                B01             016300
+    500           EVAL CF = SQL_00079;                                                  //SQL                 01             016300
+    501           EVAL IND = SQL_00080;                                                 //SQL                 01             016300
+    502           ENDIF;                                                                //SQL                E01             016300
+    503 line = 'q12 ' + %char(sqlcode) + ' ' + %char(ind) + ' ' + %char(cf_dl);                                              016400
+    504 write QSYSPRT line;                                                                                                  016500
+    505 show('/tmp/QSSQL074N.txt');                                                                                          016600
+1{heading} page 14
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    506 cf_name = '/tmp/QSSQL074E.xml';                                                                                      016700
+    507 cf_nl = 3;                                                                                                           016800
+    508 cf_fo = SQFRD;                                                                                                       016900
+    509 //*exec sql insert into FRVT (ID, CL) values (5, :cf);                                                               017000
+    510           SQL_00086 = CF;                                                       //SQL                                017000
+    511           SQLER6 = -4;                                                          //SQL 14                             017000
+    512           SQLROUTE_CALL(                                                        //SQL                                017000
+    513                SQLCA                                                            //SQL                                017000
+    514              : SQL_00081                                                        //SQL                                017000
+    515           );                                                                    //SQL                                017000
+    516 line = 'q13 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);                             017100
+    517 write QSYSPRT line;                                                                                                  017200
+    518 cf_nl = 0;                                                                                                           017300
+    519 //*exec sql insert into FRVT (ID, CL) values (5, :cf);                                                               017400
+    520           SQL_00092 = CF;                                                       //SQL                                017400
+    521           SQLER6 = -4;                                                          //SQL 15                             017400
+    522           SQLROUTE_CALL(                                                        //SQL                                017400
+    523                SQLCA                                                            //SQL                                017400
+    524              : SQL_00087                                                        //SQL                                017400
+    525           );                                                                    //SQL                                017400
+    526 line = 'q14 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);                             017500
+    527 write QSYSPRT line;                                                                                                  017600
+    528 cf_name = '/tmp/QSSQL074nodir/a.txt';                                                                                017700
+    529 cf_nl = %len(%trim(cf_name));                                                                                        017800
+    530 cf_fo = SQFOVR;                                                                                                      017900
+    531 //*exec sql select CL into :cf from FRVT where ID = 1;                                                               018000
+    532           SQL_00098 = CF;                                                       //SQL                                018000
+    533           SQLER6 = -4;                                                          //SQL 16                             018000
+    534           SQLROUTE_CALL(                                                        //SQL                                018000
+    535                SQLCA                                                            //SQL                                018000
+    536              : SQL_00093                                                        //SQL                                018000
+    537           );                                                                    //SQL                                018000
+    538           IF SQL_00096 = '1';                                                   //SQL                B01             018000
+    539           EVAL CF = SQL_00098;                                                  //SQL                 01             018000
+    540           ENDIF;                                                                //SQL                E01             018000
+    541 line = 'q15 ' + %char(sqlcode) + ' ' + sqlstate + ' ' + %subst(sqlerrmc : 1 : sqlerrml);                             018100
+    542 write QSYSPRT line;                                                                                                  018200
+    543 *inlr = *on;                                                                                                         018300
+    544                                                                                                                      018400
+-   545 dcl-proc show;                                                                                                       018500
+-   546   dcl-pi *n;                                                                                                         018600
+    547     path varchar(40) const;                                                                                          018700
+    548   end-pi;                                                                                                            018800
+    549   dcl-s f int(10);                                                                                                   018900
+    550   dcl-s k int(10);                                                                                                   019000
+    551   dcl-s total int(10);                                                                                               019100
+    552   dcl-s b char(200);                                                                                                 019200
+-   553   f = p_open(path : 1);                                                                                              019300
+    554   if f < 0;                                                                                          B01             019400
+    555     line = ' cannot open';                                                                            01             019500
+1{heading} page 15
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    556     write QSYSPRT line;                                                                               01             019600
+    557     return;                                                                                           01             019700
+    558   endif;                                                                                             E01             019800
+    559   k = p_read(f : %addr(b) : 200);                                                                                    019900
+    560   total = 0;                                                                                                         020000
+    561   dow k > 0;                                                                                         B01             020100
+    562     if total = 0;                                                                                    B02             020200
+    563       line = ' first ' + hex(b);                                                                      02             020300
+    564       write QSYSPRT line;                                                                             02             020400
+    565     endif;                                                                                           E02             020500
+    566     total += k;                                                                                       01             020600
+    567     k = p_read(f : %addr(b) : 200);                                                                   01             020700
+    568   enddo;                                                                                             E01             020800
+    569   rc = p_close(f);                                                                                                   020900
+    570   line = ' size ' + %char(total);                                                                                    021000
+    571   write QSYSPRT line;                                                                                                021100
+    572 end-proc;                                                                                                            021200
+    573                                                                                                                      021300
+    574 dcl-proc hex;                                                                                                        021400
+-   575   dcl-pi *n varchar(400);                                                                                            021500
+    576     b char(200) const;                                                                                               021600
+    577   end-pi;                                                                                                            021700
+    578   dcl-s o varchar(400);                                                                                              021800
+    579   dcl-s i int(10);                                                                                                   021900
+    580   dcl-s d char(16) inz('0123456789ABCDEF');                                                                          022000
+    581   dcl-s cc uns(3);                                                                                                   022100
+    582   dcl-ds cv;                                                                                                         022200
+    583     ch char(1);                                                                                                      022300
+    584     cn uns(3) overlay(ch);                                                                                           022400
+    585   end-ds;                                                                                                            022500
+-   586   for i = 1 to 12;                                                                                   B01             022600
+    587     ch = %subst(b : i : 1);                                                                           01             022700
+    588     cc = cn;                                                                                          01             022800
+    589     o += %subst(d : %div(cc : 16) + 1 : 1) + %subst(d : %rem(cc : 16) + 1 : 1);                       01             022900
+    590   endfor;                                                                                            E01             023000
+    591   return o;                                                                                                          023100
+    592 end-proc;                                                                                                            023200
+    593                                                                                                                      023300
+    594 dcl-proc hdl;                                                                                                        023400
+-   595   dcl-pi *n int(10);                                                                                                 023500
+    596     cnt int(10);                                                                                                     023600
+    597     event int(10) value;                                                                                             023700
+    598     str pointer value;                                                                                               023800
+    599     len int(20) value;                                                                                               023900
+    600     exc int(10) value;                                                                                               024000
+    601   end-pi;                                                                                                            024100
+    602   dcl-s v char(20) based(str);                                                                                       024200
+-   603   cnt += 1;                                                                                                          024300
+1{heading} page 16
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    604   if event = *XML_EXCEPTION;                                                                         B01             024400
+    605     line = ' exc ' + %char(exc) + ' len ' + %char(len);                                               01             024500
+    606     write QSYSPRT line;                                                                               01             024600
+    607   elseif event = *XML_START_ELEMENT;                                                                 X01             024700
+    608     line = ' start len ' + %char(len) + ' ' + hex(v);                                                 01             024800
+    609     write QSYSPRT line;                                                                               01             024900
+    610   endif;                                                                                             E01             025000
+    611   return 0;                                                                                                          025100
+    612 end-proc;                                                                                                            025200
+0       * * * * *   E N D   O F   S O U R C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 17
+0          A d d i t i o n a l   D i a g n o s t i c   M e s s a g e s
+0 Msg id  Sv Number Seq     Message text
+0 * * * * *   E N D   O F   A D D I T I O N A L   D I A G N O S T I C   M E S S A G E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 18
+0                          C r o s s   R e f e r e n c e
+0      File and Record References:
+0         File              Device             References (D=Defined)
+            Record
+          QSYSPRT           PRINTER                 6D    288     295     302
+                                                  310     318     326     339
+                                                  354     367     381     395
+                                                  411     424     436     451
+                                                  472     487     504     517
+                                                  527     542     556     564
+                                                  571     606     609
+0      Global Field References:
+0         Field             Attributes         References (D=Defined M=Modified)
+          *INLR             N(1)                  543M
+          BF                DS(267)                39D    441     448M    455
+          BF_DL             U(10,0)                41D    450
+          BF_FO             U(10,0)                42D    439M    453M
+          BF_NAME           A(255)                 43D    437M    438
+          BF_NL             U(10,0)                40D    438M
+          C                 A(60)                  55D    433M    435     469M
+                            VARYING(2)            471
+          CF                DS(267)                32D    332     344     351M
+                                                  357     364M    371     378M
+                                                  385     392M    401     408M
+                                                  417     493     500M    510
+                                                  520     532     539M
+          CF_DL             U(10,0)                34D    366     380     394
+                                                  410     503
+          CF_FO             U(10,0)                35D    330M    342M    355M
+                                                  369M    383M    399M    415M
+                                                  491M    508M    530M
+          CF_NAME           A(255)                 36D    328M    329     340M
+                                                  341     397M    398     413M
+                                                  414     489M    490     506M
+                                                  528M    529
+          CF_NL             U(10,0)                33D    329M    341M    398M
+                                                  414M    490M    507M    518M
+                                                  529M
+          COUNT             I(10,0)                58D    303M    305M    306
+                                                  308     311M    313M    314
+                                                  316     319M    321M    322
+                                                  324
+          DF                DS(267)                46D    477     484M
+          DF_DL             U(10,0)                48D    486
+          DF_FO             U(10,0)                49D    475M
+          DF_NAME           A(255)                 50D    473M    474
+          DF_NL             U(10,0)                47D    474M
+          FD                I(10,0)                52D    273M    275     276
+                                                  277M    279     280
+          HDL               I(10,0)               305     313     321     594
+                            PROTOTYPE
+          HEX               A(400)                563     574     608
+                            VARYING(2)
+                            PROTOTYPE
+1{heading} page 19
+0         IND               I(5,0)                 59D    501M    503
+          INFO              DS(26)                 27D    283M    284     284
+                                                  290M    291     291     297M
+                                                  298     298
+            NAME            A(20)                  28D    284     291     298
+                            VARYING(2)
+            QTY             I(10,0)                29D    284     291     298
+          LINE              DS(132)                 7D    284M    286M    288
+                                                  291M    293M    295     298M
+                                                  300M    302     306M    308M
+                                                  310     314M    316M    318
+                                                  322M    324M    326     338M
+                                                  339     353M    354     366M
+                                                  367     380M    381     394M
+                                                  395     410M    411     423M
+                                                  424     435M    436     450M
+                                                  451     471M    472     486M
+                                                  487     503M    504     516M
+                                                  517     526M    527     541M
+                                                  542     555M    556     563M
+                                                  564     570M    571     605M
+                                                  606     608M    609
+          N                 I(10,0)                56D    432M    435     468M
+                                                  471
+          P_CLOSE           I(10,0)                24D    276     280     569
+                            PROTOTYPE
+          P_OPEN            I(10,0)                 8D    273     277     553
+                            PROTOTYPE
+          P_READ            I(10,0)                14D    559     567
+                            PROTOTYPE
+          P_WRITE           I(10,0)                19D    275     279
+                            PROTOTYPE
+          PATHC             A(40)                  57D    281M    283
+          RC                I(10,0)                53D    275M    276M    279M
+                                                  280M    569M
+          SHOW              PROTOTYPE             368M    382M    396M    412M
+                                                  452M    488M    505M    545
+          SQFAPP            CONST                 125D    369     399
+          SQFCRT            CONST                 123D    355
+          SQFOVR            CONST                 124D    383     439     475
+                                                  491     530
+          SQFRD             CONST                 122D    330     415     453
+                                                  508
+          SQL_00000         B(4,0)                128D    336
+ *RNF7031 SQL_00001         B(4,0)                129D
+ *RNF7031 SQL_00002         U(10,0)               130D
+ *RNF7031 SQL_00003         A(1)                  131D
+ *RNF7031 SQL_00004         A(119)                132D
+          SQL_00005         A(267)                133D    332M
+                            CCSID(65535)
+          SQL_00006         B(4,0)                137D    348
+ *RNF7031 SQL_00007         B(4,0)                138D
+ *RNF7031 SQL_00008         U(10,0)               139D
+          SQL_00009         A(1)                  140D    350
+ *RNF7031 SQL_00010         A(119)                141D
+          SQL_00011         A(267)                142D    344M    351
+                            CCSID(65535)
+          SQL_00012         B(4,0)                146D    361
+1{heading} page 20
+0*RNF7031 SQL_00013         B(4,0)                147D
+ *RNF7031 SQL_00014         U(10,0)               148D
+          SQL_00015         A(1)                  149D    363
+ *RNF7031 SQL_00016         A(119)                150D
+          SQL_00017         A(267)                151D    357M    364
+                            CCSID(65535)
+          SQL_00018         B(4,0)                155D    375
+ *RNF7031 SQL_00019         B(4,0)                156D
+ *RNF7031 SQL_00020         U(10,0)               157D
+          SQL_00021         A(1)                  158D    377
+ *RNF7031 SQL_00022         A(119)                159D
+          SQL_00023         A(267)                160D    371M    378
+                            CCSID(65535)
+          SQL_00024         B(4,0)                164D    389
+ *RNF7031 SQL_00025         B(4,0)                165D
+ *RNF7031 SQL_00026         U(10,0)               166D
+          SQL_00027         A(1)                  167D    391
+ *RNF7031 SQL_00028         A(119)                168D
+          SQL_00029         A(267)                169D    385M    392
+                            CCSID(65535)
+          SQL_00030         B(4,0)                173D    405
+ *RNF7031 SQL_00031         B(4,0)                174D
+ *RNF7031 SQL_00032         U(10,0)               175D
+          SQL_00033         A(1)                  176D    407
+ *RNF7031 SQL_00034         A(119)                177D
+          SQL_00035         A(267)                178D    401M    408
+                            CCSID(65535)
+          SQL_00036         B(4,0)                182D    421
+ *RNF7031 SQL_00037         B(4,0)                183D
+ *RNF7031 SQL_00038         U(10,0)               184D
+ *RNF7031 SQL_00039         A(1)                  185D
+ *RNF7031 SQL_00040         A(119)                186D
+          SQL_00041         A(267)                187D    417M
+                            CCSID(65535)
+          SQL_00042         B(4,0)                191D    429
+ *RNF7031 SQL_00043         B(4,0)                192D
+ *RNF7031 SQL_00044         U(10,0)               193D
+          SQL_00045         A(1)                  194D    431
+ *RNF7031 SQL_00046         A(119)                195D
+          SQL_00047         I(10,0)               196D    432
+          SQL_00048         A(60)                 197D    433
+                            VARYING(2)
+          SQL_00049         B(4,0)                201D    445
+ *RNF7031 SQL_00050         B(4,0)                202D
+ *RNF7031 SQL_00051         U(10,0)               203D
+          SQL_00052         A(1)                  204D    447
+ *RNF7031 SQL_00053         A(119)                205D
+          SQL_00054         A(267)                206D    441M    448
+                            CCSID(65535)
+          SQL_00055         B(4,0)                210D    459
+ *RNF7031 SQL_00056         B(4,0)                211D
+ *RNF7031 SQL_00057         U(10,0)               212D
+ *RNF7031 SQL_00058         A(1)                  213D
+ *RNF7031 SQL_00059         A(119)                214D
+          SQL_00060         A(267)                215D    455M
+                            CCSID(65535)
+          SQL_00061         B(4,0)                219D    465
+ *RNF7031 SQL_00062         B(4,0)                220D
+1{heading} page 21
+0*RNF7031 SQL_00063         U(10,0)               221D
+          SQL_00064         A(1)                  222D    467
+ *RNF7031 SQL_00065         A(119)                223D
+          SQL_00066         I(10,0)               224D    468
+          SQL_00067         A(60)                 225D    469
+                            VARYING(2)
+          SQL_00068         B(4,0)                229D    481
+ *RNF7031 SQL_00069         B(4,0)                230D
+ *RNF7031 SQL_00070         U(10,0)               231D
+          SQL_00071         A(1)                  232D    483
+ *RNF7031 SQL_00072         A(119)                233D
+          SQL_00073         A(267)                234D    477M    484
+                            CCSID(65535)
+          SQL_00074         B(4,0)                238D    497
+ *RNF7031 SQL_00075         B(4,0)                239D
+ *RNF7031 SQL_00076         U(10,0)               240D
+          SQL_00077         A(1)                  241D    499
+ *RNF7031 SQL_00078         A(119)                242D
+          SQL_00079         A(267)                243D    493M    500
+                            CCSID(65535)
+          SQL_00080         I(5,0)                244D    501
+          SQL_00081         B(4,0)                248D    514
+ *RNF7031 SQL_00082         B(4,0)                249D
+ *RNF7031 SQL_00083         U(10,0)               250D
+ *RNF7031 SQL_00084         A(1)                  251D
+ *RNF7031 SQL_00085         A(119)                252D
+          SQL_00086         A(267)                253D    510M
+                            CCSID(65535)
+          SQL_00087         B(4,0)                257D    524
+ *RNF7031 SQL_00088         B(4,0)                258D
+ *RNF7031 SQL_00089         U(10,0)               259D
+ *RNF7031 SQL_00090         A(1)                  260D
+ *RNF7031 SQL_00091         A(119)                261D
+          SQL_00092         A(267)                262D    520M
+                            CCSID(65535)
+          SQL_00093         B(4,0)                266D    536
+ *RNF7031 SQL_00094         B(4,0)                267D
+ *RNF7031 SQL_00095         U(10,0)               268D
+          SQL_00096         A(1)                  269D    538
+ *RNF7031 SQL_00097         A(119)                270D
+          SQL_00098         A(267)                271D    532M    539
+                            CCSID(65535)
+ *RNF7031 SQLABC            B(9,0)                 67D
+ *RNF7031 SQLAID            A(8)                   65D
+          SQLCA             DS(136)                63D    101     106     110
+                                                  114     335     347     360
+                                                  374     388     404     420
+                                                  428     444     458     464
+                                                  480     496     513     523
+                                                  535
+          SQLCABC           I(10,0)                66D     67
+          SQLCAID           A(8)                   64D     65
+          SQLCLSE           CONST                 109     120D
+ *RNF7031 SQLCLSE_CALL      PROTOTYPE             109D
+          SQLCMIT           CONST                 113     121D
+ *RNF7031 SQLCMIT_CALL      PROTOTYPE             113D
+ *RNF7031 SQLCOD            B(9,0)                 69D
+          SQLCODE           I(10,0)                68D     69     338     353
+1{heading} page 22
+0                                                 366     380     394     410
+                                                  423     435     450     471
+                                                  486     503     516     526
+                                                  541
+ *RNF7031 SQLERL            B(4,0)                 71D
+ *RNF7031 SQLERM            A(70)                  73D
+ *RNF7031 SQLERP            A(8)                   75D
+          SQLERR            A(24)                  76D     77      78      79
+                                                   80      81      82      83
+ *RNF7031 SQLERRD(6)        I(10,0)                83D
+          SQLERRMC          A(70)                  72D     73     338     353
+                                                  516     526     541
+          SQLERRML          I(5,0)                 70D     71     338     353
+                                                  516     526     541
+          SQLERRP           A(8)                   74D     75
+ *RNF7031 SQLER1            B(9,0)                 77D
+ *RNF7031 SQLER2            B(9,0)                 78D
+ *RNF7031 SQLER3            B(9,0)                 79D
+ *RNF7031 SQLER4            B(9,0)                 80D
+ *RNF7031 SQLER5            B(9,0)                 81D
+          SQLER6            B(9,0)                 82D    333M    345M    358M
+                                                  372M    386M    402M    418M
+                                                  426M    442M    456M    462M
+                                                  478M    494M    511M    521M
+                                                  533M
+          SQLOPEN           CONST                 105     119D
+ *RNF7031 SQLOPEN_CALL      PROTOTYPE             105D
+          SQLROUTE          CONST                 100     118D
+          SQLROUTE_CALL     PROTOTYPE             100D    334M    346M    359M
+                                                  373M    387M    403M    419M
+                                                  427M    443M    457M    463M
+                                                  479M    495M    512M    522M
+                                                  534M
+          SQLSTATE          A(5)                   97D     98     338     353
+                                                  516     526     541
+ *RNF7031 SQLSTT            A(5)                   98D
+ *RNF7031 SQLWARN(11)       A(1)                   96D
+ *RNF7031 SQLWNA            A(1)                   95D
+ *RNF7031 SQLWN0            A(1)                   85D
+ *RNF7031 SQLWN1            A(1)                   86D
+ *RNF7031 SQLWN2            A(1)                   87D
+ *RNF7031 SQLWN3            A(1)                   88D
+ *RNF7031 SQLWN4            A(1)                   89D
+ *RNF7031 SQLWN5            A(1)                   90D
+ *RNF7031 SQLWN6            A(1)                   91D
+ *RNF7031 SQLWN7            A(1)                   92D
+ *RNF7031 SQLWN8            A(1)                   93D
+ *RNF7031 SQLWN9            A(1)                   94D
+          SQLWRN            A(11)                  84D     85      86      87
+                                                   88      89      90      91
+                                                   92      93      94      95
+                                                   96
+          X                 A(100)                 54D    274M    275     275
+                            VARYING(2)            278M    279     279
+       Field References for subprocedure SHOW
+0         Field             Attributes         References (D=Defined M=Modified)
+          B                 A(200)                552D    559     563     567
+1{heading} page 23
+0         F                 I(10,0)               549D    553M    554     559
+                                                  567     569
+          K                 I(10,0)               550D    559M    561     566
+                                                  567M
+          PATH              A(40)                 547D    553
+                            BASED(_QRNL_PST+)
+                            VARYING(2)
+          TOTAL             I(10,0)               551D    560M    562     566M
+                                                  570
+       Field References for subprocedure HEX
+0         Field             Attributes         References (D=Defined M=Modified)
+          B                 A(200)                576D    587
+                            BASED(_QRNL_PST+)
+          CC                U(3,0)                581D    588M    589     589
+          CH                A(1)                  583D    584     587M
+          CN                U(3,0)                584D    588
+ *RNF7031 CV                DS(1)                 582D
+          D                 A(16)                 580D    589     589
+          I                 I(10,0)               579D    586     587
+          O                 A(400)                578D    589M    591
+                            VARYING(2)
+       Field References for subprocedure HDL
+0         Field             Attributes         References (D=Defined M=Modified)
+          *XML_EXCEPTION    CONST                 604
+          *XML_START_ELEMENT...
+                            CONST                 607
+          CNT               I(10,0)               596D    603M
+                            BASED(_QRNL_PST+)
+          EVENT             I(10,0)               597D    604     607
+          EXC               I(10,0)               600D    605
+          LEN               I(20,0)               599D    605     608
+          STR               *(16)                 598D    602
+          V                 A(20)                 602D    608
+                            BASED(STR)
+0      Indicator References:
+0         Indicator                            References (D=Defined M=Modified)
+          LR                                      543M
+0       * * * * *   E N D   O F   C R O S S   R E F E R E N C E   * * * * *
+-
+-
+-
+-
+-
+1{heading} page 24
+0                      E x t e r n a l   R e f e r e n c e s
+0      Statically bound procedures:
+          Procedure                            References
+          open                                      8     273     277     553
+          read                                     14     559     567
+          write                                    19     275     279
+          close                                    24     276     280     569
+0      Imported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0      Exported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0   * * * * *   E N D   O F   E X T E R N A L   R E F E R E N C E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 25
+0                          M e s s a g e   S u m m a r y
+0 Msg id  Sv Number Message text
+ *RNF2318 00      1 No overflow indicator is specified; indicator assigned and
+                    automatic skip to 06 generated.
+ *RNF3530 00      1 Data structure has no valid subfields.
+ *RNF7031 00     82 The name or indicator is not referenced.
+0       * * * * *   E N D   O F   M E S S A G E   S U M M A R Y   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 26
+0                            F i n a l   S u m m a r y
+0  Message Totals:
+0    Information  (00) . . . . . . . :       84
+     Warning      (10) . . . . . . . :        0
+     Error        (20) . . . . . . . :        0
+     Severe Error (30+)  . . . . . . :        0
+     ---------------------------------  -------
+     Total . . . . . . . . . . . . . :       84
+-  Source Totals:
+0    Records . . . . . . . . . . . . :      612
+     Specifications  . . . . . . . . :      543
+     Data records  . . . . . . . . . :        0
+     Comments  . . . . . . . . . . . :       28
+0         * * * * *   E N D   O F   F I N A L   S U M M A R Y   * * * * *
+ Program SQL074 placed in library {lib}. 00 highest severity. Created on dd-dd-dd at tt:tt:tt.
+           * * * * *   E N D   O F   C O M P I L A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-

@@ -9,7 +9,7 @@
 //! writes the value to it (`SQL_FILE_CREATE`, `SQL_FILE_OVERWRITE`,
 //! `SQL_FILE_APPEND`) and sets `_DL` to the bytes written. A null output
 //! leaves the file alone. Problems are SQLCODE -452 (SQLSTATE 428A1)
-//! with a reason code.
+//! with the way and a reason code as tokens.
 
 use mi::io::stmf::{StmfError, WriteMode};
 use sql::{Sqlca, Value};
@@ -28,24 +28,38 @@ const APPEND: u32 = 32;
 /// The longest name.
 const NAME_MAX: usize = 255;
 
-/// Why a file reference failed: SQL0452's reason codes.
+/// Why a file reference failed: SQL0452's reason, a code of its own or
+/// the IBM `errno` value of the file operation (settled on pub400).
 pub(crate) mod reason {
-    /// The name's length or form is not valid.
-    pub const NAME: u32 = 1;
-    /// The file option is not valid.
-    pub const OPTION: u32 = 2;
-    /// The file is not found.
-    pub const NOT_FOUND: u32 = 3;
+    /// The file option of an output is not valid.
+    pub const OPTION: u16 = 3;
+    /// The file is not found (a name length of 0 too).
+    pub const NOT_FOUND: u16 = 4;
     /// `SQL_FILE_CREATE` names a file that exists.
-    pub const EXISTS: u32 = 4;
-    /// The job's user may not use the file.
-    pub const DENIED: u32 = 5;
-    /// The file is in use.
-    pub const IN_USE: u32 = 6;
-    /// No room for the data.
-    pub const FULL: u32 = 7;
-    /// Another error reading or writing the file.
-    pub const OTHER: u32 = 9;
+    pub const EXISTS: u16 = 5;
+    /// `EINVAL`: an input whose option is not `SQL_FILE_READ`.
+    pub const EINVAL: u16 = 3021;
+    /// `EBADNAME`.
+    pub const EBADNAME: u16 = 3014;
+    /// `EBUSY`.
+    pub const EBUSY: u16 = 3029;
+    /// `EACCES`.
+    pub const EACCES: u16 = 3401;
+    /// `ENOSPC`.
+    pub const ENOSPC: u16 = 3404;
+    /// `ENOTSUP`: a directory read, a job without a file system.
+    pub const ENOTSUP: u16 = 3440;
+    /// `EISDIR`: a directory written.
+    pub const EISDIR: u16 = 3471;
+}
+
+/// Which way the value went: the first token of SQL0452.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Way {
+    /// An input: the file is read.
+    In = 1,
+    /// An output: the file is written.
+    Out = 2,
 }
 
 /// The kind word's file reference.
@@ -62,35 +76,37 @@ fn be32(addr: u64) -> u32 {
 }
 
 /// The file's name and option.
-fn name_and_option(addr: u64) -> Result<(String, u32), u32> {
+fn name_and_option(addr: u64) -> Result<(String, u32), u16> {
     let nl = usize::try_from(be32(addr)).unwrap_or(usize::MAX);
     if nl == 0 || nl > NAME_MAX {
-        return Err(reason::NAME);
+        return Err(reason::NOT_FOUND);
     }
     let name = ccsid::from_ebcdic(bytes(addr + 12, nl));
     Ok((name, be32(addr + 8)))
 }
 
-fn reason_of(e: StmfError) -> u32 {
+fn reason_of(e: StmfError, way: Way) -> u16 {
     match e {
         StmfError::NotFound => reason::NOT_FOUND,
         StmfError::Exists => reason::EXISTS,
-        StmfError::Denied => reason::DENIED,
-        StmfError::InUse => reason::IN_USE,
-        StmfError::NoSpace => reason::FULL,
-        StmfError::BadName | StmfError::IsDir => reason::NAME,
-        StmfError::Unavailable | StmfError::Other(_) => reason::OTHER,
+        StmfError::Denied => reason::EACCES,
+        StmfError::InUse => reason::EBUSY,
+        StmfError::NoSpace => reason::ENOSPC,
+        StmfError::BadName => reason::EBADNAME,
+        StmfError::IsDir if way == Way::Out => reason::EISDIR,
+        StmfError::IsDir | StmfError::Unavailable => reason::ENOTSUP,
+        StmfError::Other(n) => u16::try_from(n).unwrap_or(reason::ENOTSUP),
     }
 }
 
 /// An input: the file's data as the value (character data in the file's
 /// CCSID, binary data as stored).
-pub(crate) fn input(j: &mi::Job, addr: u64, kind: i64) -> Result<Value, u32> {
+pub(crate) fn input(j: &mi::Job, addr: u64, kind: i64) -> Result<Value, u16> {
     let (name, fo) = name_and_option(addr)?;
     if fo != READ {
-        return Err(reason::OPTION);
+        return Err(reason::EINVAL);
     }
-    let d = crate::stmf::read(j, &name).map_err(reason_of)?;
+    let d = crate::stmf::read(j, &name).map_err(|e| reason_of(e, Way::In))?;
     Ok(match kind >> 4 {
         2 => Value::Bin(d.bytes),
         _ => Value::Str(crate::stmf::text(&d)),
@@ -98,7 +114,7 @@ pub(crate) fn input(j: &mi::Job, addr: u64, kind: i64) -> Result<Value, u32> {
 }
 
 /// An output: the value into the file, `_DL` the bytes written.
-pub(crate) fn output(j: &mi::Job, addr: u64, kind: i64, v: &Value) -> Result<(), u32> {
+pub(crate) fn output(j: &mi::Job, addr: u64, kind: i64, v: &Value) -> Result<(), u16> {
     let (name, fo) = name_and_option(addr)?;
     let mode = match fo {
         CREATE => WriteMode::Create,
@@ -115,9 +131,9 @@ pub(crate) fn output(j: &mi::Job, addr: u64, kind: i64, v: &Value) -> Result<(),
             let at = if mode == WriteMode::Create {
                 new
             } else {
-                crate::stmf::target_ccsid(j, &name, new).map_err(reason_of)?
+                crate::stmf::target_ccsid(j, &name, new).map_err(|e| reason_of(e, Way::Out))?
             };
-            crate::stmf::encode(at, &v.as_text()).ok_or(reason::OTHER)?
+            crate::stmf::encode(at, &v.as_text()).ok_or(reason::ENOTSUP)?
         }
     };
     let new = if kind >> 4 == 3 {
@@ -125,18 +141,21 @@ pub(crate) fn output(j: &mi::Job, addr: u64, kind: i64, v: &Value) -> Result<(),
     } else {
         crate::stmf::JOB_CCSID
     };
-    crate::stmf::write(j, &name, &data, mode, new).map_err(reason_of)?;
+    crate::stmf::write(j, &name, &data, mode, new).map_err(|e| reason_of(e, Way::Out))?;
     let dl = u32::try_from(data.len()).unwrap_or(u32::MAX);
     bytes(addr + 4, 4).copy_from_slice(&dl.to_be_bytes());
     Ok(())
 }
 
-/// The SQLCA of a failed file reference.
-pub(crate) fn failed(reason: u32) -> Sqlca {
+/// The SQLCA of a failed file reference: its tokens the way (2 bytes)
+/// and the reason (2 bytes), as pub400 gives them.
+pub(crate) fn failed(way: Way, reason: u16) -> Sqlca {
+    let mut tokens = (way as u16).to_be_bytes().to_vec();
+    tokens.extend_from_slice(&reason.to_be_bytes());
     Sqlca {
         sqlcode: -452,
         sqlstate: "428A1".into(),
-        sqlerrmc: format!("The file of a file reference variable cannot be used, reason {reason}."),
+        sqlerrmc: ccsid::from_ebcdic(&tokens),
         ..Sqlca::default()
     }
 }
@@ -187,7 +206,7 @@ mod tests {
         );
         // An input reads only.
         v[8..12].copy_from_slice(&OVERWRITE.to_be_bytes());
-        assert_eq!(input(&j, at, clob), Err(reason::OPTION));
+        assert_eq!(input(&j, at, clob), Err(reason::EINVAL));
         // Double-byte data goes in UTF-16, its length in bytes.
         let mut d = var("/tmp/d.txt", OVERWRITE);
         let dat = d.as_mut_ptr() as u64;
@@ -200,7 +219,10 @@ mod tests {
             Err(reason::NOT_FOUND)
         );
         m[0..4].copy_from_slice(&0u32.to_be_bytes());
-        assert_eq!(input(&j, m.as_mut_ptr() as u64, clob), Err(reason::NAME));
+        assert_eq!(
+            input(&j, m.as_mut_ptr() as u64, clob),
+            Err(reason::NOT_FOUND)
+        );
         let mut x = var("/nodir/a", OVERWRITE);
         assert_eq!(
             output(&j, x.as_mut_ptr() as u64, clob, &Value::Str("a".into())),

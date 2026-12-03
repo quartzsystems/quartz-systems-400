@@ -7,57 +7,57 @@
 //! `XML-INTO` matches against its target.
 
 /// What an event reports. The numbers are the values of the
-/// `*XML_...` special words the compiler gives.
+/// `*XML_...` special words the compiler gives (pub400's).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     /// `*XML_START_DOCUMENT`.
-    StartDocument = 1,
+    StartDocument = 20,
     /// `*XML_VERSION_INFO`.
-    VersionInfo = 2,
+    VersionInfo = 25,
     /// `*XML_ENCODING_DECL`.
-    EncodingDecl = 3,
+    EncodingDecl = 10,
     /// `*XML_STANDALONE_DECL`.
-    StandaloneDecl = 4,
+    StandaloneDecl = 18,
     /// `*XML_DOCTYPE_DECL`.
-    DoctypeDecl = 5,
+    DoctypeDecl = 9,
     /// `*XML_START_ELEMENT`.
-    StartElement = 6,
+    StartElement = 21,
     /// `*XML_CHARS`.
-    Chars = 7,
+    Chars = 5,
     /// `*XML_PREDEF_REF`.
     PredefRef = 8,
     /// `*XML_UCS2_REF`.
-    Ucs2Ref = 9,
+    Ucs2Ref = 7,
     /// `*XML_UNKNOWN_REF`.
-    UnknownRef = 10,
+    UnknownRef = 24,
     /// `*XML_END_ELEMENT`.
-    EndElement = 11,
+    EndElement = 13,
     /// `*XML_ATTR_NAME`.
-    AttrName = 12,
+    AttrName = 2,
     /// `*XML_ATTR_CHARS`.
-    AttrChars = 13,
+    AttrChars = 4,
     /// `*XML_ATTR_PREDEF_REF`.
-    AttrPredefRef = 14,
+    AttrPredefRef = 3,
     /// `*XML_ATTR_UCS2_REF`.
-    AttrUcs2Ref = 15,
+    AttrUcs2Ref = 1,
     /// `*XML_UNKNOWN_ATTR_REF`.
-    UnknownAttrRef = 16,
+    UnknownAttrRef = 23,
     /// `*XML_END_ATTR`.
-    EndAttr = 17,
+    EndAttr = 26,
     /// `*XML_PI_TARGET`.
-    PiTarget = 18,
+    PiTarget = 16,
     /// `*XML_PI_DATA`.
-    PiData = 19,
+    PiData = 17,
     /// `*XML_START_CDATA`.
-    StartCdata = 20,
+    StartCdata = 19,
     /// `*XML_END_CDATA`.
-    EndCdata = 21,
+    EndCdata = 11,
     /// `*XML_COMMENT`.
-    Comment = 22,
+    Comment = 6,
     /// `*XML_EXCEPTION`.
-    Exception = 23,
+    Exception = 15,
     /// `*XML_END_DOCUMENT`.
-    EndDocument = 24,
+    EndDocument = 12,
 }
 
 /// The special words and their values, for the compiler.
@@ -96,6 +96,9 @@ pub struct Event {
     /// The characters it carries (a name, a value, a reference's
     /// character).
     pub text: String,
+    /// Where the text stands in the document, in characters, when it is
+    /// the document's own (not a reference's character).
+    pub at: Option<usize>,
 }
 
 /// A parse error: the parser's code and the offset it was found at.
@@ -111,6 +114,15 @@ fn ev(kind: Kind, text: impl Into<String>) -> Event {
     Event {
         kind,
         text: text.into(),
+        at: None,
+    }
+}
+
+/// An event whose text is the document's from `at`.
+fn ev_at(kind: Kind, text: impl Into<String>, at: usize) -> Event {
+    Event {
+        at: Some(at),
+        ..ev(kind, text)
     }
 }
 
@@ -225,6 +237,7 @@ impl Parser {
             }
             self.i += 1;
             self.skip_ws();
+            let at = self.i + 1;
             let v = self.quoted()?;
             let kind = match n.as_str() {
                 "version" => Kind::VersionInfo,
@@ -232,7 +245,7 @@ impl Parser {
                 "standalone" => Kind::StandaloneDecl,
                 _ => return Err(self.err(4)),
             };
-            self.out.push(ev(kind, v));
+            self.out.push(ev_at(kind, v, at));
         }
     }
 
@@ -265,14 +278,15 @@ impl Parser {
         }
         let t: String = self.s[start..self.i].iter().collect();
         self.i += 3;
-        self.out.push(ev(Kind::Comment, t));
+        self.out.push(ev_at(Kind::Comment, t, start));
         Ok(())
     }
 
     fn pi(&mut self) -> Result<(), XmlError> {
         self.i += 2;
+        let at = self.i;
         let target = self.name()?;
-        self.out.push(ev(Kind::PiTarget, target));
+        self.out.push(ev_at(Kind::PiTarget, target, at));
         self.skip_ws();
         let start = self.i;
         while !self.starts("?>") {
@@ -283,7 +297,7 @@ impl Parser {
         }
         let data: String = self.s[start..self.i].iter().collect();
         self.i += 2;
-        self.out.push(ev(Kind::PiData, data));
+        self.out.push(ev_at(Kind::PiData, data, start));
         Ok(())
     }
 
@@ -325,13 +339,14 @@ impl Parser {
                 },
                 c.to_string(),
             ),
-            None => ev(
+            None => ev_at(
                 if attr {
                     Kind::UnknownAttrRef
                 } else {
                     Kind::UnknownRef
                 },
                 name,
+                start,
             ),
         })
     }
@@ -339,8 +354,9 @@ impl Parser {
     #[allow(clippy::too_many_lines)]
     fn element(&mut self) -> Result<(), XmlError> {
         self.i += 1;
+        let at = self.i;
         let name = self.name()?;
-        self.out.push(ev(Kind::StartElement, name.clone()));
+        self.out.push(ev_at(Kind::StartElement, name.clone(), at));
         // Attributes.
         loop {
             let had_ws = self.peek().is_some_and(char::is_whitespace);
@@ -348,7 +364,7 @@ impl Parser {
             match self.peek() {
                 Some('/') if self.starts("/>") => {
                     self.i += 2;
-                    self.out.push(ev(Kind::EndElement, name));
+                    self.out.push(ev_at(Kind::EndElement, name, at));
                     return Ok(());
                 }
                 Some('>') => {
@@ -356,6 +372,7 @@ impl Parser {
                     break;
                 }
                 Some(c) if is_name_char(c) && had_ws => {
+                    let an_at = self.i;
                     let an = self.name()?;
                     self.skip_ws();
                     if self.peek() != Some('=') {
@@ -368,8 +385,9 @@ impl Parser {
                         .filter(|c| *c == '"' || *c == '\'')
                         .ok_or_else(|| self.err(9))?;
                     self.i += 1;
-                    self.out.push(ev(Kind::AttrName, an));
+                    self.out.push(ev_at(Kind::AttrName, an, an_at));
                     let mut run = String::new();
+                    let mut run_at = self.i;
                     loop {
                         match self.peek() {
                             None | Some('<') => return Err(self.err(9)),
@@ -380,19 +398,23 @@ impl Parser {
                             Some('&') => {
                                 self.i += 1;
                                 if !run.is_empty() {
-                                    self.out.push(ev(Kind::AttrChars, std::mem::take(&mut run)));
+                                    let t = std::mem::take(&mut run);
+                                    self.out.push(ev_at(Kind::AttrChars, t, run_at));
                                 }
                                 let r = self.reference(true)?;
                                 self.out.push(r);
                             }
                             Some(c) => {
+                                if run.is_empty() {
+                                    run_at = self.i;
+                                }
                                 run.push(c);
                                 self.i += 1;
                             }
                         }
                     }
                     if !run.is_empty() {
-                        self.out.push(ev(Kind::AttrChars, run));
+                        self.out.push(ev_at(Kind::AttrChars, run, run_at));
                     }
                     self.out.push(ev(Kind::EndAttr, ""));
                 }
@@ -402,15 +424,18 @@ impl Parser {
         self.open.push(name.clone());
         // Content.
         let mut run = String::new();
+        let mut run_at = self.i;
         loop {
             match self.peek() {
                 None => return Err(self.err(11)),
                 Some('<') => {
                     if !run.is_empty() {
-                        self.out.push(ev(Kind::Chars, std::mem::take(&mut run)));
+                        let t = std::mem::take(&mut run);
+                        self.out.push(ev_at(Kind::Chars, t, run_at));
                     }
                     if self.starts("</") {
                         self.i += 2;
+                        let end_at = self.i;
                         let n = self.name()?;
                         self.skip_ws();
                         if self.peek() != Some('>') || n != name {
@@ -418,7 +443,7 @@ impl Parser {
                         }
                         self.i += 1;
                         self.open.pop();
-                        self.out.push(ev(Kind::EndElement, n));
+                        self.out.push(ev_at(Kind::EndElement, n, end_at));
                         return Ok(());
                     } else if self.starts("<!--") {
                         self.comment()?;
@@ -434,7 +459,7 @@ impl Parser {
                         let t: String = self.s[start..self.i].iter().collect();
                         self.i += 3;
                         self.out.push(ev(Kind::StartCdata, ""));
-                        self.out.push(ev(Kind::Chars, t));
+                        self.out.push(ev_at(Kind::Chars, t, start));
                         self.out.push(ev(Kind::EndCdata, ""));
                     } else if self.starts("<?") {
                         self.pi()?;
@@ -444,13 +469,17 @@ impl Parser {
                 }
                 Some('&') => {
                     if !run.is_empty() {
-                        self.out.push(ev(Kind::Chars, std::mem::take(&mut run)));
+                        let t = std::mem::take(&mut run);
+                        self.out.push(ev_at(Kind::Chars, t, run_at));
                     }
                     self.i += 1;
                     let r = self.reference(false)?;
                     self.out.push(r);
                 }
                 Some(c) => {
+                    if run.is_empty() {
+                        run_at = self.i;
+                    }
                     run.push(c);
                     self.i += 1;
                 }
@@ -1060,8 +1089,58 @@ pub extern "sysv64" fn xml_sax(
         return;
     }
     let (evs, err) = events(&text);
+    // The handler sees the document's own bytes: an event's pointer is
+    // into the whole document where its text is the document's.
+    let mut whole = sax_bytes(o.ccsid, &text).unwrap_or_default();
+    let offs = char_offsets(&text, whole.len(), o.ccsid);
+    let wbase = whole.as_mut_ptr() as u64;
+    let wptr = if whole.is_empty() {
+        None
+    } else {
+        Some(j.spaces.add_region(wbase, whole.len() as u64))
+    };
+    sax_events(j, addr, comm, &o, evs, err, &whole, offs.as_deref(), wptr);
+    if wptr.is_some() {
+        j.spaces.kill_at(wbase);
+    }
+}
+
+/// The byte offset of every character of `text` in its encoding of
+/// `len` bytes, when it can be known without the conversion.
+fn char_offsets(text: &str, len: usize, ccsid: Option<Ccsid>) -> Option<Vec<usize>> {
+    let n = text.chars().count();
+    if len == n {
+        return Some((0..=n).collect());
+    }
+    let unit = matches!(ccsid, Some(Ccsid::Ucs2 | Ccsid::Number(1200 | 13488)));
+    if unit && len == text.encode_utf16().count() * 2 {
+        let mut v = Vec::with_capacity(n + 1);
+        let mut at = 0;
+        for c in text.chars() {
+            v.push(at);
+            at += c.len_utf16() * 2;
+        }
+        v.push(at);
+        return Some(v);
+    }
+    None
+}
+
+/// Every event to the handler, until it returns nonzero.
+#[allow(clippy::too_many_arguments)]
+fn sax_events(
+    j: &mut mi::Job,
+    addr: usize,
+    comm: i64,
+    o: &Options,
+    evs: Vec<Event>,
+    err: Option<XmlError>,
+    whole: &[u8],
+    offs: Option<&[usize]>,
+    wptr: Option<mi::space::FatPtr>,
+) {
     // Events without characters have length -1 (pub400).
-    let mut list: Vec<(i32, Option<String>, i32)> = evs
+    let mut list: Vec<(i32, Option<String>, Option<usize>, i32)> = evs
         .into_iter()
         .map(|e| {
             let with_text = !matches!(
@@ -1072,7 +1151,7 @@ pub extern "sysv64" fn xml_sax(
                     | Kind::StartCdata
                     | Kind::EndCdata
             );
-            (e.kind as i32, with_text.then_some(e.text), 0)
+            (e.kind as i32, with_text.then_some(e.text), e.at, 0)
         })
         .collect();
     // The exception's pointer is not set; its length is the offset.
@@ -1082,18 +1161,26 @@ pub extern "sysv64" fn xml_sax(
         list.push((
             Kind::Exception as i32,
             None,
+            None,
             i32::try_from(e.code).unwrap_or(1),
         ));
     }
-    for (event, s, exc) in list {
+    for (event, s, at, exc) in list {
         let mut data = sax_bytes(o.ccsid, s.as_deref().unwrap_or("")).unwrap_or_default();
         let len = match &s {
             Some(_) => i64::try_from(data.len()).unwrap_or(0),
             None if event == Kind::Exception as i32 => exc_len,
             None => -1,
         };
+        // In the document when its bytes there are the event's.
+        let inside = at
+            .zip(offs)
+            .and_then(|(a, offs)| offs.get(a).copied())
+            .filter(|b| whole.get(*b..*b + data.len()) == Some(data.as_slice()));
         let (ptr, base) = if data.is_empty() {
             (0u128, 0)
+        } else if let (Some(b), Some(p)) = (inside, wptr) {
+            (sax_at(p, b), 0)
         } else {
             let base = data.as_mut_ptr() as u64;
             let p = j.spaces.add_region(base, data.len() as u64);
@@ -1117,6 +1204,15 @@ pub extern "sysv64" fn xml_sax(
     if err.is_some() {
         escape(j, 351);
     }
+}
+
+/// The pointer `b` bytes into the document's region.
+fn sax_at(p: mi::space::FatPtr, b: usize) -> u128 {
+    let p = mi::space::FatPtr {
+        offset: p.offset + b as u64,
+        ..p
+    };
+    u128::from_le_bytes(p.to_bytes())
 }
 
 /// An exception event alone, its length 0, then the parse's failure.

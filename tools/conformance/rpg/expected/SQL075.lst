@@ -1,0 +1,930 @@
+1{heading} page 1
+-Source type...............RPG
+ Object name...............{lib}/SQL075
+ Source file...............{lib}/QRPGLESRC
+ Member....................*OBJ
+ To source file............QTEMP/QSQLTEMP1
+ Options...................*XREF
+ RPG preprocessor options..*NONE
+ Listing option............*PRINT
+ Target release............V7R5M0
+ INCLUDE file..............*SRCFILE
+ Commit....................*NONE
+ Allow copy of data........*OPTIMIZE
+ Close SQL cursor..........*ENDACTGRP
+ Allow blocking............*ALLREAD
+ Delay PREPARE.............*NO
+ Concurrent access
+   resolution..............*DFT
+ Generation level..........10
+ Printer file..............*LIBL/QSYSPRT
+ Date format...............*JOB
+ Date separator............*JOB
+ Time format...............*HMS
+ Time separator ...........*JOB
+ Replace...................*YES
+ Relational database.......*LOCAL
+ User .....................*CURRENT
+ RDB connect method........*DUW
+ Default collection........*NONE
+ Dynamic default
+   collection..............*NO
+ Package name..............*OBJLIB/*OBJ
+ Path......................*NAMING
+ SQL rules.................*DB2
+ Created object type.......*PGM
+ Debugging view............*NONE
+ Debugging encryption key..*NONE
+ User profile .............*NAMING
+ Dynamic user profile......*USER
+ Sort sequence.............*JOB
+ Language ID...............*JOB
+ IBM SQL flagging..........*NOFLAG
+ ANS flagging..............*NONE
+ Text......................*SRCMBRTXT
+ Source file CCSID.........37
+ Job CCSID.................273
+ Decimal result options:
+   Maximum precision.......31
+   Maximum scale...........31
+   Minimum divide scale....0
+ DECFLOAT rounding mode....*HALFEVEN
+ Compiler options..........*NONE
+0Source member changed on dd-dd-dd  tt:tt:tt
+-
+1{heading} page 2
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0    1   **FREE                                                                                                 000100
+     2   //; cleanup: RMVLNK OBJLNK('/tmp/QSSQL075*')                                                           000200
+     3   //; cmd: CRTSQLRPGI OBJ({lib}/{name}) SRCFILE({lib}/QRPGLESRC) COMMIT(*NONE) OUTPUT(*PRINT)            000300
+     4   ctl-opt dftactgrp(*no);                                                                                000400
+     5   dcl-f QSYSPRT printer(132);                                                                            000500
+     6   dcl-ds line len(132) end-ds;                                                                           000600
+     7   dcl-s cf sqltype(clob_file);                                                                           000700
+     8   dcl-s c varchar(60);                                                                                   000800
+     9   dcl-s i int(10);                                                                                       000900
+    10   dcl-s k int(10);                                                                                       001000
+    11   dcl-s c2 varchar(60);                                                                                  001100
+    12   dcl-s h char(16) inz('0123456789ABCDEF');                                                              001200
+    13   dcl-ds cv;                                                                                             001300
+    14     ch char(1);                                                                                          001400
+    15     cn uns(3) overlay(ch);                                                                               001500
+    16   end-ds;                                                                                                001600
+    17   cf_name = '/tmp/QSSQL075none.txt';                                                                     001700
+    18   cf_nl = %len(%trim(cf_name));                                                                          001800
+    19   cf_fo = SQFRD;                                                                                         001900
+    20   exec sql values length(:cf) into :k;                                                                   002000
+    21   show('nf');                                                                                            002100
+    22   cf_name = '/tmp';                                                                                      002200
+    23   cf_nl = 4;                                                                                             002300
+    24   cf_fo = SQFCRT;                                                                                        002400
+    25   exec sql values 'some text' into :cf;                                                                  002500
+    26   show('ex');                                                                                            002600
+    27   cf_name = '/tmp/QSSQL075x.txt';                                                                        002700
+    28   cf_nl = %len(%trim(cf_name));                                                                          002800
+    29   cf_fo = 99;                                                                                            002900
+    30   exec sql values 'some text' into :cf;                                                                  003000
+    31   show('op');                                                                                            003100
+    32   cf_name = '/tmp/QSSQL075x.txt';                                                                        003200
+    33   cf_nl = 0;                                                                                             003300
+    34   cf_fo = SQFRD;                                                                                         003400
+    35   exec sql values length(:cf) into :k;                                                                   003500
+    36   show('nl');                                                                                            003600
+    37   cf_name = '/tmp/QSSQL075c.txt';                                                                        003700
+    38   cf_nl = %len(%trim(cf_name));                                                                          003800
+    39   cf_fo = SQFCRT;                                                                                        003900
+    40   exec sql values 'some text' into :cf;                                                                  004000
+    41   show('cr');                                                                                            004100
+    42   cf_name = '/tmp/QSSQL075c.txt';                                                                        004200
+    43   cf_nl = %len(%trim(cf_name));                                                                          004300
+    44   cf_fo = SQFCRT;                                                                                        004400
+    45   exec sql values 'some text' into :cf;                                                                  004500
+    46   show('ex2');                                                                                           004600
+    47   cf_name = '/tmp/QSSQL075nodir/a';                                                                      004700
+    48   cf_nl = %len(%trim(cf_name));                                                                          004800
+    49   cf_fo = SQFOVR;                                                                                        004900
+    50   exec sql values 'some text' into :cf;                                                                  005000
+    51   show('nd');                                                                                            005100
+    52   cf_name = '/tmp';                                                                                      005200
+    53   cf_nl = 4;                                                                                             005300
+    54   cf_fo = SQFRD;                                                                                         005400
+    55   exec sql values length(:cf) into :k;                                                                   005500
+    56   show('dir');                                                                                           005600
+1{heading} page 3
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0   57   cf_name = '/tmp/QSSQL075c.txt';                                                                        005700
+    58   cf_nl = %len(%trim(cf_name));                                                                          005800
+    59   cf_fo = SQFOVR;                                                                                        005900
+    60   exec sql values length(:cf) into :k;                                                                   006000
+    61   show('in2');                                                                                           006100
+    62   *inlr = *on;                                                                                           006200
+    63                                                                                                          006300
+    64   dcl-proc show;                                                                                         006400
+    65     dcl-pi *n;                                                                                           006500
+    66       tag varchar(10) const;                                                                             006600
+    67     end-pi;                                                                                              006700
+    68     dcl-s n int(10);                                                                                     006800
+    69     c2 = '';                                                                                             006900
+    70     for n = 1 to 12;                                                                                     007000
+    71       ch = %subst(sqlerrmc : n : 1);                                                                     007100
+    72       c2 += %subst(h : %div(cn : 16) + 1 : 1) + %subst(h : %rem(cn : 16) + 1 : 1);                       007200
+    73     endfor;                                                                                              007300
+    74     line = tag + ' ' + %char(sqlcode) + ' ml ' + %char(sqlerrml) + ' ' + c2;                             007400
+    75     write QSYSPRT line;                                                                                  007500
+    76   end-proc;                                                                                              007600
+0                                * * * * *  E N D  O F  S O U R C E  * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 4
+0                                               CROSS REFERENCE
+0Data Names                    Define    Reference
+0C                                8        VARCHAR(60)
+0CF                               7        CLOB_FILE
+                                           20 25 30 35 40 45 50 55 60
+ CH                               14       CHARACTER(1) IN CV
+0CN                               15       DECIMAL(3,0) IN CV
+0CV                               13       STRUCTURE
+0C2                               11       VARCHAR(60)
+0H                                12       CHARACTER(16)
+0I                                9        INTEGER PRECISION(9,0)
+0K                                10       INTEGER PRECISION(9,0)
+                                           20 35 55 60
+ LINE                             6        CHARACTER(132)
+0N                                68       INTEGER PRECISION(9,0) IN RPG PROCEDURE SHOW
+0SHOW                             64       RPG PROCEDURE
+0TAG                              66       VARCHAR(10) CONSTANT IN RPG PROCEDURE SHOW
+-No errors found in source
+0   76 Source records processed
+                                * * * * *  E N D  O F  L I S T I N G  * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 1
+0  Command  . . . . . . . . . . . . :   CRTBNDRPG
+     Issued by  . . . . . . . . . . :     {user}
+   Program  . . . . . . . . . . . . :   SQL075
+     Library  . . . . . . . . . . . :     {lib}
+   Text 'description' . . . . . . . :   *SRCMBRTXT
+0  Source Member  . . . . . . . . . :   SQL075
+   Source File  . . . . . . . . . . :   QSQLTEMP1
+     Library  . . . . . . . . . . . :     QTEMP
+     CCSID  . . . . . . . . . . . . :     37
+   Text 'description' . . . . . . . :
+   Last Change  . . . . . . . . . . :   dd-dd-dd  tt:tt:tt
+0  Generation severity level  . . . :   10
+   Default activation group . . . . :   *YES
+   Compiler options . . . . . . . . :   *XREF      *GEN       *NOSECLVL  *SHOWCPY
+                                        *EXPDDS    *EXT       *NOSHOWSKP *NOSRCSTMT
+                                        *DEBUGIO   *UNREF     *NOEVENTF
+   Debugging views  . . . . . . . . :   *STMT
+   Debug encryption key . . . . . . :   *NONE
+   Output . . . . . . . . . . . . . :   *PRINT
+   Optimization level . . . . . . . :   *NONE
+   Source listing indentation . . . :   *NONE
+   Type conversion options  . . . . :   *NONE
+   Sort sequence  . . . . . . . . . :   *JOB
+   Language identifier  . . . . . . :   *JOB
+   Replace program  . . . . . . . . :   *YES
+   User profile . . . . . . . . . . :   *USER
+   Authority  . . . . . . . . . . . :   *LIBCRTAUT
+   Truncate numeric . . . . . . . . :   *YES
+   Fix numeric  . . . . . . . . . . :   *NONE
+   Target release . . . . . . . . . :   V7R5M0
+   Allow null values  . . . . . . . :   *NO
+   Define condition names . . . . . :   *NONE
+   Enable performance collection  . :   *PEP
+   Profiling data . . . . . . . . . :   *NOCOL
+   Licensed Internal Code options . :
+   Generate program interface . . . :   *NO
+   Include directory  . . . . . . . :
+   Preprocessor options . . . . . . :   *NONE
+   Require prototype for export . . :   *NO
+-
+-
+-
+-
+-
+-
+1{heading} page 2
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+0                          S o u r c e   L i s t i n g
+0     1 **FREE                                                                                                               000100
+      2 //; cleanup: RMVLNK OBJLNK('/tmp/QSSQL075*')                                                                         000200
+      3 //; cmd: CRTSQLRPGI OBJ({lib}/{name}) SRCFILE({lib}/QRPGLESRC) COMMIT(*NONE) OUTPUT(*PRINT)                          000300
+      4 ctl-opt dftactgrp(*no);                                                                                              000400
+         *--------------------------------------------------------------------*
+         * Compiler Options in Effect:                                        *
+         *--------------------------------------------------------------------*
+         *  Text 'description' . . . . . . . :                                *
+0        *  Generation severity level  . . . :   10                           *
+         *  Default activation group . . . . :   *NO                          *
+         *  Compiler options . . . . . . . . :   *XREF      *GEN              *
+         *                                       *NOSECLVL  *SHOWCPY          *
+         *                                       *EXPDDS    *EXT              *
+         *                                       *NOSHOWSKP *NOSRCSTMT        *
+         *                                       *DEBUGIO   *UNREF            *
+         *                                       *NOEVENTF                    *
+         *  Optimization level . . . . . . . :   *NONE                        *
+         *  Source listing indentation . . . :   *NONE                        *
+         *  Type conversion options  . . . . :   *NONE                        *
+         *  Sort sequence  . . . . . . . . . :   *JOB                         *
+         *  Language identifier  . . . . . . :   *JOB                         *
+         *  User profile . . . . . . . . . . :   *USER                        *
+         *  Authority  . . . . . . . . . . . :   *LIBCRTAUT                   *
+         *  Truncate numeric . . . . . . . . :   *YES                         *
+         *  Fix numeric  . . . . . . . . . . :   *NONE                        *
+         *  Allow null values  . . . . . . . :   *NO                          *
+         *  Storage model . . .  . . . . . . :   *SNGLVL                      *
+         *  Binding directory from Command . :   *NONE                        *
+         *  Binding directory from Source  . :   *NONE                        *
+         *  Activation group . . . . . . . . :   *STGMDL                      *
+         *  Enable performance collection  . :   *PEP                         *
+         *  Profiling data . . . . . . . . . :   *NOCOL                       *
+         *  Generate program interface . . . :   *NO                          *
+         *  Require prototype for export . . :   *NO                          *
+         *--------------------------------------------------------------------*
+-     5 dcl-f QSYSPRT printer(132);                                                                                          000500
+-     6 dcl-ds line len(132) end-ds;                                                                                         000600
+ ======>       aaaa
+ *RNF3530 00 a      000600  Data structure LINE has no valid subfields.
+      7 //*DCL-S CF SQLTYPE(CLOB_FILE);                                                                                      000700
+      8        DCL-DS CF;                                                               //SQL                                000700
+      9          CF_NL UNS(10);                                                         //SQL                                000700
+     10          CF_DL UNS(10);                                                         //SQL                                000700
+     11          CF_FO UNS(10);                                                         //SQL                                000700
+     12          CF_NAME CHAR(255) CCSID(*JOBRUNMIX);                                   //SQL                                000700
+     13        END-DS CF;                                                               //SQL                                000700
+     14 dcl-s c varchar(60);                                                                                                 000800
+     15 dcl-s i int(10);                                                                                                     000900
+1{heading} page 3
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     16 dcl-s k int(10);                                                                                                     001000
+     17 dcl-s c2 varchar(60);                                                                                                001100
+     18 dcl-s h char(16) inz('0123456789ABCDEF');                                                                            001200
+     19 dcl-ds cv;                                                                                                           001300
+     20   ch char(1);                                                                                                        001400
+     21   cn uns(3) overlay(ch);                                                                                             001500
+     22 end-ds;                                                                                                              001600
+     23        /SET CCSID(*CHAR:*JOBRUNMIX)                                                                                  001600
+     24        // SQL COMMUNICATION AREA                                                //SQL                                001600
+     25        DCL-DS SQLCA;                                                            //SQL                                001600
+     26          SQLCAID CHAR(8) INZ(X'0000000000000000');                              //SQL                                001600
+     27           SQLAID CHAR(8) OVERLAY(SQLCAID);                                      //SQL                                001600
+     28          SQLCABC INT(10);                                                       //SQL                                001600
+     29           SQLABC BINDEC(9) OVERLAY(SQLCABC);                                    //SQL                                001600
+     30          SQLCODE INT(10);                                                       //SQL                                001600
+     31           SQLCOD BINDEC(9) OVERLAY(SQLCODE);                                    //SQL                                001600
+     32          SQLERRML INT(5);                                                       //SQL                                001600
+     33           SQLERL BINDEC(4) OVERLAY(SQLERRML);                                   //SQL                                001600
+     34          SQLERRMC CHAR(70);                                                     //SQL                                001600
+     35           SQLERM CHAR(70) OVERLAY(SQLERRMC);                                    //SQL                                001600
+     36          SQLERRP CHAR(8);                                                       //SQL                                001600
+     37           SQLERP CHAR(8) OVERLAY(SQLERRP);                                      //SQL                                001600
+     38          SQLERR CHAR(24);                                                       //SQL                                001600
+     39           SQLER1 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                001600
+     40           SQLER2 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                001600
+     41           SQLER3 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                001600
+     42           SQLER4 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                001600
+     43           SQLER5 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                001600
+     44           SQLER6 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                001600
+     45           SQLERRD INT(10) DIM(6) OVERLAY(SQLERR);                               //SQL                                001600
+     46          SQLWRN CHAR(11);                                                       //SQL                                001600
+     47           SQLWN0 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     48           SQLWN1 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     49           SQLWN2 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     50           SQLWN3 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     51           SQLWN4 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     52           SQLWN5 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     53           SQLWN6 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     54           SQLWN7 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     55           SQLWN8 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     56           SQLWN9 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     57           SQLWNA CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                001600
+     58           SQLWARN CHAR(1) DIM(11) OVERLAY(SQLWRN);                              //SQL                                001600
+     59          SQLSTATE CHAR(5);                                                      //SQL                                001600
+     60           SQLSTT CHAR(5) OVERLAY(SQLSTATE);                                     //SQL                                001600
+     61        END-DS SQLCA;                                                            //SQL                                001600
+     62        DCL-PR SQLROUTE_CALL EXTPGM(SQLROUTE);                                   //SQL                                001600
+     63          CA LIKEDS(SQLCA);                                                      //SQL                                001600
+     64          *N BINDEC(4) OPTIONS(*NOPASS);                                         //SQL                                001600
+     65          *N CHAR(1) OPTIONS(*NOPASS);                                           //SQL                                001600
+     66        END-PR SQLROUTE_CALL;                                                    //SQL                                001600
+     67        DCL-PR SQLOPEN_CALL EXTPGM(SQLOPEN);                                     //SQL                                001600
+     68          CA LIKEDS(SQLCA);                                                      //SQL                                001600
+     69          *N BINDEC(4);                                                          //SQL                                001600
+     70        END-PR SQLOPEN_CALL;                                                     //SQL                                001600
+     71        DCL-PR SQLCLSE_CALL EXTPGM(SQLCLSE);                                     //SQL                                001600
+1{heading} page 4
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     72          CA LIKEDS(SQLCA);                                                      //SQL                                001600
+     73          *N BINDEC(4);                                                          //SQL                                001600
+     74        END-PR SQLCLSE_CALL;                                                     //SQL                                001600
+     75        DCL-PR SQLCMIT_CALL EXTPGM(SQLCMIT);                                     //SQL                                001600
+     76          CA LIKEDS(SQLCA);                                                      //SQL                                001600
+     77          *N BINDEC(4);                                                          //SQL                                001600
+     78        END-PR SQLCMIT_CALL;                                                     //SQL                                001600
+     79        /RESTORE CCSID(*CHAR)                                                                                         001600
+     80        DCL-C SQLROUTE CONST('QSYS/QSQROUTE');                                   //SQL                                001600
+     81        DCL-C SQLOPEN CONST('QSYS/QSQROUTE');                                    //SQL                                001600
+     82        DCL-C SQLCLSE CONST('QSYS/QSQLCLSE');                                    //SQL                                001600
+     83        DCL-C SQLCMIT CONST('QSYS/QSQLCMIT');                                    //SQL                                001600
+     84        DCL-C SQFRD CONST(2);                                                    //SQL                                001600
+     85        DCL-C SQFCRT CONST(8);                                                   //SQL                                001600
+     86        DCL-C SQFOVR CONST(16);                                                  //SQL                                001600
+     87        DCL-C SQFAPP CONST(32);                                                  //SQL                                001600
+     88 **END-FREE                                                                                                           002000
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+     89 D                 DS                                                       VALUES                                    002000
+     90 D  SQL_00000              1      2B 0 INZ(128)                             length of header                          002000
+     91 D  SQL_00001              3      4B 0 INZ(1)                               statement number                          002000
+     92 D  SQL_00002              5      8U 0 INZ(0)                               invocation mark                           002000
+     93 D  SQL_00003              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              002000
+     94 D  SQL_00004             10    128A   CCSID(*JOBRUNMIX)                    end of header                             002000
+     95 D  SQL_00005            129    395A   CCSID(*HEX)                          CF                                        002000
+     96 D  SQL_00006            396    399I 0                                      K                                         002000
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     97 **FREE                                                                                                               002000
+     98 **END-FREE                                                                                                           002500
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+     99 D                 DS                                                       VALUES                                    002500
+    100 D  SQL_00007              1      2B 0 INZ(128)                             length of header                          002500
+    101 D  SQL_00008              3      4B 0 INZ(2)                               statement number                          002500
+    102 D  SQL_00009              5      8U 0 INZ(0)                               invocation mark                           002500
+    103 D  SQL_00010              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              002500
+    104 D  SQL_00011             10    128A   CCSID(*JOBRUNMIX)                    end of header                             002500
+    105 D  SQL_00012            129    395A   CCSID(*HEX)                          CF                                        002500
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    106 **FREE                                                                                                               002500
+    107 **END-FREE                                                                                                           003000
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+1{heading} page 5
+0Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    108 D                 DS                                                       VALUES                                    003000
+    109 D  SQL_00013              1      2B 0 INZ(128)                             length of header                          003000
+    110 D  SQL_00014              3      4B 0 INZ(3)                               statement number                          003000
+    111 D  SQL_00015              5      8U 0 INZ(0)                               invocation mark                           003000
+    112 D  SQL_00016              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              003000
+    113 D  SQL_00017             10    128A   CCSID(*JOBRUNMIX)                    end of header                             003000
+    114 D  SQL_00018            129    395A   CCSID(*HEX)                          CF                                        003000
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    115 **FREE                                                                                                               003000
+    116 **END-FREE                                                                                                           003500
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    117 D                 DS                                                       VALUES                                    003500
+    118 D  SQL_00019              1      2B 0 INZ(128)                             length of header                          003500
+    119 D  SQL_00020              3      4B 0 INZ(4)                               statement number                          003500
+    120 D  SQL_00021              5      8U 0 INZ(0)                               invocation mark                           003500
+    121 D  SQL_00022              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              003500
+    122 D  SQL_00023             10    128A   CCSID(*JOBRUNMIX)                    end of header                             003500
+    123 D  SQL_00024            129    395A   CCSID(*HEX)                          CF                                        003500
+    124 D  SQL_00025            396    399I 0                                      K                                         003500
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    125 **FREE                                                                                                               003500
+    126 **END-FREE                                                                                                           004000
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    127 D                 DS                                                       VALUES                                    004000
+    128 D  SQL_00026              1      2B 0 INZ(128)                             length of header                          004000
+    129 D  SQL_00027              3      4B 0 INZ(5)                               statement number                          004000
+    130 D  SQL_00028              5      8U 0 INZ(0)                               invocation mark                           004000
+    131 D  SQL_00029              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              004000
+    132 D  SQL_00030             10    128A   CCSID(*JOBRUNMIX)                    end of header                             004000
+    133 D  SQL_00031            129    395A   CCSID(*HEX)                          CF                                        004000
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    134 **FREE                                                                                                               004000
+    135 **END-FREE                                                                                                           004500
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    136 D                 DS                                                       VALUES                                    004500
+    137 D  SQL_00032              1      2B 0 INZ(128)                             length of header                          004500
+    138 D  SQL_00033              3      4B 0 INZ(6)                               statement number                          004500
+    139 D  SQL_00034              5      8U 0 INZ(0)                               invocation mark                           004500
+1{heading} page 6
+0Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    140 D  SQL_00035              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              004500
+    141 D  SQL_00036             10    128A   CCSID(*JOBRUNMIX)                    end of header                             004500
+    142 D  SQL_00037            129    395A   CCSID(*HEX)                          CF                                        004500
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    143 **FREE                                                                                                               004500
+    144 **END-FREE                                                                                                           005000
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    145 D                 DS                                                       VALUES                                    005000
+    146 D  SQL_00038              1      2B 0 INZ(128)                             length of header                          005000
+    147 D  SQL_00039              3      4B 0 INZ(7)                               statement number                          005000
+    148 D  SQL_00040              5      8U 0 INZ(0)                               invocation mark                           005000
+    149 D  SQL_00041              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              005000
+    150 D  SQL_00042             10    128A   CCSID(*JOBRUNMIX)                    end of header                             005000
+    151 D  SQL_00043            129    395A   CCSID(*HEX)                          CF                                        005000
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    152 **FREE                                                                                                               005000
+    153 **END-FREE                                                                                                           005500
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    154 D                 DS                                                       VALUES                                    005500
+    155 D  SQL_00044              1      2B 0 INZ(128)                             length of header                          005500
+    156 D  SQL_00045              3      4B 0 INZ(8)                               statement number                          005500
+    157 D  SQL_00046              5      8U 0 INZ(0)                               invocation mark                           005500
+    158 D  SQL_00047              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              005500
+    159 D  SQL_00048             10    128A   CCSID(*JOBRUNMIX)                    end of header                             005500
+    160 D  SQL_00049            129    395A   CCSID(*HEX)                          CF                                        005500
+    161 D  SQL_00050            396    399I 0                                      K                                         005500
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    162 **FREE                                                                                                               005500
+    163 **END-FREE                                                                                                           006000
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    164 D                 DS                                                       VALUES                                    006000
+    165 D  SQL_00051              1      2B 0 INZ(128)                             length of header                          006000
+    166 D  SQL_00052              3      4B 0 INZ(9)                               statement number                          006000
+    167 D  SQL_00053              5      8U 0 INZ(0)                               invocation mark                           006000
+    168 D  SQL_00054              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              006000
+    169 D  SQL_00055             10    128A   CCSID(*JOBRUNMIX)                    end of header                             006000
+    170 D  SQL_00056            129    395A   CCSID(*HEX)                          CF                                        006000
+    171 D  SQL_00057            396    399I 0                                      K                                         006000
+1{heading} page 7
+0Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    172 **FREE                                                                                                               006000
+ *RNF2318 00      5 000500  Overflow indicator *INOA is assigned to PRINTER file
+                            QSYSPRT.
+-   173 cf_name = '/tmp/QSSQL075none.txt';                                                                                   001700
+    174 cf_nl = %len(%trim(cf_name));                                                                                        001800
+    175 cf_fo = SQFRD;                                                                                                       001900
+    176 //*exec sql values length(:cf) into :k;                                                                              002000
+    177           SQL_00005 = CF;                                                       //SQL                                002000
+    178           SQLER6 = -4;                                                          //SQL 1                              002000
+    179           SQLROUTE_CALL(                                                        //SQL                                002000
+    180                SQLCA                                                            //SQL                                002000
+    181              : SQL_00000                                                        //SQL                                002000
+    182           );                                                                    //SQL                                002000
+    183           IF SQL_00003 = '1';                                                   //SQL                B01             002000
+    184           EVAL K = SQL_00006;                                                   //SQL                 01             002000
+    185           ENDIF;                                                                //SQL                E01             002000
+    186 show('nf');                                                                                                          002100
+    187 cf_name = '/tmp';                                                                                                    002200
+    188 cf_nl = 4;                                                                                                           002300
+    189 cf_fo = SQFCRT;                                                                                                      002400
+    190 //*exec sql values 'some text' into :cf;                                                                             002500
+    191           SQL_00012 = CF;                                                       //SQL                                002500
+    192           SQLER6 = -4;                                                          //SQL 2                              002500
+    193           SQLROUTE_CALL(                                                        //SQL                                002500
+    194                SQLCA                                                            //SQL                                002500
+    195              : SQL_00007                                                        //SQL                                002500
+    196           );                                                                    //SQL                                002500
+    197           IF SQL_00010 = '1';                                                   //SQL                B01             002500
+    198           EVAL CF = SQL_00012;                                                  //SQL                 01             002500
+    199           ENDIF;                                                                //SQL                E01             002500
+    200 show('ex');                                                                                                          002600
+    201 cf_name = '/tmp/QSSQL075x.txt';                                                                                      002700
+    202 cf_nl = %len(%trim(cf_name));                                                                                        002800
+    203 cf_fo = 99;                                                                                                          002900
+    204 //*exec sql values 'some text' into :cf;                                                                             003000
+    205           SQL_00018 = CF;                                                       //SQL                                003000
+    206           SQLER6 = -4;                                                          //SQL 3                              003000
+    207           SQLROUTE_CALL(                                                        //SQL                                003000
+    208                SQLCA                                                            //SQL                                003000
+    209              : SQL_00013                                                        //SQL                                003000
+    210           );                                                                    //SQL                                003000
+    211           IF SQL_00016 = '1';                                                   //SQL                B01             003000
+    212           EVAL CF = SQL_00018;                                                  //SQL                 01             003000
+    213           ENDIF;                                                                //SQL                E01             003000
+    214 show('op');                                                                                                          003100
+    215 cf_name = '/tmp/QSSQL075x.txt';                                                                                      003200
+    216 cf_nl = 0;                                                                                                           003300
+    217 cf_fo = SQFRD;                                                                                                       003400
+    218 //*exec sql values length(:cf) into :k;                                                                              003500
+    219           SQL_00024 = CF;                                                       //SQL                                003500
+1{heading} page 8
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    220           SQLER6 = -4;                                                          //SQL 4                              003500
+    221           SQLROUTE_CALL(                                                        //SQL                                003500
+    222                SQLCA                                                            //SQL                                003500
+    223              : SQL_00019                                                        //SQL                                003500
+    224           );                                                                    //SQL                                003500
+    225           IF SQL_00022 = '1';                                                   //SQL                B01             003500
+    226           EVAL K = SQL_00025;                                                   //SQL                 01             003500
+    227           ENDIF;                                                                //SQL                E01             003500
+    228 show('nl');                                                                                                          003600
+    229 cf_name = '/tmp/QSSQL075c.txt';                                                                                      003700
+    230 cf_nl = %len(%trim(cf_name));                                                                                        003800
+    231 cf_fo = SQFCRT;                                                                                                      003900
+    232 //*exec sql values 'some text' into :cf;                                                                             004000
+    233           SQL_00031 = CF;                                                       //SQL                                004000
+    234           SQLER6 = -4;                                                          //SQL 5                              004000
+    235           SQLROUTE_CALL(                                                        //SQL                                004000
+    236                SQLCA                                                            //SQL                                004000
+    237              : SQL_00026                                                        //SQL                                004000
+    238           );                                                                    //SQL                                004000
+    239           IF SQL_00029 = '1';                                                   //SQL                B01             004000
+    240           EVAL CF = SQL_00031;                                                  //SQL                 01             004000
+    241           ENDIF;                                                                //SQL                E01             004000
+    242 show('cr');                                                                                                          004100
+    243 cf_name = '/tmp/QSSQL075c.txt';                                                                                      004200
+    244 cf_nl = %len(%trim(cf_name));                                                                                        004300
+    245 cf_fo = SQFCRT;                                                                                                      004400
+    246 //*exec sql values 'some text' into :cf;                                                                             004500
+    247           SQL_00037 = CF;                                                       //SQL                                004500
+    248           SQLER6 = -4;                                                          //SQL 6                              004500
+    249           SQLROUTE_CALL(                                                        //SQL                                004500
+    250                SQLCA                                                            //SQL                                004500
+    251              : SQL_00032                                                        //SQL                                004500
+    252           );                                                                    //SQL                                004500
+    253           IF SQL_00035 = '1';                                                   //SQL                B01             004500
+    254           EVAL CF = SQL_00037;                                                  //SQL                 01             004500
+    255           ENDIF;                                                                //SQL                E01             004500
+    256 show('ex2');                                                                                                         004600
+    257 cf_name = '/tmp/QSSQL075nodir/a';                                                                                    004700
+    258 cf_nl = %len(%trim(cf_name));                                                                                        004800
+    259 cf_fo = SQFOVR;                                                                                                      004900
+    260 //*exec sql values 'some text' into :cf;                                                                             005000
+    261           SQL_00043 = CF;                                                       //SQL                                005000
+    262           SQLER6 = -4;                                                          //SQL 7                              005000
+    263           SQLROUTE_CALL(                                                        //SQL                                005000
+    264                SQLCA                                                            //SQL                                005000
+    265              : SQL_00038                                                        //SQL                                005000
+    266           );                                                                    //SQL                                005000
+    267           IF SQL_00041 = '1';                                                   //SQL                B01             005000
+    268           EVAL CF = SQL_00043;                                                  //SQL                 01             005000
+    269           ENDIF;                                                                //SQL                E01             005000
+    270 show('nd');                                                                                                          005100
+    271 cf_name = '/tmp';                                                                                                    005200
+    272 cf_nl = 4;                                                                                                           005300
+    273 cf_fo = SQFRD;                                                                                                       005400
+    274 //*exec sql values length(:cf) into :k;                                                                              005500
+    275           SQL_00049 = CF;                                                       //SQL                                005500
+1{heading} page 9
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    276           SQLER6 = -4;                                                          //SQL 8                              005500
+    277           SQLROUTE_CALL(                                                        //SQL                                005500
+    278                SQLCA                                                            //SQL                                005500
+    279              : SQL_00044                                                        //SQL                                005500
+    280           );                                                                    //SQL                                005500
+    281           IF SQL_00047 = '1';                                                   //SQL                B01             005500
+    282           EVAL K = SQL_00050;                                                   //SQL                 01             005500
+    283           ENDIF;                                                                //SQL                E01             005500
+    284 show('dir');                                                                                                         005600
+    285 cf_name = '/tmp/QSSQL075c.txt';                                                                                      005700
+    286 cf_nl = %len(%trim(cf_name));                                                                                        005800
+    287 cf_fo = SQFOVR;                                                                                                      005900
+    288 //*exec sql values length(:cf) into :k;                                                                              006000
+    289           SQL_00056 = CF;                                                       //SQL                                006000
+    290           SQLER6 = -4;                                                          //SQL 9                              006000
+    291           SQLROUTE_CALL(                                                        //SQL                                006000
+    292                SQLCA                                                            //SQL                                006000
+    293              : SQL_00051                                                        //SQL                                006000
+    294           );                                                                    //SQL                                006000
+    295           IF SQL_00054 = '1';                                                   //SQL                B01             006000
+    296           EVAL K = SQL_00057;                                                   //SQL                 01             006000
+    297           ENDIF;                                                                //SQL                E01             006000
+    298 show('in2');                                                                                                         006100
+    299 *inlr = *on;                                                                                                         006200
+    300                                                                                                                      006300
+-   301 dcl-proc show;                                                                                                       006400
+-   302   dcl-pi *n;                                                                                                         006500
+    303     tag varchar(10) const;                                                                                           006600
+    304   end-pi;                                                                                                            006700
+    305   dcl-s n int(10);                                                                                                   006800
+-   306   c2 = '';                                                                                                           006900
+    307   for n = 1 to 12;                                                                                   B01             007000
+    308     ch = %subst(sqlerrmc : n : 1);                                                                    01             007100
+    309     c2 += %subst(h : %div(cn : 16) + 1 : 1) + %subst(h : %rem(cn : 16) + 1 : 1);                      01             007200
+    310   endfor;                                                                                            E01             007300
+    311   line = tag + ' ' + %char(sqlcode) + ' ml ' + %char(sqlerrml) + ' ' + c2;                                           007400
+    312   write QSYSPRT line;                                                                                                007500
+    313 end-proc;                                                                                                            007600
+0       * * * * *   E N D   O F   S O U R C E   * * * * *
+-
+-
+-
+1{heading} page 10
+0          A d d i t i o n a l   D i a g n o s t i c   M e s s a g e s
+0 Msg id  Sv Number Seq     Message text
+0 * * * * *   E N D   O F   A D D I T I O N A L   D I A G N O S T I C   M E S S A G E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 11
+0                          C r o s s   R e f e r e n c e
+0      File and Record References:
+0         File              Device             References (D=Defined)
+            Record
+          QSYSPRT           PRINTER                 5D    312
+0      Global Field References:
+0         Field             Attributes         References (D=Defined M=Modified)
+          *INLR             N(1)                  299M
+ *RNF7031 C                 A(60)                  14D
+                            VARYING(2)
+          CF                DS(267)                 8D    177     191     198M
+                                                  205     212M    219     233
+                                                  240M    247     254M    261
+                                                  268M    275     289
+ *RNF7031 CF_DL             U(10,0)                10D
+          CF_FO             U(10,0)                11D    175M    189M    203M
+                                                  217M    231M    245M    259M
+                                                  273M    287M
+          CF_NAME           A(255)                 12D    173M    174     187M
+                                                  201M    202     215M    229M
+                                                  230     243M    244     257M
+                                                  258     271M    285M    286
+          CF_NL             U(10,0)                 9D    174M    188M    202M
+                                                  216M    230M    244M    258M
+                                                  272M    286M
+          CH                A(1)                   20D     21     308M
+          CN                U(3,0)                 21D    309     309
+ *RNF7031 CV                DS(1)                  19D
+          C2                A(60)                  17D    306M    309M    311
+                            VARYING(2)
+          H                 A(16)                  18D    309     309
+ *RNF7031 I                 I(10,0)                15D
+          K                 I(10,0)                16D    184M    226M    282M
+                                                  296M
+          LINE              DS(132)                 6D    311M    312
+          SHOW              PROTOTYPE             186M    200M    214M    228M
+                                                  242M    256M    270M    284M
+                                                  298M    301
+ *RNF7031 SQFAPP            CONST                  87D
+          SQFCRT            CONST                  85D    189     231     245
+          SQFOVR            CONST                  86D    259     287
+          SQFRD             CONST                  84D    175     217     273
+          SQL_00000         B(4,0)                 90D    181
+ *RNF7031 SQL_00001         B(4,0)                 91D
+ *RNF7031 SQL_00002         U(10,0)                92D
+          SQL_00003         A(1)                   93D    183
+ *RNF7031 SQL_00004         A(119)                 94D
+          SQL_00005         A(267)                 95D    177M
+                            CCSID(65535)
+          SQL_00006         I(10,0)                96D    184
+          SQL_00007         B(4,0)                100D    195
+ *RNF7031 SQL_00008         B(4,0)                101D
+ *RNF7031 SQL_00009         U(10,0)               102D
+          SQL_00010         A(1)                  103D    197
+1{heading} page 12
+0*RNF7031 SQL_00011         A(119)                104D
+          SQL_00012         A(267)                105D    191M    198
+                            CCSID(65535)
+          SQL_00013         B(4,0)                109D    209
+ *RNF7031 SQL_00014         B(4,0)                110D
+ *RNF7031 SQL_00015         U(10,0)               111D
+          SQL_00016         A(1)                  112D    211
+ *RNF7031 SQL_00017         A(119)                113D
+          SQL_00018         A(267)                114D    205M    212
+                            CCSID(65535)
+          SQL_00019         B(4,0)                118D    223
+ *RNF7031 SQL_00020         B(4,0)                119D
+ *RNF7031 SQL_00021         U(10,0)               120D
+          SQL_00022         A(1)                  121D    225
+ *RNF7031 SQL_00023         A(119)                122D
+          SQL_00024         A(267)                123D    219M
+                            CCSID(65535)
+          SQL_00025         I(10,0)               124D    226
+          SQL_00026         B(4,0)                128D    237
+ *RNF7031 SQL_00027         B(4,0)                129D
+ *RNF7031 SQL_00028         U(10,0)               130D
+          SQL_00029         A(1)                  131D    239
+ *RNF7031 SQL_00030         A(119)                132D
+          SQL_00031         A(267)                133D    233M    240
+                            CCSID(65535)
+          SQL_00032         B(4,0)                137D    251
+ *RNF7031 SQL_00033         B(4,0)                138D
+ *RNF7031 SQL_00034         U(10,0)               139D
+          SQL_00035         A(1)                  140D    253
+ *RNF7031 SQL_00036         A(119)                141D
+          SQL_00037         A(267)                142D    247M    254
+                            CCSID(65535)
+          SQL_00038         B(4,0)                146D    265
+ *RNF7031 SQL_00039         B(4,0)                147D
+ *RNF7031 SQL_00040         U(10,0)               148D
+          SQL_00041         A(1)                  149D    267
+ *RNF7031 SQL_00042         A(119)                150D
+          SQL_00043         A(267)                151D    261M    268
+                            CCSID(65535)
+          SQL_00044         B(4,0)                155D    279
+ *RNF7031 SQL_00045         B(4,0)                156D
+ *RNF7031 SQL_00046         U(10,0)               157D
+          SQL_00047         A(1)                  158D    281
+ *RNF7031 SQL_00048         A(119)                159D
+          SQL_00049         A(267)                160D    275M
+                            CCSID(65535)
+          SQL_00050         I(10,0)               161D    282
+          SQL_00051         B(4,0)                165D    293
+ *RNF7031 SQL_00052         B(4,0)                166D
+ *RNF7031 SQL_00053         U(10,0)               167D
+          SQL_00054         A(1)                  168D    295
+ *RNF7031 SQL_00055         A(119)                169D
+          SQL_00056         A(267)                170D    289M
+                            CCSID(65535)
+          SQL_00057         I(10,0)               171D    296
+ *RNF7031 SQLABC            B(9,0)                 29D
+ *RNF7031 SQLAID            A(8)                   27D
+          SQLCA             DS(136)                25D     63      68      72
+1{heading} page 13
+0                                                  76     180     194     208
+                                                  222     236     250     264
+                                                  278     292
+          SQLCABC           I(10,0)                28D     29
+          SQLCAID           A(8)                   26D     27
+          SQLCLSE           CONST                  71      82D
+ *RNF7031 SQLCLSE_CALL      PROTOTYPE              71D
+          SQLCMIT           CONST                  75      83D
+ *RNF7031 SQLCMIT_CALL      PROTOTYPE              75D
+ *RNF7031 SQLCOD            B(9,0)                 31D
+          SQLCODE           I(10,0)                30D     31     311
+ *RNF7031 SQLERL            B(4,0)                 33D
+ *RNF7031 SQLERM            A(70)                  35D
+ *RNF7031 SQLERP            A(8)                   37D
+          SQLERR            A(24)                  38D     39      40      41
+                                                   42      43      44      45
+ *RNF7031 SQLERRD(6)        I(10,0)                45D
+          SQLERRMC          A(70)                  34D     35     308
+          SQLERRML          I(5,0)                 32D     33     311
+          SQLERRP           A(8)                   36D     37
+ *RNF7031 SQLER1            B(9,0)                 39D
+ *RNF7031 SQLER2            B(9,0)                 40D
+ *RNF7031 SQLER3            B(9,0)                 41D
+ *RNF7031 SQLER4            B(9,0)                 42D
+ *RNF7031 SQLER5            B(9,0)                 43D
+          SQLER6            B(9,0)                 44D    178M    192M    206M
+                                                  220M    234M    248M    262M
+                                                  276M    290M
+          SQLOPEN           CONST                  67      81D
+ *RNF7031 SQLOPEN_CALL      PROTOTYPE              67D
+          SQLROUTE          CONST                  62      80D
+          SQLROUTE_CALL     PROTOTYPE              62D    179M    193M    207M
+                                                  221M    235M    249M    263M
+                                                  277M    291M
+          SQLSTATE          A(5)                   59D     60
+ *RNF7031 SQLSTT            A(5)                   60D
+ *RNF7031 SQLWARN(11)       A(1)                   58D
+ *RNF7031 SQLWNA            A(1)                   57D
+ *RNF7031 SQLWN0            A(1)                   47D
+ *RNF7031 SQLWN1            A(1)                   48D
+ *RNF7031 SQLWN2            A(1)                   49D
+ *RNF7031 SQLWN3            A(1)                   50D
+ *RNF7031 SQLWN4            A(1)                   51D
+ *RNF7031 SQLWN5            A(1)                   52D
+ *RNF7031 SQLWN6            A(1)                   53D
+ *RNF7031 SQLWN7            A(1)                   54D
+ *RNF7031 SQLWN8            A(1)                   55D
+ *RNF7031 SQLWN9            A(1)                   56D
+          SQLWRN            A(11)                  46D     47      48      49
+                                                   50      51      52      53
+                                                   54      55      56      57
+                                                   58
+       Field References for subprocedure SHOW
+0         Field             Attributes         References (D=Defined M=Modified)
+          N                 I(10,0)               305D    307     308
+          TAG               A(10)                 303D    311
+                            BASED(_QRNL_PST+)
+1{heading} page 14
+0                           VARYING(2)
+0      Indicator References:
+0         Indicator                            References (D=Defined M=Modified)
+          LR                                      299M
+0       * * * * *   E N D   O F   C R O S S   R E F E R E N C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 15
+0                      E x t e r n a l   R e f e r e n c e s
+0      Statically bound procedures:
+          Procedure                            References
+          No references in the source.
+0      Imported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0      Exported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0   * * * * *   E N D   O F   E X T E R N A L   R E F E R E N C E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 16
+0                          M e s s a g e   S u m m a r y
+0 Msg id  Sv Number Message text
+ *RNF2318 00      1 No overflow indicator is specified; indicator assigned and
+                    automatic skip to 06 generated.
+ *RNF3530 00      1 Data structure has no valid subfields.
+ *RNF7031 00     60 The name or indicator is not referenced.
+0       * * * * *   E N D   O F   M E S S A G E   S U M M A R Y   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 17
+0                            F i n a l   S u m m a r y
+0  Message Totals:
+0    Information  (00) . . . . . . . :       62
+     Warning      (10) . . . . . . . :        0
+     Error        (20) . . . . . . . :        0
+     Severe Error (30+)  . . . . . . :        0
+     ---------------------------------  -------
+     Total . . . . . . . . . . . . . :       62
+-  Source Totals:
+0    Records . . . . . . . . . . . . :      313
+     Specifications  . . . . . . . . :      276
+     Data records  . . . . . . . . . :        0
+     Comments  . . . . . . . . . . . :       14
+0         * * * * *   E N D   O F   F I N A L   S U M M A R Y   * * * * *
+ Program SQL075 placed in library {lib}. 00 highest severity. Created on dd-dd-dd at tt:tt:tt.
+           * * * * *   E N D   O F   C O M P I L A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-

@@ -146,14 +146,30 @@ impl Gen<'_> {
         let Some(o) = dargs.first().and_then(|e| self.expr(e, Want::default())) else {
             return;
         };
-        if o.kind != Vk::Place || !o.ty.is_string() {
+        // A variable receives the document; any other character
+        // expression names a stream file, unless literal options leave
+        // out doc=file.
+        let to_file = match dargs.get(1) {
+            Some(Expr::Lit(rpgfront::ast::Lit::Char(t), _)) => t
+                .to_ascii_lowercase()
+                .split_whitespace()
+                .any(|w| w == "doc=file"),
+            None => false,
+            Some(_) => true,
+        };
+        if !o.ty.is_string() || (o.kind != Vk::Place && !to_file) {
             self.err(ids::NOT_ASSIGNABLE, 30, op.code.clone());
             return;
         }
         if let Some(s) = o.sym {
             self.t.refer(s, self.at.line, true);
         }
-        let od = self.desc_of(&o);
+        let (out, od) = if o.kind == Vk::Place {
+            (o.op.clone(), self.desc_of(&o))
+        } else {
+            let r = self.rt_of(&o, None);
+            (r.op, r.desc)
+        };
         let Some((opts, optd)) = self.xml_text(dargs.get(1)) else {
             return;
         };
@@ -174,7 +190,7 @@ impl Gen<'_> {
         self.b.ins(format!(
             "callb _QRNX_DATAGEN({target}, {}, {}, {od}, {opts}, {optd}, {pname}, {nd}, {ptr}, {up}, {ud}, {uk})",
             quote(&shape),
-            o.op
+            out
         ));
     }
 }

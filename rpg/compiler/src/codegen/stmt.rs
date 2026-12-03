@@ -136,6 +136,18 @@ impl Gen<'_> {
                     self.err(ids::ASSIGN_TYPE, 30, "");
                     return;
                 }
+                // A hexadecimal literal is the bytes of a char(m): through
+                // one, so a varying target takes its length and a fixed
+                // one is padded with blanks.
+                if let (Vk::Lit, Ty::Char(m)) = (src.kind, &src.ty)
+                    && src.op.starts_with("x\"")
+                    && dst.ty != src.ty
+                {
+                    let t = self.b.temp(&format!("char({m})"));
+                    self.b.ins(format!("mov {t}, {}", src.op));
+                    self.b.ins(format!("mov {}, {t}", dst.op));
+                    return;
+                }
                 if let (Vk::Lit, Some(n), Some(m)) = (src.kind, dst.ty.str_len(), src.ty.str_len())
                     && m > n
                 {

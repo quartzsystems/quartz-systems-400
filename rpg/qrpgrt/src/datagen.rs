@@ -795,8 +795,9 @@ pub extern "sysv64" fn data_gen(
 }
 
 /// The document into the output variable; `append` puts it after the
-/// value there (a fixed-length variable is full, so it keeps its value,
-/// as on pub400).
+/// value there (a fixed-length variable is full, so it keeps its value).
+/// A varying variable the document overflows keeps two bytes less than
+/// its length; a fixed-length one is filled (pub400, `DTF001`).
 fn store(out: u64, d: &crate::value::Desc, doc: &str, append: bool) {
     let e = crate::value::ebcdic(doc);
     if d.kind == crate::value::Kind::VarChar {
@@ -807,7 +808,10 @@ fn store(out: u64, d: &crate::value::Desc, doc: &str, append: bool) {
             old.extend_from_slice(&e);
             e = old;
         }
-        e.truncate(usize::try_from(d.len).unwrap_or(0));
+        let max = usize::try_from(d.len).unwrap_or(0);
+        if e.len() > max {
+            e.truncate(max.saturating_sub(2));
+        }
         crate::value::write_var(out, d.prefix(), &e);
     } else if !append {
         let b = crate::value::bytes(out, d.size());

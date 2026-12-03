@@ -49,7 +49,7 @@ struct Pending {
     da: Option<u64>,
     /// An input file reference variable that could not be read: the
     /// reason code of SQL0452.
-    file_err: Option<u32>,
+    file_err: Option<u16>,
 }
 
 thread_local! {
@@ -751,7 +751,8 @@ fn write_sqlca(addr: u64, ca: &Sqlca) {
     let mc = ebcdic(&ca.sqlerrmc);
     let n = mc.len().min(70);
     b[16..18].copy_from_slice(&u16::try_from(n).unwrap_or(0).to_be_bytes());
-    b[18..88].fill(BLANK);
+    // Past the tokens the area holds zeros (pub400).
+    b[18..88].fill(0);
     b[18..18 + n].copy_from_slice(&mc[..n]);
     let mut p = ebcdic(&ca.sqlerrp);
     p.resize(8, BLANK);
@@ -800,7 +801,7 @@ fn assign(j: &mi::Job, outs: &[Out], row: &[Value], r: usize, ca: &mut Sqlca) {
         }
         if let Some(k) = sqltype(o.extra).filter(|k| crate::sqlfile::is_file(*k)) {
             if let Err(reason) = crate::sqlfile::output(j, o.addr + off, k, v) {
-                *ca = crate::sqlfile::failed(reason);
+                *ca = crate::sqlfile::failed(crate::sqlfile::Way::Out, reason);
                 return;
             }
             staged.push((o.addr + off, Vec::new(), ind.map(|i| (i, 0))));
@@ -872,7 +873,10 @@ pub extern "sysv64" fn sql_run(
     desc.calls = true;
     // An input file that could not be read stops the statement.
     if let Some(r) = pending.file_err {
-        write_sqlca(ca.cast_unsigned(), &crate::sqlfile::failed(r));
+        write_sqlca(
+            ca.cast_unsigned(),
+            &crate::sqlfile::failed(crate::sqlfile::Way::In, r),
+        );
         return;
     }
     let job = mi::storage::job_of(env);
