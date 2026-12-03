@@ -106,22 +106,25 @@ impl Host for Asked {
 
 /// Connect and serve, again and again.
 fn channel(mut subagent: Subagent) {
-    let mut told = false;
+    // Each different failure said once: the agent may not be up yet.
+    let mut told = String::new();
     loop {
         match UnixStream::connect(sub::SOCKET) {
             Ok(s) => {
-                told = false;
+                told.clear();
+                eprintln!("qsjob: QSNMPSA: connected to {}", sub::SOCKET);
                 match subagent.serve(s, 0) {
                     Ok(_) => eprintln!("qsjob: QSNMPSA: the agent closed the channel"),
                     Err(e) => eprintln!("qsjob: QSNMPSA: {e}"),
                 }
             }
-            // Said once: the agent may not be up yet.
-            Err(e) if !told => {
-                told = true;
-                eprintln!("qsjob: QSNMPSA: {}: {e}", sub::SOCKET);
+            Err(e) => {
+                let why = format!("{}: {e}", sub::SOCKET);
+                if why != told {
+                    eprintln!("qsjob: QSNMPSA: {why}");
+                    told = why;
+                }
             }
-            Err(_) => {}
         }
         std::thread::sleep(RETRY);
     }
@@ -129,6 +132,7 @@ fn channel(mut subagent: Subagent) {
 
 /// Run `QSNMPSA`. Never returns.
 pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
+    super::log_to_console();
     let (tx, rx): (Sender<Ask>, Receiver<Ask>) = mpsc::channel();
     let host = Asked {
         ask: Mutex::new(tx),

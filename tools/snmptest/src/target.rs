@@ -24,6 +24,7 @@ usage: snmptest run --target HOST[:PORT] [options]        the scenarios
        snmptest --list       every scenario and its suite
 options:
   --target HOST[:PORT]  the agent (port 161; IPv6 as [ADDR]:PORT)
+  --agent-port N  the agent's own UDP port, when the target's is forwarded to it
   -v 1|2c|3 (2c)  -c COMMUNITY (public)  --write-community C
   --users U,U...  v3 users NAME[:AUTH:AUTHPW[:PRIV:PRIVPW]] (also SNMPTEST_USERS);
                   AUTH md5 sha sha224 sha256 sha384 sha512, PRIV des aes aes192 aes256;
@@ -131,6 +132,9 @@ pub struct Target {
     pub command: Command,
     /// The agent, `HOST[:PORT]`.
     pub host: Option<String>,
+    /// The agent's own UDP port when it differs from the target's (a
+    /// forwarded port).
+    pub agent_port: Option<u16>,
     /// The version of single requests.
     pub version: Version,
     /// The community.
@@ -196,6 +200,7 @@ impl Target {
         Target {
             command,
             host: None,
+            agent_port: None,
             version: Version::V2c,
             community: "public".into(),
             write_community: None,
@@ -265,6 +270,7 @@ impl Target {
             };
             match a.as_str() {
                 "--target" => t.host = Some(val()?),
+                "--agent-port" => t.agent_port = Some(num(a, &val()?)?),
                 "-v" | "--version" => t.version = Version::parse(&val()?)?,
                 "-c" | "--community" => t.community = val()?,
                 "--write-community" => t.write_community = Some(val()?),

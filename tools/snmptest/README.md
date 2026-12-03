@@ -45,6 +45,9 @@ snmptest users                                       the matrix users as ADDUSRS
 snmptest --list                                      every scenario and its suite
 ```
 
+- `--agent-port N`: the agent's own UDP port, which `ip-tcp-udp` looks
+  for in the UDP tables, when the target's port is forwarded to it (a
+  guest under QEMU); the target's port by default.
 - `-v 1|2c|3` (2c) and `-c COMMUNITY` (`public`) for single requests;
   `--write-community C` for the set suite and `not-writable`.
 - `--users U,U...` (or `SNMPTEST_USERS`): v3 users as

@@ -34,6 +34,22 @@ pub(crate) struct Config {
     pub keys: Vec<snmp::agent::model::UserKeys>,
 }
 
+/// The `snmp` crate's warnings (a subagent not registered, a subtree not
+/// forwarded, the channel failing) to standard error: the serial console.
+pub(crate) fn log_to_console() {
+    use tracing_subscriber::filter::{LevelFilter, Targets};
+    use tracing_subscriber::prelude::*;
+    let layer = tracing_subscriber::fmt::layer()
+        .with_writer(std::io::stderr)
+        .with_ansi(false)
+        .without_time();
+    let only = Targets::new().with_target("snmp", LevelFilter::WARN);
+    let _ = tracing_subscriber::registry()
+        .with(layer)
+        .with(only)
+        .try_init();
+}
+
 /// A system value's text, trimmed; empty when there is none.
 fn sysval(link: &Shared, name: &str) -> String {
     link.borrow_mut()

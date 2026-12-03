@@ -133,10 +133,10 @@ fn if_row(out: &mut Instances, i: &Interface) {
         .col(2, Value::text(&i.descr))
         .col(3, int(i.kind))
         .col(4, int(i.mtu))
-        .opt(
+        // Mandatory (RFC 2863): 0 when the driver does not know it.
+        .col(
             5,
-            i.speed
-                .map(|s| Value::Gauge32(u32::try_from(s).unwrap_or(u32::MAX))),
+            Value::Gauge32(u32::try_from(i.speed.unwrap_or(0)).unwrap_or(u32::MAX)),
         )
         .col(6, Value::OctetString(i.mac.clone()))
         .col(7, Value::Integer(if i.admin_up { 1 } else { 2 }))
@@ -175,10 +175,9 @@ fn ifx_row(out: &mut Instances, i: &Interface) {
     }
     // The agent sends linkUp and linkDown for every interface.
     r.col(14, Value::Integer(1))
-        .opt(
+        .col(
             15,
-            i.speed
-                .map(|s| Value::Gauge32(u32::try_from(s / 1_000_000).unwrap_or(u32::MAX))),
+            Value::Gauge32(u32::try_from(i.speed.unwrap_or(0) / 1_000_000).unwrap_or(u32::MAX)),
         )
         .col(16, truth(i.promiscuous))
         .col(17, truth(i.connector))

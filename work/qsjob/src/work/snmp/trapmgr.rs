@@ -183,6 +183,7 @@ fn bind(ctl: &mut Option<ipc::chan::Chan>, r: &Running) -> Sockets {
 
 /// Run `QTMSNMPTRP`. Never returns.
 pub fn run(mut ctl: ipc::chan::Chan, link: &Shared, start: &Start) -> ! {
+    super::log_to_console();
     let forward = fwdtrp(&start.rqsdta);
     let first = match super::agent::ask(link, None) {
         Ok(Some(c)) => c,

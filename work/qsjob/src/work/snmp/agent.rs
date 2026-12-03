@@ -310,6 +310,7 @@ fn message_traps(link: &Shared, agent: &mut Agent, mark: &mut Option<u64>) {
 
 /// Run `QTMSNMP`. Never returns.
 pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
+    super::log_to_console();
     let first = match load(link, None) {
         Ok(Some(l)) => l,
         Ok(None) => crate::start::end(&mut ctl, "QTMSNMP: no configuration"),
