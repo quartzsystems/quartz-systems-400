@@ -50,6 +50,13 @@ help = "Shorten the name. An SQL column name may have up to 128 characters, a sy
 vars = ["*CHAR 256", "*DEC 5 0"]
 
 [[msg]]
+id = "SQL0109"
+sev = 30
+text = "&1 cannot be used here."
+help = "The clause or keyword is not allowed where it appears. INSERTING, UPDATING and DELETING, for example, can only be used in the body of a trigger."
+vars = ["*CHAR 256"]
+
+[[msg]]
 id = "SQL0117"
 sev = 30
 text = "The number of values does not match the number of columns."
