@@ -1,0 +1,27 @@
+conn 1 req 2 e004/7002 corr 0 reply 1: 111f 27 bytes, oracle 27, differ at 5-8
+conn 1 req 5 e004/1803 corr 3 reply 1: 3807 136 bytes, oracle 136, differ at 115
+conn 1 req 6 e004/1f00 corr 4 reply 1: 3807 136 bytes, oracle 136, differ at 115
+conn 2 req 5 e004/1806 corr 3 reply 1: 3807 136 bytes, oracle 136, differ at 120
+conn 2 req 6 e004/1f00 corr 4 reply 1: 3807 136 bytes, oracle 136, differ at 120
+conn 2 req 7 e004/1f00 corr 5 reply 1: 3807 136 bytes, oracle 136, differ at 120
+conn 2 req 11 e004/1803 corr 9 reply 1: 3807 136 bytes, oracle 136, differ at 108-111
+conn 2 req 23 e004/1803 corr 21 reply 1: 3807 136 bytes, oracle 136, differ at 115
+conn 2 req 33 e004/1803 corr 31 reply 1: 3807 136 bytes, oracle 136, differ at 115
+conn 2 req 46 e004/180e corr 44 reply 1: template 20 bytes, oracle 20, differ at 19
+conn 2 req 63 e004/180e corr 61 reply 1: template 20 bytes, oracle 20, differ at 19
+conn 2 req 68 e004/1816 corr 66: 1 replies, oracle 2
+conn 2 req 69 e004/1816 corr 67: 1 replies, oracle 0
+conn 2 req 88 e004/1803 corr 86 reply 1: 3807 136 bytes, oracle 136, differ at 108-111
+conn 2 req 89 e004/180e corr 87 reply 1: template 20 bytes, oracle 20, differ at 19
+conn 2 req 94 e004/1f80 corr 92 reply 1: template 20 bytes, oracle 20, differ at 15-19
+conn 2 req 94 e004/1f80 corr 92 reply 1: 3804 118 bytes, oracle 118, differ at 17
+conn 2 req 98 e004/180e corr 96 reply 1: template 20 bytes, oracle 20, differ at 19
+conn 3 req 2 e004/7002 corr 0 reply 1: 111f 27 bytes, oracle 27, differ at 5-8
+conn 3 req 5 e004/1803 corr 3 reply 1: 3807 136 bytes, oracle 136, differ at 115
+conn 3 req 6 e004/1f00 corr 4 reply 1: 3807 136 bytes, oracle 136, differ at 115
+conn 4 req 5 e004/1806 corr 3 reply 1: 3807 136 bytes, oracle 136, differ at 120
+conn 4 req 6 e004/1f00 corr 4 reply 1: 3807 136 bytes, oracle 136, differ at 120
+conn 4 req 7 e004/1f00 corr 5 reply 1: 3807 136 bytes, oracle 136, differ at 120
+conn 4 req 11 e004/1803 corr 9 reply 1: 3807 136 bytes, oracle 136, differ at 108-111
+conn 4 req 21 e004/180e corr 19 reply 1: template 20 bytes, oracle 20, differ at 19
+108 replies compared

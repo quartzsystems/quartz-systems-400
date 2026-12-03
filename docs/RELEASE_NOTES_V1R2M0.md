@@ -676,6 +676,7 @@ Every marker left in the tree, generated from it.
 | `NEEDS-CODY` | `docs/QUALIFIED_HARDWARE.md` | hypervisor checklists |
 | `NEEDS-CODY` | `docs/QUALIFIED_HARDWARE.md` | the Dell with the PERC H330 |
 | `NEEDS-CODY` | `docs/SECURITY.md` | with directory auditing on for a test instance on the |
+| `NEEDS-CODY` | `docs/SNMP.md` | 11. |
 | `NEEDS-CODY` | `docs/SQL.md` | `sql::objects` |
 | `BLOCKED(rel)` | `docs/SQL.md` | when indexes or views depend on the table, and for SET DATA TYPE of a constraint key column \| primary \| `integrity/CSTALTER`, `integrity/IDENTITY` |
 | `BLOCKED(rel)` | `docs/SQL.md` | none \| |
@@ -743,7 +744,6 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `net/accessweb/src/routes/db/mod.rs` | without QS00NAV installed the link has no page; the handoff's Columns page embedded in this product is not built. |
 | `BLOCKED(rel)` | `net/drdar/src/session.rs` | the client sends no input values (SQLDTA) yet. |
 | `BLOCKED(rel)` | `net/hostserver/src/database/catalog.rs` | distinct types (SQLUDTS) and routine parameters |
-| `BLOCKED(rel)` | `net/hostserver/src/database/mod.rs` | LOB locators of the engine's own result sets |
 | `BLOCKED(rel)` | `net/httpd/src/serve/handle.rs` | CGI programs do not run; a ScriptAlias |
 | `BLOCKED(rel)` | `rpg/qrpgrt/src/sql.rs` | the runtime has |
 | `BLOCKED(rel)` | `rpg/sqlpre/src/stmt.rs` | a procedure's result sets (ALLOCATE CURSOR, |

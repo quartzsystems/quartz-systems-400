@@ -1,0 +1,44 @@
+ok   connect
+ok   create
+     marker 1 type=4 name=INTEGER precision=10
+     marker 2 type=2005 name=CLOB precision=2097152
+     marker 3 type=2004 name=BLOB precision=8388608
+     marker 4 type=2011 name=NCLOB precision=102400
+     marker 5 type=2005 name=CLOB precision=1000
+     rows=1
+ok   insert strings
+     rows=1
+ok   insert streams
+     rows=1
+ok   insert small
+     col ID type=4 name=INTEGER precision=10 size=11
+     col C type=2005 name=CLOB precision=2097152 size=2097152
+     col B type=2004 name=BLOB precision=8388608 size=8388608
+     col D type=2011 name=NCLOB precision=102400 size=51200
+     col S type=2005 name=CLOB precision=1000 size=1000
+     row 1 c len=40000 crc=a945f513 head=BIPWDKRYFMTA b len=70000 crc=9f31c36a d len=3003 crc=3ae82037 head=D<00e9><03a9>CJQXELSZG s len=600 crc=a892ab2f head=DKRYFMTAHOVC
+     row 2 c len=36000 crc=b892c4fa head=ELSZGNUBIPWD b len=40000 crc=e2005f04 d null s null
+     row 3 c len=5 crc=8f2890a2 head=short b len=3 crc=55bc801d d len=1 crc=8cdc1683 head=x s len=5 crc=7545ea13 head=small
+ok   select
+     clob length=40000
+     clob 1 len=1000 crc=96d0c3d6 head=BIPWDKRYFMTA
+     clob 30001 NEEDLEPWDK
+     clob end len=5 crc=ea10aa83 head=YFMTA
+     clob position=30001
+     clob paged len=40000 crc=a945f513 head=BIPWDKRYFMTA
+     blob length=70000
+     blob 65001 len=100 crc=1a7c486e
+ok   pieces
+     rows=1
+     c len=35000 crc=3b0aac8d head=FMTAHOVCJQXE
+ok   update
+     open ELSZGNUBIPWD
+     after close SQLException state=HY001 code=-401
+ok   unit of work
+ok   drop
+     rows=1
+     col ID type=4 name=INTEGER precision=10 size=11
+     col S type=2005 name=CLOB precision=1000 size=1000
+     s len=600 crc=a892ab2f head=DKRYFMTAHOVC
+ok   low threshold
+ok   drop low

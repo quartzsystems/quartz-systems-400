@@ -54,7 +54,7 @@ fn code() -> Vec<Entry> {
             Some("attr"),
             consts!(database::attr;
             DATE_FORMAT, NAMING, COMMIT, DEFAULT_LIBRARY, AUTOCOMMIT, INTERFACE_TYPE,
-            INTERFACE_NAME, INTERFACE_LEVEL),
+            INTERFACE_NAME, INTERFACE_LEVEL, LOB_THRESHOLD),
         ),
         (
             "database::types::sqltype",
@@ -62,7 +62,8 @@ fn code() -> Vec<Entry> {
             Some("sqltype"),
             consts!(database::types::sqltype;
             DATE, TIME, TIMESTAMP, VARCHAR, CHAR, LONGVARCHAR, VARGRAPHIC, GRAPHIC, LONGVARGRAPHIC,
-            FLOAT, DECIMAL, NUMERIC, BIGINT, INTEGER, SMALLINT, VARBINARY, BINARY, DBCLOB_LOCATOR),
+            FLOAT, DECIMAL, NUMERIC, BIGINT, INTEGER, SMALLINT, VARBINARY, BINARY, BLOB, CLOB,
+            DBCLOB, BLOB_LOCATOR, CLOB_LOCATOR, DBCLOB_LOCATOR),
         ),
         (
             "dtaq::rc",

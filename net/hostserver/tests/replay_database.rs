@@ -334,3 +334,27 @@ impl Handler for Renamer {
         o
     }
 }
+
+/// LOBs (the `lob` trace): a table with LOB columns over and under the
+/// threshold, locators written, read whole and in pieces, freed; every
+/// connection over one store, as the later ones read the first's table.
+#[test]
+fn lob() {
+    let t = trace("database", "lob");
+    let auth = TraceAuth::of(&t);
+    let cfg = DbConfig {
+        rdb: "S062B175".into(),
+        job: ("QZDASOINIT".into(), "QUSER".into(), "007839".into()),
+    };
+    let (store, qsys, names) = common::mem::store();
+    let diffs = replay(&t, &masks(), &mut || {
+        let s = sql::embed::Session::new(
+            Box::new(store.clone()),
+            qsys,
+            store::obj::JobHandle(1),
+            names.clone(),
+        );
+        Box::new(Database::new(auth.clone(), s, NoExits, cfg.clone())) as Box<dyn Handler>
+    });
+    accept("database-lob", &diffs);
+}

@@ -34,6 +34,7 @@ const SCENARIOS: &[(&str, &str, Match)] = &[
     ("callproc", "CallProc", Match::Results),
     ("callout", "CallOut", Match::Whole),
     ("sqlpkg", "SqlPkg", Match::Outcomes),
+    ("lob", "Lob", Match::Whole),
 ];
 
 /// The result lines of a scenario's output.

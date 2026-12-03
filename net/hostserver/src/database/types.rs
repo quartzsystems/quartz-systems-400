@@ -31,6 +31,11 @@ pub mod sqltype {
     pub const SMALLINT: u16 = 500;
     pub const VARBINARY: u16 = 908;
     pub const BINARY: u16 = 912;
+    pub const BLOB: u16 = 404;
+    pub const CLOB: u16 = 408;
+    pub const DBCLOB: u16 = 412;
+    pub const BLOB_LOCATOR: u16 = 960;
+    pub const CLOB_LOCATOR: u16 = 964;
     pub const DBCLOB_LOCATOR: u16 = 968;
 }
 
@@ -56,6 +61,11 @@ pub struct ColType {
     /// A `CALL`'s marker: its parameter's mode, 1 `IN`, 2 `OUT`, 3
     /// `INOUT`; 0 for anything else.
     pub mode: u8,
+    /// A LOB's largest size (characters for a `DBCLOB`), the format's
+    /// LOB size; 0 for other types.
+    pub lob_max: u32,
+    /// A marker's locator: the handle the client writes the value to.
+    pub locator: u32,
 }
 
 impl ColType {
@@ -95,6 +105,66 @@ impl ColType {
             name: name.trim_end().to_string(),
             column: false,
             mode: 0,
+            // The catalog's `DBCLOB` as the primary describes it.
+            lob_max: if base == sqltype::DBCLOB_LOCATOR {
+                0x0020_0000
+            } else {
+                0
+            },
+            locator: 0,
+        }
+    }
+
+    /// A LOB column or marker of SQLTYPE `sqltype` (404, 408 or 412,
+    /// odd when null-capable), `sqllen` long (characters for a
+    /// `DBCLOB`), in `ccsid`: a locator when it can hold more bytes
+    /// than the client's LOB threshold, else the value in the row (its
+    /// length in 4 bytes, then room for the largest).
+    pub fn lob(sqltype: i64, sqllen: i64, ccsid: u16, name: &str, threshold: u32) -> Self {
+        let t = u16::try_from(sqltype.max(0)).unwrap_or(sqltype::CLOB);
+        let (base, null) = (t & !1, t & 1 == 1);
+        let max = u32::try_from(sqllen.max(0)).unwrap_or(u32::MAX);
+        let unit = if base == sqltype::DBCLOB { 2 } else { 1 };
+        let bytes = u64::from(max) * unit;
+        let ccsid = match base {
+            sqltype::BLOB => 65535,
+            sqltype::DBCLOB if ccsid == 0 => 1200,
+            _ if ccsid == 0 => 37,
+            _ => ccsid,
+        };
+        let (base, len) = if bytes > u64::from(threshold) {
+            (base + (sqltype::BLOB_LOCATOR - sqltype::BLOB), 4)
+        } else {
+            (base, 4 + u32::try_from(bytes).unwrap_or(u32::MAX - 4))
+        };
+        Self {
+            base,
+            null,
+            len,
+            scale: 0,
+            precision: 0,
+            ccsid,
+            name: name.trim_end().to_string(),
+            column: false,
+            mode: 0,
+            lob_max: max,
+            locator: 0,
+        }
+    }
+
+    /// Whether the column or marker is a LOB locator.
+    pub fn is_locator(&self) -> bool {
+        matches!(
+            self.base,
+            sqltype::BLOB_LOCATOR | sqltype::CLOB_LOCATOR | sqltype::DBCLOB_LOCATOR
+        )
+    }
+
+    /// Bytes a LOB character takes: 2 for a `DBCLOB`, else 1.
+    pub fn lob_unit(&self) -> usize {
+        match self.base {
+            sqltype::DBCLOB | sqltype::DBCLOB_LOCATOR => 2,
+            _ => 1,
         }
     }
 
@@ -200,10 +270,22 @@ pub fn encode(v: &Value, c: &ColType) -> Vec<u8> {
             out
         }
         sqltype::BINARY => bytes_of(v),
-        sqltype::DBCLOB_LOCATOR => u32::try_from(v.as_i64().unwrap_or(0))
-            .unwrap_or(0)
-            .to_be_bytes()
-            .to_vec(),
+        sqltype::BLOB_LOCATOR | sqltype::CLOB_LOCATOR | sqltype::DBCLOB_LOCATOR => {
+            u32::try_from(v.as_i64().unwrap_or(0))
+                .unwrap_or(0)
+                .to_be_bytes()
+                .to_vec()
+        }
+        // A LOB in the row: its length in characters, then its bytes.
+        sqltype::BLOB | sqltype::CLOB | sqltype::DBCLOB => {
+            let mut b = lob_bytes(v, c);
+            let unit = c.lob_unit();
+            let keep = b.len().min(n.saturating_sub(4)) / unit * unit;
+            b.truncate(keep);
+            let mut out = crate::reply::len32(b.len() / unit).to_be_bytes().to_vec();
+            out.extend(b);
+            out
+        }
         sqltype::VARCHAR | sqltype::LONGVARCHAR | sqltype::VARGRAPHIC => {
             let mut b = if c.graphic() {
                 text::utf16(&text_of(v, c))
@@ -373,6 +455,31 @@ pub fn decode(b: &[u8], c: &ColType) -> Value {
             Value::Bin(crate::reply::slice(b, 2, usize::from(crate::reply::be16(b, 0))).to_vec())
         }
         sqltype::BINARY => Value::Bin(b.to_vec()),
+        sqltype::BLOB_LOCATOR | sqltype::CLOB_LOCATOR | sqltype::DBCLOB_LOCATOR => {
+            Value::int(i64::from(crate::reply::be32(b, 0)))
+        }
+        sqltype::BLOB | sqltype::CLOB | sqltype::DBCLOB => {
+            let n = crate::reply::be32(b, 0) as usize * c.lob_unit();
+            lob_value(crate::reply::slice(b, 4, n), c)
+        }
+        _ => Value::Str(text::decode(u32::from(c.ccsid), b)),
+    }
+}
+
+/// A LOB value's bytes as a column of type `c` holds them: a `BLOB`'s
+/// as they are, text in the column's CCSID.
+pub fn lob_bytes(v: &Value, c: &ColType) -> Vec<u8> {
+    match (c.base, v) {
+        (sqltype::BLOB | sqltype::BLOB_LOCATOR, v) => bytes_of(v),
+        (_, Value::Bin(b)) => b.clone(),
+        (_, v) => text::encode(u32::from(c.ccsid), &v.as_text()),
+    }
+}
+
+/// The value of a LOB's bytes (the inverse of [`lob_bytes`]).
+pub fn lob_value(b: &[u8], c: &ColType) -> Value {
+    match c.base {
+        sqltype::BLOB | sqltype::BLOB_LOCATOR => Value::Bin(b.to_vec()),
         _ => Value::Str(text::decode(u32::from(c.ccsid), b)),
     }
 }

@@ -71,7 +71,12 @@ pub mod attr {
     pub const INTERFACE_NAME: u16 = 0x383D;
     /// Client interface level.
     pub const INTERFACE_LEVEL: u16 = 0x383E;
+    /// The LOB threshold: LOBs that can be larger travel as locators.
+    pub const LOB_THRESHOLD: u16 = 0x3822;
 }
+
+/// The LOB threshold when the client sends none (`JTOpen`'s default).
+const LOB_THRESHOLD: u32 = 32768;
 
 /// Who the server is.
 #[derive(Clone, Debug, Default)]
@@ -104,6 +109,8 @@ struct Rpb {
 struct Last {
     function: u16,
     sqlca: Sqlca,
+    /// A locator request the server could not do (class 7).
+    lob_failed: bool,
 }
 
 /// The server.
@@ -132,8 +139,10 @@ pub struct Database<A, E, X> {
     prepares: HashMap<String, u32>,
     /// The package's statements as last read or added: name and text.
     pkg_stmts: Vec<(String, String)>,
-    /// LOB locators of the server's own result sets.
+    /// The connection's LOB locators.
     lobs: lob::Locators,
+    /// The client's LOB threshold in bytes.
+    lob_threshold: u32,
 }
 
 /// A request's template.
@@ -209,6 +218,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
             prepares: HashMap::new(),
             pkg_stmts: Vec::new(),
             lobs: lob::Locators::default(),
+            lob_threshold: LOB_THRESHOLD,
         }
     }
 
@@ -342,6 +352,9 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
                 attr::INTERFACE_TYPE => iface.0 = db_text(p),
                 attr::INTERFACE_NAME => iface.1 = db_text(p),
                 attr::INTERFACE_LEVEL => iface.2 = db_text(p),
+                attr::LOB_THRESHOLD => {
+                    self.lob_threshold = p.as_u32().unwrap_or(LOB_THRESHOLD);
+                }
                 _ => {}
             }
         }
@@ -425,7 +438,14 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.rpbs[&r.rpb].clone()
     }
 
-    fn markers_of(&self, r: &Req, rpb: &Rpb, params: &[Param]) -> Vec<Vec<Value>> {
+    /// The marker rows a request sends, a locator's handle replaced by
+    /// the value written to it (one not held is SQL0423).
+    fn markers_of(
+        &self,
+        r: &Req,
+        rpb: &Rpb,
+        params: &[Param],
+    ) -> Result<Vec<Vec<Value>>, Box<Sqlca>> {
         let fmt = self
             .descriptors
             .get(&r.descriptor)
@@ -435,10 +455,19 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
             .iter()
             .find(|p| p.cp == db_request::EXTENDED_MARKER_DATA || p.cp == db_request::MARKER_DATA)
             .map(|p| p.data.clone());
-        match data {
+        let mut rows = match data {
             Some(d) if !fmt.is_empty() => data::decode_rows(&d, &fmt),
-            _ => vec![Vec::new()],
+            _ => return Ok(vec![Vec::new()]),
+        };
+        for row in &mut rows {
+            for (v, c) in row.iter_mut().zip(&fmt) {
+                if c.is_locator() && !v.is_null() {
+                    let h = u32::try_from(v.as_i64().unwrap_or(0)).unwrap_or(0);
+                    *v = self.lobs.value(h).map_err(|e| Box::new(refused(e)))?;
+                }
+            }
         }
+        Ok(rows)
     }
 
     fn prepare(&mut self, r: &Req, params: &[Param], describe: bool) -> Answer {
@@ -453,6 +482,9 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         rpb.markers.clear();
         rpb.call = catalog::parse(&rpb.text);
         rpb.sets.clear();
+        // The statement's marker locators go with it.
+        self.lobs.free_where(|o| o == lob::Owner::Marker(r.rpb));
+        let threshold = self.lob_threshold;
         let fail = |ca: Sqlca| (ca, Vec::new(), Vec::new());
         let (ca, cols, markers) =
             if !self.sql_allowed(i32::from(r.function), &rpb, &rpb.text.clone()) {
@@ -472,14 +504,14 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
                 if rep.sqlca.is_error() {
                     fail(rep.sqlca)
                 } else {
-                    let cols = cols_of(&rep.rows);
+                    let cols = cols_of(&rep.rows, threshold);
                     let d = Desc {
                         name: rpb.stmt.clone(),
                         orient: "INPUT".into(),
                         ..self.desc(Op::Describe)
                     };
                     let m = self.run(d, Vec::new());
-                    let markers: Vec<ColType> = cols_of(&m.rows)
+                    let mut markers: Vec<ColType> = cols_of(&m.rows, threshold)
                         .into_iter()
                         .map(|mut c| {
                             // A CALL's markers keep their parameters' names and
@@ -491,7 +523,10 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
                             c
                         })
                         .collect();
-                    (Sqlca::default(), cols, markers)
+                    match self.marker_locators(r.rpb, &mut markers) {
+                        Ok(()) => (Sqlca::default(), cols, markers),
+                        Err(e) => fail(refused(e)),
+                    }
                 }
             };
         rpb.select = !cols.is_empty();
@@ -527,6 +562,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.last = Last {
             function: r.function,
             sqlca: ca,
+            lob_failed: false,
         };
         Answer {
             of: r.function,
@@ -538,23 +574,32 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
 
     fn execute(&mut self, r: &Req, params: &[Param]) -> Answer {
         let mut rpb = self.rpb(r);
-        let rows = self.markers_of(r, &rpb, params);
+        let rows = match self.markers_of(r, &rpb, params) {
+            Ok(rows) => rows,
+            Err(ca) => return self.finish(r, *ca, Vec::new()),
+        };
         let mut extra = Vec::new();
         let ca = if let Some(c) = rpb.call.clone() {
             let args = c.values(rows.first().map_or(&[][..], Vec::as_slice));
             let rdb = self.config.rdb.clone();
             let mut results = catalog::answer(&c, &args, &rdb, &mut |q: &str| self.query(q));
-            self.locate(&mut results);
-            rpb.results = Some(results);
-            rpb.pos = 0;
-            if r.wants(ors::CURSOR_ATTRIBUTES) {
-                extra.push(cursor_attributes());
-            }
-            Sqlca {
-                sqlcode: 466,
-                sqlstate: "0100C".into(),
-                sqlerrd: [0, 1, 0, 0, 0, 0],
-                ..Sqlca::default()
+            // The last catalog result's locators end here.
+            self.lobs.free_where(|o| o == lob::Owner::Row(r.rpb));
+            match self.locate(r.rpb, &mut results) {
+                Ok(()) => {
+                    rpb.results = Some(results);
+                    rpb.pos = 0;
+                    if r.wants(ors::CURSOR_ATTRIBUTES) {
+                        extra.push(cursor_attributes());
+                    }
+                    Sqlca {
+                        sqlcode: 466,
+                        sqlstate: "0100C".into(),
+                        sqlerrd: [0, 1, 0, 0, 0, 0],
+                        ..Sqlca::default()
+                    }
+                }
+                Err(ca) => *ca,
             }
         } else if is_call(&rpb.text) {
             let row = rows.into_iter().next().unwrap_or_default();
@@ -617,44 +662,84 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.finish(r, ca, extra)
     }
 
-    /// A catalog result's locator columns: their text held, a handle
-    /// in each row. The last catalog result's locators end here, and
-    /// the handles start again, as the primary's do.
-    fn locate(&mut self, rows: &mut Rows) {
-        let at: Vec<usize> = rows
-            .cols
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.base == types::sqltype::DBCLOB_LOCATOR)
-            .map(|(i, _)| i)
-            .collect();
-        if !at.is_empty() {
-            self.lobs = lob::Locators::default();
+    /// A LOB marker past the threshold gets its locator when the
+    /// statement is described; the client writes the value to it.
+    fn marker_locators(&mut self, rpb: u16, markers: &mut [ColType]) -> Result<(), lob::Refusal> {
+        for c in markers.iter_mut().filter(|c| c.is_locator()) {
+            c.locator = self.lobs.marker(c, lob::Owner::Marker(rpb))?;
         }
-        for row in &mut rows.rows {
+        Ok(())
+    }
+
+    /// Rows' values in locator columns held, a handle in their place,
+    /// for the request parameter block they were fetched on.
+    fn hold_rows(
+        &mut self,
+        rpb: u16,
+        cols: &[ColType],
+        rows: &mut [Vec<Value>],
+    ) -> Result<(), Box<Sqlca>> {
+        let at: Vec<usize> = (0..cols.len()).filter(|&i| cols[i].is_locator()).collect();
+        if at.is_empty() {
+            return Ok(());
+        }
+        for row in rows {
             for &i in &at {
                 if let Some(v) = row.get_mut(i) {
-                    *v = self.lobs.hold(v);
+                    let held = self.lobs.hold(
+                        std::mem::replace(v, Value::Null),
+                        &cols[i],
+                        lob::Owner::Row(rpb),
+                    );
+                    *v = held.map_err(|e| Box::new(refused(e)))?;
                 }
             }
         }
+        Ok(())
     }
 
-    /// Retrieve LOB data of a locator the server holds (one it does not
-    /// is SQL0423, the locator is not valid), or free one.
+    /// A result the server keeps whole (a catalog answer, a `CALL`'s
+    /// result set): its locator columns held.
+    fn locate(&mut self, rpb: u16, rows: &mut Rows) -> Result<(), Box<Sqlca>> {
+        let cols = rows.cols.clone();
+        self.hold_rows(rpb, &cols, &mut rows.rows)
+    }
+
+    /// Retrieve, write or free LOB data of a locator the server holds.
+    /// A handle not held fails as the primary's does: class 7, return
+    /// code -401, `PWS0001` (with empty result data when asked).
     fn lob_request(&mut self, r: &Req, params: &[Param]) -> Answer {
-        if r.function == id::FREE_LOB {
-            self.lobs.free(params);
-            return self.finish(r, Sqlca::default(), Vec::new());
-        }
-        match self.lobs.retrieve(params) {
-            Some(params) => Answer {
-                of: r.function,
-                class: 0,
-                code: 0,
-                params,
-            },
-            None => self.finish(r, code(-423, "0F001"), Vec::new()),
+        let done = match r.function {
+            id::FREE_LOB => self.lobs.free_request(params).map(|()| Vec::new()),
+            id::WRITE_LOB => self.lobs.write(params).map(|()| {
+                if r.wants(ors::RESULT_DATA) {
+                    vec![Param::new(db_reply::EXTENDED_RESULT_DATA, Vec::new())]
+                } else {
+                    Vec::new()
+                }
+            }),
+            _ => self.lobs.retrieve(params),
+        };
+        match done {
+            Ok(params) => self.finish(r, Sqlca::default(), params),
+            Err(e) if e == lob::NOT_VALID => {
+                self.last = Last {
+                    function: r.function,
+                    sqlca: refused(e),
+                    lob_failed: true,
+                };
+                let mut params = Vec::new();
+                if r.wants(ors::RESULT_DATA) {
+                    params.push(Param::new(db_reply::EXTENDED_RESULT_DATA, Vec::new()));
+                }
+                Answer {
+                    of: r.function,
+                    class: 7,
+                    code: -401,
+                    params,
+                }
+            }
+            Err(e) => self.finish(r, refused(e), Vec::new()),
         }
     }
 
@@ -665,6 +750,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.last = Last {
             function: r.function,
             sqlca: ca,
+            lob_failed: false,
         };
         Answer {
             of: r.function,
@@ -686,7 +772,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         if r.sqlca.is_error() {
             return Err(Box::new(r.sqlca));
         }
-        let cols = cols_of(&r.rows);
+        let cols = cols_of(&r.rows, self.lob_threshold);
         let d = Desc {
             name: name.to_string(),
             rows: true,
@@ -798,14 +884,19 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.finish(r, ca, Vec::new())
     }
 
+    #[allow(clippy::too_many_lines)]
     fn open(&mut self, r: &Req, params: &[Param], fetch: bool) -> Answer {
         let mut rpb = self.rpb(r);
         let mut ca = Sqlca::default();
         if !rpb.sets.is_empty() && rpb.results.is_none() {
             // The next result set of the CALL the block last ran.
             let name = rpb.sets.remove(0);
+            self.lobs.free_where(|o| o == lob::Owner::Row(r.rpb));
             match self.result_set(&name) {
-                Ok(rows) => rpb.results = Some(rows),
+                Ok(mut rows) => match self.locate(r.rpb, &mut rows) {
+                    Ok(()) => rpb.results = Some(rows),
+                    Err(e) => ca = *e,
+                },
                 Err(e) => ca = *e,
             }
             rpb.pos = 0;
@@ -815,18 +906,19 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
             }
             rpb.pos = 0;
         } else {
-            let row = self
-                .markers_of(r, &rpb, params)
-                .into_iter()
-                .next()
-                .unwrap_or_default();
-            let d = Desc {
-                name: rpb.cursor.clone(),
-                stmt: rpb.stmt.clone(),
-                hold: true,
-                ..self.desc(Op::Open)
-            };
-            ca = self.run(d, row).sqlca;
+            match self.markers_of(r, &rpb, params) {
+                Ok(rows) => {
+                    let row = rows.into_iter().next().unwrap_or_default();
+                    let d = Desc {
+                        name: rpb.cursor.clone(),
+                        stmt: rpb.stmt.clone(),
+                        hold: true,
+                        ..self.desc(Op::Open)
+                    };
+                    ca = self.run(d, row).sqlca;
+                }
+                Err(e) => ca = *e,
+            }
         }
         rpb.open = !ca.is_error();
         let cols = rpb
@@ -836,9 +928,20 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.rpbs.insert(r.rpb, rpb);
         let mut params_out = Vec::new();
         let mut class_code = Self::class_of(&ca);
-        if fetch && !ca.is_error() {
+        let fetched = if fetch && !ca.is_error() {
             let n = block_rows(params, &cols);
-            let (rows, end) = self.fetch_rows(r.rpb, n);
+            match self.fetch_rows(r.rpb, n) {
+                Ok(f) => Some(f),
+                Err(e) => {
+                    ca = *e;
+                    class_code = Self::class_of(&ca);
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        if let Some((rows, end)) = fetched {
             ca = Sqlca::rows(rows.len() as u64);
             ca.sqlerrd[3] = i32::try_from(cols.iter().map(|c| c.len).sum::<u32>()).unwrap_or(0);
             if end {
@@ -882,6 +985,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.last = Last {
             function: r.function,
             sqlca: ca,
+            lob_failed: false,
         };
         Answer {
             of: r.function,
@@ -892,9 +996,11 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
     }
 
     /// Up to `n` rows from the RPB's cursor; whether the end was met.
-    fn fetch_rows(&mut self, rpb_id: u16, n: usize) -> (Vec<Vec<Value>>, bool) {
+    /// A cursor's LOBs past the threshold are held, their handles in
+    /// the rows.
+    fn fetch_rows(&mut self, rpb_id: u16, n: usize) -> Result<(Vec<Vec<Value>>, bool), Box<Sqlca>> {
         let Some(mut rpb) = self.rpbs.get(&rpb_id).cloned() else {
-            return (Vec::new(), true);
+            return Ok((Vec::new(), true));
         };
         let out = if let Some(res) = &rpb.results {
             let end = (rpb.pos + n).min(res.rows.len());
@@ -909,10 +1015,12 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
             };
             let rep = self.run(d, vec![Value::int(i64::try_from(n).unwrap_or(1))]);
             let end = rep.rows.len() < n || rep.sqlca.sqlcode == 100;
-            (rep.rows, end)
+            let mut rows = rep.rows;
+            self.hold_rows(rpb_id, &rpb.cols, &mut rows)?;
+            (rows, end)
         };
         self.rpbs.insert(rpb_id, rpb);
-        out
+        Ok(out)
     }
 
     fn fetch(&mut self, r: &Req, params: &[Param]) -> Answer {
@@ -922,7 +1030,10 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
             .as_ref()
             .map_or_else(|| rpb.cols.clone(), |x| x.cols.clone());
         let n = block_rows(params, &cols);
-        let (rows, end) = self.fetch_rows(r.rpb, n);
+        let (rows, end) = match self.fetch_rows(r.rpb, n) {
+            Ok(f) => f,
+            Err(ca) => return self.finish(r, *ca, Vec::new()),
+        };
         if rows.is_empty() {
             let ca = Sqlca::no_data();
             let mut p = Self::results(r, &ca, true);
@@ -930,6 +1041,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
             self.last = Last {
                 function: r.function,
                 sqlca: ca,
+                lob_failed: false,
             };
             return Answer {
                 of: r.function,
@@ -947,6 +1059,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         self.last = Last {
             function: r.function,
             sqlca: ca,
+            lob_failed: false,
         };
         // The block holds the last row: class 2, 700 for a cursor of the
         // engine's, 701 for a result set the server holds, as the
@@ -981,6 +1094,9 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         };
         rpb.open = false;
         self.rpbs.insert(r.rpb, rpb);
+        // The rows' locators end with the cursor, as the primary's do
+        // under commitment control too.
+        self.lobs.free_where(|o| o == lob::Owner::Row(r.rpb));
         self.finish(r, ca, Vec::new())
     }
 
@@ -997,10 +1113,22 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
         if ca.sqlcode == -7007 {
             ca = Sqlca::default();
         }
+        if !ca.is_error() {
+            // The unit of work ended: the rows' locators with it.
+            self.lobs.free_where(|o| matches!(o, lob::Owner::Row(_)));
+        }
         self.finish(r, ca, Vec::new())
     }
 
     fn send_results(&mut self, r: &Req) -> Answer {
+        if self.last.lob_failed {
+            return Answer {
+                of: self.last.function,
+                class: 7,
+                code: -401,
+                params: lob_failed(r),
+            };
+        }
         let ca = self.last.sqlca.clone();
         let (class, code) = Self::class_of(&ca);
         Answer {
@@ -1031,6 +1159,8 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
                 None
             }
             id::DELETE_RPB => {
+                self.lobs
+                    .free_where(|o| o == lob::Owner::Marker(r.rpb) || o == lob::Owner::Row(r.rpb));
                 if let Some(x) = self.rpbs.remove(&r.rpb)
                     && x.open
                     && x.results.is_none()
@@ -1126,10 +1256,7 @@ impl<A: Auth, E: Embedded, X: Exits> Database<A, E, X> {
             id::SEND_RESULTS => Some(self.send_results(&r)),
             id::DELETE_RESULTS | id::TEST_CONNECTION => None,
             id::END => return Outcome::close(),
-            id::RETRIEVE_LOB | id::FREE_LOB => Some(self.lob_request(&r, &params)),
-            // BLOCKED(rel): LOB locators of the engine's own result sets
-            // (a CLOB column of a table) and WRITE_LOB are not kept; only
-            // the catalog's locators are.
+            id::RETRIEVE_LOB | id::FREE_LOB | id::WRITE_LOB => Some(self.lob_request(&r, &params)),
             _ => Some(self.finish(&r, code(-84, "42612"), Vec::new())),
         };
         match ans {
@@ -1158,6 +1285,40 @@ fn code(sqlcode: i32, state: &str) -> Sqlca {
     }
 }
 
+/// What send results answers for a locator request that failed: the
+/// primary's `PWS0001` and an empty SQLCA.
+fn lob_failed(r: &Req) -> Vec<Param> {
+    let mut v = Vec::new();
+    if r.wants(ors::MESSAGE_ID) {
+        let mut d = 37u16.to_be_bytes().to_vec();
+        d.extend(text::ebcdic("PWS0001"));
+        v.push(Param::new(db_reply::MESSAGE_ID, d));
+    }
+    if r.wants(ors::FIRST_LEVEL_TEXT) {
+        let msg = "The LOB locator request could not be done.";
+        v.push(Param::new(
+            db_reply::FIRST_LEVEL_TEXT,
+            short(37, &text::ebcdic(msg)),
+        ));
+    }
+    if r.wants(ors::SECOND_LEVEL_TEXT) {
+        let help = "The locator is not held: it was freed, or its cursor or unit of work ended.";
+        v.push(Param::new(
+            db_reply::SECOND_LEVEL_TEXT,
+            short(37, &text::ebcdic(help)),
+        ));
+    }
+    if r.wants(ors::SQLCA) {
+        v.push(Param::new(db_reply::SQLCA, Vec::new()));
+    }
+    v
+}
+
+/// The SQLCA of a locator's refusal.
+fn refused((sqlcode, state): lob::Refusal) -> Sqlca {
+    code(sqlcode, state)
+}
+
 /// What an exit program's refusal answers.
 fn denied() -> Sqlca {
     Sqlca {
@@ -1175,8 +1336,9 @@ fn cursor_attributes() -> Param {
     Param::new(db_reply::CURSOR_ATTRIBUTES, d)
 }
 
-/// Columns from `DESCRIBE` rows (type, length, name).
-fn cols_of(rows: &[Vec<Value>]) -> Vec<ColType> {
+/// Columns from `DESCRIBE` rows (type, length, name, CCSID); a LOB
+/// that can be longer than `threshold` bytes as a locator.
+fn cols_of(rows: &[Vec<Value>], threshold: u32) -> Vec<ColType> {
     rows.iter()
         .enumerate()
         .map(|(i, r)| {
@@ -1187,7 +1349,12 @@ fn cols_of(rows: &[Vec<Value>]) -> Vec<ColType> {
                 .map(Value::as_text)
                 .filter(|n| !n.trim().is_empty())
                 .unwrap_or_else(|| format!("{:05}", i + 1));
-            let mut c = ColType::from_describe(t, l, &name);
+            let mut c = if matches!(t & !1, 404 | 408 | 412) {
+                let ccsid = r.get(3).and_then(|v| v.as_i64().ok()).unwrap_or(0);
+                ColType::lob(t, l, u16::try_from(ccsid).unwrap_or(0), &name, threshold)
+            } else {
+                ColType::from_describe(t, l, &name)
+            };
             // A named column (not an expression's number) came from a table.
             c.column = !name.chars().all(|ch| ch.is_ascii_digit());
             c.mode = r

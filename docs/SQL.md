@@ -78,6 +78,7 @@ stands.
 | Cursors `WITH RETURN [TO CALLER \| TO CLIENT]`, `DYNAMIC RESULT SETS` (SQL0464), `SET RESULT SETS CURSOR` | supported | primary | `sqlpl/RESULT1`, `sqlpl/DYNSQL` |
 | `CALL` from embedded SQL and SQL routines; unqualified through the path or library list | supported | primary | `sqlpl/NESTED` |
 | `CALL` from the database host server (JTOpen, ACS): OUT/INOUT values, result sets one after another, parameter modes and names | supported | primary | `hostserver::call`, replay `database-callproc` |
+| `BLOB`, `CLOB`, `DBCLOB` through the database host server (JTOpen, ACS): columns and markers past the client's LOB threshold as locators (IBM's handles), retrieve LOB data in pieces with the current length, write LOB data in pieces bound at execute, free LOB; locators end with the cursor, the unit of work or free LOB | supported; a connection's locators hold 512 MiB at most (SQL0904) | primary | `hostserver::database::lob`, replay `database-lob` |
 | `CALL` from DRDA: result sets as IBM i sends them (`RSLSETRM`, `SQLRSLRD`, per set `OPNQRYRM`, `SQLCINRD`, `QRYDSC`), output values as `SQLDTARD` | supported | pub400, primary | `ddm::session` |
 | `CALL` from QAP | partial: the first result set only; OUT/INOUT refused SQL0084 | none | `qsjob qapsql` |
 | `CALL` from STRSQL | supported (no result sets shown, as STRSQL) | none | |

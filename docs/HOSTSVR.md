@@ -1067,6 +1067,7 @@ their own:
 | `0x383C` | `INTERFACE_TYPE` |
 | `0x383D` | `INTERFACE_NAME` |
 | `0x383E` | `INTERFACE_LEVEL` |
+| `0x3822` | `LOB_THRESHOLD` |
 
 <!-- server-consts: database::types::sqltype -->
 
@@ -1078,6 +1079,9 @@ nullable; the nullable type is one more):
 | `384` | `DATE` |
 | `388` | `TIME` |
 | `392` | `TIMESTAMP` |
+| `404` | `BLOB` |
+| `408` | `CLOB` |
+| `412` | `DBCLOB` |
 | `448` | `VARCHAR` |
 | `452` | `CHAR` |
 | `456` | `LONGVARCHAR` |
@@ -1092,6 +1096,8 @@ nullable; the nullable type is one more):
 | `500` | `SMALLINT` |
 | `908` | `VARBINARY` |
 | `912` | `BINARY` |
+| `960` | `BLOB_LOCATOR` |
+| `964` | `CLOB_LOCATOR` |
 | `968` | `DBCLOB_LOCATOR` |
 
 <!-- server-consts: dtaq::rc -->
@@ -1221,14 +1227,57 @@ The metadata calls `SYSIBM.SQLTABLES`, `SQLCOLUMNS` (and the other
 `SYSIBM` catalog procedures, answered empty) are answered by the server
 from `QSYS2.SYSTABLES` and `QSYS2.SYSCOLUMNS` in the JDBC shapes;
 another `CALL` answers SQL0204 (QS/400 has no stored procedures of its
-own yet). LOBs are refused (`-84`), except the one locator column the
-catalog answers carry: `SQLSTATISTICS`' `COLUMN_NAME` is a `DBCLOB`
-locator in CCSID 1200 (type 968, LOB size 2 MiB in the format, JDBC's
-`NCLOB`) as on the primary; the row holds a handle (`0x100`, `0x200`,
-... numbered again for each catalog result), retrieve LOB data
-(`0x1816`) answers `0x3810` (the size of the length, 4, then the length
-in characters) and `0x380F` (CCSID 1200, the length, UTF-16), free LOB
-(`0x1819`) drops the handle (`net/hostserver/src/database/lob.rs`).
+own yet).
+
+LOBs follow the primary (`traces/database/lob.trace`, recorded
+2026-12-03 with `jtopen/src/Lob.java`; `net/hostserver/src/database/
+lob.rs`). The client's LOB threshold comes with set server attributes
+(`0x3822`, 4 bytes; 32768 when absent, `JTOpen`'s default). A `BLOB`,
+`CLOB` or `DBCLOB` column or marker that can hold more bytes than the
+threshold is described as a locator (type 960, 964 or 968, length 4,
+scale and precision 0, the column's CCSID, 65535 for a `BLOB`); one
+that cannot is the value in the row (404, 408 or 412: a 4-byte length
+in characters, then room for the largest). Either way the format's LOB
+size (offset 26) is the column's largest length in characters
+(`CLOB(2M)` 2097152, `DBCLOB(100K)` 102400). The catalog's `DBCLOB`
+column (`SQLSTATISTICS`' `COLUMN_NAME`, precision 9, LOB size 2 MiB,
+JDBC's `NCLOB`) is one of these locators too.
+
+A handle is a slot number times 256 plus how many times the slot was
+taken before: the first three are `0x100`, `0x200`, `0x300`; slot 1
+taken again is `0x101`. The lowest free slot goes first, and a null
+LOB in a row takes a slot and gives it back (so the next value has
+that slot, one more time taken). Locators are made:
+
+- for a statement's LOB markers when it is prepared and described: the
+  marker format carries each one's handle (offset 17); they live until
+  the statement is prepared again or its request parameter block is
+  deleted;
+- for a result row's LOB values when the row is fetched (a block holds
+  every row's handles, each value held as the client sees it: a `CLOB`
+  in its CCSID, a `DBCLOB` in UTF-16, a `BLOB` as it is); they end with
+  the cursor's close, as the primary's do under commitment control too,
+  at `COMMIT` and `ROLLBACK`, or at free LOB.
+
+Retrieve LOB data (`0x1816`: locator `0x3818`, characters `0x3819`,
+offset from 0 `0x381A`, compression `0x381B`, current length wanted
+`0x3821` `'1'`, column `0x3828`) answers `0x3810` (the size of the
+length, 4, then the LOB's length in characters) when asked and
+`0x380F` (the CCSID, the piece's length in characters, its bytes); a
+size past the end gives what there is. Write LOB data (`0x1817`: the
+same locator, size and offset, `0x3822` `'0'` to end the LOB after the
+piece or `'1'` to keep what follows, `0x381D` the data as CCSID, length
+in bytes and bytes) puts a piece at the offset; the reply carries an
+empty `0x380E` when result data is asked. At execute the marker data
+holds the handle, and the statement runs with the value written. Free
+LOB (`0x1819`) lets one go. A request naming a handle not held answers
+error class 7, return code -401, and send results `PWS0001` with an
+empty SQLCA, as the primary does; a write past the LOB's largest size
+is SQL0302, at an offset past its end SQL0138, and a connection's
+locators may hold 512 MiB at most (SQL0904 past it). The values are
+whole in memory, as the engine's rows are (`database/sql/src/exec/
+locator.rs` keeps the embedded-SQL locators the same way); a piece is
+a slice, never a copy of the whole LOB.
 
 Extended dynamic packages (`*SQLPKG`, `docs/DB_FORMAT.md` §9) are kept
 as the primary keeps them for JTOpen (`extended dynamic=true`;
