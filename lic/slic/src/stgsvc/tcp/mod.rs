@@ -271,6 +271,21 @@ fn answer(system: &mut System, op: TcpOp) -> Result<TcpReply, String> {
         TcpOp::Snapshot => TcpReply::Snapshot {
             snap: with(system, |_, rt| rt.st.snapshot(&rt.cfg))?,
         },
+        // CFGTCPSNMP's panels, from the SNMP configuration.
+        TcpOp::Panel { what, args } if what.starts_with("SNMP") => {
+            use crate::cpp::snmpcmd::message_text;
+            let failed = |id: &str, data: &[&str]| TcpReply::Failed {
+                note: Note::diag(id, message_text(id, data)),
+            };
+            match crate::stgsvc::snmp::panel(system, &what, &args) {
+                Ok(Some(data)) => TcpReply::Panel { data },
+                Ok(None) => failed("TCP4009", &[args.first().map_or("", String::as_str)]),
+                Err(e) => {
+                    eprintln!("qsstg: SNMP configuration: {e}");
+                    failed(crate::stgsvc::snmp::CONFIG_FAILED, &[])
+                }
+            }
+        }
         TcpOp::Panel { what, args } => {
             let data = with(system, |_, rt| {
                 tcpcfg::panel::data(&rt.cfg, &rt.st, &what, &args)

@@ -1,0 +1,173 @@
+.* Copyright (C), 2026 Quartz Systems. Some rights reserved. This work is
+.* licensed under the terms of the MIT license which can be found in the
+.* root directory of this project.
+.*
+.* QTOSCOM: CFGTCPSNMP option 2, the communities the SNMP agent answers
+.* (WRKCOM), and option 5 on one (DSPCOM, no oracle capture: laid out
+.* as the other TCP/IP displays are).
+:PNLGRP.
+:COPYR.(C) COPYRIGHT QUARTZ SYSTEMS 2026.
+:CLASS NAME=OPTCL BASETYPE=ACTION.
+:ECLASS.
+:CLASS NAME=COMCL BASETYPE='CHAR 255'.
+:ECLASS.
+:CLASS NAME=YNCL BASETYPE='CHAR 4'.
+:ECLASS.
+:CLASS NAME=VALCL BASETYPE='CHAR 10'.
+:ECLASS.
+:CLASS NAME=ADRCL BASETYPE='CHAR 45'.
+:ECLASS.
+:VAR NAME=OPT CLASS=OPTCL.
+:VAR NAME=COMNAME CLASS=COMCL.
+:VAR NAME=COMASCII CLASS=YNCL.
+:VAR NAME=DCOM CLASS=COMCL.
+:VAR NAME=DASCII CLASS=YNCL.
+:VAR NAME=DOBJACC CLASS=VALCL.
+:VAR NAME=DLOGSET CLASS=VALCL.
+:VAR NAME=DLOGGET CLASS=VALCL.
+:VAR NAME=DADR CLASS=ADRCL.
+:VAR NAME=DMASK CLASS=ADRCL.
+:LISTDEF NAME=COMS VARS='OPT COMNAME COMASCII'.
+:LISTDEF NAME=MGRS VARS='DADR DMASK'.
+:KEYL NAME=WRKKEYS HELP='KEYS/WRKKEYS'.
+:KEYI KEY=ENTER ACTION=ENTER.
+:KEYI KEY=HELP ACTION=HELP.
+:KEYI KEY=F1 ACTION=HELP.
+:KEYI KEY=F3 ACTION=EXIT.F3=Exit
+:KEYI KEY=F5 ACTION='RETURN 5'.F5=Refresh
+:KEYI KEY=F6 ACTION='RETURN 6'.F6=Print list
+:KEYI KEY=F12 ACTION=CANCEL.F12=Cancel
+:KEYI KEY=F17 ACTION='RETURN 17'.F17=Top
+:KEYI KEY=F18 ACTION='RETURN 18'.F18=Bottom
+:KEYI KEY=PAGEUP ACTION=PAGEUP.
+:KEYI KEY=PAGEDOWN ACTION=PAGEDOWN.
+:EKEYL.
+:KEYL NAME=DSPKEYS HELP='KEYS/DSPKEYS'.
+:KEYI KEY=ENTER ACTION=ENTER.
+:KEYI KEY=HELP ACTION=HELP.
+:KEYI KEY=F1 ACTION=HELP.
+:KEYI KEY=F3 ACTION=EXIT.F3=Exit
+:KEYI KEY=F12 ACTION=CANCEL.F12=Cancel
+:KEYI KEY=PAGEUP ACTION=PAGEUP.
+:KEYI KEY=PAGEDOWN ACTION=PAGEDOWN.
+:EKEYL.
+:PANEL NAME=WRKCOM HELP=HLPCOM KEYL=WRKKEYS ENTER='RETURN 0' TOPSEP=SYSNAM BOTSEP=NONE.Work with Communities for SNMP
+:TOPINST.Type options, press Enter.
+:LIST DEPTH='*' LISTDEF=COMS SCROLL=YES ACTLEN=1 EXTACT=YES.(No communities defined)
+:LISTACT OPTION=1 ACTFOR=EXTACT ENTER='RETURN 101' HELP='WRKCOM/OPTIONS'.1=Add
+:LISTACT OPTION=2 ACTFOR=LISTE ENTER='RETURN 102' HELP='WRKCOM/OPTIONS'.2=Change
+:LISTACT OPTION=4 ACTFOR=LISTE ENTER='RETURN 104' HELP='WRKCOM/OPTIONS'.4=Remove
+:LISTACT OPTION=5 ACTFOR=LISTE ENTER='RETURN 105' HELP='WRKCOM/OPTIONS'.5=Display
+:LISTCOL VAR=OPT USAGE=INPUT HELP='WRKCOM/OPT'.Option
+:LISTCOL VAR=COMNAME USAGE=OUTPUT EXTACT=YES MAXWIDTH=70 HELP='FLD/COMNAME'.Community Name
+:LISTCOL VAR=COMASCII USAGE=OUTPUT DISPLAY=NO.Translate
+:ELIST.
+:EPANEL.
+:PANEL NAME=DSPCOM HELP=HLPDSP KEYL=DSPKEYS ENTER='RETURN 0' TOPSEP=SYSNAM.Display Community for SNMP
+:DATA DEPTH=6.
+:DATACOL WIDTH=40.
+:DATACOL WIDTH=78.
+:DATAI VAR=DCOM USAGE=OUTPUT HELP='FLD/DCOM'.Community name
+:DATAI VAR=DASCII USAGE=OUTPUT HELP='FLD/DASCII'.Translate community name
+:DATAI VAR=DOBJACC USAGE=OUTPUT HELP='FLD/DOBJACC'.Object access
+:DATAI VAR=DLOGSET USAGE=OUTPUT HELP='FLD/DLOGSET'.Log set requests
+:DATAI VAR=DLOGGET USAGE=OUTPUT HELP='FLD/DLOGGET'.Log get requests
+:EDATA.
+:LIST DEPTH='*' LISTDEF=MGRS SCROLL=YES.(Any manager address)
+:LISTCOL VAR=DADR USAGE=OUTPUT MAXWIDTH=45 HELP='FLD/DADR'.Manager Internet Address
+:LISTCOL VAR=DMASK USAGE=OUTPUT MAXWIDTH=29 HELP='FLD/DMASK'.Mask
+:ELIST.
+:BOTINST.Press Enter to continue.
+:EPANEL.
+:HELP NAME=HLPCOM.Work with Communities for SNMP - Help
+:P.The communities the SNMP agent takes SNMP v1 and v2c requests in,
+each by its name. Type an option next to a community to change,
+remove or display it; option 1 on the first line adds one.
+:EHELP.
+:HELP NAME=HLPDSP.Display Community for SNMP - Help
+:P.One community: how its name is compared, what it allows, what is
+logged, and the manager addresses it is taken from.
+:EHELP.
+.* Item, key and option help.
+:HELP NAME='KEYS/WRKKEYS'.Function keys
+:PARML.
+:PT.F3=Exit
+:PD.Ends the display and returns to where it was started from.
+:PT.F5=Refresh
+:PD.Shows the display again with the current information.
+:PT.F6=Print list
+:PD.Prints the list.
+:PT.F12=Cancel
+:PD.Returns to the previous display without acting on what was typed.
+:PT.F17=Top
+:PD.Shows the top of the list.
+:PT.F18=Bottom
+:PD.Shows the bottom of the list.
+:EPARML.
+:EHELP.
+:HELP NAME='KEYS/DSPKEYS'.Function keys
+:PARML.
+:PT.F3=Exit
+:PD.Ends the display and returns to where it was started from.
+:PT.F12=Cancel
+:PD.Returns to the previous display.
+:EPARML.
+:EHELP.
+:HELP NAME='WRKCOM/OPT'.Option
+:P.Type the number of an option next to a community and press Enter.
+The options the list allows are shown above it; F1 on one of them
+explains it.
+:EHELP.
+:HELP NAME='WRKCOM/OPTIONS'.Options
+:P.Type an option number next to one or more communities and press
+Enter. The option runs for each community it is typed next to, in
+order.
+:PARML.
+:PT.1=Add
+:PD.Type 1 and a community name on the first line and press Enter to
+add the community. The Add Community for SNMP (ADDCOMSNMP) command is
+prompted for it.
+:PT.2=Change
+:PD.Type 2 next to a community and press Enter to change it. The
+Change Community for SNMP (CHGCOMSNMP) command is prompted for it.
+:PT.4=Remove
+:PD.Type 4 next to a community and press Enter to remove it. The Remove
+Community for SNMP (RMVCOMSNMP) command runs for it.
+:PT.5=Display
+:PD.Type 5 next to a community and press Enter to display it.
+:EPARML.
+:EHELP.
+:HELP NAME='FLD/COMNAME'.Community Name
+:P.The name a manager gives in its requests to use the community. Case
+matters.
+:EHELP.
+:HELP NAME='FLD/DCOM'.Community name
+:P.The name a manager gives in its requests to use the community. Case
+matters.
+:EHELP.
+:HELP NAME='FLD/DASCII'.Translate community name
+:P.*YES: the name is compared as ASCII, as managers send it. *NO: as
+the name's bytes in CCSID 37.
+:EHELP.
+:HELP NAME='FLD/DOBJACC'.Object access
+:P.What a manager may do in the community: *READ get requests, *WRITE
+get and set requests, *NONE nothing. *SNMPATR takes the agent's
+attribute (CHGSNMPA OBJACC).
+:EHELP.
+:HELP NAME='FLD/DLOGSET'.Log set requests
+:P.Whether set requests in the community are logged. *SNMPATR takes the
+agent's attribute.
+:EHELP.
+:HELP NAME='FLD/DLOGGET'.Log get requests
+:P.Whether get requests in the community are logged. *SNMPATR takes the
+agent's attribute.
+:EHELP.
+:HELP NAME='FLD/DADR'.Manager Internet Address
+:P.An address the community is taken from, with its mask. A community
+with no address is taken from any.
+:EHELP.
+:HELP NAME='FLD/DMASK'.Mask
+:P.Which bits of the manager's address must match, as an address or a
+prefix length.
+:EHELP.
+:EPNLGRP.

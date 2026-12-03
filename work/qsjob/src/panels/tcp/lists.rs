@@ -3,8 +3,8 @@
 // root directory of this project.
 
 //! The TCP/IP lists: interfaces (`CFGTCP` 1), routes (2), port
-//! restrictions (4), the host table (10) and the related tables, each
-//! with its option 5 display. A user without `*IOSYSCFG` sees the
+//! restrictions (4), the host table (10), the related tables and
+//! `CFGTCPSNMP`'s communities (2), each with its option 5 display. A user without `*IOSYSCFG` sees the
 //! display-only panels, as the system shows them.
 
 use mi::Job;
@@ -286,6 +286,57 @@ pub fn hosts(job: &mut Job, host: &Host, surface: &mut Surface) -> Result<Left, 
                     display(host, surface, "QTOCHTE", "DSPHTE", "HTE5", &[key])
                 }
                 _ => Ok(not_valid(d, c)),
+            },
+        },
+    )
+}
+
+/// A CL string literal: apostrophes around it, one inside doubled.
+fn quoted(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "''"))
+}
+
+/// `CFGTCPSNMP` option 2: the communities.
+pub fn communities(job: &mut Job, host: &Host, surface: &mut Surface) -> Result<Left, Fail> {
+    work(
+        job,
+        host,
+        surface,
+        Spec {
+            group: "QTOSCOM",
+            full: "WRKCOM",
+            only: "WRKCOM",
+            what: "SNMPCOM",
+            list: "COMS",
+            views: 1,
+            ext: &[],
+            special: &mut |job, host, surface, d, c| {
+                let name = cell(d, &c.list, c.row, "COMNAME");
+                let ascii = cell(d, &c.list, c.row, "COMASCII");
+                let key = if ascii.is_empty() {
+                    format!("COM({})", quoted(&name))
+                } else {
+                    format!("COM({}) ASCIICOM({ascii})", quoted(&name))
+                };
+                let text = match c.option.as_str() {
+                    "1" if name.is_empty() => "?ADDCOMSNMP".to_string(),
+                    "1" => format!("?ADDCOMSNMP COM({})", quoted(&name)),
+                    "2" => format!("?CHGCOMSNMP {key}"),
+                    "4" => format!("RMVCOMSNMP {key}"),
+                    "5" => {
+                        return display(
+                            host,
+                            surface,
+                            "QTOSCOM",
+                            "DSPCOM",
+                            "SNMPCOM5",
+                            &[name, ascii],
+                        );
+                    }
+                    _ => return Ok(not_valid(d, c)),
+                };
+                d.set_message(exec(job, host, &text));
+                Ok(None)
             },
         },
     )

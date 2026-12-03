@@ -50,7 +50,7 @@
 :PANEL NAME=CFGSNMP HELP=HLPSNMP KEYL=MENUKEYS ENTER='RETURN 1' TOPSEP=SYSNAM.Configure TCP/IP SNMP
 :MENU DEPTH='*' SCROLL=YES OPTIONS=OPTION.Select one of the following:
 :MENUI OPTION=1 ACTION='CMD ?CHGSNMPA' HELP='CFGSNMP/OPT1'.Change SNMP attributes
-:MENUI OPTION=2 ACTION='CMD ADDCOMSNMP' HELP='CFGSNMP/OPT2'.Work with communities for SNMP
+:MENUI OPTION=2 ACTION='RETURN 102' HELP='CFGSNMP/OPT2'.Work with communities for SNMP
 :EMENU.
 :CMDLINE SIZE=LONG.Selection or command
 :EPANEL.
@@ -137,8 +137,8 @@ for the one before.
 :P.Option 1. Runs the CHGSNMPA command&colon. Change SNMP attributes.
 :EHELP.
 :HELP NAME='CFGSNMP/OPT2'.Work with communities for SNMP
-:P.Option 2. Runs the ADDCOMSNMP command&colon. Work with communities
-for SNMP.
+:P.Option 2. Shows the communities the SNMP agent answers, to add,
+change, remove or display them.
 :EHELP.
 :HELP NAME='CFGRTD/OPT2'.Work with RouteD configuration
 :P.Option 2. Runs the WRKRTDCFG command&colon. Work with RouteD

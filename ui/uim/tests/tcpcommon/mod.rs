@@ -21,8 +21,12 @@ pub fn golden_dir() -> PathBuf {
 
 /// A golden's rows.
 pub fn golden_rows(name: &str) -> Vec<String> {
-    let path = golden_dir().join(format!("{name}.txt"));
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    rows_of(&golden_dir().join(format!("{name}.txt")))
+}
+
+/// The rows of the golden file at `path`.
+pub fn rows_of(path: &Path) -> Vec<String> {
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     text.replace("\r\n", "\n")
         .lines()
         .map(str::to_string)
@@ -67,7 +71,15 @@ fn masked(golden: &str, ours: &str) -> String {
 
 /// The screen against golden `name`, row by row.
 pub fn compare(name: &str, screen: &Screen) {
-    let want = golden_rows(name);
+    compare_rows(name, &golden_rows(name), screen);
+}
+
+/// The screen against the golden file at `path`, row by row.
+pub fn compare_file(path: &Path, screen: &Screen) {
+    compare_rows(&path.display().to_string(), &rows_of(path), screen);
+}
+
+fn compare_rows(name: &str, want: &[String], screen: &Screen) {
     let got = screen.text_rows();
     let mut diff = String::new();
     for (i, w) in want.iter().enumerate() {

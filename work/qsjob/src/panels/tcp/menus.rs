@@ -109,10 +109,21 @@ pub fn cfgtcp(job: &mut Job, host: &Host, surface: &mut Surface) -> Result<Left,
 /// `CFGTCPAPP` (`panel` CFGTCPAPP) or one application's menu.
 pub fn app(job: &mut Job, host: &Host, surface: &mut Surface, panel: &str) -> Result<Left, Fail> {
     let copyright = matches!(panel, "CFGSNMP" | "CFGTELN" | "CFGSMTP");
+    let snmp = panel == "CFGSNMP";
     let mut d = dialog(host, "QTOCAPP", copyright)?;
-    menu(job, host, surface, &mut d, panel, &mut |_, _, _, _, _| {
-        Ok(None)
-    })
+    menu(
+        job,
+        host,
+        surface,
+        &mut d,
+        panel,
+        &mut |job, host, surface, _, n| {
+            Ok(match n {
+                102 if snmp => Some(lists::communities(job, host, surface)?),
+                _ => None,
+            })
+        },
+    )
 }
 
 /// `CFGTCPPTP`: point-to-point needs PPP lines and modems, which this
