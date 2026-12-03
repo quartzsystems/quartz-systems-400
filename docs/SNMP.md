@@ -392,6 +392,7 @@ not used; 11 `SYSD` is not printable ASCII.
 | 1584 | `snmp_host` | the subagent's data: storage, devices, processors, jobs, products, ASPs, SRCs, PTF level (`work/stg/src/snmp_host.rs`, the service's `stgsvc/snmp/host.rs`; only to `QSNMPSA` as `QTCP`) |
 | 1585 | `snmp_admin` | reserved: Navigator's and QAP's reads and changes (wave 3) |
 | 1586 | `snmp_keep` | a `SET` of `sysContact` or `sysLocation` kept as `CHGSNMPA` keeps it (printable ASCII, at most 255, else `TCP4005`), `TCP4015` to `QSYSOPR`; the new change counter: only to `QTMSNMP` as `QTCP` |
+| 1587 | `snmp_mgr` | what `QTOMEAPI` asks (`work/stg/src/snmp_mgr.rs`, the service's `stgsvc/snmpmgr.rs`): `ALWSNMPV3`'s value, and a user's keys localized to the engine ID given (5 to 32 bytes), or that the user is unknown, has `*LOCALIZED` keys, or cannot be opened; to any job (§14) |
 
 Every command that changes the configuration adds one to the change
 counter (tag 16 of the attributes). 1580 answers it with the
@@ -1318,6 +1319,18 @@ Not served, `noSuchObject`: `entLogicalTable` (1.3.6.1.2.1.47.1.2), `entityMappi
 | IBM-6611-APPN-MIB | 1.3.6.1.4.1.2.6.2.13 | APPN: QS/400 has none |
 <!-- mib-objects: end -->
 
+#### Refused APIs
+
+`QTOSSAPI`, IBM's DPI subagent API, is refused whole (§15): its 17
+exports are bound so a program that calls them links and runs, and each
+answers as it would with no SNMP agent to connect to. `connectSNMP`,
+`disconnectSNMP`, `receiveDPIpacket`, `sendDPIpacket` and
+`waitDPIpacket` return `snmpsa_RC_noagent` (-2); `mkDPIopen`,
+`mkDPIclose`, `mkDPIregister`, `mkDPIunregister`, `mkDPIayt`,
+`mkDPIresponse`, `mkDPItrap`, `mkDPIset` and `pDPIpacket` return a null
+pointer; `debugDPI`, `fDPIparse` and `fDPIset` have nothing to act on
+and return.
+
 ## 11. NEEDS-CODY
 
 1. `STRTCPSVR *SNMP` on the primary, then `WRKACTJOB SBS(QSYSWRK)`: the
@@ -1407,3 +1420,136 @@ cargo test --manifest-path tools/snmptest/Cargo.toml                 # USM vecto
 cargo test --manifest-path tools/snmptest/Cargo.toml --test interop -- --ignored   # Net-SNMP (WSL)
 cargo run --manifest-path tools/snmptest/Cargo.toml -- run --target HOST --users matrix ...
 ```
+
+## 14. The manager API `QTOMEAPI` (`runtime/snmpmgr`)
+
+IBM's SNMP manager API, as `*SYSTEM` imports of service program
+`QSYS/QTOMEAPI` (the binder knows them from `ile::SNMP_PROCS`), over
+`net/snmp`'s client: `snmpGet`, `snmpGetnext`, `snmpSet` (v1, a
+community), `snmpDiscover_v3`, `snmpGet_v3`, `snmpGetnext_v3`,
+`snmpSet_v3`, `snmpGetbulk_v3`, `snmpSetContext_v3` and
+`snmpFreeAuthCB_v3`. The structures (`snmppdu`, `snmppdu_bulk`,
+`varBind`), the ASN types, the PDU types and every `API_RC_*` value are
+IBM's; QS/400's header `QSYSINC/H(QTOMEAPI)` declares them in its own
+words. The jobs install the procedures as they install `QGLDCLNT`'s
+(`work/qsjob/src/console/snmpapi.rs`).
+
+As IBM documents them:
+
+- The time-out is 1 to 100 seconds (`API_RC_INVALID_TIMEOUT_PARM`), the
+  community 1 to 255 bytes, sent as the program gives it (no
+  translation), the host an IPv4 or IPv6 address or a name
+  (`API_RC_INVALID_IP_ADDRESS`, `API_RC_UNKNOWN_HOST`). Null pointers
+  have their own codes (-113 to -118, -122, -126).
+- A value longer than the binding's `val_len` is cut, and the call
+  returns `API_RC_VAL_LEN_LESS_THAN_RETURNED_VAL_LEN` (1).
+- `CHGSNMPA ALWSNMPV3` decides: the v1 functions return
+  `API_RC_SNMPV1_NOT_ALLOWED` under `*V3ONLY`/`*V3AGENT`, the v3 ones
+  `API_RC_SNMPV3_NOT_ALLOWED` under `*NO`.
+- The v3 user is one of this system's SNMP users (`ADDUSRSNMP`): unknown,
+  `API_RC_UNKNOWN_USM_USER`; one whose keys were given localized,
+  `API_RC_LOCALIZED_USM_USER`. The keys are localized to the agent's
+  engine in the storage service (request 1587) and only the localized
+  keys reach the job.
+- `snmpDiscover_v3` makes the authentication control block (the agent's
+  engine ID, boots and time); the other v3 functions take it, and
+  `snmpFreeAuthCB_v3` frees it and sets the program's pointer to null.
+  `snmpSetContext_v3` sets the context (up to 32 characters,
+  `API_RC_INVALID_CONTEXT`); an agent without it answers a Report,
+  `API_RC_UNKNOWN_CONTEXT`.
+- `snmpGetbulk_v3` writes into the response PDU the program gives, whose
+  bindings and value storage it made for the answer (at most
+  ((V - N) x M) + N, 512): too few bindings, `API_RC_OUT_OF_VARBINDS`;
+  counts that do not make a request, `API_RC_INVALID_GETBULK_REQUEST`.
+
+What IBM leaves open, and QS/400's choice:
+
+- Values: integers, counters, gauges and time ticks as 4-byte big-endian
+  integers, `Counter64` as 8 bytes, strings and `Opaque` as their bytes
+  (a NUL after them when there is room), an `OBJECT IDENTIFIER` or
+  `IpAddress` as dotted text in the job's CCSID; the exceptions
+  `noSuchObject`, `noSuchInstance` and `endOfMibView` as ASN types
+  0x80 to 0x82 with length 0. A set takes the same forms (an
+  `IpAddress` also as 4 bytes); a value that does not fit its type is
+  `API_RC_INVALID_VALUE_REP`, an unknown type `API_RC_INVALID_VALUE`.
+- `snmpGetnext`, `snmpGetnext_v3` and `snmpGetbulk_v3` write the OID
+  found over the binding's OID text (its storage is assumed to hold
+  `API_MAX_OID_SIZE` + 1 bytes); a value cut sets `val_len` to the full
+  length.
+- The host may carry a port, `host:port` or `[v6]:port` (an extension;
+  161 otherwise).
+- Every request carries at most 512 bindings (IBM's GetBulk limit).
+- The time-out covers up to three attempts. An agent that drops a
+  request it cannot authenticate (a wrong community, an unknown user, a
+  wrong digest, a time outside the window) gives `API_RC_TIMEOUT`, as
+  IBM documents for a community; a socket failure `API_RC_SOCKET_ERROR`;
+  anything else the client meets `API_RC_NOT_OK`.
+- A control block belongs to the host it was made for
+  (`API_RC_INVALID_AUTH_CB` for another); after the agent restarts it
+  is rediscovered for the request but the block is not updated.
+- Any job may call the API with any SNMP user, as on IBM i.
+
+The marker in `lic/slic/src/stgsvc/snmp/keys.rs` holds here too: until
+the service's key maker turns passwords into keys, a user added with
+`KEYTYPE(*NONLOCALIZED)` gets `API_RC_NOT_OK` (the reason in the job
+log) instead of its keys.
+
+Tests: `cargo test -p snmpmgr` (the functions against the fixture agent
+on the loopback, an IR program and an RPG program with its own
+prototypes; IBM ships no RPG member for the API).
+
+## 15. The DPI subagent API `QTOSSAPI`, refused
+
+QS/400's agent takes no DPI subagents, so `QTOSSAPI` is refused whole:
+its exports are bound (a program that calls them links) and answer as
+IBM's do with no agent to connect to (§10, "Refused APIs"). The header
+`QSYSINC/H(QTOSSAPI)` declares IBM's structures and functions and says
+so.
+
+## 16. The QSH tools
+
+`snmpget`, `snmpgetnext`, `snmpwalk`, `snmpbulkwalk`, `snmpset` and
+`snmptrap` in `/usr/bin`, with Net-SNMP's options and output (IBM i has
+none in QSH; scripts written for Net-SNMP run). They use the client of
+§2.5 on the job's own UDP sockets.
+
+| Option | Meaning |
+|---|---|
+| `-v 1\|2c\|3` | the version; 3 when none is given, as Net-SNMP |
+| `-c` | the community (v1, v2c) |
+| `-u`, `-l` | the user and level (`noAuthNoPriv`, `authNoPriv`, `authPriv`; default `noAuthNoPriv`) |
+| `-a`, `-A` | `MD5` (default), `SHA`, `SHA-224`, `SHA-256`, `SHA-384`, `SHA-512`; the pass phrase (8 characters at least) |
+| `-x`, `-X` | `DES` (default), `AES`, `AES-192`, `AES-256`; the pass phrase |
+| `-3m`, `-3M`, `-3k`, `-3K` | the authentication and privacy keys in hex, `Ku` (`m`) or localized (`k`) |
+| `-n`, `-E`, `-e` | the context, the context engine ID, the security engine ID (hex) |
+| `-t`, `-r` | the time-out in seconds (1) and retries (5) |
+| `-O n q Q v t` | numeric OIDs (always), no type (`q` also no `=`; `Q` keeps it), the value alone, time ticks as a number |
+| `-C` | `snmpwalk`: `p` the count, `i` the OID first, `I` no Get of the OID when nothing is below it, `c` no check that answers increase; `snmpbulkwalk` also `n`*N* and `r`*N* (10); `snmptrap`: `i` an inform |
+| `-h`, `-V` | the usage; the release |
+
+The agent is `[udp:|udp6:]host[:port]` or `[v6]:port`, 161 (`snmptrap`
+162). `snmpset` and `snmptrap` take `OID TYPE VALUE` with `i u c C t a o
+s x d n`. A v1 `snmptrap` takes `enterprise agent-addr generic specific
+uptime`, v2c and v3 `uptime trap-OID`; an empty uptime is 0, an empty
+enterprise QS/400's `sysObjectID`, an empty agent address the address
+the trap leaves from. The status is 0, 1 (usage, time-out, a refusal)
+or 2 (the agent answered an error status), as Net-SNMP's.
+
+Where they differ from Net-SNMP:
+
+- QS/400 ships no MIB modules: OIDs are given and printed in numbers,
+  with the leading dot (Net-SNMP prints names, or `iso.3.6...` without
+  MIBs); a name is refused as an unknown object identifier. `-m`, `-M`
+  and `-P`, the `=` and `b` types, and `-O` letters about names (`f`,
+  `s`, `S`, `u` and the rest) are refused.
+- Refused too: `-D` and `-d` (use the communications trace), `-L`
+  (messages go to standard error), `-I`, `-Y`, `-Z`, `-T`, transports
+  other than UDP, `-Cf`, the opaque types `U I F D`.
+- The error lines name the status in QS/400's words after the status's
+  name, `Reason: (noSuchName) the agent has no such object`.
+- A v3 trap needs `-e`: the sending engine's ID, for which the receiver
+  has the user. Its boots are 1 and its time the clock's seconds, so
+  each trap is later than the last.
+
+Tests: `cargo test -p qsh-utils --test snmp` (every tool against the
+fixture agent on the loopback, traps and informs to a socket).

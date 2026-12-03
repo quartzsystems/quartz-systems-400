@@ -466,6 +466,7 @@ directory and removes it).
 | `dig` | done (`@server -t -x -q -p -c`, `+[no]short cmd comments question answer authority additional stats all recurse`) | `dig.sh` |
 | `rexec` | done (`-n -u -l -p -P`, `.netrc`) | `rexec.sh` |
 | `ldapsearch`, `ldapadd`, `ldapmodify`, `ldapdelete`, `ldapmodrdn`, `ldapchangepwd`, `ldapexop`, `ldapcompare`, `ldapdiff` | done (IBM's option letters; docs/DIRSRV.md §13 has what is refused) | `tests/ldap.rs` |
+| `snmpget`, `snmpgetnext`, `snmpwalk`, `snmpbulkwalk`, `snmpset`, `snmptrap` | done (Net-SNMP's options; docs/SNMP.md section 16 has what is refused) | `tests/snmp.rs` |
 | `system` | done (`-b -e -i -k -K -n -q -s -v`) | `system.sh` |
 | `db2` | done (`-S -t -v -f`) | `db2.sh` |
 | `liblist` | done (`-a -f -l -d -c`; a builtin in Qshell, a utility here) | `liblist.sh` |
@@ -485,7 +486,9 @@ directory and removes it).
 Every entry of the system's `/usr/bin` (the 163 of the 7.5 capture in
 `tools/conformance/oracle/net/pub400/qsh-usr-bin.txt`): 73 implemented,
 5 aliases, 85 not supported. `liblist` (a Qshell builtin, not in
-`/usr/bin`) is a utility here as well. Qshell has no `awk`, `diff`,
+`/usr/bin`) is a utility here as well, and so are the SNMP tools
+`snmpget`, `snmpgetnext`, `snmpwalk`, `snmpbulkwalk`, `snmpset` and
+`snmptrap`, which IBM i does not have (docs/SNMP.md section 16). Qshell has no `awk`, `diff`,
 `comm`, `join`, `nl`, `fold` or `seq`; those on the system are PASE's,
 and QS/400 ships nothing inside PASE.
 

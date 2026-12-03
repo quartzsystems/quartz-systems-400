@@ -2,7 +2,7 @@
 // licensed under the terms of the MIT license which can be found in the
 // root directory of this project.
 
-//! Request 1586 (`snmp_mgr`): what the SNMP manager API (`QTOMEAPI`,
+//! Request 1587 (`snmp_mgr`): what the SNMP manager API (`QTOMEAPI`,
 //! `runtime/snmpmgr`) asks of the configuration: the versions
 //! `ALWSNMPV3` allows and a user's keys localized to the engine of the
 //! agent a program speaks to (docs/SNMP.md §14). Any job may ask, as
@@ -10,16 +10,15 @@
 //! passwords stay here, only their localized form leaves.
 
 use snmp::config::user::{AuthProtocol, KeyType, PrivProtocol};
-use stg::snmp_mgr::{SnmpMgrAsk, SnmpMgrKeys, SnmpMgrReply, SnmpMgrUser};
+use stg::snmp_mgr::{SnmpMgrAsk, SnmpMgrKeys, SnmpMgrReply, SnmpMgrUser, SnmpMgrWhy};
 
 use super::snmp::keys;
 use crate::ipl::system::System;
 
-/// `snmp_mgr` (1586).
+/// `snmp_mgr` (1587).
 ///
 /// # Errors
-/// `TCP4001` when the configuration cannot be read; an engine ID that
-/// is not one.
+/// `TCP4001` when the configuration cannot be read.
 pub fn request(system: &mut System, ask: &SnmpMgrAsk) -> Result<SnmpMgrReply, String> {
     let cfg = super::snmp::load(system)?;
     let allow_v3 = cfg.attrs.v3.keyword().to_string();
@@ -30,14 +29,19 @@ pub fn request(system: &mut System, ask: &SnmpMgrAsk) -> Result<SnmpMgrReply, St
         });
     };
     if !(5..=32).contains(&ask.engine_id.len()) {
-        return Err("the engine ID is not 5 to 32 bytes".into());
+        return Ok(SnmpMgrReply {
+            allow_v3,
+            user: SnmpMgrUser::Unavailable {
+                why: SnmpMgrWhy::BadEngineId,
+            },
+        });
     }
     let user = match cfg.users.iter().find(|u| u.name == *name) {
         None => SnmpMgrUser::Unknown,
         Some(u) if u.key_type == KeyType::Localized => SnmpMgrUser::Localized,
         Some(u) => match crate::stgsvc::certs::sealer(system) {
             None => SnmpMgrUser::Unavailable {
-                reason: "the system has no key to open the user's keys".into(),
+                why: SnmpMgrWhy::NoSealKey,
             },
             Some(sealer) => {
                 match keys::agent_keys(
@@ -52,10 +56,12 @@ pub fn request(system: &mut System, ask: &SnmpMgrAsk) -> Result<SnmpMgrReply, St
                         keys: keys_of(u.auth, u.privacy, auth_key, privacy_key),
                     },
                     Ok(None) => SnmpMgrUser::Unavailable {
-                        reason: "the user's keys cannot be localized".into(),
+                        why: SnmpMgrWhy::NotLocalized,
                     },
                     Err(e) => SnmpMgrUser::Unavailable {
-                        reason: format!("the user's keys do not open: {e:?}"),
+                        why: SnmpMgrWhy::Sealed {
+                            detail: format!("{e:?}"),
+                        },
                     },
                 }
             }

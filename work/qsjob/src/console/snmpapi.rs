@@ -3,7 +3,7 @@
 // root directory of this project.
 
 //! The SNMP manager API's source in a job: the versions allowed and an
-//! SNMP user's localized keys, from the storage service (request 1586).
+//! SNMP user's localized keys, from the storage service (request 1587).
 
 use std::rc::Rc;
 
@@ -31,7 +31,7 @@ impl Source for Service {
             Ok(r) => match r.user {
                 SnmpMgrUser::NotAsked | SnmpMgrUser::Unknown => UserAnswer::Unknown,
                 SnmpMgrUser::Localized => UserAnswer::Localized,
-                SnmpMgrUser::Unavailable { reason } => UserAnswer::Failed(reason),
+                SnmpMgrUser::Unavailable { why } => UserAnswer::Failed(why.to_string()),
                 SnmpMgrUser::Keys { keys } => UserAnswer::Keys(UserKeys {
                     auth: snmpmgr::source::auth_protocol(&keys.auth).map(|p| (p, keys.auth_key)),
                     privacy: snmpmgr::source::priv_protocol(&keys.privacy)
