@@ -11,7 +11,7 @@
 //! Statuses: 352 an option of `%DATA` that is not valid, 355 a
 //! generator that cannot be called, 361 data that cannot be prepared,
 //! 362 a generator that called the procedures wrongly, 363 an error the
-//! generator reported.
+//! generator reported, 364 a stream file (`doc=file`) not written.
 
 #![allow(clippy::match_same_arms, clippy::similar_names, clippy::too_many_lines)]
 
@@ -86,6 +86,24 @@ fn read_shape(recs: &[&str], i: &mut usize) -> Option<Node> {
 struct Options {
     name: Option<String>,
     countprefix: String,
+    /// `doc=file`: the output operand names a stream file.
+    doc_file: bool,
+    /// `output=append`: the document goes after what is there.
+    append: bool,
+    /// `fileccsid=`: a new file's CCSID (UTF-8 by default).
+    fileccsid: Option<u16>,
+}
+
+/// `fileccsid=`'s value: `utf8`, `utf16`, `job` or a CCSID the runtime
+/// converts to.
+fn file_ccsid(v: &str) -> Option<u16> {
+    let c = match v.to_ascii_lowercase().as_str() {
+        "utf8" => 1208,
+        "utf16" => 1200,
+        "job" => crate::stmf::JOB_CCSID,
+        n => n.parse::<u16>().ok().filter(|c| *c != 0 && *c != 65535)?,
+    };
+    crate::stmf::encode(c, "a").map(|_| c)
 }
 
 fn options(text: &str) -> Result<Options, (u16, u32)> {
@@ -94,16 +112,18 @@ fn options(text: &str) -> Result<Options, (u16, u32)> {
         let Some((k, v)) = w.split_once('=') else {
             return Err((352, 1));
         };
+        let lv = v.to_ascii_lowercase();
         match k.to_ascii_lowercase().as_str() {
-            "doc" if v.eq_ignore_ascii_case("string") => {}
-            // Output to a stream file is not written (docs/RPG.md).
-            "doc" | "fileccsid" => return Err((352, 2)),
-            "output" if v.eq_ignore_ascii_case("clear") => {}
-            // Sequences (*START, output=continue) belong to files.
-            "output" => return Err((352, 2)),
+            "doc" if matches!(lv.as_str(), "string" | "file") => o.doc_file = lv == "file",
+            "output" if matches!(lv.as_str(), "clear" | "append") => o.append = lv == "append",
+            // `continue` goes on with a *START sequence, which the
+            // compiler does not take (docs/RPG.md): 352, as pub400 gives
+            // outside a sequence.
+            "fileccsid" => o.fileccsid = Some(file_ccsid(v).ok_or((352, 3))?),
             "name" => o.name = Some(v.to_string()),
             "countprefix" => o.countprefix = v.to_ascii_uppercase(),
             "renameprefix" => {}
+            "doc" | "output" => return Err((352, 3)),
             _ => return Err((352, 2)),
         }
     }
@@ -591,7 +611,7 @@ fn generate(
     put_u32(&mut pb, at::USER_SIZE, u32::try_from(size).unwrap_or(0));
     put_u32(&mut pb, at::USER_CCSID, 0);
     pb[at::USER_TYPE] = crate::value::ebcdic(&char::from(kind).to_string())[0];
-    pb[at::TO_FILE] = 0xF0;
+    pb[at::TO_FILE] = if o.doc_file { 0xF1 } else { 0xF0 };
     pb[at::TERMINATE] = 0xF0;
     pb[at::SEQUENCE] = 0xF0;
     let (mut parm, _) = Region::new(j, pb);
@@ -756,23 +776,66 @@ pub extern "sysv64" fn data_gen(
     };
     let user = user_parm(up, ud, uk);
     match generate(j, &c, &shape, var.cast_unsigned(), &o, &user) {
-        Ok(doc) => {
-            let d = crate::value::Desc::of(od);
-            let e = crate::value::ebcdic(&doc);
-            if d.kind == crate::value::Kind::VarChar {
-                let mut e = e;
-                e.truncate(usize::try_from(d.len).unwrap_or(0));
-                crate::value::write_var(out.cast_unsigned(), d.prefix(), &e);
-            } else {
-                let b = crate::value::bytes(out.cast_unsigned(), d.size());
-                b.fill(0x40);
-                let n = e.len().min(b.len());
-                b[..n].copy_from_slice(&e[..n]);
+        Ok(doc) if o.doc_file => {
+            // The file's name as written.
+            let path = crate::xml::text_of(out, od);
+            if write_file(j, &path, &doc, &o).is_err() {
+                escape(j, 364, 0);
             }
         }
+        Ok(doc) => store(
+            out.cast_unsigned(),
+            &crate::value::Desc::of(od),
+            &doc,
+            o.append,
+        ),
         Err(Some((s, r))) => escape(j, s, r),
         Err(None) => {}
     }
+}
+
+/// The document into the output variable; `append` puts it after the
+/// value there (a fixed-length variable is full, so it keeps its value,
+/// as on pub400).
+fn store(out: u64, d: &crate::value::Desc, doc: &str, append: bool) {
+    let e = crate::value::ebcdic(doc);
+    if d.kind == crate::value::Kind::VarChar {
+        let mut e = e;
+        if append {
+            let raw = crate::value::bytes(out, d.size());
+            let mut old = d.var_data(raw).to_vec();
+            old.extend_from_slice(&e);
+            e = old;
+        }
+        e.truncate(usize::try_from(d.len).unwrap_or(0));
+        crate::value::write_var(out, d.prefix(), &e);
+    } else if !append {
+        let b = crate::value::bytes(out, d.size());
+        b.fill(0x40);
+        let n = e.len().min(b.len());
+        b[..n].copy_from_slice(&e[..n]);
+    }
+}
+
+/// The document into a stream file: `output=clear` replaces an existing
+/// file's data and `append` adds to it, in the file's CCSID; a new file
+/// takes `fileccsid=` (UTF-8 by default).
+fn write_file(
+    j: &mi::Job,
+    path: &str,
+    doc: &str,
+    o: &Options,
+) -> Result<(), mi::io::stmf::StmfError> {
+    use mi::io::stmf::{StmfError, WriteMode};
+    let new = o.fileccsid.unwrap_or(1208);
+    let ccsid = crate::stmf::target_ccsid(j, path, new)?;
+    let bytes = crate::stmf::encode(ccsid, doc).ok_or(StmfError::Other(0))?;
+    let mode = if o.append {
+        WriteMode::Append
+    } else {
+        WriteMode::Replace
+    };
+    crate::stmf::write(j, path, &bytes, mode, new)
 }
 
 /// The document a generator QS/400 ships writes.

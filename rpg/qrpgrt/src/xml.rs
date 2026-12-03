@@ -520,9 +520,26 @@ pub fn tree(doc: &str) -> Result<Element, XmlError> {
     })
 }
 
+/// The `ccsid=` option of `%XML`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ccsid {
+    /// `best`: `XML-INTO`'s default; nothing of the document is lost.
+    #[default]
+    Best,
+    /// `job`: the document as the job's CCSID holds it.
+    Job,
+    /// `ucs2`: the document in UTF-16.
+    Ucs2,
+    /// A CCSID (`XML-SAX` only): the events' data in it.
+    Number(u16),
+}
+
 /// The options of `%XML`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // one per yes/no option
 pub struct Options {
+    /// `doc=file`: the operand names a stream file.
+    pub doc_file: bool,
     /// `path=`: the element names from the root.
     pub path: Vec<String>,
     /// `case=`: `lower` (the default), `upper`, `any`.
@@ -533,6 +550,8 @@ pub struct Options {
     pub allow_extra: bool,
     /// `trim=none`.
     pub trim_none: bool,
+    /// `ccsid=`, when given.
+    pub ccsid: Option<Ccsid>,
 }
 
 /// Read `%XML`'s options; the first one not valid, as written.
@@ -545,7 +564,7 @@ pub fn options(text: &str) -> Result<Options, String> {
         let (k, v) = w.split_once('=').ok_or_else(|| w.to_string())?;
         let lv = v.to_ascii_lowercase();
         match k.to_ascii_lowercase().as_str() {
-            "doc" if lv == "string" => {}
+            "doc" if matches!(lv.as_str(), "string" | "file") => o.doc_file = lv == "file",
             "path" => {
                 o.path = v
                     .split('/')
@@ -557,11 +576,38 @@ pub fn options(text: &str) -> Result<Options, String> {
             "allowmissing" if matches!(lv.as_str(), "yes" | "no") => o.allow_missing = lv == "yes",
             "allowextra" if matches!(lv.as_str(), "yes" | "no") => o.allow_extra = lv == "yes",
             "trim" if matches!(lv.as_str(), "all" | "none") => o.trim_none = lv == "none",
-            "ccsid" => {}
+            "ccsid" => {
+                o.ccsid = Some(match lv.as_str() {
+                    "best" => Ccsid::Best,
+                    "job" => Ccsid::Job,
+                    "ucs2" => Ccsid::Ucs2,
+                    n => Ccsid::Number(
+                        n.parse::<u16>()
+                            .ok()
+                            .filter(|c| *c != 0)
+                            .ok_or_else(|| w.to_string())?,
+                    ),
+                });
+            }
             _ => return Err(w.to_string()),
         }
     }
     Ok(o)
+}
+
+/// `XML-INTO`'s options: `ccsid=` is `best`, `job` or `ucs2` (a number
+/// is status 352 on pub400).
+fn into_options(text: &str) -> Result<Options, IntoError> {
+    let o = options(text).map_err(|_| IntoError::Option)?;
+    if matches!(o.ccsid, Some(Ccsid::Number(_))) {
+        return Err(IntoError::Option);
+    }
+    Ok(o)
+}
+
+/// `XML-SAX`'s options: `ccsid=best` is `XML-INTO`'s only (352).
+fn sax_options(text: &str) -> Option<Options> {
+    options(text).ok().filter(|o| o.ccsid != Some(Ccsid::Best))
 }
 
 /// Whether an XML name matches an RPG name (upper case) under `case=`.
@@ -627,6 +673,8 @@ pub enum IntoError {
     Mismatch,
     /// A value does not convert to its field's type.
     Data,
+    /// The stream file `doc=file` names cannot be read.
+    File,
 }
 
 /// Whitespace under `trim=all`: the ends dropped and each run inside
@@ -759,7 +807,13 @@ fn selected<'a>(root: &'a Element, s: &Shape, o: &Options) -> Result<Vec<&'a Ele
 
 /// Fill a target from a document: the number of elements set.
 pub fn into(addr: u64, s: &Shape, doc: &str, opts: &str) -> Result<i64, IntoError> {
-    let o = options(opts).map_err(|_| IntoError::Option)?;
+    let o = into_options(opts)?;
+    into_with(addr, s, doc, &o)
+}
+
+/// [`into`] with the options read.
+fn into_with(addr: u64, s: &Shape, doc: &str, o: &Options) -> Result<i64, IntoError> {
+    let o = o.clone();
     let root = tree(doc).map_err(|_| IntoError::Parse)?;
     let els = selected(&root, s, &o)?;
     if s.dim > 0 {
@@ -816,6 +870,7 @@ fn status(e: IntoError) -> u16 {
         IntoError::Parse => 351,
         IntoError::Option => 352,
         IntoError::Mismatch | IntoError::Data => 353,
+        IntoError::File => 354,
     }
 }
 
@@ -840,9 +895,9 @@ fn into_handler(
     comm: i64,
     s: &Shape,
     doc: &str,
-    opts: &str,
+    o: &Options,
 ) -> Result<i64, IntoError> {
-    let o = options(opts).map_err(|_| IntoError::Option)?;
+    let o = o.clone();
     let root = tree(doc).map_err(|_| IntoError::Parse)?;
     let one = Shape {
         dim: 0,
@@ -905,6 +960,43 @@ pub(crate) fn handler_failed(j: &mut mi::Job, mark: usize) {
     );
 }
 
+/// The document of an operand: itself, or the stream file it names
+/// (the name as written, trailing blanks included, as on pub400).
+fn document(j: &mi::Job, operand: String, o: &Options) -> Result<String, IntoError> {
+    if !o.doc_file {
+        return Ok(operand);
+    }
+    match crate::stmf::read(j, &operand) {
+        Ok(d) => Ok(crate::stmf::text(&d)),
+        // A directory reads as no document: a parse error.
+        Err(mi::io::stmf::StmfError::IsDir) => Ok(String::new()),
+        Err(_) => Err(IntoError::File),
+    }
+}
+
+/// `XML-INTO`'s document under `ccsid=`: `job` keeps only what the
+/// job's CCSID holds.
+fn into_document(j: &mi::Job, operand: String, o: &Options) -> Result<String, IntoError> {
+    let doc = document(j, operand, o)?;
+    Ok(if o.ccsid == Some(Ccsid::Job) {
+        crate::stmf::through_job(&doc)
+    } else {
+        doc
+    })
+}
+
+/// An event's data as `XML-SAX`'s `ccsid=` gives it (the job's CCSID by
+/// default); `None` for a CCSID the parser does not take.
+fn sax_bytes(ccsid: Option<Ccsid>, s: &str) -> Option<Vec<u8>> {
+    match ccsid {
+        None | Some(Ccsid::Job | Ccsid::Best) => Some(crate::value::ebcdic(s)),
+        Some(Ccsid::Ucs2) => crate::stmf::encode(1200, s),
+        // UTF-8 is not a CCSID the parser reports in (exception 302).
+        Some(Ccsid::Number(1208)) => None,
+        Some(Ccsid::Number(c)) => crate::stmf::encode(c, s),
+    }
+}
+
 /// `_QRNX_XMLINTO(target, shape, doc, dd, opts, od, handler, comm)`:
 /// the target filled, or the handler called; the number of elements.
 pub extern "sysv64" fn xml_into(
@@ -925,10 +1017,13 @@ pub extern "sysv64" fn xml_into(
         return 0;
     };
     let (doc, opts) = (text_of(doc, dd), text_of(opts, od));
-    let r = match proc_at(h) {
-        Some(addr) => into_handler(j, addr, comm, &s, &doc, &opts),
-        None => into(target.cast_unsigned(), &s, &doc, &opts),
-    };
+    let r = into_options(&opts).and_then(|o| {
+        let doc = into_document(j, doc, &o)?;
+        match proc_at(h) {
+            Some(addr) => into_handler(j, addr, comm, &s, &doc, &o),
+            None => into_with(target.cast_unsigned(), &s, &doc, &o),
+        }
+    });
     r.unwrap_or_else(|e| {
         escape(j, status(e));
         0
@@ -950,9 +1045,18 @@ pub extern "sysv64" fn xml_sax(
 ) {
     let j = job(env);
     let Some(addr) = proc_at(h) else { return };
-    let text = text_of(doc, dd);
-    if options(&text_of(opts, od)).is_err() {
+    let Some(o) = sax_options(&text_of(opts, od)) else {
         escape(j, 352);
+        return;
+    };
+    let Ok(text) = document(j, text_of(doc, dd), &o) else {
+        escape(j, 354);
+        return;
+    };
+    // A document that does not start with '<', or a CCSID the parser
+    // does not report in: exception 302 alone (pub400).
+    if !text.starts_with('<') || sax_bytes(o.ccsid, "<").is_none() {
+        sax_exception(j, addr, comm, 302);
         return;
     }
     let (evs, err) = events(&text);
@@ -982,7 +1086,7 @@ pub extern "sysv64" fn xml_sax(
         ));
     }
     for (event, s, exc) in list {
-        let mut data = crate::value::ebcdic(s.as_deref().unwrap_or(""));
+        let mut data = sax_bytes(o.ccsid, s.as_deref().unwrap_or("")).unwrap_or_default();
         let len = match &s {
             Some(_) => i64::try_from(data.len()).unwrap_or(0),
             None if event == Kind::Exception as i32 => exc_len,
@@ -1013,6 +1117,25 @@ pub extern "sysv64" fn xml_sax(
     if err.is_some() {
         escape(j, 351);
     }
+}
+
+/// An exception event alone, its length 0, then the parse's failure.
+fn sax_exception(j: &mut mi::Job, addr: usize, comm: i64, code: i32) {
+    let mark = j.raised.len();
+    let _ = mi::act::call_sax_handler(
+        j,
+        addr,
+        comm.cast_unsigned(),
+        Kind::Exception as i32,
+        0,
+        0,
+        code,
+    );
+    if j.pending() {
+        handler_failed(j, mark);
+        return;
+    }
+    escape(j, 351);
 }
 
 #[cfg(test)]

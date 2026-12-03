@@ -47,9 +47,9 @@ struct Pending {
     rows_in: Vec<Out>,
     /// The SQLDA a `DESCRIBE` or `PREPARE INTO` fills.
     da: Option<u64>,
-    /// A file reference variable is named: BLOCKED(rel), the runtime has
-    /// no IFS of its own to read or write the file with.
-    file_ref: bool,
+    /// An input file reference variable that could not be read: the
+    /// reason code of SQL0452.
+    file_err: Option<u32>,
 }
 
 thread_local! {
@@ -191,7 +191,7 @@ fn write_ind(addr: u64, v: i16) {
 
 /// `_QRNX_SQLIN(var, desc, extra, ind, has_ind)`: an input host variable.
 pub extern "sysv64" fn sql_in(
-    _env: *mut Env,
+    env: *mut Env,
     _argc: i64,
     _od: i64,
     var: i64,
@@ -200,9 +200,6 @@ pub extern "sysv64" fn sql_in(
     ind: i64,
     has: i64,
 ) {
-    if sqltype(extra).is_some_and(|k| k & 0xF == 3) {
-        PENDING.with(|p| p.borrow_mut().file_ref = true);
-    }
     let d = Desc::of(desc);
     let iv = if has == 0 {
         0
@@ -211,6 +208,15 @@ pub extern "sysv64" fn sql_in(
     };
     let v = if iv < 0 {
         Value::Null
+    } else if let Some(k) = sqltype(extra).filter(|k| crate::sqlfile::is_file(*k)) {
+        let j = mi::storage::job_of(env);
+        crate::sqlfile::input(j, var.cast_unsigned(), k).unwrap_or_else(|r| {
+            PENDING.with(|p| {
+                let mut p = p.borrow_mut();
+                p.file_err = p.file_err.or(Some(r));
+            });
+            Value::Null
+        })
     } else {
         read_value(var.cast_unsigned(), &d, extra)
     };
@@ -280,9 +286,6 @@ pub extern "sysv64" fn sql_out(
     has: i64,
     stride: i64,
 ) {
-    if sqltype(extra).is_some_and(|k| k & 0xF == 3) {
-        PENDING.with(|p| p.borrow_mut().file_ref = true);
-    }
     let o = Out {
         addr: var.cast_unsigned(),
         desc: Desc::of(desc),
@@ -766,7 +769,7 @@ fn write_sqlca(addr: u64, ca: &Sqlca) {
 
 /// Assign a row to the outputs (`row` for an array of structures); the
 /// SQLCA takes what the assignment found.
-fn assign(outs: &[Out], row: &[Value], r: usize, ca: &mut Sqlca) {
+fn assign(j: &mi::Job, outs: &[Out], row: &[Value], r: usize, ca: &mut Sqlca) {
     // Where each value goes, its bytes, its indicator and value.
     type Staged = (u64, Vec<u8>, Option<(u64, i16)>);
     let mut staged: Vec<Staged> = Vec::new();
@@ -786,7 +789,21 @@ fn assign(outs: &[Out], row: &[Value], r: usize, ca: &mut Sqlca) {
                 };
                 return;
             };
-            staged.push((o.addr + off, empty(&o.desc, o.extra), Some((i, -1))));
+            // A null leaves a file reference's file and length alone.
+            let keep = sqltype(o.extra).is_some_and(crate::sqlfile::is_file);
+            if keep {
+                staged.push((o.addr + off, Vec::new(), Some((i, -1))));
+            } else {
+                staged.push((o.addr + off, empty(&o.desc, o.extra), Some((i, -1))));
+            }
+            continue;
+        }
+        if let Some(k) = sqltype(o.extra).filter(|k| crate::sqlfile::is_file(*k)) {
+            if let Err(reason) = crate::sqlfile::output(j, o.addr + off, k, v) {
+                *ca = crate::sqlfile::failed(reason);
+                return;
+            }
+            staged.push((o.addr + off, Vec::new(), ind.map(|i| (i, 0))));
             continue;
         }
         match image(v, &o.desc, o.extra) {
@@ -853,11 +870,9 @@ pub extern "sysv64" fn sql_run(
     };
     // This runtime makes the calls a CALL plans.
     desc.calls = true;
-    if pending.file_ref {
-        let e = sql::SqlError::Unsupported {
-            what: "LOB file reference variables".into(),
-        };
-        write_sqlca(ca.cast_unsigned(), &Sqlca::from_error(&e));
+    // An input file that could not be read stops the statement.
+    if let Some(r) = pending.file_err {
+        write_sqlca(ca.cast_unsigned(), &crate::sqlfile::failed(r));
         return;
     }
     let job = mi::storage::job_of(env);
@@ -924,7 +939,7 @@ pub extern "sysv64" fn sql_run(
     // more than one row still gives the first.
     if !sqlca.is_error() || sqlca.sqlcode == -811 {
         for (r, row) in reply.rows.iter().enumerate() {
-            assign(&pending.outs, row, r, &mut sqlca);
+            assign(job, &pending.outs, row, r, &mut sqlca);
             if sqlca.is_error() && sqlca.sqlcode != -811 {
                 break;
             }
@@ -948,7 +963,13 @@ fn call(
     let mut ca = Sqlca::default();
     for (m, v) in &out.outs {
         if let Some(o) = vars.get(*m) {
-            assign(std::slice::from_ref(o), std::slice::from_ref(v), 0, &mut ca);
+            assign(
+                job,
+                std::slice::from_ref(o),
+                std::slice::from_ref(v),
+                0,
+                &mut ca,
+            );
         }
     }
     let mut called = out.called;

@@ -456,6 +456,16 @@ groups of its array's size; an `XML-SAX` handler gets each event with
 the string as a pointer (length -1 when the event has none). An error
 in a handler is the operation's error. The special words
 `*XML_START_DOCUMENT`... are integer constants (`codegen::xml::WORDS`).
+`ccsid=` is `best` (`XML-INTO`'s default), `job` or `ucs2` for
+`XML-INTO` (a number is 352), and `job` (the default), `ucs2` or a CCSID
+for `XML-SAX` (`best` is 352): `XML-SAX` gives each event's data in it
+(UTF-16 for `ucs2`, 1200 and 13488, its length in bytes); UTF-8 (1208)
+is no CCSID the parser reports in, so it gives exception 302 alone, as
+a document that does not start with `<` does (an empty one, a
+directory). `XML-INTO` under `ccsid=job` keeps only the characters the
+job's CCSID holds (the others its substitution character); `best` and
+`ucs2` lose nothing. `doc=file` reads the document from a stream file
+(below).
 
 **`DATA-INTO`** (`qrpgrt::datainto`). The parser `%PARSER` names (a
 program `LIB/PGM`, a procedure `LIB/SRVPGM(PROC)`, or a procedure
@@ -486,11 +496,12 @@ A target of a type the PSDS counts gets the elements set at 372-379 (an
 array's count, 0 for a structure). `%HANDLER` gets the items in groups
 of its array's size.
 
-Options of `%DATA` for `DATA-INTO`: `doc=string`, `ccsid=job|ucs2`,
-`path`, `case=lower|upper|any|convert`, `trim=all|none`,
-`allowmissing`, `allowextra`, `countprefix`. Not supported, and status
-352 as IBM gives for an option not valid in the context: `doc=file` (no
-stream file is read) and `datasubf`.
+Options of `%DATA` for `DATA-INTO`: `doc=string|file`,
+`ccsid=job|ucs2`, `path`, `case=lower|upper|any|convert`,
+`trim=all|none`, `allowmissing`, `allowextra`, `countprefix`. Not
+supported, and status 352 as IBM gives for an option not valid in the
+context: `datasubf`. With `doc=file` the parser gets the stream file's
+document converted as `ccsid=` says.
 
 QS/400 ships parsers and generators IBM does not (`qrpgrt::shipped`),
 natives of `QSYS` called as programs: `QRNPJSON` parses JSON as IBM's
@@ -520,9 +531,43 @@ otherwise. `countprefix=` gives the elements of an array subfield
 (361 outside 0 to the array's size). The text the generator adds
 (`QrnDgAddText`, `...Ccsid`, `...String`, `...NewLine` as CR LF) replaces
 the output variable. `QrnDgReportError` is status 363, a misuse of the
-procedures 362. Not supported (status 352): `doc=file`, `fileccsid`,
-`output=continue` and the `*START`/`*END` sequences that belong to
-files; `renameprefix` is accepted and has no effect.
+procedures 362. `output=append` adds the document to the varying
+variable's value (a fixed-length one is full and keeps its value, as on
+pub400). `doc=file` writes it to the stream file the first operand
+names (below) and tells the generator so (`outputIsToFile`);
+`fileccsid=utf8|utf16|job|CCSID` is a new file's CCSID. Not supported:
+the `*START`/`*END` sequences (the compiler does not take them), so
+`output=continue` is status 352, as pub400 gives outside a sequence;
+`renameprefix` is accepted and has no effect.
+
+**Stream files** (`qrpgrt::stmf`, `qrpgrt::sqlfile`, the seam
+`mi::io::stmf`). The runtime reads and writes whole stream files
+through the job's `StreamFiles`: `sysapi::ifs::configure` installs one
+over the job's IFS client, so the IFS checks authority as the job's
+user; a job without one reaches no file. The name is the operand as
+written, trailing blanks included (a fixed-length name with blanks is
+not found, as on pub400). A document is read as text in the file's
+CCSID tag (a byte order mark dropped). Statuses settled on pub400
+(`rpg/b18data/DTF001`, `DTF002`): a document file that cannot be read
+is 354 for `XML-INTO`, `XML-SAX` (no events) and `DATA-INTO`; a
+directory or an empty file is a document that does not parse (351;
+`XML-SAX` exception 302). `DATA-GEN` with `doc=file`: `output=clear`
+(the default) replaces an existing file's data, `output=append` adds to
+it, both in the file's CCSID, which they keep; a missing file is
+created with `fileccsid=` (UTF-8 by default, no byte order mark); a file
+that cannot be written is 364. SQL file reference variables
+(`SQLTYPE(CLOB_FILE)`, `BLOB_FILE`, `DBCLOB_FILE`, `rpg/b11sql/SQL068`):
+the precompiler's structure is `_NL`, `_DL`, `_FO`, `_NAME` (255); an
+input must be `SQFRD` and reads the file (character data in its CCSID,
+binary as stored), an output writes with `SQFCRT` (the file must not
+exist), `SQFOVR` or `SQFAPP` and sets `_DL` to the bytes written (a
+double-byte value in UTF-16, a new file tagged 1200; character data in
+the existing file's CCSID or the job's); a null output sets the
+indicator and leaves the file and `_DL` alone. Problems are SQLCODE
+-452 (SQLSTATE 428A1) with SQL0452's reason code: 1 a name length of 0,
+over 255 or a name that is a directory, 2 a file option not valid, 3
+not found, 4 `SQFCRT` on a file that exists, 5 not authorized, 6 in
+use, 7 no space, 9 any other error.
 
 **Open Access** (`qrpgrt::oa`, `mi::io::oa`). Before a `HANDLER` file
 opens, `_QRNX_OAOPEN` gives the runtime the handler (a program, a

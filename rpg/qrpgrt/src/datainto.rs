@@ -221,6 +221,8 @@ impl Builder {
 /// The options of `%DATA` for `DATA-INTO`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
+    /// `doc=file`: the operand names a stream file.
+    pub doc_file: bool,
     /// `path=`.
     pub path: Vec<String>,
     /// `case=`: lower, upper, any, convert.
@@ -250,9 +252,7 @@ pub fn options(text: &str) -> Result<Options, Fail> {
         let lv = v.to_ascii_lowercase();
         let yes_no = |s: &str| matches!(s, "yes" | "no");
         match k.to_ascii_lowercase().as_str() {
-            "doc" if lv == "string" => {}
-            // Documents in stream files are not read (docs/RPG.md).
-            "doc" if lv == "file" => return Err(fail(352, 2)),
+            "doc" if matches!(lv.as_str(), "string" | "file") => o.doc_file = lv == "file",
             "doc" => return Err(fail(352, 3)),
             "path" => {
                 o.path = v
@@ -1083,6 +1083,19 @@ pub extern "sysv64" fn data_into(
         None => callee(&crate::xml::text_of(name, nd)),
     };
     let text = crate::xml::text_of(doc, dd);
+    let text = if o.doc_file {
+        // The name as written; a directory reads as no document.
+        match crate::stmf::read(j, &text) {
+            Ok(d) => crate::stmf::text(&d),
+            Err(mi::io::stmf::StmfError::IsDir) => String::new(),
+            Err(_) => {
+                escape(j, 354, 0);
+                return 0;
+            }
+        }
+    } else {
+        text
+    };
     let user = user_parm(up, ud, uk);
     let b = match parse(j, &c, &text, &o, &user) {
         Ok(b) => b,

@@ -32,6 +32,8 @@ pub mod ops;
 pub mod shipped;
 pub mod sql;
 pub mod sqlcall;
+mod sqlfile;
+pub mod stmf;
 pub mod strops;
 pub mod value;
 pub mod xml;

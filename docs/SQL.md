@@ -113,7 +113,7 @@ stands.
 | `SET OPTION` (every program option, SQL5066 order) | supported; the values §9 lists under `CRTSQLRPGI` refused SQL0084 | pub400 | `rpg/b11sql/SQL061`, `SQL062` |
 | Blocked `INSERT ... n ROWS`, indicator arrays, `GET DIAGNOSTICS` in programs, `DECLARE TABLE`, `DECLARE STATEMENT` | supported | pub400 | `rpg/b11sql/SQL063`, `SQL064` |
 | `SQLTYPE` host variables (LOBs, locators, `BINARY`, `VARBINARY`, `ROWID`, `RESULT_SET_LOCATOR`), `FREE LOCATOR`, `HOLD LOCATOR` (SQL7034, SQL0423) | supported | pub400 | `rpg/b11sql/SQL060`, `SQL065` |
-| LOB file reference variables | declared; any use refused SQL0084: BLOCKED(rel), the job's runtime has no IFS access | pub400 | `rpg/b11sql/SQL060` |
+| LOB file reference variables (`CLOB_FILE`, `BLOB_FILE`, `DBCLOB_FILE`): inputs read with `SQL_FILE_READ`, outputs written with `SQL_FILE_CREATE`, `SQL_FILE_OVERWRITE`, `SQL_FILE_APPEND` (`_DL` the bytes written; a null leaves the file alone), problems SQL0452 with a reason code (RPG.md, "Stream files") | supported | pub400 | `rpg/b11sql/SQL060`, `SQL068` |
 | `CONNECT TO [USER ... USING ...]`, `CONNECT RESET`, `SET CONNECTION`, `RELEASE`, `DISCONNECT` (DRDA client, DUW) | partial: programs' embedded SQL and the job-side requesters; queries, cursors, immediate statements and `PREPARE`/`EXECUTE` run remotely; remote input values, scrolling `FETCH`, `DESCRIBE`, `GET DIAGNOSTICS` refused SQL0084; SQL0842, 0843, 0752, 0950, 30080, 30082 | primary (as the remote server) | `drdar::sessions`, `conformance::drda_client` |
 | `RDBCNNMTH(*RUW)` | refused SQL0084 (accepted and ignored before) | none | `drdar` |
 | Three-part object names (`rdb.schema.table`), column names of four parts, `CREATE ALIAS` over a remote table | refused SQL0104 naming the whole reference; `schema.table.column` and `schema.table.*` are supported where `FROM` exposes the table under that name (no correlation name) | none | `sql::parse` |
@@ -254,7 +254,7 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | Changes through a read-only view | refused SQL0150 | primary | `ddl/SHOPVW2` |
 | `CLOB ... FOR BIT DATA` | refused SQL0683 | primary | `types/LOB1` |
 | `INLINE LENGTH` | no-op: values up to 24 bytes already sit in the record's LOB reference | pub400 | `types/DECFLT3` |
-| LOB locators, file reference variables, `FREE LOCATOR` | refused: BLOCKED(rel), the engine's locator table exists; the statements come with dynamic and embedded SQL | none | |
+| LOB locators, `FREE LOCATOR` | refused: BLOCKED(rel), the engine's locator table exists; the statements come with dynamic and embedded SQL | none | |
 | `DATE`, `TIME`, `TIMESTAMP`, `TIMESTAMP(p)` 0 to 12 | supported | primary | `kit/BASIC` |
 | `BOOLEAN`: literals, `IS [NOT] TRUE/FALSE/UNKNOWN`, text casts; numeric casts SQL0461, arithmetic SQL0402 | supported | pub400 | `types/BOOL1` |
 | `XMLPARSE(DOCUMENT)`, `XMLSERIALIZE` (parse error SQ20398) | supported | primary | `types/XML1` |

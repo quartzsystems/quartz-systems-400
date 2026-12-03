@@ -457,6 +457,12 @@ help = "Character data given for a numeric column could not be read as a number.
 vars = ["*CHAR 256"]
 
 [[msg]]
+id = "SQL0452"
+sev = 30
+text = "The stream file of a file reference variable cannot be used."
+help = "The file a CLOB_FILE, BLOB_FILE or DBCLOB_FILE host variable names could not be read or written. The reason code says why: 1 the name's length or form, 2 the file option, 3 the file is not found, 4 the file exists and was to be created, 5 not authorized, 6 the file is in use, 7 no space, 9 another error. Correct the variable or the file."
+
+[[msg]]
 id = "SQL5016"
 sev = 30
 text = "&1 is not valid for the naming in use."
