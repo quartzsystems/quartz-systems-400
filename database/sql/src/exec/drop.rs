@@ -79,5 +79,12 @@ pub fn drop(
             ),
         });
     }
-    drop_with_dependents(txn, ctx, id)
+    // A history table stays while versioning is on; a versioned table's
+    // goes with it.
+    let history = super::temporal::dropping(txn, id)?;
+    drop_with_dependents(txn, ctx, id)?;
+    if let Some(h) = history {
+        drop_with_dependents(txn, ctx, h)?;
+    }
+    Ok(())
 }

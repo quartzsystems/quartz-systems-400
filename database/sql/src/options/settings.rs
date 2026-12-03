@@ -70,6 +70,9 @@ pub struct Settings {
     /// `EXTIND(*YES)`: indicator -5 stands for `DEFAULT`, -7 for a
     /// value not assigned.
     pub extind: bool,
+    /// `SYSTIME(*NO)`: `CURRENT TEMPORAL SYSTEM_TIME` does not apply to
+    /// the statements.
+    pub systime_no: bool,
     /// At run time: the program (`LIB/NAME`) whose owner a dynamic
     /// statement does not adopt (`DYNUSRPRF(*USER)` in a program that
     /// adopts).
@@ -208,6 +211,9 @@ impl Settings {
         if self.extind {
             put("XI", "Y");
         }
+        if self.systime_no {
+            put("ST", "N");
+        }
         if let Some(u) = &self.unadopt {
             put("UA", u);
         }
@@ -241,6 +247,7 @@ impl Settings {
                 "DR" => o.decresult = super::decresult(v),
                 "FR" => o.decfltrnd = DfRounding::parse(v),
                 "XI" => o.extind = true,
+                "ST" => o.systime_no = true,
                 "UA" => o.unadopt = Some(v.into()),
                 "XM" => o.marks = v.into(),
                 "CO" => o.chars = v.into(),
@@ -257,6 +264,7 @@ impl Settings {
             date: self.date_format(job),
             time: self.time_format(job),
             dec: self.decresult.unwrap_or_default(),
+            systime_no: self.systime_no,
         }
     }
 }
@@ -270,6 +278,8 @@ pub struct InForce {
     pub time: Option<(TimeFmt, Option<char>)>,
     /// `DECRESULT`.
     pub dec: DecResult,
+    /// `SYSTIME(*NO)`.
+    pub systime_no: bool,
 }
 
 thread_local! {
@@ -327,6 +337,7 @@ mod tests {
             }),
             decfltrnd: Some(DfRounding::HalfUp),
             extind: true,
+            systime_no: true,
             unadopt: Some("L/P".into()),
             marks: "D0,U3".into(),
             chars: "0,2".into(),

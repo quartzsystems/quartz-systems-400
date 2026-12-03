@@ -21,6 +21,27 @@ impl Parser {
             || self.is_word("CHECK") && matches!(self.tok_at(1), Tok::Sym("("))
     }
 
+    /// Whether `PERIOD [FOR] SYSTEM_TIME` starts here (not a column
+    /// called `PERIOD`).
+    pub(crate) fn starts_period(&self) -> bool {
+        self.is_word("PERIOD")
+            && (self.is_word_at(1, "SYSTEM_TIME")
+                || self.is_word_at(1, "FOR") && self.is_word_at(2, "SYSTEM_TIME"))
+    }
+
+    /// `PERIOD [FOR] SYSTEM_TIME (begin, end)`.
+    pub(crate) fn period_definition(&mut self) -> Result<(Ident, Ident)> {
+        self.expect_word("PERIOD")?;
+        self.eat_word("FOR");
+        self.expect_word("SYSTEM_TIME")?;
+        self.expect_sym("(")?;
+        let b = self.ident()?;
+        self.expect_sym(",")?;
+        let e = self.ident()?;
+        self.expect_sym(")")?;
+        Ok((b, e))
+    }
+
     /// A table constraint.
     pub(crate) fn constraint(&mut self) -> Result<Constraint> {
         let name = if self.eat_word("CONSTRAINT") {
@@ -199,6 +220,20 @@ impl Parser {
             return Ok(());
         }
         self.expect_word("AS")?;
+        if always {
+            if self.eat_words(&["ROW", "BEGIN"]) {
+                c.generated = Some(Generated::RowBegin);
+                return Ok(());
+            }
+            if self.eat_words(&["ROW", "END"]) {
+                c.generated = Some(Generated::RowEnd);
+                return Ok(());
+            }
+            if self.eat_words(&["TRANSACTION", "START", "ID"]) {
+                c.generated = Some(Generated::TransStart);
+                return Ok(());
+            }
+        }
         if self.eat_word("IDENTITY") {
             let mut id = Identity {
                 always,
@@ -308,6 +343,7 @@ impl Parser {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // every ALTER statement's clauses
     pub(crate) fn alter(&mut self) -> Result<Statement> {
         self.expect_word("ALTER")?;
         if self.is_word("PROCEDURE")
@@ -320,11 +356,68 @@ impl Parser {
         if self.eat_word("SEQUENCE") {
             return self.alter_sequence();
         }
+        if self.is_word("PERMISSION") || self.is_word("MASK") {
+            let mask = self.eat_word("MASK");
+            if !mask {
+                self.expect_word("PERMISSION")?;
+            }
+            let name = self.object_name()?;
+            let enable = if self.eat_word("ENABLE") {
+                Some(true)
+            } else if self.eat_word("DISABLE") {
+                Some(false)
+            } else {
+                self.expect_word("REGENERATE")?;
+                None
+            };
+            return Ok(Statement::Control(crate::ast::ControlStmt::Alter {
+                mask,
+                name,
+                enable,
+            }));
+        }
         self.expect_word("TABLE")?;
         let name = self.object_name()?;
         let mut actions = Vec::new();
         loop {
-            if self.eat_word("ADD") {
+            if self.is_words(&["ADD", "VERSIONING"]) || self.is_words(&["DROP", "VERSIONING"]) {
+                if !actions.is_empty() {
+                    return Err(self.expected("ADD, DROP or ALTER"));
+                }
+                if self.eat_words(&["DROP", "VERSIONING"]) {
+                    actions.push(AlterAction::DropVersioning);
+                } else {
+                    self.expect_words(&["ADD", "VERSIONING", "USE", "HISTORY", "TABLE"])?;
+                    let history = self.object_name()?;
+                    let extra_row = self.eat_words(&["ON", "DELETE", "ADD", "EXTRA", "ROW"]);
+                    actions.push(AlterAction::AddVersioning { history, extra_row });
+                }
+                // Alone in its statement.
+                return Ok(Statement::AlterTable(AlterTable { name, actions }));
+            }
+            if self.is_word("ACTIVATE") || self.is_word("DEACTIVATE") {
+                let on = self.eat_word("ACTIVATE");
+                if !on {
+                    self.expect_word("DEACTIVATE")?;
+                }
+                if self.is_words(&["NOT", "LOGGED"]) {
+                    return Err(Self::unsupported("ACTIVATE NOT LOGGED INITIALLY"));
+                }
+                let row = if self.eat_word("ROW") {
+                    true
+                } else {
+                    self.expect_word("COLUMN")?;
+                    false
+                };
+                self.expect_words(&["ACCESS", "CONTROL"])?;
+                actions.push(AlterAction::AccessControl { row, on });
+            } else if self.eat_word("ADD") {
+                if self.starts_period() {
+                    let (b, e) = self.period_definition()?;
+                    actions.push(AlterAction::AddPeriod(b, e));
+                    self.eat_sym(",");
+                    continue;
+                }
                 if self.is_word("PARTITION")
                     || self.is_words(&["PARTITIONING", "KEY"])
                     || self.is_word("MATERIALIZED")
@@ -356,7 +449,9 @@ impl Parser {
                         true
                     }
                 };
-                if self.eat_words(&["PRIMARY", "KEY"]) {
+                if self.eat_words(&["PERIOD", "SYSTEM_TIME"]) {
+                    actions.push(AlterAction::DropPeriod);
+                } else if self.eat_words(&["PRIMARY", "KEY"]) {
                     let cascade = cascade(self);
                     actions.push(AlterAction::DropPrimaryKey { cascade });
                 } else if self.is_word("CONSTRAINT")
@@ -399,7 +494,7 @@ impl Parser {
             self.eat_sym(",");
         }
         if actions.is_empty() {
-            if self.is_word("APPEND") || self.is_word("ACTIVATE") || self.is_word("DEACTIVATE") {
+            if self.is_word("APPEND") {
                 return Err(Self::unsupported("that ALTER TABLE attribute"));
             }
             return Err(self.expected("ADD, DROP or ALTER"));

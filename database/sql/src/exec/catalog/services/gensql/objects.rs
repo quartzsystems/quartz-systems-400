@@ -259,6 +259,17 @@ fn table(
             msgid: None,
         });
     };
+    // BLOCKED(rel): system-time columns and periods are not generated.
+    if let Some(t) = crate::exec::temporal::def_of(txn, desc.id)?
+        && (t.row_begin.is_some() || t.row_end.is_some() || t.trans_start.is_some())
+    {
+        return Err(SqlError::Unsupported {
+            what: format!(
+                "GENERATE_SQL of {}: a table with system-time columns",
+                o.name
+            ),
+        });
+    }
     let fields = fmt.format.fields.clone();
     let csts = query(
         txn,

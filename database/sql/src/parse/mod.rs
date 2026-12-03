@@ -1003,6 +1003,14 @@ impl Parser {
             }
             return Ok(Statement::SetPath(entries));
         }
+        if self.eat_words(&["CURRENT", "TEMPORAL", "SYSTEM_TIME"]) {
+            self.eat_sym("=");
+            let value = self.expr()?;
+            return Ok(Statement::SetRegister {
+                name: "CURRENT TEMPORAL SYSTEM_TIME",
+                value,
+            });
+        }
         for (words, name) in [
             (&["CURRENT", "DEGREE"][..], "CURRENT DEGREE"),
             (&["CURRENT_DEGREE"][..], "CURRENT DEGREE"),

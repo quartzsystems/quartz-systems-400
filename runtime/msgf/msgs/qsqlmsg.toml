@@ -1436,3 +1436,80 @@ id = "SQ16061"
 sev = 30
 text = "An XML value cannot be converted."
 help = "A value the path found does not convert to the column's type or to a number. Change the column's type or the path."
+
+[[msg]]
+id = "SQL0196"
+sev = 30
+text = "Column &1 cannot be dropped: &2."
+help = "A column of a versioned table or its history table, or a column of a table's SYSTEM_TIME period, stays while versioning or the period does. Drop the versioning or the period first."
+vars = ["*CHAR 128", "*CHAR 254"]
+
+[[msg]]
+id = "SQL0552"
+sev = 30
+text = "&1 is not authorized to &2."
+help = "The statement needs an authority the user does not have. Row permissions, column masks, access control and SECURED routines and triggers are the security administrator's: the user needs *SECADM special authority."
+vars = ["*CHAR 10", "*CHAR 254"]
+
+[[msg]]
+id = "SQL0593"
+sev = 30
+text = "Column &1 must be NOT NULL."
+help = "A row begin or row end column always has a value. Add NOT NULL to its definition."
+vars = ["*CHAR 128"]
+
+[[msg]]
+id = "SQ20471"
+sev = 30
+text = "The row does not satisfy the row permissions of &1."
+help = "An inserted or updated row must be one the row permissions of the table let the user see. Change the values, or have the security administrator change the permissions."
+vars = ["*CHAR 128"]
+
+[[msg]]
+id = "SQ20490"
+sev = 30
+text = "Versioning cannot be added to &1 (reason &2)."
+help = "Reason 1: the table is versioned already or is a history table. Reason 2: the table has no SYSTEM_TIME period or no transaction start ID column."
+vars = ["*CHAR 128", "*BIN 4"]
+
+[[msg]]
+id = "SQ20491"
+sev = 30
+text = "The SYSTEM_TIME period is not valid (reason &1)."
+help = "The period names the row begin column first and the row end column second, and a table has one SYSTEM_TIME period."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "SQ20523"
+sev = 30
+text = "&1 cannot be the history table of the table (reason &2)."
+help = "A history table is a table with the same columns as its table, in the same order, with the same names, types, lengths and null attributes, with no generated column and no period, and not versioned itself. Reason 1: not such a table; 4: a generated column; 5: a period, or the table itself; 7: another number of columns; 10: a column differs."
+vars = ["*CHAR 128", "*BIN 4"]
+
+[[msg]]
+id = "SQ20524"
+sev = 30
+text = "The period specification is not valid (reason &1)."
+help = "Reason 2: FOR SYSTEM_TIME follows a table that is not versioned. Reason 3: a bound is not a timestamp or date value. Reason 6: a period is given while CURRENT TEMPORAL SYSTEM_TIME is set."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "SQ20525"
+sev = 30
+text = "The statement is not allowed on a versioned table or its history table (reason &1)."
+help = "While versioning is on the history table follows its table: its columns change with the table's, it has no primary key or period, it is not dropped; the versioned table is not truncated or replaced and keeps its period. Drop the versioning first."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "SQ20528"
+sev = 30
+text = "A row of &1 was changed later than this unit of work began."
+help = "Another unit of work changed the row after this one took its system time, so its history would run backwards. Roll back and run the change again."
+vars = ["*CHAR 128"]
+
+[[msg]]
+id = "SQ20535"
+sev = 30
+text = "&1 is not changed while CURRENT TEMPORAL SYSTEM_TIME is set."
+help = "A data change of a versioned table is refused while the register holds a time. Set CURRENT TEMPORAL SYSTEM_TIME to NULL, or run with SYSTIME(*NO)."
+vars = ["*CHAR 128"]

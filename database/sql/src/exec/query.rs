@@ -50,6 +50,8 @@ pub(super) struct Scan {
     preds: Vec<Expr>,
     /// Not the right side of an outer join: predicates may be pushed.
     pushable: bool,
+    /// A versioned table read over a period (`temporal::scan`).
+    period: Option<super::temporal::scan::Period>,
 }
 
 /// The schema of a table's rows: the hidden RRN, then every field.
@@ -652,7 +654,12 @@ fn collect_scans(
     out: &mut Vec<Scan>,
 ) -> Result<()> {
     match t {
-        TableRef::Table { name, alias, .. } => {
+        TableRef::Table {
+            name,
+            alias,
+            period,
+            ..
+        } => {
             let alias = alias
                 .as_ref()
                 .map_or_else(|| name.name.value.clone(), |a| a.value.clone());
@@ -667,12 +674,15 @@ fn collect_scans(
                     alias,
                     preds: Vec::new(),
                     pushable,
+                    period: None,
                 });
                 return Ok(());
             }
             match ctx.resolve_table(txn, name) {
                 Ok(info) => {
                     let schema = Rc::new(table_schema(&info, &alias));
+                    let period =
+                        super::temporal::scan::period_of(txn, ctx, &info, period.as_deref())?;
                     out.push(Scan {
                         info: Some(info),
                         rows: None,
@@ -680,6 +690,7 @@ fn collect_scans(
                         schema,
                         preds: Vec::new(),
                         pushable,
+                        period,
                     });
                 }
                 Err(e) => {
@@ -688,6 +699,14 @@ fn collect_scans(
                     else {
                         return Err(e);
                     };
+                    if period.is_some() {
+                        return Err(super::temporal::reason(
+                            -20524,
+                            "428HY",
+                            2,
+                            format!("{name} is not a system-period temporal table"),
+                        ));
+                    }
                     out.push(Scan {
                         info: None,
                         rows: Some(Rc::new(rows)),
@@ -695,6 +714,7 @@ fn collect_scans(
                         schema: Rc::new(schema),
                         preds: Vec::new(),
                         pushable,
+                        period: None,
                     });
                 }
             }
@@ -1171,7 +1191,21 @@ fn scan_table(
     ctx.release_open();
     let (rows, ordered) = r?;
     let mut ev = Evaluator { ctx, params };
+    // Row and column access control: the permissions before the
+    // predicates, the masks over what passes.
+    let access = match &scan.info {
+        Some(t) if !explain_only => super::rcac::active(txn, t, ev.ctx.naming)?,
+        _ => None,
+    };
+    let rows = match &access {
+        Some(a) => super::rcac::permit_rows(txn, &mut ev, a, rows)?,
+        None => rows,
+    };
     let rows = filter_rows(txn, &mut ev, scan, outer, rows)?;
+    let rows = match (&access, &scan.info) {
+        (Some(a), Some(t)) => super::rcac::mask_rows(txn, &mut ev, t, a, rows)?,
+        _ => rows,
+    };
     // Read triggers, once the members are let go (`reads`).
     if !explain_only
         && let Some(t) = &scan.info
@@ -1220,6 +1254,21 @@ fn scan_table_in(
             .unwrap_or_default();
         return Ok((all, false));
     };
+    if let Some(p) = &scan.period {
+        if explain_only {
+            ev.ctx.explain.push(format!(
+                "SCAN {}/{} ({}) and its history over SYSTEM_TIME",
+                t.desc.library_name,
+                t.desc.name(),
+                scan.alias
+            ));
+            return Ok((Vec::new(), false));
+        }
+        return Ok((
+            super::temporal::scan::rows(txn, &mut ev, t, p, outer)?,
+            false,
+        ));
+    }
     let cands = candidates(txn, t);
     let rows_now = Member::open(txn, &t.desc, &t.member).map_or(0, |m| m.attr().record_count);
     let physical = t.desc.attr.kind != FileKind::Logical;
@@ -2510,6 +2559,7 @@ pub fn matching_rows(
         schema: schema.clone(),
         preds: Vec::new(),
         pushable: true,
+        period: None,
     }];
     let mut rest = Vec::new();
     if let Some(w) = cond {
@@ -2523,7 +2573,10 @@ pub fn matching_rows(
             }
         }
     }
+    // The rows a change chooses are read as stored: no masks.
+    let unmasked = super::rcac::unmasked();
     let (mut rows, _) = scan_table(txn, ctx, params, &scans[0], outer, &[], false)?;
+    drop(unmasked);
     if !rest.is_empty() {
         let mut ev = Evaluator { ctx, params };
         let mut kept = Vec::new();

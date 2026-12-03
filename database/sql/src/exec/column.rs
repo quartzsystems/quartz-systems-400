@@ -124,6 +124,26 @@ pub fn check_generated(c: &ast::ColumnDef) -> Result<()> {
             "42601",
             "GENERATED ALWAYS AS ( expects IDENTITY or an auditing value",
         )),
+        Some(Generated::RowBegin | Generated::RowEnd | Generated::TransStart)
+            if c.type_spec.data_type != DataType::Timestamp(12) =>
+        {
+            Err(err(
+                -683,
+                "42842",
+                format!(
+                    "column {} must be a TIMESTAMP(12) to hold a system time",
+                    c.name.value
+                ),
+            ))
+        }
+        Some(Generated::RowBegin | Generated::RowEnd) if !c.not_null => Err(err(
+            -593,
+            "42831",
+            format!(
+                "row begin and row end column {} must be NOT NULL",
+                c.name.value
+            ),
+        )),
         Some(Generated::RowChangeTimestamp { .. })
             if !matches!(c.type_spec.data_type, DataType::Timestamp(_)) =>
         {
@@ -201,7 +221,14 @@ pub fn entry_of(c: &ast::ColumnDef, f: &FieldDef) -> Result<Option<SqlColumn>> {
         match &c.generated {
             Some(Generated::RowChangeTimestamp { always }) => ColumnKind::RowChange(*always),
             Some(Generated::Audit { always, what }) => ColumnKind::Audit(*always, what.clone()),
-            Some(Generated::Expr(_)) | None => return Ok(None),
+            // System-time columns are the `TEMPORAL` entry's (`temporal`).
+            Some(
+                Generated::Expr(_)
+                | Generated::RowBegin
+                | Generated::RowEnd
+                | Generated::TransStart,
+            )
+            | None => return Ok(None),
         }
     };
     Ok(Some(SqlColumn {
@@ -278,6 +305,9 @@ pub fn set_counter(txn: &mut Txn<'_>, file: ObjectId, next: i128) -> Result<()> 
 pub struct Generation {
     /// `(field index, entry)`.
     pub cols: Vec<(usize, SqlColumn)>,
+    /// The system-time columns' fields (`temporal`): no value is given
+    /// them, the database stamps them.
+    pub system: Vec<usize>,
 }
 
 impl Generation {
@@ -292,7 +322,8 @@ impl Generation {
                 cols.push((i, c));
             }
         }
-        Ok(Self { cols })
+        let system = super::temporal::change::generated_fields(txn, t)?;
+        Ok(Self { cols, system })
     }
 
     /// Fill the generated columns of a row inserted (`insert`) or
@@ -306,6 +337,14 @@ impl Generation {
         insert: bool,
         overriding_system: bool,
     ) -> Result<()> {
+        for &i in &self.system {
+            if per_field[i].is_some() {
+                return Err(SqlError::IdentityValue {
+                    column: fields[i].name.to_string(),
+                });
+            }
+            per_field[i] = Some(super::temporal::change::placeholder(ctx));
+        }
         for (i, c) in &self.cols {
             let (always, value) = match &c.kind {
                 ColumnKind::RowChange(always) => (*always, {

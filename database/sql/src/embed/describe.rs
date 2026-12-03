@@ -576,6 +576,7 @@ fn tables_of(txn: &mut Txn<'_>, ctx: &SqlContext, st: &Statement) -> Tables {
         name: name.clone(),
         alias: None,
         columns: Vec::new(),
+        period: None,
     };
     match st {
         Statement::Select(q) => match &q.body {

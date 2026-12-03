@@ -219,6 +219,10 @@ impl Options {
                 .filter(|d| *d != sql::options::DecResult::default()),
             decfltrnd: sql::options::rounding(&self.decfltrnd),
             extind: self.extind.eq_ignore_ascii_case("*YES"),
+            systime_no: self
+                .other
+                .iter()
+                .any(|(k, v)| k == "SYSTIME" && v.eq_ignore_ascii_case("*NO")),
             ..sql::options::Settings::default()
         }
     }

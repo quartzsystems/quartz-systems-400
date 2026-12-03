@@ -9,6 +9,7 @@ pub mod ddl;
 pub mod expr;
 pub mod grant;
 pub mod query;
+pub mod rcac;
 pub mod routine;
 pub mod trigger;
 pub mod visit;
@@ -17,6 +18,7 @@ pub use ddl::*;
 pub use expr::*;
 pub use grant::*;
 pub use query::*;
+pub use rcac::*;
 pub use routine::*;
 pub use trigger::*;
 
@@ -316,6 +318,8 @@ pub enum Statement {
     CreateTrigger(Box<CreateTrigger>),
     /// `DROP TRIGGER`.
     DropTrigger(ObjectName),
+    /// A row permission or column mask statement.
+    Control(ControlStmt),
 }
 
 /// The mode of `LOCK TABLE`.

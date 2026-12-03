@@ -11,6 +11,7 @@ pub mod auth;
 pub mod cst;
 pub mod objects2;
 pub mod packages;
+pub mod periods;
 pub mod routines;
 pub mod services;
 pub mod sys;
@@ -71,6 +72,10 @@ const PROVIDERS: &[Provider] = &[
     Provider {
         has: packages::has,
         table: packages::virtual_table,
+    },
+    Provider {
+        has: periods::has,
+        table: periods::virtual_table,
     },
 ];
 

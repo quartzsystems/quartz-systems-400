@@ -49,6 +49,12 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, r: &CreateRoutine) -> Res
         check_function(r)?;
     }
     let o = &r.options;
+    // `SECURED` is the security administrator's to give; masks are
+    // applied as rows are read, before any function sees them, so it
+    // changes nothing else here.
+    if o.other.iter().any(|w| w == "SECURED") {
+        super::super::rcac::check_secadm(txn, ctx, "create a SECURED routine")?;
+    }
     if let Some(s) = &o.specific
         && let Some(ss) = &s.schema
         && Some(ss) != r.name.schema.as_ref()
@@ -399,6 +405,10 @@ pub(crate) fn commit_option(opts: &[(String, String)]) -> Result<Option<db::cmt:
     for (k, v) in opts {
         match k.as_str() {
             "COMMIT" => return Ok(crate::embed::commit_level(v)),
+            // The register applies in a routine as in its caller.
+            "SYSTIME" if v.trim_start_matches('*').eq_ignore_ascii_case("NO") => {
+                return Err(unsupported("SET OPTION SYSTIME = *NO in a routine"));
+            }
             "DATFMT" | "DATSEP" | "TIMFMT" | "TIMSEP" | "DECMPT" | "SRTSEQ" | "LANGID"
             | "DLYPRP" | "USRPRF" | "DYNUSRPRF" | "ALWCPYDTA" | "CLOSQLCSR" | "DBGVIEW"
             | "OUTPUT" | "TGTRLS" | "NAMING" | "SQLPATH" | "ALWBLK" | "DECRESULT"

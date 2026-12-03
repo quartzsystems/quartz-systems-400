@@ -71,6 +71,7 @@ pub(crate) fn truncate(
     t: &Truncate,
 ) -> Result<u64> {
     let info = ctx.resolve_table(txn, &t.table)?;
+    super::temporal::no_truncate(txn, info.id)?;
     // `RESTART IDENTITY`: the identity column starts again at its START.
     let restart = if t.restart_identity {
         let kept = db::sqlinf::seq::columns(txn, info.id)?

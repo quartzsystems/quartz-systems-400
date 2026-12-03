@@ -176,6 +176,14 @@ name = "sqldsp"
 required-features = ["lower"]
 
 [[test]]
+name = "rcac"
+required-features = ["lower"]
+
+[[test]]
+name = "temporal"
+required-features = ["lower"]
+
+[[test]]
 name = "trigger"
 required-features = ["lower"]
 

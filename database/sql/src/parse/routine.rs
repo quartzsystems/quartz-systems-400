@@ -375,7 +375,9 @@ impl Parser {
         } else if self.eat_word("CARDINALITY") {
             let n = self.integer()?;
             o.other.push(format!("CARDINALITY {n}"));
-        } else if self.eat_words(&["NOT", "SECURED"]) || self.eat_word("SECURED") {
+        } else if self.eat_words(&["NOT", "SECURED"]) {
+            o.other.push("NOT SECURED".into());
+        } else if self.eat_word("SECURED") {
             o.other.push("SECURED".into());
         } else if self.eat_words(&["ALLOW", "DEBUG", "MODE"])
             || self.eat_words(&["DISALLOW", "DEBUG", "MODE"])

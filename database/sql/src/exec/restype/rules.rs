@@ -123,10 +123,29 @@ pub fn builtin(name: &str, given: &[Option<SqlType>], exprs: &[Expr]) -> Option<
         }
         "NOW" => SqlType::timestamp(6, false),
         "CARDINALITY" | "MAX_CARDINALITY" => SqlType::bigint(true),
-        "LENGTH" | "CHAR_LENGTH" | "CHARACTER_LENGTH" | "OCTET_LENGTH" | "YEAR" | "MONTH"
-        | "DAY" | "DAYOFMONTH" | "HOUR" | "MINUTE" | "SECOND" | "MICROSECOND" | "DAYS"
-        | "POSSTR" | "LOCATE" | "POSITION" | "DAYOFWEEK" | "DAYOFWEEK_ISO" | "DAYOFYEAR"
-        | "WEEK" | "LEAP" | "JULIAN_DAY" => SqlType::int(null),
+        "LENGTH"
+        | "CHAR_LENGTH"
+        | "CHARACTER_LENGTH"
+        | "OCTET_LENGTH"
+        | "YEAR"
+        | "MONTH"
+        | "DAY"
+        | "DAYOFMONTH"
+        | "HOUR"
+        | "MINUTE"
+        | "SECOND"
+        | "MICROSECOND"
+        | "DAYS"
+        | "POSSTR"
+        | "LOCATE"
+        | "POSITION"
+        | "DAYOFWEEK"
+        | "DAYOFWEEK_ISO"
+        | "DAYOFYEAR"
+        | "WEEK"
+        | "LEAP"
+        | "JULIAN_DAY"
+        | "VERIFY_GROUP_FOR_USER" => SqlType::int(null),
         "POWER" | "POW" | "SQRT" => SqlType::double(null),
         "BOOLEAN" => SqlType::boolean(null),
         "DECIMAL" | "DEC" | "ZONED" => {

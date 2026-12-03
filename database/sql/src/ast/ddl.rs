@@ -52,6 +52,12 @@ pub enum Generated {
     },
     /// `AS (expression)`.
     Expr(Box<Expr>),
+    /// `AS ROW BEGIN`: the system time the row was last written.
+    RowBegin,
+    /// `AS ROW END`: when the row stopped being current.
+    RowEnd,
+    /// `AS TRANSACTION START ID`.
+    TransStart,
     /// An auditing column (7.3): `AS (DATA CHANGE OPERATION)`,
     /// `AS (SESSION_USER)` and the other special registers IBM allows.
     Audit {
@@ -199,6 +205,8 @@ pub struct CreateTable {
     pub volatile: Option<bool>,
     /// `IN schema` was given: Db2 for i ignores it with `SQL20367`.
     pub in_schema: bool,
+    /// `PERIOD [FOR] SYSTEM_TIME (begin, end)`.
+    pub period: Option<(Ident, Ident)>,
 }
 
 /// One `ALTER TABLE` action.
@@ -243,6 +251,28 @@ pub enum AlterAction {
     DropPrimaryKey {
         /// `CASCADE` (the default): dependent foreign keys go too.
         cascade: bool,
+    },
+    /// `ADD PERIOD [FOR] SYSTEM_TIME (begin, end)`.
+    AddPeriod(Ident, Ident),
+    /// `DROP PERIOD SYSTEM_TIME`.
+    DropPeriod,
+    /// `ADD VERSIONING USE HISTORY TABLE name [ON DELETE ADD EXTRA ROW]`:
+    /// alone in its statement.
+    AddVersioning {
+        /// The history table.
+        history: ObjectName,
+        /// `ON DELETE ADD EXTRA ROW`.
+        extra_row: bool,
+    },
+    /// `DROP VERSIONING`: alone in its statement.
+    DropVersioning,
+    /// `ACTIVATE` (true) or `DEACTIVATE` `ROW` (`row`) or `COLUMN` access
+    /// control.
+    AccessControl {
+        /// Row access control, else column.
+        row: bool,
+        /// `ACTIVATE`.
+        on: bool,
     },
     /// `DROP CONSTRAINT | UNIQUE | FOREIGN KEY | CHECK name [CASCADE | RESTRICT]`.
     DropConstraint {

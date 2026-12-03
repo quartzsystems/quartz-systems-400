@@ -193,6 +193,7 @@ pub fn change(
             name: name.clone(),
             alias: Some(alias.clone()),
             columns: Vec::new(),
+            period: None,
         }],
         where_clause: cond,
         group_by: Vec::new(),

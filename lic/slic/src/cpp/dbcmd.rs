@@ -366,7 +366,7 @@ fn cpysrcf(system: &mut System, parms: &Parms) -> Result<String, String> {
 /// control, naming, `ERRLVL` and `DFTRDBCOL`: each checked against what
 /// the engine does, a value it would not honour refused (`SQL0084`).
 /// `ALWCPYDTA`, `ALWBLK`, `DLYPRP`, `LANGID` (with `SRTSEQ(*HEX)`),
-/// `SYSTIME`, `TGTRLS` and the listing options have no effect here.
+/// `TGTRLS` and the listing options have no effect here.
 const CHECKED_OPTIONS: &[&str] = &[
     "DATFMT",
     "DATSEP",
@@ -521,6 +521,7 @@ fn run_settings(parms: &Parms, system: &System) -> sql::options::Settings {
             _ => crate::svc::db::job_decimal_comma(system),
         },
         decresult,
+        systime_no: word("SYSTIME") == "*NO",
         ..sql::options::Settings::default()
     }
 }

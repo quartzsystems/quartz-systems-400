@@ -310,7 +310,9 @@ pub(crate) fn write_rows(
     rows: Vec<Vec<Option<Value>>>,
 ) -> Result<u64> {
     let t = t.clone();
+    super::temporal::change::check(txn, ctx, &t, db::trg::Event::Insert)?;
     let gn = super::column::Generation::of(txn, &t)?;
+    let access = super::rcac::active(txn, &t, ctx.naming)?;
     let mut o = ctx.open(txn, &t, Usage::OUTPUT)?;
     let mut n = 0u64;
     let mut result = Ok(());
@@ -336,6 +338,10 @@ pub(crate) fn write_rows(
         )
         .and_then(|()| build_record(txn, &t, &per_field, None))
         .and_then(|(rec, nulls)| {
+            if let Some(a) = &access {
+                let mut ev = Evaluator { ctx, params };
+                super::rcac::check_row(txn, &mut ev, &t, a, &rec, &nulls)?;
+            }
             o.write(txn, &rec, &nulls)?;
             Ok((rec, nulls))
         });
@@ -497,6 +503,7 @@ fn change(
         return super::trigger::instead::change(txn, ctx, params, &v, (table, alias), w, set);
     }
     let t = ctx.resolve_table(txn, table)?;
+    super::temporal::change::check(txn, ctx, &t, event)?;
     let alias = alias.map_or_else(|| table.name.value.clone(), |a| a.value.clone());
     // A column set that the table lacks is refused before any row is read
     // (`SQL0206`), however many rows there are.
@@ -634,6 +641,11 @@ fn change_rows(
     } else {
         super::column::Generation::default()
     };
+    let access = if set.is_some() {
+        super::rcac::active(txn, t, ctx.naming)?
+    } else {
+        None
+    };
     let mut ev = Evaluator { ctx, params };
     let mut n = 0u64;
     for r in rows {
@@ -692,6 +704,9 @@ fn change_rows(
                 )?;
                 let (rec, nulls) =
                     build_record(txn, t, &per_field, Some((&current.data, &current.null_map)))?;
+                if let Some(a) = &access {
+                    super::rcac::check_row(txn, &mut ev, t, a, &rec, &nulls)?;
+                }
                 o.update(txn, &rec, &nulls)?;
                 release_lobs(txn, t, &current.data, Some(&rec))?;
             }
@@ -791,6 +806,7 @@ pub fn merge(
         });
     }
     let t = ctx.resolve_table(txn, &m.target)?;
+    super::temporal::change::check(txn, ctx, &t, db::trg::Event::Insert)?;
     let alias = m
         .alias
         .as_ref()

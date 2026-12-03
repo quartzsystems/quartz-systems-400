@@ -1208,6 +1208,13 @@ registered functions govern what QS/400 does not have (Tivoli
 directory server, clusters, Management Central, job and disk watchers)
 or is already `*PUBLIC *EXCLUDE` (service dumps and traces).
 
+IBM's `QIBM_DB_SECADM` (7.2 and later) governs row and column access
+control; V7R1M0's registry has no such function, so the `*SECADM`
+special authority stands for it. Creating, changing or dropping a row
+permission or column mask, `ACTIVATE` or `DEACTIVATE ROW|COLUMN ACCESS
+CONTROL`, and a `SECURED` function or trigger need it (`SQL0552`);
+`*ALLOBJ` alone is not enough, as on IBM i (docs/SQL.md §9a).
+
 ### Security attributes
 
 `CHGSECA UID() GID()` (`*SECADM`) sets where generated user and group

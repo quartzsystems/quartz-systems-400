@@ -54,6 +54,8 @@ pub(super) fn columns(alias: &str) -> Vec<ColInfo> {
         vc(alias, "TABLE_DEFINER", 128, true),
         c("MQT_RESTORE_DEFERRED", 1, true),
         c("ROUNDING_MODE", 1, true),
+        c("CONTROL", 1, false),
+        c("TEMPORAL_TYPE", 1, false),
     ]
 }
 
@@ -95,6 +97,11 @@ pub(super) fn rows(
         let view =
             d.attr.kind == FileKind::Logical || crate::exec::view::definition(txn, d.id).is_some();
         let insert = !view || insertable(txn, d);
+        let info = if d.header.sql.is_none() {
+            None
+        } else {
+            db::sqlinf::load(txn, d.id).ok().flatten()
+        };
         rows.push(row(&RowParts {
             sql: m.sql.clone(),
             owner: owner.clone(),
@@ -119,6 +126,8 @@ pub(super) fn rows(
             select_omit,
             insertable: insert,
             definer: owner,
+            control: crate::exec::rcac::control_letter(info.as_ref()),
+            temporal: crate::exec::temporal::temporal_type(info.as_ref()),
         }));
     }
     rows.extend(alias_rows(txn, ctx)?);
@@ -144,6 +153,10 @@ struct RowParts {
     select_omit: bool,
     insertable: bool,
     definer: String,
+    /// `CONTROL`: `R` row, `C` column, `B` both access controls active.
+    control: &'static str,
+    /// `TEMPORAL_TYPE`.
+    temporal: &'static str,
 }
 
 fn row(p: &RowParts) -> Row {
@@ -182,6 +195,8 @@ fn row(p: &RowParts) -> Row {
         s(p.definer.clone()),
         Value::Null,
         Value::Null,
+        s(p.control),
+        s(p.temporal),
     ]
 }
 
@@ -252,6 +267,8 @@ fn alias_rows(txn: &mut Txn<'_>, ctx: &SqlContext) -> Result<Vec<Row>> {
                 select_omit: false,
                 insertable: false,
                 definer: String::new(),
+                control: " ",
+                temporal: "N",
             }));
         }
     }

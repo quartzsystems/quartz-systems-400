@@ -111,6 +111,18 @@ pub enum JoinKind {
     Cross,
 }
 
+/// `FOR SYSTEM_TIME` of a table reference: the rows a system-period
+/// temporal table had over a time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SystemTime {
+    /// `AS OF e`.
+    AsOf(Expr),
+    /// `FROM e1 TO e2`.
+    FromTo(Expr, Expr),
+    /// `BETWEEN e1 AND e2`.
+    Between(Expr, Expr),
+}
+
 /// A table reference in `FROM`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TableRef {
@@ -123,6 +135,8 @@ pub enum TableRef {
         alias: Option<Ident>,
         /// Column names.
         columns: Vec<Ident>,
+        /// `FOR SYSTEM_TIME ...` after the name.
+        period: Option<Box<SystemTime>>,
     },
     /// A derived table.
     Subquery {

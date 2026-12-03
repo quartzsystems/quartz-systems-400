@@ -8,7 +8,7 @@
 use super::Parser;
 use crate::ast::{
     Expr, Ident, JoinKind, Literal, OrderItem, Query, QueryBody, Select, SelectItem, SetOp,
-    TableRef,
+    SystemTime, TableRef,
 };
 use crate::error::{Result, SqlError};
 use crate::lex::Tok;
@@ -422,6 +422,7 @@ impl Parser {
             return Ok(t);
         }
         let name = self.object_name()?;
+        let period = self.system_time()?;
         let alias = self.alias()?;
         self.expose(&name, alias.as_ref());
         let columns = if alias.is_some() {
@@ -433,7 +434,31 @@ impl Parser {
             name,
             alias,
             columns,
+            period,
         })
+    }
+
+    /// `FOR SYSTEM_TIME AS OF e | FROM e TO e | BETWEEN e AND e`.
+    fn system_time(&mut self) -> Result<Option<Box<SystemTime>>> {
+        if !(self.is_word("FOR") && self.is_word_at(1, "SYSTEM_TIME")) {
+            return Ok(None);
+        }
+        self.advance();
+        self.advance();
+        let p = if self.eat_words(&["AS", "OF"]) {
+            SystemTime::AsOf(self.expr()?)
+        } else if self.eat_word("FROM") {
+            let a = self.expr()?;
+            self.expect_word("TO")?;
+            SystemTime::FromTo(a, self.expr()?)
+        } else {
+            self.expect_word("BETWEEN")?;
+            // `AND` ends the first value.
+            let a = self.additive()?;
+            self.expect_word("AND")?;
+            SystemTime::Between(a, self.additive()?)
+        };
+        Ok(Some(Box::new(p)))
     }
 
     fn optional_ident_list(&mut self) -> Result<Vec<Ident>> {

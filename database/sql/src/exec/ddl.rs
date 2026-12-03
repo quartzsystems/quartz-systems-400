@@ -469,6 +469,7 @@ pub fn create_table_def(
         .collect();
     super::udt::column::record(txn, id, &typed, db::sqlinf::Kind::Table, ctx.clock())?;
     super::column::create(txn, ctx, id, t)?;
+    super::temporal::create(txn, ctx, id, t)?;
     // The constraints: the columns' own, then the table's, numbered
     // in that order.
     let rf = file::describe(txn, id)?.formats[0].format.clone();

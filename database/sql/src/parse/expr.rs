@@ -407,6 +407,10 @@ impl Parser {
                         self.advance();
                         Register::DecfloatRounding
                     }
+                    "TEMPORAL" if self.is_word_at(1, "SYSTEM_TIME") => {
+                        self.advance();
+                        Register::Named("CURRENT TEMPORAL SYSTEM_TIME")
+                    }
                     "IMPLICIT" if self.is_words(&["IMPLICIT", "XMLPARSE", "OPTION"]) => {
                         self.advance();
                         self.advance();

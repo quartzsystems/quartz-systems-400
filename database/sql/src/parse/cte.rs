@@ -300,6 +300,7 @@ fn substitute_table(t: &mut TableRef, ctes: &[Cte]) {
             name,
             alias,
             columns,
+            period: None,
         } if name.schema.is_none() => {
             // The last definition of a name is the one in scope.
             if let Some((cname, ccols, def)) = ctes

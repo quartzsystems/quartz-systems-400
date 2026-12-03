@@ -56,3 +56,4 @@ ddl/CATCOL1   # engine: a column the table lacks is looked for only as rows are 
 ddl/CATCOL2   # engine: ROWID columns refused SQL0084 (the primary makes them)
 types/XMLPUB1   # engine: an XML result describes as CLOB, not XML (QS/400 has no XML type); an XMLTABLE error found as rows are fetched comes at OPEN here; XMLAGG(...) IS NULL is SQL0122 on pub400 and runs here
 types/XMLPUB2   # engine: as types/XMLPUB1 (CLOB for XML, errors at OPEN, XMLGROUP(...) IS NULL SQL0122 on pub400)
+query/TEMPORAL1   # oracle: the register's value is the time of capture; the kit's frozen clock stamps rows at the bounds' own time, so FROM ... TO and the register leave them out; system schema names padded to the capture library's length

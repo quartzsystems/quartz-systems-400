@@ -235,6 +235,12 @@ pub(super) fn rows(
         } else {
             Vec::new()
         };
+        // System-time columns: Q row begin, R row end, X transaction start ID.
+        let system = if by_sql && !view {
+            crate::exec::temporal::def_of(txn, d.id).ok().flatten()
+        } else {
+            None
+        };
         let updatable = if view {
             match crate::exec::view::definition(txn, d.id) {
                 Some((v, _)) => !v.read_only,
@@ -248,7 +254,14 @@ pub(super) fn rows(
             let udt = typed.iter().find(|c| c.field == f.name);
             let g = generated.iter().find(|c| c.field == f.name);
             let sh = shape(f);
+            let sys = system.as_ref().and_then(|t| {
+                [(t.row_begin, "Q"), (t.row_end, "R"), (t.trans_start, "X")]
+                    .into_iter()
+                    .find(|(n, _)| *n == Some(f.name))
+                    .map(|(_, c)| c)
+            });
             let (has_default, default) = match (&f.default, g.map(|g| &g.kind)) {
+                _ if sys.is_some() => (sys.expect("some"), Value::Null),
                 (_, Some(ColumnKind::Identity(_))) => ("I", Value::Null),
                 (_, Some(ColumnKind::RowChange(_))) => ("E", Value::Null),
                 _ if view => ("N", Value::Null),

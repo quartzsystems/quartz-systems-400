@@ -45,6 +45,7 @@ pub mod opnqryf;
 pub(crate) mod plan;
 pub mod qtemp;
 pub mod query;
+pub mod rcac;
 pub mod reads;
 pub mod rename;
 mod savepoint;
@@ -57,6 +58,7 @@ pub mod seq;
 mod sort;
 pub mod spill;
 pub mod table;
+pub mod temporal;
 pub mod trigger;
 pub mod udt;
 pub mod var;
@@ -938,6 +940,7 @@ impl SqlContext {
         if let Some(c) = cmt {
             o.set_commit(c);
         }
+        temporal::change::set_clock(self, &mut o);
         if let Some(c) = self.trigger_caller() {
             o.set_trigger_mode(db::trg::Mode::Call(c));
         }
@@ -1231,6 +1234,7 @@ impl Prepared {
             Statement::CreateType(t) => udt::create(txn, ctx, t).map(|()| Outcome::Done),
             Statement::CreateTrigger(t) => trigger::create(txn, ctx, t).map(|()| Outcome::Done),
             Statement::DropTrigger(name) => trigger::drop(txn, ctx, name).map(|()| Outcome::Done),
+            Statement::Control(c) => rcac::run(txn, ctx, c).map(|()| Outcome::Done),
             Statement::DropType { name } => udt::drop(txn, ctx, name).map(|()| Outcome::Done),
             Statement::DropTable { name, restrict, .. }
             | Statement::DropView { name, restrict, .. } => {
@@ -1428,6 +1432,7 @@ pub fn statement_name(s: &Statement) -> &'static str {
         Statement::DropType { .. } => "DROP TYPE",
         Statement::CreateTrigger(_) => "CREATE TRIGGER",
         Statement::DropTrigger(_) => "DROP TRIGGER",
+        Statement::Control(c) => rcac::statement_type(c),
         Statement::DropTable { .. } => "DROP TABLE",
         Statement::CreateIndex(_) => "CREATE INDEX",
         Statement::DropIndex(_) => "DROP INDEX",
@@ -1518,6 +1523,15 @@ impl From<db::DbError> for SqlError {
                 }
             }
             D::CommitNeedsJournal { .. } => Self::NotJournaled {
+                what: e.to_string(),
+            },
+            // Reason code 3: a versioned table's change needs its history.
+            D::VersioningNeedsJournal { .. } => Self::NotJournaled {
+                what: format!("{e} (reason 3)"),
+            },
+            D::SystemTimeConflict { .. } => Self::Coded {
+                code: -20528,
+                state: "57062",
                 what: e.to_string(),
             },
             D::DataMapping { .. } => Self::Conversion {

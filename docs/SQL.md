@@ -59,6 +59,9 @@ stands.
 | `DROP SCHEMA [RESTRICT \| CASCADE]` | supported | primary (SQL0204 only) | `ddl/DROPRES` |
 | `ALTER TABLE` ADD/DROP/ALTER COLUMN (SET DATA TYPE, SET/DROP DEFAULT, SET/DROP NOT NULL, SET GENERATED, RESTART, DROP IDENTITY), ADD/DROP CONSTRAINT | partial: SET DATA TYPE of a constraint key column refused SQL0084; indexes, views and logical files over the table are kept and follow it (§4, "Dependents of an altered table") | primary | `integrity/CSTALTER`, `integrity/IDENTITY`, `ddl/ALTDEP1`, `ddl/ALTDEP2`, `sql::alter_deps` |
 | `ALTER TABLE ... ADD/DROP PARTITION`, materialized query tables | refused SQL0084 | none | `sql::integrity` |
+| System-period temporal tables: `ROW BEGIN`, `ROW END`, `TRANSACTION START ID` columns (`GENERATED ALWAYS`, `TIMESTAMP(12)`, the type optional), `PERIOD SYSTEM_TIME (b, e)` on `CREATE TABLE` and `ALTER TABLE ADD PERIOD`, `DROP PERIOD SYSTEM_TIME` | supported; SQL0593, SQL0683, SQL0798 (a value given), SQL0574, SQL0190, SQL0196, SQ20491 with IBM's reason codes; rows there when the columns are added get `0001-01-01` and `9999-12-30` (QS/400's reading) | pub400 | `sql --test temporal`, `query/TEMPORAL1` |
+| `ALTER TABLE ... ADD VERSIONING USE HISTORY TABLE h [ON DELETE ADD EXTRA ROW]`, `DROP VERSIONING` | supported: the history table checked as pub400 (SQ20523 reasons 1, 4, 5, 7, 10; SQ20490); every update and delete of the table, from SQL or record-level I/O, writes the old row to the history table in the same transaction, the system times stamped by the database (one time per commit cycle under commitment control); an update or delete needs the table and its history table journaled (SQL7008 reason 3, the history table named first); SQ20525, SQ20535 (51046), SQL0150, SQL0156 as pub400; a history table in another schema refused SQL0084 (BLOCKED(rel): a pair crosses libraries in save and restore) | pub400 | `sql --test temporal` |
+| `CREATE [OR REPLACE] PERMISSION ... FOR ROWS WHERE ... ENFORCED FOR ALL ACCESS [ENABLE\|DISABLE]`, `CREATE [OR REPLACE] MASK ... FOR COLUMN c RETURN ...`, `ALTER PERMISSION/MASK ... ENABLE\|DISABLE\|REGENERATE`, `DROP PERMISSION/MASK`; `ALTER TABLE ... ACTIVATE\|DEACTIVATE ROW\|COLUMN ACCESS CONTROL` | supported: kept with the table (`*SQLINF` tag 22); activating row access control adds the implicit `QIBM_DEFAULT_table_schema` permission (`1 = 0`), as IBM; permissions filter the rows every query, `UPDATE`, `DELETE` and `MERGE` reads; masks replace the values a query returns; an inserted or updated row a permission does not let be seen SQ20471 (22542); needs `*SECADM` (§9a), SQL0552; a permission or mask in another schema than its table refused SQL0084 (BLOCKED(rel)) | pub400 | `sql --test rcac` |
 | `LABEL ON`, `COMMENT ON` (tables, views, indexes, aliases, columns incl. the list form without `COLUMN`, sequences, triggers); `COMMENT` kept as the long comment apart from the label | supported; SQL0107 past 50/60/2000 characters, SQL0205, SQL0159 | primary | `ddl/SHOPLBL1`, `ddl/SHOPCOM1`, `ddl/CATCOL1` |
 | `RENAME TABLE/INDEX` (`TO SYSTEM NAME`, `FOR SYSTEM NAME`) | supported; refused SQL0084 for an object other views read | primary, pub400 | `ddl/RENAME`, `ddl/SYSNAME` |
 | `COMMIT`, `ROLLBACK` | supported | primary | |
@@ -159,6 +162,7 @@ stands.
 | `FINAL TABLE`, `NEW TABLE` of `INSERT` | supported; of `UPDATE/DELETE/MERGE` SQL0199, as pub400 | pub400 | `query/CHANGES` |
 | `MERGE` with a joined source, `DELETE` with a correlated subquery | supported | pub400 | `query/CHANGES` |
 | `UPDATE ... FROM` | refused SQL0199, as pub400 | pub400 | `query/CHANGES` |
+| `FOR SYSTEM_TIME AS OF t`, `FROM t1 TO t2`, `BETWEEN t1 AND t2` after a table name | supported: the current rows and the history table's whose period meets the time (begin inclusive, end exclusive; `BETWEEN` includes its upper bound; an empty period meets nothing); SQ20524 reasons 2, 3, 6 and SQL0206 for `NULL`, as pub400; after a view refused SQL0084 (BLOCKED(rel)) | pub400 | `sql --test temporal` |
 
 ## 4. DDL details
 
@@ -212,7 +216,7 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | `RAND`, `GENERATE_UNIQUE` | partial: RAND's sequence is not IBM's; GENERATE_UNIQUE is 13 bytes and rising but not IBM's layout | none | |
 | `SYSTOOLS.SPLIT` | supported | pub400 | `query/JOINS` |
 | `ENCRYPT_AES`, `ENCRYPT_RC2`, `ENCRYPT_TDES`, `DECRYPT_*`, `GETHINT` | refused SQL0084: IBM's encrypted layout is unpublished, so nothing made here could be read there | pub400 | |
-| `VERIFY_GROUP_FOR_USER` | refused SQL0084 | pub400 | |
+| `VERIFY_GROUP_FOR_USER` | supported: 1 when the profile is one of the names or a member of one of the groups named; SQL0170 with fewer than two arguments | pub400 | `sql --test rcac` |
 | `TRIM_ARRAY`, `CARDINALITY`, `MAX_CARDINALITY` | supported in SQL procedures (§2) | primary | `sqlpl/ARRAYS` |
 | `ASINH`, `ACOSH`, `DATE_TRUNC`, `DATE_PART`, `DAYS_BETWEEN` and the other `_BETWEEN`, `INITCAP`, `LEN`, `TO_MULTI_BYTE`, `RAWTOHEX`, `EBCDIC_CHR` | SQL0204, as pub400 answers | pub400 | |
 | Aggregates `COUNT`, `COUNT_BIG`, `SUM`, `AVG`, `MIN`, `MAX`, with `DISTINCT` everywhere | supported, typed as IBM (AVG of DEC(9,2) is scale 24) | primary | `kit/BASIC` |
@@ -228,6 +232,7 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 |---|---|---|---|
 | `CURRENT DATE/TIME/TIMESTAMP`, `CURRENT SCHEMA`, `CURRENT PATH`, `USER`, `CURRENT USER`, `SESSION_USER`, `SYSTEM_USER` | supported | pub400 | `query/REGISTERS` |
 | `CURRENT SERVER`, `CURRENT TIMEZONE`, `CURRENT DEGREE`, `CURRENT DECFLOAT ROUNDING MODE`, `CURRENT IMPLICIT XMLPARSE OPTION`, `CURRENT CLIENT_*`; `SET` of `DEGREE`, `DECFLOAT ROUNDING MODE`, `IMPLICIT XMLPARSE OPTION`, `PATH` | supported; `CURRENT TIMEZONE` is 0 until the job's offset is set | pub400 | `query/REGISTERS` |
+| `CURRENT TEMPORAL SYSTEM_TIME`, `SET CURRENT TEMPORAL SYSTEM_TIME` | supported: a query of a versioned table reads `AS OF` it; a change of one while it is set SQ20535; a period written beside it SQ20524 reason 6; not applied under `SYSTIME(*NO)` (§9) | pub400 | `sql --test temporal` |
 | `QSYS2.JOB_NAME`, `QSYS2.PROCESS_ID`, `QSYS2.SERVER_MODE_JOB_NAME`, `QSYS2.THREAD_ID`, `SYSIBM.CLIENT_*` | partial: null until the job fills them (wired with the job's SQL session) | pub400 | `query/REGISTERS` |
 
 ## 7. Data types
@@ -277,13 +282,14 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 
 | View | Status | Oracle | Test |
 |---|---|---|---|
-| `QSYS2.SYSCOLUMNS` (IBM's 39 columns in 7.1 order: `LONG_COMMENT`, `IDENTITY_*`, `NUMERIC_PRECISION_RADIX`, `HIDDEN`, IBM's type names, lengths, CCSIDs, defaults, headings), `SYSTABLES` (30 columns), `SYSINDEXES`, `SYSVIEWS` (NVARCHAR and NCLOB types), `SYSSCHEMAS`, `SYSKEYS`, `SYSVIEWDEP`, `SYSTABLESTAT`, `SYSPARTITIONSTAT` | supported; `COLUMN_EXPRESSION` null; MQT columns null | primary | `ddl/CATCOL1`, `ddl/CATCOL2`, `ddl/SHOPNUM1`, `ddl/LONGNAME`, `ddl/VIEWQRY` |
+| `QSYS2.SYSCOLUMNS` (IBM's 39 columns in 7.1 order: `LONG_COMMENT`, `IDENTITY_*`, `NUMERIC_PRECISION_RADIX`, `HIDDEN`, IBM's type names, lengths, CCSIDs, defaults, headings), `SYSTABLES` (30 columns, then 7.5's `CONTROL` and `TEMPORAL_TYPE`), `SYSINDEXES`, `SYSVIEWS` (NVARCHAR and NCLOB types), `SYSSCHEMAS`, `SYSKEYS`, `SYSVIEWDEP`, `SYSTABLESTAT`, `SYSPARTITIONSTAT` | supported; `COLUMN_EXPRESSION` null; MQT columns null | primary | `ddl/CATCOL1`, `ddl/CATCOL2`, `ddl/SHOPNUM1`, `ddl/LONGNAME`, `ddl/VIEWQRY` |
 | `QSYS2.SYSCST`, `SYSCSTCOL`, `SYSKEYCST`, `SYSCHKCST`, `SYSREFCST`, `SYSCSTDEP`, `SYSSEQUENCES` | supported with the oracle's columns | primary | `integrity/CSTBASIC`, `integrity/SEQUENCE` |
 | `QSYS2.SYSROUTINES`, `SYSPROCS`, `SYSFUNCS`, `SYSPARMS`, `SYSROUTINEDEP` | supported (`PARSE_TREE`, `PARM_ARRAY` empty) | primary | `sqlpl/CATALOG` |
 | `QSYS2.SYSVARIABLES`, `SYSTYPES`, `SYSTRIGGERS`, `SYSTRIGDEP`, `SYSTRIGUPD` | supported; LOB catalog columns are VARGRAPHIC where IBM has NCLOB; `SYSTRIGGERS.SQL_PATH` null | primary | `objects2/VARIABLE`, `trigger/TRGCAT` |
 | `QSYS2.SYSTRIGCOL` | partial: transition variables and INSERT target columns; other tables' columns not listed | primary | `trigger/TRGCAT` |
 | `QSYS2.SYSVARIABLEDEP`, `SYSJARCONTENTS`, `SYSJAROBJECTS` | present, empty | primary (columns) | `objects2/TYPES` |
 | `QSYS2.SYSTABAUTH` | supported | pub400 | `sql::objects` |
+| `QSYS2.SYSPERIODS`, `SYSHISTORYTABLES`, `SYSCONTROLS`, `SYSCONTROLSDEP` | supported with pub400's columns; `RULETEXT` is VARGRAPHIC(2000) where IBM has NCLOB; `SYSCONTROLSDEP` lists the table's columns a rule names | pub400 | `sql --test temporal`, `sql --test rcac` |
 | `QSYS2.SYSCOLAUTH` | present, always empty: BLOCKED(rel), the store keeps no column authorities | pub400 | `sql::objects` |
 | `QSYS2.SYSPACKAGE`, `SYSPACKAGESTAT` | supported over every library's `*SQLPKG`; the precompile options, sort sequence, use counts and SQL path a package does not keep are null | primary (columns) | `sql::exec::catalog::packages`, step 132 `sqlpkg` |
 | Catalog views in a schema (`CREATE SCHEMA`) | partial: the QSYS2 views above only | none | |
@@ -330,7 +336,7 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | `DNS_LOOKUP` | partial: the system resolver; `DOMAIN_SERVER` refused SQL0084 | pub400 (shape) | `sql::services` |
 | `SYSTOOLS.CHANGE_USER_PROFILE` | partial: preview or run; special-authority actions other than `*SAME` refused SQL0084 | pub400 (shape) | `sql::services` |
 | `OVERRIDE_TABLE` | supported: a job-scoped `OVRDBF SEQONLY(*YES n)`, `n` the records a `*BUF32KB` to `*BUF256KB` buffer holds or the number given, `*DEFAULT` or 0 deletes it; another size SQL0443 (`38501`), a table not found SQL0438 (`42704`); `SEQONLY` blocks nothing yet | pub400 | `sql::services` |
-| `GENERATE_SQL`, `GENERATE_SQL_OBJECTS` | partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options refused SQL0084; no member written in QTEMP | pub400 | `services/GENSQL` |
+| `GENERATE_SQL`, `GENERATE_SQL_OBJECTS` | partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options, and a table with system-time columns (BLOCKED(rel)), refused SQL0084; no member written in QTEMP | pub400 | `services/GENSQL` |
 | `OVERRIDE_QAQQINI` | partial: tuning options kept as no-ops; options that change results or messages refused SQL0084 unless `*DEFAULT` | none | `sql::services` |
 | `SET_SERVER_SBS_ROUTING`, `SET_PASE_SHELL_INFO` (SSH always starts QSH; no per-user shell is kept), `SYSTOOLS.LPRINTF`, `SYSTOOLS.GENERATE_SPREADSHEET` | refused SQL0084 | pub400 | |
 | `STRSQL`: saved sessions (SQL6102, SQL6335, SQL7971), F13 options 1 to 4 (session attributes reshaping as pub400's, printer file, remove entries, save to a source file), SELECT output to display, printer (`QPQUPRFIL` report) and file, display formats (edited numbers, every date and time format, `*COMMA`), F19/F20 at pub400's column widths, F4 then F12 | partial: output to a file supports options 1, 2, 4, 5; OUTMBR other than `*FILE`/`*FIRST` and OUTOPT(3) refused SQL0084; run at a real TN5250 session in QEMU steps 130 and 138 | pub400 | `isql --test services`, `isql::print`, `isql::format`, `isql::result`; `golden/sql/strsql/` |
@@ -339,9 +345,9 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | `DECPNT(*COMMA)` in STRSQL: a comma followed by a digit inside a number is the decimal point | supported; a second decimal point SQL0104 | pub400 | `sql::lex` |
 | Command prompts of `RUNSQL`, `RUNSQLSTM`, `CRTSQLRPGI`, `STRSQL` | supported: parameters, order, defaults and labels as pub400's | pub400 | `sys-cpps --test sql_prompts` |
 | Command prompts of `STRDBMON`, `ENDDBMON` (7.5 definitions: `TYPE` default `*DETAIL`), `PRTSQLINF`, `DLTSQLPKG` | supported | pub400 | `sys-cpps --test sql_prompts` |
-| `RUNSQLSTM`, `RUNSQL` | partial: `DATFMT`, `DATSEP`, `TIMFMT`, `TIMSEP` (`*JOB` from the job), `DECMPT` (`*JOB`, `*SYSVAL` from `QDECFMT`), `DECRESULT`, `DFTRDBCOL` honoured; `USRPRF`, `DYNUSRPRF` other than `*NAMING`/`*USER` refused SQL0084 (the statements run with the user's authority, no program owner to adopt), as are `SAAFLAG(*FLAG)`, `FLAGSTD(*ANS)` and the values the `CRTSQLRPGI` row lists; `ALWCPYDTA`, `ALWBLK`, `DLYPRP`, `SYSTIME`, `TGTRLS` without effect; a SELECT in RUNSQLSTM or RUNSQL refused SQL0084 (severity 30), as pub400 | pub400 | `sql::run` |
+| `RUNSQLSTM`, `RUNSQL` | partial: `DATFMT`, `DATSEP`, `TIMFMT`, `TIMSEP` (`*JOB` from the job), `DECMPT` (`*JOB`, `*SYSVAL` from `QDECFMT`), `DECRESULT`, `DFTRDBCOL` honoured; `USRPRF`, `DYNUSRPRF` other than `*NAMING`/`*USER` refused SQL0084 (the statements run with the user's authority, no program owner to adopt), as are `SAAFLAG(*FLAG)`, `FLAGSTD(*ANS)` and the values the `CRTSQLRPGI` row lists; `SYSTIME(*NO)` keeps `CURRENT TEMPORAL SYSTEM_TIME` from applying; `ALWCPYDTA`, `ALWBLK`, `DLYPRP`, `TGTRLS` without effect; a SELECT in RUNSQLSTM or RUNSQL refused SQL0084 (severity 30), as pub400 | pub400 | `sql::run` |
 | `RUNSQLSTM OUTPUT(*PRINT)` listing | partial: pub400's layout (options page, numbered source, messages, summary); message positions always 1, CCSIDs shown as 37, no "source member changed" line | pub400 | `sql::listing` |
-| `CRTSQLRPGI` options and `SET OPTION` values | supported: `DATFMT`, `DATSEP`, `TIMFMT`, `TIMSEP` (host variables and string constants; `*JOB` from the job when the statement runs; the defaults `*JOB` and `*HMS`, as IBM's), `OPTION(*COMMA\|*PERIOD\|*JOB\|*SYSVAL)` and `DECMPT` (decided at the precompile), `USRPRF` (`*NAMING` is `*OWNER` under `*SQL` naming), `DYNUSRPRF` (`*USER`: dynamic statements of a program that adopts run without its owner's authority), `DFTRDBCOL`, `DYNDFTCOL`, `SQLPATH` (static statements), `DECRESULT`, `DECFLTRND` (static statements), `EXTIND` (-5 the column's default, -7 unassigned: `INSERT` and `UPDATE ... SET` only, elsewhere SQL0365), `RPGPPOPT`; refused SQL0084 with the reason: `CONACC(*CURCMT)` (rows another job has changed are waited for, no committed image is kept), `SQLCURRULE(*STD)`, `SQLCA(*NO)`, `SRTSEQ` other than `*HEX`/`*JOB`/`*JOBRUN`, `COMPILEOPT`, `EVENTF(*YES)`, `RDBCNNMTH(*RUW)`, `SAAFLAG(*FLAG)`, `FLAGSTD(*ANS)` | pub400 | `sql::options`, `rpg/b11sql/SQL068` to `SQL071`, `SQL073` |
+| `CRTSQLRPGI` options and `SET OPTION` values | supported: `DATFMT`, `DATSEP`, `TIMFMT`, `TIMSEP` (host variables and string constants; `*JOB` from the job when the statement runs; the defaults `*JOB` and `*HMS`, as IBM's), `OPTION(*COMMA\|*PERIOD\|*JOB\|*SYSVAL)` and `DECMPT` (decided at the precompile), `USRPRF` (`*NAMING` is `*OWNER` under `*SQL` naming), `DYNUSRPRF` (`*USER`: dynamic statements of a program that adopts run without its owner's authority), `DFTRDBCOL`, `DYNDFTCOL`, `SQLPATH` (static statements), `DECRESULT`, `DECFLTRND` (static statements), `EXTIND` (-5 the column's default, -7 unassigned: `INSERT` and `UPDATE ... SET` only, elsewhere SQL0365), `SYSTIME` (`*NO`: `CURRENT TEMPORAL SYSTEM_TIME` does not apply to the program's statements; in an SQL routine's `SET OPTION` refused SQL0084), `RPGPPOPT`; refused SQL0084 with the reason: `CONACC(*CURCMT)` (rows another job has changed are waited for, no committed image is kept), `SQLCURRULE(*STD)`, `SQLCA(*NO)`, `SRTSEQ` other than `*HEX`/`*JOB`/`*JOBRUN`, `COMPILEOPT`, `EVENTF(*YES)`, `RDBCNNMTH(*RUW)`, `SAAFLAG(*FLAG)`, `FLAGSTD(*ANS)` | pub400 | `sql::options`, `rpg/b11sql/SQL068` to `SQL071`, `SQL073` |
 | Implicit commit at the end of an activation group | supported: the commit definition embedded SQL starts for a `*NEW` or named activation group (`COMMIT` other than `*NONE`) commits when the group ends normally (a `*NEW` program's return, `RCLACTGRP OPTION(*NORMAL)`) and rolls back when it ends abnormally (an unhandled exception, `OPTION(*ABNORMAL)`); the default activation group and a job-level definition never commit implicitly; the end of the job rolls back | pub400 | `db::odp::Session::end_actgrp_in`, `rpg/b11sql/SQL072` |
 | SQLRPGLE precompiler (`CRTSQLRPGI`) | partial (Phase 9) | pub400 | |
 | DRDA server (JDBC, ACS) | partial: `EXCSQLSET`, `CALL` with result sets and output values (`SQLDTARD`), bind into packages; LOB locators refused SQL0084 | primary, pub400 | replay `database-jdbc`, `ddm::session` |
@@ -411,6 +417,7 @@ in our own words); a function that checks nothing is listed in
 | Item | Status | Oracle | Test |
 |---|---|---|---|
 | Authority of `NEXT VALUE`/`PREVIOUS VALUE` (USAGE: `*CHANGE`), `ALTER TABLE`, `LABEL ON TRIGGER`, `DROP` and `REPLACE` of routines (`*OBJEXIST` on the program), `FOREIGN KEY` (`*OBJREF` on the parent), SQL packages, `ADDPFTRG`/`RMVPFTRG`/`CHGPFTRG`, `ADDPFCST`/`CHGPFCST`/`RMVPFCST`/`DSPCPCST`, `CPYF` by `MBROPT` and based-on files, `RGZPFM`, `APYJRNCHG`/`RMVJRNCHG` on the files they change | supported: SQL0551 or CPF2189 | none: no profile without authority can be made on the primary; IBM's documented requirements | `sql::dbauth` |
+| Row and column access control: `CREATE`, `ALTER`, `DROP` of a permission or mask, `ACTIVATE`/`DEACTIVATE ... ACCESS CONTROL`, `SECURED` | supported: the `*SECADM` special authority stands for IBM's `QIBM_DB_SECADM` function usage (V7R1M0's registry has no such function; docs/SECURITY.md §11), SQL0552 (42502); a store with no profiles (the in-memory kit) asks nothing; `*ALLOBJ` alone is not enough, as IBM | pub400 (SQL0552 for an account without it) | `sql --test rcac` |
 | `*EXECUTE` on an SQL trigger's program, `*OBJEXIST` on it for `DROP TRIGGER` and `CREATE OR REPLACE TRIGGER`, `*USE` on journal receivers for `APYJRNCHG`/`RMVJRNCHG`, `*USE` on `CRTPF` for `CPYF CRTFILE(*YES)` | supported | none | `sql::dbauth` |
 
 ## 9b. Performance
@@ -463,6 +470,10 @@ Generated from the tables above; the rows are the authority.
 - `RDBCNNMTH(*RUW)`: refused SQL0084 (accepted and ignored before)
 - Three-part object names (`rdb.schema.table`), column names of four parts, `CREATE ALIAS` over a remote table: refused SQL0104 naming the whole reference; `schema.table.column` and `schema.table.*` are supported where `FROM` exposes the table under that name (no correlation name)
 - `REFRESH TABLE`: refused SQL0084
+- `ALTER TABLE ... ADD VERSIONING`: a history table in another schema refused SQL0084: BLOCKED(rel), a table and its history table are kept in one library
+- Row permissions and column masks: a permission or mask in another schema than its table refused SQL0084: BLOCKED(rel), kept with the table; a user-defined function in a rule refused SQL0084: BLOCKED(rel), routines keep no `SECURED` attribute; `SECURED` on a function or trigger needs `*SECADM` and changes nothing else (masks are applied as rows are read, before any function or trigger sees them); `ACTIVATE NOT LOGGED INITIALLY` refused SQL0084
+- QS/400's readings for temporal tables: rows there when system-time columns are added take `0001-01-01-00.00.00` and `9999-12-30-00.00.00`; a change made outside commitment control takes its own time row by row; a conflict between a row's begin and the time now is SQ20528 (57062); `SET OPTION SYSTIME = *NO` in an SQL routine refused SQL0084
+- QS/400's reading for masks: a mask replaces a column's values as the table is read, after the predicates applied there (which see the stored values); joins, grouping and predicates applied later see the masked values, where IBM masks only the final result
 - `CREATE TABLE/VIEW/INDEX/ALIAS` in QTEMP: supported; sequences and variables in QTEMP SQL0707; types, routines and triggers there refused SQL0084; a permanent view over a QTEMP table SQL7008
 
 ### 3. Queries
@@ -476,6 +487,7 @@ Generated from the tables above; the rows are the authority.
 - `ARRAY_EXISTS`, `XMLEXISTS`: refused SQL0084
 - `USE AND KEEP ... LOCKS`, `WAIT FOR OUTCOME`, `USE CURRENTLY COMMITTED`: refused SQL0084
 - `UPDATE ... FROM`: refused SQL0199, as pub400
+- `FOR SYSTEM_TIME` after a view name: refused SQL0084: BLOCKED(rel), a period applies to a table read directly (a view may hold one, and is read-only)
 
 ### 4. DDL details
 
@@ -494,7 +506,6 @@ Generated from the tables above; the rows are the authority.
 ### 5. Functions
 
 - `ENCRYPT_AES`, `ENCRYPT_RC2`, `ENCRYPT_TDES`, `DECRYPT_*`, `GETHINT`: refused SQL0084: IBM's encrypted layout is unpublished, so nothing made here could be read there
-- `VERIFY_GROUP_FOR_USER`: refused SQL0084
 
 ### 7. Data types
 
@@ -524,12 +535,12 @@ Generated from the tables above; the rows are the authority.
 - `DNS_LOOKUP`: partial: the system resolver; `DOMAIN_SERVER` refused SQL0084
 - `DATA_QUEUE_INFO`, `DATA_QUEUE_ENTRIES`, `SEND_DATA_QUEUE`, `RECEIVE_DATA_QUEUE`, `CLEAR_DATA_QUEUE`, `DATA_AREA_INFO`: partial: size, allocation, force and reclaim columns, the time an entry arrived and the sender's current user null; `ASYNCHRONOUS => 'YES'` SQL0443; `*LDA`, `*GDA`, `*PDA` SQL0443
 - `SYSTOOLS.CHANGE_USER_PROFILE`: partial: preview or run; special-authority actions other than `*SAME` refused SQL0084
-- `GENERATE_SQL`, `GENERATE_SQL_OBJECTS`: partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options refused SQL0084; no member written in QTEMP
+- `GENERATE_SQL`, `GENERATE_SQL_OBJECTS`: partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options, and a table with system-time columns (BLOCKED(rel)), refused SQL0084; no member written in QTEMP
 - `OVERRIDE_QAQQINI`: partial: tuning options kept as no-ops; options that change results or messages refused SQL0084 unless `*DEFAULT`
 - `SET_SERVER_SBS_ROUTING`, `SET_PASE_SHELL_INFO` (SSH always starts QSH; no per-user shell is kept), `SYSTOOLS.LPRINTF`, `SYSTOOLS.GENERATE_SPREADSHEET`: refused SQL0084
 - `STRSQL`: saved sessions (SQL6102, SQL6335, SQL7971), F13 options 1 to 4 (session attributes reshaping as pub400's, printer file, remove entries, save to a source file), SELECT output to display, printer (`QPQUPRFIL` report) and file, display formats (edited numbers, every date and time format, `*COMMA`), F19/F20 at pub400's column widths, F4 then F12: partial: output to a file supports options 1, 2, 4, 5; OUTMBR other than `*FILE`/`*FIRST` and OUTOPT(3) refused SQL0084; run at a real TN5250 session in QEMU steps 130 and 138
 - `CONNECT`, `SET CONNECTION`, `RELEASE`, `DISCONNECT` in STRSQL: supported through the DRDA client; other statements go to the current remote server; a query there refused SQL0084 (BLOCKED(rel): no column descriptions come back)
-- `RUNSQLSTM`, `RUNSQL`: partial: options checked (non-default `USRPRF`, `DYNUSRPRF`, `SAAFLAG`, `FLAGSTD` and values QS/400 cannot honour refused SQL0084; `ALWCPYDTA`, `ALWBLK`, `DLYPRP`, `SYSTIME`, `TGTRLS` without effect); a SELECT in RUNSQLSTM or RUNSQL refused SQL0084 (severity 30), as pub400; not yet run end to end
+- `RUNSQLSTM`, `RUNSQL`: partial: options checked (non-default `USRPRF`, `DYNUSRPRF`, `SAAFLAG`, `FLAGSTD` and values QS/400 cannot honour refused SQL0084; `ALWCPYDTA`, `ALWBLK`, `DLYPRP`, `TGTRLS` without effect); a SELECT in RUNSQLSTM or RUNSQL refused SQL0084 (severity 30), as pub400; not yet run end to end
 - `CRTSQLRPGI` options: settings it does not apply refused SQL0084 (`RPGPPOPT`, `CONACC`, `DECFLTRND`, `SQLCURRULE`, `DECRESULT`, `SRTSEQ`, `DFTRDBCOL`, `DYNDFTCOL`, `SQLPATH`, `COMPILEOPT`, `DYNUSRPRF`, `SAAFLAG`, `FLAGSTD`), accepted and ignored before
 - DRDA server (JDBC, ACS): partial: `EXCSQLSET`, `CALL` with result sets and output values (`SQLDTARD`), bind into packages; LOB locators refused SQL0084
 - Other `SYSIBM` views (`_S` forms, `ROUTINES`, `PARAMETERS`, ...): not present: SQL0204

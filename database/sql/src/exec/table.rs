@@ -321,6 +321,7 @@ fn replace_old(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTable) -> Resu
             kind: "*FILE",
         });
     }
+    super::temporal::no_replace(txn, id)?;
     let old = table_info(txn, id)?;
     if !old.desc.dependents.is_empty() {
         // BLOCKED(rel): IBM keeps the views and indexes over a replaced

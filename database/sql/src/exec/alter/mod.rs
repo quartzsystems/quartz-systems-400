@@ -32,8 +32,19 @@ fn err(sqlcode: i32, sqlstate: &'static str, what: impl Into<String>) -> SqlErro
 }
 
 /// `ALTER TABLE`.
-#[allow(clippy::too_many_lines)]
 pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -> Result<()> {
+    alter_table_as(txn, ctx, stmt, false)
+}
+
+/// `ALTER TABLE`; `follow` for a history table following its table's
+/// change (`temporal::alter`), the history table's own rules not applied.
+#[allow(clippy::too_many_lines)]
+pub(crate) fn alter_table_as(
+    txn: &mut Txn<'_>,
+    ctx: &mut SqlContext,
+    stmt: &AlterTable,
+    follow: bool,
+) -> Result<()> {
     let table = ctx.resolve_table(txn, &stmt.name)?;
     if table.desc.attr.kind != FileKind::Physical {
         return Err(err(-7008, "55019", format!("{} is not a table", stmt.name)));
@@ -41,7 +52,19 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
     let id = table.id;
     // The ALTER privilege, before anything changes.
     db::auth::check(txn, "file.change", id)?;
+    // A temporal or history table's rules; versioning added or dropped.
+    if !follow && super::temporal::alter::before(txn, ctx, &table, stmt)? {
+        return Ok(());
+    }
     let pk_before = primary_key(txn, id)?;
+    // Access control is the security administrator's (`rcac`).
+    if stmt
+        .actions
+        .iter()
+        .any(|a| matches!(a, AlterAction::AccessControl { .. }))
+    {
+        super::rcac::check_secadm(txn, ctx, "ALTER TABLE")?;
+    }
     // 1. Constraints dropped, by the statement or with the columns it drops.
     for act in &stmt.actions {
         match act {
@@ -428,6 +451,16 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
                 ..table.clone()
             };
             reformat(txn, ctx, &info, rf)?;
+        }
+    }
+    // System-time columns and the period; the history table follows.
+    if !follow {
+        super::temporal::alter::after(txn, ctx, &table, stmt)?;
+    }
+    // Row and column access control.
+    for act in &stmt.actions {
+        if let AlterAction::AccessControl { row, on } = act {
+            super::rcac::activate(txn, ctx, &table, *row, *on)?;
         }
     }
     // 4. `VOLATILE` and `NOT VOLATILE`, the last one given.

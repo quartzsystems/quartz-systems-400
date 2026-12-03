@@ -49,6 +49,8 @@ pub struct Registers {
     pub timezone_secs: i64,
     /// `CURRENT SERVER`: the relational database name.
     pub server: String,
+    /// `CURRENT TEMPORAL SYSTEM_TIME`, a `TIMESTAMP(12)`; `None` is null.
+    pub temporal: Option<crate::value::Timestamp>,
 }
 
 impl Default for Registers {
@@ -71,6 +73,7 @@ impl Default for Registers {
             client_port: None,
             timezone_secs: 0,
             server: "QS400".into(),
+            temporal: None,
         }
     }
 }
@@ -80,9 +83,11 @@ impl Default for Registers {
 static LOCAL_OFFSET: std::sync::OnceLock<fn(u64) -> i64> = std::sync::OnceLock::new();
 
 /// Make `f` the local offset `CURRENT TIMEZONE`, `CURRENT DATE`,
-/// `CURRENT TIME` and `CURRENT TIMESTAMP` follow (once per process).
+/// `CURRENT TIME`, `CURRENT TIMESTAMP` and the system times of temporal
+/// tables follow (once per process).
 pub fn set_local_offset(f: fn(u64) -> i64) {
     let _ = LOCAL_OFFSET.set(f);
+    db::temporal::clock::set_local_offset(f);
 }
 
 impl Registers {
@@ -129,6 +134,7 @@ impl Registers {
             "SYSIBM.CLIENT_HOST" => opt_str(self.client_host.as_ref()),
             "SYSIBM.CLIENT_IPADDR" => opt_str(self.client_ipaddr.as_ref()),
             "SYSIBM.CLIENT_PORT" => self.client_port.map_or(Value::Null, Value::int),
+            "CURRENT TEMPORAL SYSTEM_TIME" => self.temporal.map_or(Value::Null, Value::Timestamp),
             // No packages and no routines run here yet.
             _ => Value::Null,
         }
@@ -141,6 +147,10 @@ impl Registers {
             what: format!("'{text}' is not a value of {name}"),
         };
         match name {
+            "CURRENT TEMPORAL SYSTEM_TIME" => {
+                self.temporal = temporal_value(v)?;
+                return Ok(());
+            }
             "CURRENT DEGREE" => {
                 let ok = matches!(text.as_str(), "ANY" | "NONE" | "MAX" | "IO" | "OPTIMIZE")
                     || text.parse::<u32>().is_ok_and(|n| (1..=32767).contains(&n));
@@ -165,6 +175,33 @@ impl Registers {
     }
 }
 
+/// A value for `CURRENT TEMPORAL SYSTEM_TIME` (or a period's bound): a
+/// timestamp, a date (midnight) or their text, as `TIMESTAMP(12)`; null
+/// is `None`; anything else `SQ20524` reason 3.
+pub fn temporal_value(v: &Value) -> Result<Option<crate::value::Timestamp>> {
+    let bad = || SqlError::Coded {
+        code: -20524,
+        state: "428HY",
+        what: format!(
+            "a {} value is no point in system time (reason 3)",
+            v.type_name()
+        ),
+    };
+    let t = match v {
+        Value::Null => return Ok(None),
+        Value::Timestamp(_) | Value::Date(_) => v.as_timestamp()?,
+        Value::Str(s) => match crate::value::Timestamp::parse(s) {
+            Some(t) => t,
+            None => Value::Date(
+                db::record::datetime::Date::parse(s.trim(), dds::DateFmt::Iso).ok_or_else(bad)?,
+            )
+            .as_timestamp()?,
+        },
+        _ => return Err(bad()),
+    };
+    Ok(Some(t.with_precision(12)))
+}
+
 /// The type of a register or variable.
 #[must_use]
 pub fn result_type(name: &str) -> SqlType {
@@ -182,6 +219,7 @@ pub fn result_type(name: &str) -> SqlType {
         "QSYS2.PROCESS_ID" | "SYSIBM.CLIENT_PORT" => SqlType::int(true),
         "QSYS2.THREAD_ID" => SqlType::bigint(true),
         "SYSIBM.CLIENT_IPADDR" => SqlType::varchar(128, true),
+        "CURRENT TEMPORAL SYSTEM_TIME" => SqlType::timestamp(12, true),
         _ => SqlType::varchar(255, true),
     }
 }

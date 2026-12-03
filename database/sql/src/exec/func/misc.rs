@@ -145,9 +145,6 @@ pub(crate) fn call(name: &str, args: &[Value], ctx: &SqlContext) -> Option<Resul
                 ),
             })
         }
-        "VERIFY_GROUP_FOR_USER" => Err(SqlError::Unsupported {
-            what: "VERIFY_GROUP_FOR_USER".into(),
-        }),
         "HASH_MD5" | "HASH_SHA1" | "HASH_SHA256" | "HASH_SHA512" | "HASH" => (|| {
             let (lo, hi) = if name == "HASH" { (1, 2) } else { (1, 1) };
             arity(name, args, lo, hi)?;

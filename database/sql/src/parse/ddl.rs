@@ -26,6 +26,9 @@ impl Parser {
         if self.eat_word("TABLE") {
             return self.create_table(replace);
         }
+        if self.is_word("PERMISSION") || self.is_word("MASK") {
+            return self.create_control(replace);
+        }
         let unique = self.eat_word("UNIQUE");
         let where_not_null = unique && self.eat_words(&["WHERE", "NOT", "NULL"]);
         let encoded_vector = !unique && self.eat_words(&["ENCODED", "VECTOR"]);
@@ -96,6 +99,7 @@ impl Parser {
             column_names: Vec::new(),
             volatile: None,
             in_schema: false,
+            period: None,
         };
         if self.eat_words(&["FOR", "SYSTEM", "NAME"]) {
             t.system_name = Some(self.ident()?);
@@ -137,7 +141,17 @@ impl Parser {
         } else {
             self.expect_sym("(")?;
             loop {
-                if self.starts_constraint() {
+                if self.starts_period() {
+                    let p = self.period_definition()?;
+                    if t.period.is_some() {
+                        return Err(SqlError::Coded {
+                            code: -20491,
+                            state: "428HN",
+                            what: "a table has one SYSTEM_TIME period".into(),
+                        });
+                    }
+                    t.period = Some(p);
+                } else if self.starts_constraint() {
                     let c = self.constraint()?;
                     t.constraints.push(c);
                 } else {
@@ -221,7 +235,19 @@ impl Parser {
             self.eat_word("COLUMN");
             system_name = Some(self.ident()?);
         }
-        let type_spec = self.type_spec_or_udt()?;
+        // A row begin, row end or transaction start ID column may leave
+        // its type out: TIMESTAMP(12).
+        let typeless = self.is_word("GENERATED") || self.is_words(&["NOT", "NULL"]);
+        let type_spec = if typeless {
+            crate::ast::TypeSpec {
+                data_type: crate::ast::DataType::Timestamp(12),
+                ccsid: None,
+                bit_data: false,
+                udt: None,
+            }
+        } else {
+            self.type_spec_or_udt()?
+        };
         let mut c = ColumnDef {
             name,
             system_name,
@@ -248,6 +274,18 @@ impl Parser {
             } else if let Some(k) = self.column_constraint(&c)? {
                 c.constraints.push(k);
             } else {
+                if typeless
+                    && !matches!(
+                        c.generated,
+                        Some(
+                            crate::ast::Generated::RowBegin
+                                | crate::ast::Generated::RowEnd
+                                | crate::ast::Generated::TransStart
+                        )
+                    )
+                {
+                    return Err(self.expected("a data type"));
+                }
                 return Ok(c);
             }
         }
@@ -427,6 +465,13 @@ impl Parser {
             return Err(self.expected("TABLE, INDEX, VIEW, ALIAS or SCHEMA"));
         };
         self.advance();
+        if kind == "PERMISSION" || kind == "MASK" {
+            let name = self.object_name()?;
+            return Ok(Statement::Control(crate::ast::ControlStmt::Drop {
+                mask: kind == "MASK",
+                name,
+            }));
+        }
         if kind == "SCHEMA" || kind == "COLLECTION" {
             let name = self.ident()?;
             let cascade = self.eat_word("CASCADE");
@@ -628,5 +673,55 @@ impl Parser {
             }
         }
         Ok(Statement::Rename(r))
+    }
+
+    /// `CREATE [OR REPLACE] PERMISSION | MASK`.
+    fn create_control(&mut self, replace: bool) -> Result<Statement> {
+        let mask = self.eat_word("MASK");
+        if !mask {
+            self.expect_word("PERMISSION")?;
+        }
+        let name = self.object_name()?;
+        self.expect_word("ON")?;
+        let table = self.object_name()?;
+        let correlation = if self.eat_word("AS") || !self.is_word("FOR") {
+            Some(self.ident()?)
+        } else {
+            None
+        };
+        self.expect_word("FOR")?;
+        let column = if mask {
+            self.expect_word("COLUMN")?;
+            let c = self.ident()?;
+            self.expect_word("RETURN")?;
+            Some(c)
+        } else {
+            self.expect_words(&["ROWS", "WHERE"])?;
+            None
+        };
+        let start = self.mark();
+        let rule = self.expr()?;
+        let rule_text = self.text_from(start);
+        if !mask {
+            self.expect_words(&["ENFORCED", "FOR", "ALL", "ACCESS"])?;
+        }
+        let enable = if self.eat_word("ENABLE") {
+            true
+        } else {
+            self.eat_word("DISABLE");
+            false
+        };
+        Ok(Statement::Control(crate::ast::ControlStmt::Create(
+            Box::new(crate::ast::CreateControl {
+                replace,
+                name,
+                table,
+                correlation,
+                column,
+                rule,
+                rule_text,
+                enable,
+            }),
+        )))
     }
 }

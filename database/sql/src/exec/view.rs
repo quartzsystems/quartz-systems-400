@@ -80,10 +80,16 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, v: &CreateView) -> Result
         });
     }
     // A simple view stays a logical file (RPG opens it); any other runs
-    // its query.
+    // its query (one over a period is read-only, as IBM's).
     let over_physical = match &v.query.body {
         QueryBody::Select(s) => match s.from.as_slice() {
-            [TableRef::Table { name: t, .. }] => ctx
+            [
+                TableRef::Table {
+                    name: t,
+                    period: None,
+                    ..
+                },
+            ] => ctx
                 .resolve_file(txn, t)
                 .ok()
                 .filter(|&id| query_view(txn, id).is_none())
@@ -461,6 +467,7 @@ fn expand_ref(txn: &mut Txn<'_>, ctx: &SqlContext, t: &mut TableRef) -> Result<b
             name,
             alias,
             columns,
+            period,
         } => {
             let Ok(id) = ctx.resolve_file(txn, name) else {
                 return Ok(false);
@@ -468,6 +475,13 @@ fn expand_ref(txn: &mut Txn<'_>, ctx: &SqlContext, t: &mut TableRef) -> Result<b
             let Some((def, deps)) = query_view(txn, id) else {
                 return Ok(false);
             };
+            if period.is_some() {
+                return Err(SqlError::Unsupported {
+                    what: format!(
+                        "FOR SYSTEM_TIME after view {name}; BLOCKED(rel): a period over a view's tables"
+                    ),
+                });
+            }
             let naming = if def.sys_naming {
                 Naming::Sys
             } else {

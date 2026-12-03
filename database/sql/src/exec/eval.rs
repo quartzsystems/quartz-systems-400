@@ -878,6 +878,9 @@ impl Evaluator<'_> {
             }
             args.push(self.eval(txn, a, env)?);
         }
+        if name == "VERIFY_GROUP_FOR_USER" {
+            return super::rcac::verify_group(txn, self.ctx, &args);
+        }
         // QCMDEXC asks the host with the transaction given back.
         let scalar = super::catalog::services::procs::qcmdexc_scalar(txn, name, &args, self.ctx);
         let v = match scalar.unwrap_or_else(|| func::call(name, &args, self.ctx)) {
