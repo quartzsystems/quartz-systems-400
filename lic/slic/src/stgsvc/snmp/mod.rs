@@ -5,14 +5,17 @@
 //! SNMP's configuration in the service (docs/SNMP.md section 3):
 //! `QUSRSYS/QATOSCFG` read and written through the database, its copy
 //! `QATOSCFGBK` written first, the users' keys sealed ([`keys`]); and
-//! the agent's two requests, `snmp_config` (1580) and `snmp_boots`
-//! (1582), answered to job `QTMSNMP` running as `QTCP` only.
+//! the agent's requests, `snmp_config` (1580), `snmp_boots` (1582),
+//! `snmp_log` (1583, [`log`]) and `snmp_keep` (1586), answered to jobs
+//! `QTMSNMP` and `QTMSNMPTRP` running as `QTCP` only.
 
-pub(crate) mod keys;
 pub(crate) mod host;
+pub(crate) mod keys;
+pub(crate) mod log;
 
 use osobjects::snmp::{BACKUP_FILE, CONFIG_FILE, read_records, required_file, write_records};
 use snmp::config::Config;
+use snmp::config::attrs::Contact;
 use snmp::config::attrs::MAX_BOOTS;
 use snmp::config::record;
 use stg::JobInfo;
@@ -24,6 +27,8 @@ use crate::ipl::system::System;
 
 /// The agent's job.
 pub const AGENT_JOB: &str = "QTMSNMP";
+/// The trap manager's job.
+pub const TRAP_JOB: &str = "QTMSNMPTRP";
 /// The user it runs as.
 pub const AGENT_USER: &str = "QTCP";
 /// The configuration cannot be read or written.
@@ -31,7 +36,7 @@ pub const CONFIG_FAILED: &str = "TCP4001";
 /// The engine's boots are at their maximum.
 pub const BOOTS_AT_MAX: &str = "TCP401E";
 
-fn with_store<T>(
+pub(crate) fn with_store<T>(
     system: &mut System,
     f: impl FnOnce(&mut Txn<'_>, ObjectId) -> Result<T, String>,
 ) -> Result<T, String> {
@@ -114,12 +119,48 @@ pub fn engine_id(system: &System, cfg: &Config) -> Vec<u8> {
 }
 
 fn is_agent(job: &JobInfo) -> Result<(), String> {
-    if job.name.trim().eq_ignore_ascii_case(AGENT_JOB)
+    is_snmp_job(job, false)
+}
+
+/// The agent, or with `trap` the trap manager too, running as `QTCP`.
+pub(crate) fn is_snmp_job(job: &JobInfo, trap: bool) -> Result<(), String> {
+    let name = job.name.trim();
+    if (name.eq_ignore_ascii_case(AGENT_JOB) || (trap && name.eq_ignore_ascii_case(TRAP_JOB)))
         && job.user.trim().eq_ignore_ascii_case(AGENT_USER)
     {
         Ok(())
     } else {
         Err(format!("CPF2189 {AGENT_USER}"))
+    }
+}
+
+/// `*CNTINF` made the contact information's text (`CHGCNTINF`): the
+/// contact person and telephone for `SYSCONTACT`, the address for
+/// `SYSLOC`.
+fn resolve_cntinf(system: &mut System, cfg: &mut Config) {
+    let a = &cfg.attrs;
+    if a.contact != Contact::CntInf && a.location != Contact::CntInf {
+        return;
+    }
+    let c = crate::stgsvc::prblog::contact(system).unwrap_or_default();
+    let join = |parts: &[&str]| {
+        let t: Vec<&str> = parts
+            .iter()
+            .map(|p| p.trim())
+            .filter(|p| !p.is_empty())
+            .collect();
+        let t = t.join(", ");
+        if t.is_empty() {
+            Contact::None
+        } else {
+            Contact::Text(t.chars().take(MAX_TEXT).collect())
+        }
+    };
+    if cfg.attrs.contact == Contact::CntInf {
+        cfg.attrs.contact = join(&[&c.contact, &c.phone[0]]);
+    }
+    if cfg.attrs.location == Contact::CntInf {
+        cfg.attrs.location = join(&[&c.street, &c.city, &c.country, &c.postal]);
     }
 }
 
@@ -133,11 +174,13 @@ fn agent_config(system: &mut System, cfg: &Config) -> Result<SnmpAgentConfig, St
             let Some(s) = sealer.as_ref() else {
                 break;
             };
-            match keys::agent_keys(keys::maker(), s, &u.name, u.auth, &u.keys, &engine) {
-                Ok(Some((auth, privacy))) => keys.push(SnmpUserKeys {
+            match keys::agent_keys(s, &u.name, u.auth, &u.keys, &engine) {
+                Ok(Some(k)) => keys.push(SnmpUserKeys {
                     user: u.name.clone(),
-                    auth,
-                    privacy,
+                    auth: k.auth,
+                    privacy: k.privacy,
+                    master_auth: k.master.0,
+                    master_privacy: k.master.1,
                 }),
                 Ok(None) => {}
                 Err(e) => eprintln!("qsstg: SNMP user {}'s keys: {e:?}", u.name),
@@ -148,6 +191,7 @@ fn agent_config(system: &mut System, cfg: &Config) -> Result<SnmpAgentConfig, St
     for u in &mut bare.users {
         u.keys = snmp::config::user::SealedKeys::default();
     }
+    resolve_cntinf(system, &mut bare);
     Ok(SnmpAgentConfig {
         change: cfg.attrs.change,
         records: record::encode(&bare).map_err(|e| format!("{CONFIG_FAILED} {e}"))?,
@@ -166,7 +210,7 @@ pub fn config(
     job: &JobInfo,
     ask: SnmpConfigAsk,
 ) -> Result<SnmpConfigReply, String> {
-    is_agent(job)?;
+    is_snmp_job(job, true)?;
     let cfg = load(system)?;
     if ask.since == Some(cfg.attrs.change) {
         return Ok(SnmpConfigReply::Unchanged);
@@ -194,6 +238,75 @@ pub fn boots(system: &mut System, job: &JobInfo) -> Result<u32, String> {
     cfg.attrs.engine_boots += 1;
     keep(system, &cfg)?;
     Ok(cfg.attrs.engine_boots)
+}
+
+/// The longest `sysContact` or `sysLocation` a `SET` keeps.
+const MAX_TEXT: usize = 255;
+/// `sysContact.0` and `sysLocation.0`.
+const CONTACT_OID: &str = "1.3.6.1.2.1.1.4.0";
+const LOCATION_OID: &str = "1.3.6.1.2.1.1.6.0";
+
+fn contact_text(c: &Contact) -> String {
+    match c {
+        Contact::None => String::new(),
+        Contact::CntInf => "*CNTINF".into(),
+        Contact::Text(t) => t.clone(),
+    }
+}
+
+/// `snmp_keep` (1586): a `SET` of `sysContact` or `sysLocation` kept as
+/// `CHGSNMPA` would keep it, `TCP4015` to `QSYSOPR` for each; the new
+/// change counter (the agent's own change: it need not read again).
+///
+/// # Errors
+/// `CPF2189` to any job but the agent; `TCP4005` for text that is not
+/// printable ASCII of at most 255 characters; `TCP4001`.
+pub fn keep_text(
+    system: &mut System,
+    job: &JobInfo,
+    contact: Option<String>,
+    location: Option<String>,
+) -> Result<u64, String> {
+    is_agent(job)?;
+    for t in [&contact, &location].into_iter().flatten() {
+        if t.len() > MAX_TEXT || !t.bytes().all(|b| (0x20..0x7f).contains(&b)) {
+            return Err("TCP4005".into());
+        }
+    }
+    let mut cfg = load(system)?;
+    let mut changed = Vec::new();
+    for (name, oid, value, slot) in [
+        ("sysContact", CONTACT_OID, contact, &mut cfg.attrs.contact),
+        (
+            "sysLocation",
+            LOCATION_OID,
+            location,
+            &mut cfg.attrs.location,
+        ),
+    ] {
+        let Some(v) = value else { continue };
+        let old = contact_text(slot);
+        *slot = if v.is_empty() {
+            Contact::None
+        } else {
+            Contact::Text(v.clone())
+        };
+        changed.push(vec![name.to_string(), oid.to_string(), old, v]);
+    }
+    if !changed.is_empty() {
+        save(system, &mut cfg)?;
+    }
+    for values in changed {
+        let _ = log::request(
+            system,
+            job,
+            stg::snmp::SnmpLogOp::Operator {
+                msgid: "TCP4015".into(),
+                values,
+            },
+        );
+    }
+    Ok(cfg.attrs.change)
 }
 
 /// `CFGTCPSNMP`'s panel data (`QTOSCOM`): `SNMPCOM` the communities,

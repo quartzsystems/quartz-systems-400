@@ -235,10 +235,19 @@ fn outfile(system: &mut System, p: &Params, qual: &str, f: &Filter) -> Result<St
         .attrs
         .get(&system.current_job)
         .map_or_else(|| "*YMD".to_string(), |a| a.datfmt.clone());
+    let snmp = object_name(qual)?
+        .name
+        .to_string()
+        .trim()
+        .eq_ignore_ascii_case(osobjects::snmp::log::JOURNAL);
+    let four = matches!(p.upper("OUTFILFMT").as_deref(), Some("*TYPE4" | "*TYPE5"));
     let (store, ctx) = db(system)?;
     with_txn(store, |txn| {
         let jid = typed_id(txn, ctx, qual, jrn::JRN)?;
         let entries = jrn::dspjrn(txn, jid, f).map_err(|e| jrn_err(&e))?;
+        if snmp {
+            return snmp_outfile(txn, ctx, &target, member, &entries, four, local, &datfmt);
+        }
         let longest = entries.iter().map(|e| e.data.len()).max().unwrap_or(0);
         let fmt = acg::type1_definition(longest)?.format;
         let file = if let Ok(id) = file_id(txn, ctx, &target) {
@@ -262,6 +271,54 @@ fn outfile(system: &mut System, p: &Params, qual: &str, f: &Filter) -> Result<St
             .map_err(|e| db_err(&e))?;
         Ok(format!("{n} entries written to {target}."))
     })
+}
+
+/// The SNMP log's outfile (docs/SNMP.md §7): `QSNMP`'s `M`/`SN` entries
+/// in `QATOSLOG`'s layout (`OUTFILFMT(*TYPE1)` to `*TYPE3`) or
+/// `QATOSLO4`'s (`*TYPE4`, `*TYPE5`); a new file is made in that
+/// format.
+#[allow(clippy::too_many_arguments)]
+fn snmp_outfile(
+    txn: &mut store::txn::Txn<'_>,
+    ctx: &SqlContext,
+    target: &str,
+    member: MemberSpec,
+    entries: &[jrn::Entry],
+    four: bool,
+    local: i64,
+    datfmt: &str,
+) -> Result<String, String> {
+    use osobjects::snmp::log as slog;
+    let def = slog::definition(four)?;
+    let file = if let Ok(id) = file_id(txn, ctx, target) {
+        id
+    } else {
+        let name = object_name(target)?;
+        let lib = ctx.library_for(txn, &name).map_err(|e| e.to_string())?;
+        let n = SqlContext::sys_name(&name.name).map_err(|e| e.to_string())?;
+        let opts = db::file::CreateFileOpts {
+            now: now(),
+            ..db::file::CreateFileOpts::default()
+        };
+        db::file::create_pf(txn, lib, n, &def, &opts).map_err(|e| db_err(&e))?
+    };
+    let records = entries
+        .iter()
+        .filter(|e| e.code == slog::CODE && e.kind == slog::KIND)
+        .map(|e| {
+            let h = slog::Heading {
+                seq: e.seq,
+                code: e.code,
+                kind: e.kind,
+                at: i64::try_from(e.time).unwrap_or(0) + local,
+                datfmt: datfmt.to_string(),
+            };
+            slog::outfile_record(&def.format, &h, &e.data)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let n = db::util::put_records(txn, JOB, file, member, &records, 0x40, now())
+        .map_err(|e| db_err(&e))?;
+    Ok(format!("{n} entries written to {target}."))
 }
 
 /// `apyjrnchg` (`apply`) or `rmvjrnchg` `LIB/JRN [FILE(LIB/F) FROMENT(n) TOENT(n) CMTBDY(*YES)]`.

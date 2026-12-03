@@ -109,6 +109,7 @@ pub fn send(system: &mut System, lib: &str, name: &str, mut m: QMsg) -> Result<u
             m.text.clone()
         };
         super::prblog::message_sent(system, &m.msgid, m.severity, &text);
+        super::snmp::log::message_sent(system, &m.job.0, &m.msgid, m.severity, &text);
     }
     let (key, id, breaks, brkpgm) = with_queue(system, "msgq.send", lib, name, |q, id| {
         let key = q

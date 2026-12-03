@@ -9,6 +9,8 @@
 //! storage service when missing, so at the first IPL and on a system
 //! upgraded from V1R1M0 alike).
 
+pub mod log;
+
 use dds::{CompileOpts, NoRefs, PfDefinition, Source, compile_pf};
 use qsname::{MemberSpec, Name};
 use store::obj::library::Library;
@@ -18,12 +20,12 @@ use store::txn::Txn;
 
 /// The log model files and their DDS sources.
 pub const MODELS: &[(&str, &str)] = &[
-    ("QATOSLOG", include_str!("../dds/QATOSLOG.dds")),
-    ("QATOSLO4", include_str!("../dds/QATOSLO4.dds")),
+    ("QATOSLOG", include_str!("../../dds/QATOSLOG.dds")),
+    ("QATOSLO4", include_str!("../../dds/QATOSLO4.dds")),
 ];
 
 /// The configuration's DDS: `QATOSCFG` and `QATOSCFGBK` both.
-const CONFIG_DDS: &str = include_str!("../dds/QATOSCFG.dds");
+const CONFIG_DDS: &str = include_str!("../../dds/QATOSCFG.dds");
 
 /// The library of the configuration.
 pub const CONFIG_LIB: &str = "QUSRSYS";

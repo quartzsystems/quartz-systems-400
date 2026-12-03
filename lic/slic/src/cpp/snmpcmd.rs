@@ -77,6 +77,9 @@ fn layout(id: &str) -> &'static [Var] {
         | "TCP4023" | "TCP4027" | "TCP4028" | "TCP4029" => &[C(32)],
         "TCP4024" | "TCP4025" | "TCP4026" => &[C(34)],
         "TCP402D" => &[C(10), C(4)],
+        "TCP4015" => &[C(100), C(200), C(300), C(300)],
+        "TCP4016" => &[C(22)],
+        "TCP4018" => &[C(15), C(15), C(45)],
         _ => &[],
     }
 }
@@ -93,6 +96,11 @@ fn msg(id: &str, data: &[&str]) -> Msg {
                 Var::B2 => m.bin2(d.trim().parse().unwrap_or(0)),
             }
         })
+}
+
+/// `id`'s message data from `values`, laid out as its variables are.
+pub fn message_data(id: &str, values: &[&str]) -> Vec<u8> {
+    msg(id, values).data
 }
 
 /// `id`'s text in `QTCPMSG` with `data`, for a display's message line.
@@ -243,10 +251,35 @@ fn managers(parms: &Parms) -> Option<Vec<Manager>> {
 // ---- CHGSNMPA
 
 fn chgsnmpa(system: &mut System, parms: &Parms) -> Reply {
-    with_config(system, |_, cfg| {
+    with_config(system, |system, cfg| {
         set_attrs(parms, cfg).map_err(|r| refused(&r))?;
+        mirror(system, parms, &cfg.attrs);
         Ok(Reply::done(Msg::new(CHANGED)))
     })
+}
+
+/// `AUTOSTART` and `LCLTRPMGR` into `*SNMP`'s entry of the server table:
+/// `STRTCP` reads the one, `STRTCPSVR *SNMP` starts the trap manager by
+/// the other.
+fn mirror(system: &mut System, parms: &Parms, a: &Attributes) {
+    let autostart = yes_no(parms, "AUTOSTART");
+    let mut bag = Vec::new();
+    if !same(parms, "LCLTRPMGR") {
+        let yes = |b: bool| if b { "*YES" } else { "*NO" }.to_string();
+        bag.push(("LCLTRPMGR".to_string(), yes(a.local_trap_manager.start)));
+        bag.push(("FWDTRP".to_string(), yes(a.local_trap_manager.forward)));
+    }
+    if autostart.is_none() && bag.is_empty() {
+        return;
+    }
+    let op = stg::tcp::TcpOp::SetServer {
+        server: "*SNMP".into(),
+        autostart,
+        bag,
+    };
+    if let stg::tcp::TcpReply::Failed { note } = crate::stgsvc::tcp::request(system, op) {
+        eprintln!("qsstg: *SNMP's server entry: {}", note.line());
+    }
 }
 
 fn set_attrs(parms: &Parms, cfg: &mut Config) -> Result<(), Refusal> {
@@ -541,7 +574,6 @@ fn set_user(
         snmp::config::user::SealedKeys::default()
     };
     u.keys = keys::make(
-        keys::maker(),
         &sealer,
         &u.name,
         u.auth,
@@ -557,9 +589,10 @@ fn set_user(
 
 fn key_failed(e: &keys::KeyError, not: &str, user: &str) -> Reply {
     let r = match e {
-        keys::KeyError::NotHex => Refusal::parm("AUTPWD", check::reason::KEY),
-        // BLOCKED(rel): until snmp::usm makes keys from passwords, a password is refused as a key type the release cannot take.
-        keys::KeyError::NoMaker => Refusal::parm("KEYTYPE", check::reason::KEY_TYPE),
+        keys::KeyError::NotHex | keys::KeyError::NoProtocol => {
+            Refusal::parm("AUTPWD", check::reason::KEY)
+        }
+        keys::KeyError::Empty => Refusal::parm("AUTPWD", check::reason::PASSWORD_SHORT),
         keys::KeyError::NoStash | keys::KeyError::Seal => {
             eprintln!("qsstg: SNMP user {user}'s keys: {e:?}");
             return Reply::fail(msg(not, &[user])).diag(Msg::new(store::CONFIG_FAILED));

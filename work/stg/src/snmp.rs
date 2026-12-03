@@ -3,10 +3,11 @@
 // root directory of this project.
 
 //! SNMP over the link (docs/SNMP.md section 3.5): the configuration the
-//! agent runs with (`snmp_config`, 1580) and the engine's boots
-//! (`snmp_boots`, 1582), both only to job `QTMSNMP` running as `QTCP`.
-//! 1581 and 1583 to 1585 are reserved (`snmp_change`, `snmp_log`,
-//! `snmp_host`, `snmp_admin`).
+//! agent runs with (`snmp_config`, 1580), the engine's boots
+//! (`snmp_boots`, 1582), the log, operator messages and message traps
+//! (`snmp_log`, 1583) and a kept `SET` (`snmp_keep`, 1586), to jobs
+//! `QTMSNMP` and `QTMSNMPTRP` running as `QTCP`. 1581 and 1585 are
+//! reserved (`snmp_change`, `snmp_admin`).
 
 use ipc::{wire_enum, wire_struct};
 
@@ -29,12 +30,20 @@ pub struct SnmpUserKeys {
     pub auth: Vec<u8>,
     /// The privacy key; empty without privacy.
     pub privacy: Vec<u8>,
+    /// The authentication key before localization (`Ku`), for an
+    /// inform's receiver or a trap's sender; empty for keys given
+    /// localized (`KEYTYPE(*LOCALIZED)`).
+    pub master_auth: Vec<u8>,
+    /// The privacy key before localization; as `master_auth`.
+    pub master_privacy: Vec<u8>,
 }
 
 wire_struct!(SnmpUserKeys {
     user,
     auth,
     privacy,
+    master_auth,
+    master_privacy,
 });
 
 /// The configuration the agent runs with.
@@ -76,4 +85,112 @@ pub enum SnmpConfigReply {
 wire_enum!(SnmpConfigReply {
     0 => Unchanged,
     1 => Config { config },
+});
+
+/// One SNMP log entry (journal `QUSRSYS/QSNMP`, `QATOSLOG`'s layout).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SnmpLogEntry {
+    /// `G` get, `S` set, `T` trap sent, `R` trap received, `A` failed
+    /// authentication.
+    pub kind: char,
+    /// The community (v1, v2c).
+    pub community: String,
+    /// The peer's address, as text.
+    pub address: String,
+    /// The response's `error-status`.
+    pub error_status: i32,
+    /// The response's `error-index`.
+    pub error_index: i32,
+    /// A v1 trap's generic trap; -1 without.
+    pub generic: i32,
+    /// A v1 trap's specific trap; -1 without.
+    pub specific: i32,
+    /// The first object named, or the trap's OID, dotted.
+    pub object: String,
+    /// The v3 user.
+    pub user: String,
+    /// The v3 level: `NONE`, `AUTH`, `PRIV`.
+    pub level: String,
+    /// Why authentication failed, in four characters.
+    pub msg_error: String,
+    /// The engine named (v3).
+    pub engine_id: Vec<u8>,
+}
+
+wire_struct!(SnmpLogEntry {
+    kind,
+    community,
+    address,
+    error_status,
+    error_index,
+    generic,
+    specific,
+    object,
+    user,
+    level,
+    msg_error,
+    engine_id,
+});
+
+/// An operator message whose ID `msgtrap.conf` names.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SnmpOperatorMsg {
+    /// The message ID.
+    pub id: String,
+    /// Its severity.
+    pub severity: i32,
+    /// Its first-level text.
+    pub text: String,
+}
+
+wire_struct!(SnmpOperatorMsg { id, severity, text });
+
+/// What `snmp_log` does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SnmpLogOp {
+    /// Journal an entry (the journal is made at the first).
+    Entry {
+        /// The entry.
+        entry: SnmpLogEntry,
+    },
+    /// Send message `msgid` (`TCP4015`, `TCP4016`, `TCP4018`) to
+    /// `QSYSOPR` with `values` as its data.
+    Operator {
+        /// The message ID.
+        msgid: String,
+        /// Its substitution values, in order.
+        values: Vec<String>,
+    },
+    /// The operator messages `msgtrap.conf` names, sent after mark
+    /// `after` (0: from the oldest kept).
+    Messages {
+        /// The mark of the last message taken.
+        after: u64,
+    },
+}
+
+wire_enum!(SnmpLogOp {
+    0 => Entry { entry },
+    1 => Operator { msgid, values },
+    2 => Messages { after },
+});
+
+/// What `snmp_log` answers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SnmpLogReply {
+    /// Done.
+    Done,
+    /// The messages after the mark asked about, and the mark to ask
+    /// with next.
+    Messages {
+        /// The mark of the last message here.
+        next: u64,
+        /// The messages, oldest first.
+        messages: Vec<SnmpOperatorMsg>,
+    },
+}
+
+wire_enum!(SnmpLogReply {
+    0 => Done,
+    1 => Messages { next, messages },
 });

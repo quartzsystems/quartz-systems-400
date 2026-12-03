@@ -1081,7 +1081,7 @@ ipc::rpc! {
     /// Every object agent `agent` publishes, and the cursor of the list.
     1572 => fn dirpub_list / DirpubList (agent: String) -> Result<crate::dirpub::PubListing, String>;
     // --- SNMP (1580-1599; crate::snmp, stgsvc/snmp/, docs/SNMP.md 3.5).
-    // Reserved: 1581 snmp_change, 1583 snmp_log, 1585 snmp_admin.
+    // Reserved: 1581 snmp_change, 1585 snmp_admin.
     /// The configuration the agent runs with, its users' keys unsealed
     /// and localized, or `Unchanged`: only to job `QTMSNMP` as `QTCP`.
     1580 => fn snmp_config / SnmpConfig (ask: crate::snmp::SnmpConfigAsk) -> Result<crate::snmp::SnmpConfigReply, String>;
@@ -1091,6 +1091,13 @@ ipc::rpc! {
     /// The subagent's groups (`crate::snmp_host`): host resources,
     /// entities and QS400-MIB's data, read now; only to `QSNMPSA`.
     1584 => fn snmp_host / SnmpHost () -> Result<crate::snmp_host::SnmpHostData, String>;
+    /// The SNMP log, operator messages and message traps
+    /// (`crate::snmp::SnmpLogOp`): only to `QTMSNMP` and `QTMSNMPTRP`
+    /// as `QTCP`.
+    1583 => fn snmp_log / SnmpLog (op: crate::snmp::SnmpLogOp) -> Result<crate::snmp::SnmpLogReply, String>;
+    /// A `SET` of `sysContact` or `sysLocation` kept (`None` leaves it):
+    /// the new change counter. Only to `QTMSNMP` as `QTCP`.
+    1586 => fn snmp_keep / SnmpKeep (contact: Option<String>, location: Option<String>) -> Result<u64, String>;
     // --- the QSI server (1600-1609, docs/QSID.md section 12)
     /// One QSI operation (`crate::qsi`): the identity, the pins and the
     /// pairing password, the system a console asks about.
