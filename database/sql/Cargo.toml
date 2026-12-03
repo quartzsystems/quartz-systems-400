@@ -68,6 +68,10 @@ name = "all_reads"
 required-features = ["lower"]
 
 [[test]]
+name = "alter_deps"
+required-features = ["lower"]
+
+[[test]]
 name = "auth"
 required-features = ["lower"]
 

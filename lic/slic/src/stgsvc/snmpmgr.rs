@@ -44,13 +44,7 @@ pub fn request(system: &mut System, ask: &SnmpMgrAsk) -> Result<SnmpMgrReply, St
                 why: SnmpMgrWhy::NoSealKey,
             },
             Some(sealer) => {
-                match keys::agent_keys(
-                    &sealer,
-                    &u.name,
-                    u.auth,
-                    &u.keys,
-                    &ask.engine_id,
-                ) {
+                match keys::agent_keys(&sealer, &u.name, u.auth, &u.keys, &ask.engine_id) {
                     Ok(Some(k)) => SnmpMgrUser::Keys {
                         keys: keys_of(u.auth, u.privacy, k.auth, k.privacy),
                     },
