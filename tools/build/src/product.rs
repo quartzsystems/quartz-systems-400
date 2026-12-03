@@ -102,6 +102,16 @@ pub fn qs400() -> Result<Product> {
                 manifest: "tools/ldaptest/Cargo.toml",
                 ignore: &[],
             },
+            Standalone {
+                // The SNMP test manager: its own lockfile, no workspace crate at all.
+                manifest: "tools/snmptest/Cargo.toml",
+                // rasn and rasn-smi depend on chrono unconditionally (ASN.1 time
+                // types); the host test manager never decodes a time.
+                ignore: &[(
+                    "RUSTSEC-2026-0543",
+                    "chrono (unmaintained) only via rasn in the host test manager tools/snmptest; no time types used",
+                )],
+            },
         ],
         notices: Some(Notices {
             file: NOTICES_FILE,
