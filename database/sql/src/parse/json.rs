@@ -54,12 +54,16 @@ impl Parser {
             "JSON_OBJECTAGG" => self.json_objectagg()?,
             "XMLPARSE" => self.xml_parse()?,
             "XMLSERIALIZE" => self.xml_serialize()?,
-            "JSON_TABLE" | "XMLQUERY" | "XMLEXISTS" | "XMLTABLE" | "XMLVALIDATE" | "XMLAGG"
-            | "XMLELEMENT" | "XMLFOREST" | "XMLCONCAT" | "XMLATTRIBUTES" | "XMLDOCUMENT"
+            "XMLELEMENT" | "XMLFOREST" | "XMLCONCAT" | "XMLATTRIBUTES" | "XMLDOCUMENT"
             | "XMLTEXT" | "XMLPI" | "XMLCOMMENT" | "XMLNAMESPACES" | "XMLGROUP" | "XMLROW"
+            | "XMLAGG" => return self.xml_call(name),
+            // BLOCKED(rel): XQuery beyond XMLTABLE's paths (XMLQUERY,
+            // XMLEXISTS), schema validation and XSLT.
+            "JSON_TABLE" | "XMLQUERY" | "XMLEXISTS" | "XMLTABLE" | "XMLVALIDATE"
             | "XSLTRANSFORM" => {
                 return Err(Self::unsupported(&match name {
                     "JSON_TABLE" => "JSON_TABLE outside FROM".to_string(),
+                    "XMLTABLE" => "XMLTABLE outside FROM".to_string(),
                     n => format!("the {n} function"),
                 }));
             }

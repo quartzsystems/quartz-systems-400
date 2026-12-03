@@ -5,7 +5,8 @@
 //! Warnings with SQLCODE 0 a statement raises as it runs, deep in the
 //! value arithmetic: `01506` (a date adjusted to the end of its month)
 //! and `01004` (a string truncated); and a service's `01532` (SQLCODE
-//! 462, objects it could not find left out). The first one noted stands; the
+//! 462, objects it could not find left out) and `XMLTABLE`'s cut value
+//! (`01004`, SQLCODE 445). The first one noted stands; the
 //! statement's runner takes it and puts it in the SQLCA.
 
 use std::cell::Cell;
@@ -14,6 +15,9 @@ use std::cell::Cell;
 pub const DATE_ADJUSTED: &str = "01506";
 /// A string's characters (other than blanks) were cut off.
 pub const TRUNCATED: &str = "01004";
+/// A value cut to its column's length (`XMLTABLE`): `01004` with
+/// SQLCODE 445.
+pub const CUT_TO_COLUMN: &str = "01004/445";
 /// A service left out what it could not find (`IGNORE_ERRORS`):
 /// SQL0462.
 pub const NOT_ALL_RETURNED: &str = "01532";
@@ -43,10 +47,14 @@ pub fn apply(state: &'static str, ca: &mut crate::sqlca::Sqlca) {
     if ca.sqlcode != 0 || ca.sqlstate != "00000" {
         return;
     }
-    ca.sqlstate = state.into();
+    ca.sqlstate = state.split('/').next().unwrap_or(state).into();
     ca.sqlwarn[0] = 'W';
     match state {
         TRUNCATED => ca.sqlwarn[1] = 'W',
+        CUT_TO_COLUMN => {
+            ca.sqlwarn[1] = 'W';
+            ca.sqlcode = 445;
+        }
         DATE_ADJUSTED => ca.sqlwarn[6] = 'W',
         NOT_ALL_RETURNED => ca.sqlcode = 462,
         _ => {}

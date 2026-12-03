@@ -466,7 +466,7 @@ fn aggregates() {
         v(&["INTEGER NN", "DECIMAL(31,2)", "INTEGER", "DECIMAL(7,2)", "BIGINT NN", "DOUBLE", "DECFLOAT(34)", "DECIMAL(7,2)", "VARCHAR(4000)", "BIGINT"])
     );
     assert_eq!(db.code("select array_agg(id) from q3t"), -20_441);
-    assert_eq!(db.code("select xmlagg(id) from q3t"), -84);
+    assert_eq!(db.code("select xmlagg(id) from q3t"), -171);
 }
 
 #[test]

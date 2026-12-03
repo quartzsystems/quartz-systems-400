@@ -1,0 +1,183 @@
+-- captured from pub400
+> CREATE TABLE {lib}.XQ (ID INTEGER NOT NULL, NAME VARCHAR(20), AMT DECIMA
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.XQ VALUES (1, 'a', 0.50), (2, NULL, NULL)
+sqlcode 0 sqlstate 00000 msgid - count 2
+> SELECT XMLSERIALIZE(XMLCOMMENT('a--b') AS VARCHAR(100)) FROM SYSIBM.SYSD
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100) NOT NULL
+sqlcode -20331 sqlstate 2200S msgid SQ20331
+> SELECT XMLSERIALIZE(XMLCOMMENT('a-') AS VARCHAR(100)) FROM SYSIBM.SYSDUM
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100) NOT NULL
+sqlcode -20331 sqlstate 2200S msgid SQ20331
+> SELECT XMLSERIALIZE(XMLPI(NAME "p", 'a?>b') AS VARCHAR(100)) FROM SYSIBM
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100) NOT NULL
+sqlcode -20332 sqlstate 2200T msgid SQ20332
+> SELECT XMLSERIALIZE(XMLPI(NAME "xml", 'a') AS VARCHAR(100)) FROM SYSIBM.
+sqlcode -20275 sqlstate 42634 msgid SQ20275
+> SELECT XMLSERIALIZE(XMLPI(NAME "p") AS VARCHAR(100)) FROM SYSIBM.SYSDUMM
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100) NOT NULL
+| '<?p ?>' |
+> SELECT XMLSERIALIZE(XMLPI(NAME "p", '  x') AS VARCHAR(100)) FROM SYSIBM.
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100) NOT NULL
+| '<?p   x?>' |
+> SELECT XMLSERIALIZE(XMLCONCAT(XMLTEXT('a'), 'b') AS VARCHAR(100)) FROM S
+sqlcode -171 sqlstate 42815 msgid SQL0171
+> SELECT XMLSERIALIZE(XMLAGG(NAME) AS VARCHAR(100)) FROM {lib}.XQ
+sqlcode -171 sqlstate 42815 msgid SQL0171
+> SELECT XMLSERIALIZE(XMLFOREST(ID + 1) AS VARCHAR(100)) FROM {lib}.XQ
+sqlcode -20227 sqlstate 42633 msgid SQ20227
+> SELECT XMLSERIALIZE(XMLFOREST(T.ID, T.AMT) AS VARCHAR(100)) FROM {lib}.X
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100)
+| '<ID>1</ID><AMT>.50</AMT>' |
+| '<ID>2</ID>' |
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "e", AMT) AS VARCHAR(100)) FROM {lib
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100)
+| '<e>0.50</e>' |
+| '<e/>' |
+> SELECT XMLSERIALIZE(XMLROW(NAME, AMT) AS VARCHAR(100)) FROM {lib}.XQ ORD
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100)
+| '<row><NAME>a</NAME><AMT>.50</AMT></row>' |
+| NULL |
+> SELECT XMLSERIALIZE(XMLROW(ID, NAME OPTION ROW "r" AS ATTRIBUTES) AS VAR
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100)
+| '<r ID="1" NAME="a"/>' |
+| '<r ID="2"/>' |
+> SELECT XMLSERIALIZE(XMLGROUP(ID, NAME OPTION ROW "r" ROOT "all") AS VARC
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(200)
+| '<all><r><ID>1</ID><NAME>a</NAME></r><r><ID>2</ID></r></all>' |
+> SELECT XMLSERIALIZE(XMLGROUP(ID, NAME ORDER BY ID DESC OPTION AS ATTRIBU
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(200)
+| '<rowset><row ID="2"/><row ID="1" NAME="a"/></rowset>' |
+> SELECT XMLGROUP(ID) IS NULL FROM {lib}.XQ WHERE ID = 9
+sqlcode -122 sqlstate 42803 msgid SQL0122
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "e", XMLNAMESPACES('http://p' AS "p"
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(200) NOT NULL
+| '<e xmlns:p="http://p"><p:c>1</p:c></e>' |
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "p:e", XMLNAMESPACES('http://p' AS "
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(200) NOT NULL
+| '<p:e xmlns:p="http://p" p:a="1"/>' |
+> SELECT XMLSERIALIZE(XMLFOREST(XMLNAMESPACES(DEFAULT 'http://d'), 1 AS "a
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(200) NOT NULL
+| '<a xmlns="http://d">1</a><b xmlns="http://d">2</b>' |
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "e", 1, OPTION NULL ON NULL) AS VARC
+sqlcode -199 sqlstate 42601 msgid SQL0199
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "e", BX'C1C2' OPTION XMLBINARY USING
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100) NOT NULL
+| '<e>C1C2</e>' |
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "e", XMLATTRIBUTES(CAST(NULL AS INT)
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100)
+| '<e/>' |
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "e", XMLATTRIBUTES(CAST(NULL AS INT)
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100)
+| '<e></e>' |
+> SELECT XMLSERIALIZE(XMLELEMENT(NAME "e", TIME('13.14.15'), ' ', CAST(1.5
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(100) NOT NULL
+| '<e>13:14:15 1.5</e>' |
+> SELECT * FROM XMLTABLE('/r/i[2]' PASSING XMLPARSE(DOCUMENT '<r><i>a</i><
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+| 'b' |
+> SELECT * FROM XMLTABLE('/r/i[last()]' PASSING XMLPARSE(DOCUMENT '<r><i>a
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+# N INTEGER
+| 'b' | 2 |
+> SELECT * FROM XMLTABLE('/r/i[@t = "x"]' PASSING XMLPARSE(DOCUMENT '<r><i
+sqlcode 0 sqlstate 00000 msgid -
+# V INTEGER
+# P VARCHAR(5)
+| 1 | NULL |
+> SELECT * FROM XMLTABLE('/r/i' PASSING XMLPARSE(DOCUMENT '<r><i><a>1</a><
+sqlcode 0 sqlstate 00000 msgid -
+# S VARCHAR(10)
+# A INTEGER
+# C VARCHAR(10)
+| '12' | 3 | '1-2' |
+> SELECT * FROM XMLTABLE('/r/i' PASSING XMLPARSE(DOCUMENT '<r><i>x</i></r>
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+sqlcode -16009 sqlstate 10506 msgid SQ16009
+> SELECT * FROM XMLTABLE('/r/i[' PASSING XMLPARSE(DOCUMENT '<r><i>x</i></r
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+sqlcode -16002 sqlstate 10505 msgid SQ16002
+> SELECT * FROM XMLTABLE('$x/r' PASSING XMLPARSE(DOCUMENT '<r>x</r>') COLU
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+sqlcode -16005 sqlstate 10506 msgid SQ16005
+> SELECT * FROM XMLTABLE('$d/r/i[. > $n]' PASSING XMLPARSE(DOCUMENT '<r><i
+sqlcode 0 sqlstate 00000 msgid -
+# V INTEGER
+| 5 |
+> SELECT * FROM XMLTABLE('/r/i' PASSING XMLPARSE(DOCUMENT '<r><i>abcdefgh<
+sqlcode 0 sqlstate 00000 msgid -
+warning 445 01004 SQL0445
+# V VARCHAR(3)
+| 'abc' |
+> SELECT * FROM XMLTABLE('/r/i' PASSING XMLPARSE(DOCUMENT '<r><i>2026-01-0
+sqlcode 0 sqlstate 00000 msgid -
+# D DATE
+# T TIMESTAMP
+| '2026-01-02' | 2026-01-02-03.04.05.000000 |
+> SELECT * FROM XMLTABLE('/r/i' PASSING XMLPARSE(DOCUMENT '<r><i> 12 </i><
+sqlcode 0 sqlstate 00000 msgid -
+# V INTEGER
+# W DECIMAL(5,2)
+| 12 | 1.50 |
+> SELECT * FROM XMLTABLE('/r/i' PASSING XMLPARSE(DOCUMENT '<r><i>x</i></r>
+sqlcode -612 sqlstate 42711 msgid SQL0612
+> SELECT * FROM XMLTABLE('/r/*' PASSING XMLPARSE(DOCUMENT '<r><a>1</a><!--
+sqlcode 0 sqlstate 00000 msgid -
+# N VARCHAR(5)
+| 'a' |
+| 'b' |
+> SELECT * FROM XMLTABLE('/r/i/text()' PASSING XMLPARSE(DOCUMENT '<r><i>x<
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+| 'x' |
+| 'y' |
+> SELECT * FROM XMLTABLE('/r' PASSING XMLPARSE(DOCUMENT '<r><i>x</i></r>')
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 XML
+| <r><i>x</i></r> |
+> SELECT * FROM XMLTABLE('/r/i' PASSING CAST(NULL AS XML) COLUMNS V VARCHA
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+> SELECT * FROM XMLTABLE('/r/i' PASSING '<r><i>x</i></r>' COLUMNS V VARCHA
+sqlcode 0 sqlstate 00000 msgid -
+# V VARCHAR(5)
+sqlcode -16012 sqlstate 10507 msgid SQ16012
+> SELECT * FROM XMLTABLE('/r/i[position() < 3 and @k != "b"]' PASSING XMLP
+sqlcode 0 sqlstate 00000 msgid -
+# V INTEGER
+| 1 |
+> SELECT * FROM XMLTABLE('//i[not(@k)]' PASSING XMLPARSE(DOCUMENT '<r><i k
+sqlcode 0 sqlstate 00000 msgid -
+# V INTEGER
+| 2 |
+> SELECT * FROM XMLTABLE('/r/i' PASSING XMLPARSE(DOCUMENT '<r><i>1</i><i>2
+sqlcode 0 sqlstate 00000 msgid -
+# V INTEGER
+# W VARCHAR(10)
+sqlcode -16031 sqlstate 10509 msgid SQ16031
+> DROP TABLE {lib}.XQ
+sqlcode 0 sqlstate 00000 msgid -

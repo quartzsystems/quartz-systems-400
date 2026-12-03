@@ -58,6 +58,11 @@ impl Parser {
             self.advance();
             return self.json_table().map(Some);
         }
+        if self.is_word("XMLTABLE") && self.is_sym_at(1, "(") {
+            self.advance();
+            self.advance();
+            return self.xml_table().map(Some);
+        }
         let lateral = self.is_word("LATERAL");
         if !(lateral || self.is_word("TABLE")) || !self.is_sym_at(1, "(") {
             return Ok(None);

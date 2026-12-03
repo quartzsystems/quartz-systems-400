@@ -60,11 +60,18 @@ pub(crate) struct AggFamily {
 }
 
 /// The families, asked before the built-in aggregates.
-pub(crate) const FAMILIES: &[AggFamily] = &[AggFamily {
-    is: super::json::agg::is,
-    ty: super::json::types,
-    fold: super::json::agg::fold,
-}];
+pub(crate) const FAMILIES: &[AggFamily] = &[
+    AggFamily {
+        is: super::json::agg::is,
+        ty: super::json::types,
+        fold: super::json::agg::fold,
+    },
+    AggFamily {
+        is: super::xml::agg::is,
+        ty: super::xml::build::types,
+        fold: super::xml::agg::fold,
+    },
+];
 
 /// Built-in aggregates of one argument (or `*`).
 const ONE: &[&str] = &[
@@ -84,7 +91,6 @@ const ONE: &[&str] = &[
     "VARIANCE_SAMP",
     "MEDIAN",
     "ARRAY_AGG",
-    "XMLAGG",
     "PERCENTILE_CONT",
     "PERCENTILE_DISC",
 ];
@@ -195,11 +201,6 @@ fn overflow(e: impl std::fmt::Display) -> SqlError {
 /// Fold the rows of a group or frame. `nulls` is set when a null value
 /// was left out (SQLSTATE `01003`).
 pub fn finish(call: &Call<'_>, mut rows: Vec<Input>, nulls: &mut bool) -> Result<Value> {
-    if call.name == "XMLAGG" {
-        return Err(SqlError::Unsupported {
-            what: "XMLAGG: the XML type".into(),
-        });
-    }
     if !call.order.is_empty() {
         let specs: Vec<super::sort::KeySpec> = call
             .order

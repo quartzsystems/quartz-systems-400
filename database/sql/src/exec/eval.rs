@@ -746,6 +746,9 @@ impl Evaluator<'_> {
         if let Some(r) = super::json::call(self, txn, f, env) {
             return r;
         }
+        if let Some(r) = super::xml::build::call(self, txn, f, env) {
+            return r;
+        }
         // A distinct type's generated functions.
         if let [arg] = f.args.as_slice()
             && let Some(c) = super::udt::typing::call(&f.name, || {

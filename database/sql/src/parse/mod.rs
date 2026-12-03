@@ -31,6 +31,7 @@ mod temp;
 mod trigger;
 pub(crate) use trigger::EVENT_VAR;
 mod types;
+mod xml;
 
 use crate::ast::{
     DataType, DeclareCursor, Fetch, FetchOrientation, Ident, Isolation, Naming, ObjectName,
@@ -119,6 +120,8 @@ pub struct Parser {
     exposed: Vec<ObjectName>,
     /// `schema.table.column` references, checked once the statement parses.
     three_part: Vec<(Ident, Ident, String)>,
+    /// The XML namespace prefixes declared around the current token.
+    xml_prefixes: Vec<String>,
 }
 
 impl Parser {
@@ -136,6 +139,7 @@ impl Parser {
             src: text.to_string(),
             exposed: Vec::new(),
             three_part: Vec::new(),
+            xml_prefixes: Vec::new(),
         })
     }
 

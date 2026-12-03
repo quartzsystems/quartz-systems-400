@@ -74,6 +74,7 @@ pub type FunctionType = fn(&str, &[Option<SqlType>], &[Expr]) -> Option<SqlType>
 pub const FUNCTION_TYPES: &[FunctionType] = &[
     cast_functions,
     super::json::types,
+    super::xml::build::types,
     super::func::string::result_type,
     super::func::datetime::result_type,
     super::func::math::result_type,

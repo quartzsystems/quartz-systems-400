@@ -345,6 +345,11 @@ impl Parser {
                 self.expect_sym("(")?;
                 let e = self.expr()?;
                 self.expect_word("AS")?;
+                if self.is_word("XML") && self.is_sym_at(1, ")") {
+                    self.advance();
+                    self.advance();
+                    return Self::xml_cast(e);
+                }
                 let t = self.type_spec_or_udt()?;
                 self.expect_sym(")")?;
                 Ok(Expr::Cast(Box::new(e), t))

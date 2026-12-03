@@ -1358,3 +1358,81 @@ sev = 30
 text = "The server refused the connection: &1."
 help = "Signing on to the server failed, or no user and password were found for it. Give USER and USING on CONNECT, or add a server authentication entry with ADDSVRAUTE."
 vars = ["*CHAR 254"]
+
+[[msg]]
+id = "SQL0242"
+sev = 30
+text = "A name is given twice in an XML function."
+help = "XMLATTRIBUTES names an attribute twice, or XMLNAMESPACES declares a prefix (or the default namespace) twice. Give each name once."
+
+[[msg]]
+id = "SQL0445"
+sev = 10
+text = "A value was cut to its column's length."
+help = "XMLTABLE found a value longer than the column's type and kept as much as fits. Make the column longer to keep all of it."
+
+[[msg]]
+id = "SQ20227"
+sev = 30
+text = "An expression in an XML function needs a name."
+help = "XMLATTRIBUTES, XMLFOREST, XMLROW and XMLGROUP name each value after its column; an expression that is not a column needs AS and a name."
+
+[[msg]]
+id = "SQ20275"
+sev = 30
+text = "The XML name is not valid."
+help = "An element, attribute, prefix or processing instruction name must be an XML name, with a prefix only when XMLNAMESPACES declares it, and an instruction cannot be named xml. Correct the name."
+
+[[msg]]
+id = "SQ20331"
+sev = 30
+text = "The XML comment is not valid."
+help = "The text of XMLCOMMENT cannot hold two hyphens together or end with a hyphen. Change the text."
+
+[[msg]]
+id = "SQ20332"
+sev = 30
+text = "The XML processing instruction is not valid."
+help = "The text of XMLPI cannot hold ?>, which would end the instruction. Change the text."
+
+[[msg]]
+id = "SQ16002"
+sev = 30
+text = "The XPath expression does not parse."
+help = "XMLTABLE's row or column path has a token where it cannot be, or is not finished. Correct the expression."
+
+[[msg]]
+id = "SQ16003"
+sev = 30
+text = "The XPath expression gives more than one item."
+help = "A column of XMLTABLE, or an operand of arithmetic, takes one item and the path found several. Narrow the path, with a predicate for example."
+
+[[msg]]
+id = "SQ16005"
+sev = 30
+text = "An XPath variable is not declared."
+help = "The path names a variable that PASSING does not give. Pass the value with AS and the variable's name, which is case-sensitive."
+
+[[msg]]
+id = "SQ16009"
+sev = 30
+text = "The XPath function is not known."
+help = "The path calls a function QS/400 does not have, or with a number of arguments it does not take. Check the function's name and arguments."
+
+[[msg]]
+id = "SQ16012"
+sev = 30
+text = "An XPath step starts from an item that is not a node."
+help = "A path step was taken from a string, number or boolean; PASSING a character string gives text, not a document. Pass an XML value, made with XMLPARSE."
+
+[[msg]]
+id = "SQ16031"
+sev = 30
+text = "The XQuery expression is not supported."
+help = "XMLTABLE takes XPath: location paths, predicates, comparisons, arithmetic and functions. Conditional, FLWOR and quantified expressions are not supported."
+
+[[msg]]
+id = "SQ16061"
+sev = 30
+text = "An XML value cannot be converted."
+help = "A value the path found does not convert to the column's type or to a number. Change the column's type or the path."

@@ -129,6 +129,10 @@ const FUNCTIONS: &[FunctionProvider] = &[
         call: super::json::table::call,
     },
     FunctionProvider {
+        has: super::xml::table::has,
+        call: super::xml::table::call,
+    },
+    FunctionProvider {
         has: services::is_table_function,
         call: services::call,
     },

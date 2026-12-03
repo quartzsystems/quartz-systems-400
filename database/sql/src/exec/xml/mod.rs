@@ -10,8 +10,15 @@
 //! resolved and written back as `&amp;`, `&lt;`, `&gt;`, `&quot;`; CDATA
 //! as escaped text; the declaration dropped; blank text between
 //! elements dropped unless `PRESERVE WHITESPACE`). An XML value is that
-//! text. The `XML` column type and the other XML functions are refused
-//! (`SQL0084`).
+//! text. The publishing functions are in `build` and `agg`, `XMLTABLE`
+//! in `table` over `tree` and `path`. The `XML` column type, `XMLQUERY`,
+//! `XMLEXISTS`, `XMLVALIDATE` and `XSLTRANSFORM` are refused (`SQL0084`).
+
+pub mod agg;
+pub mod build;
+pub mod path;
+pub mod table;
+pub mod tree;
 
 use std::fmt::Write as _;
 

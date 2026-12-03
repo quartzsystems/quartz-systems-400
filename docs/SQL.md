@@ -219,7 +219,7 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | `STDDEV`, `STDDEV_SAMP`, `STDDEV_POP`, `VARIANCE`, `VAR`, `VAR_SAMP`, `VAR_POP`, `COVARIANCE`, `COVARIANCE_SAMP`, `CORRELATION`, `REGR_*` | supported, to the last digit | pub400 | `query/STATAGG` |
 | `MEDIAN`, `PERCENTILE_CONT`, `PERCENTILE_DISC`, `LISTAGG` (`WITHIN GROUP`, `ON OVERFLOW`, SQL0137) | supported | pub400 | `query/ORDAGG` |
 | `ARRAY_AGG` | supported in SQL procedures; elsewhere SQ20441, as pub400 | primary, pub400 | `sqlpl/ARRAYS` |
-| `XMLAGG` | refused SQL0084 | pub400 | |
+| `XMLAGG` (`ORDER BY`), `XMLGROUP` (`ORDER BY`, `OPTION ROW`, `ROOT`, `AS ATTRIBUTES`): nulls left out, null over no rows, an operand that is not XML SQL0171 | supported | pub400 | `types/XMLPUB1`, `types/XMLPUB2` |
 | Aggregate or OLAP function where none may be | SQL0120 | pub400 | |
 
 ## 6. Special registers and global variables
@@ -247,8 +247,7 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | Assignment errors (SQL0404, 0406, 0408, 0420) | supported | primary | `types/CASTSTR` |
 | Result types of constants, `CAST`, arithmetic, `\|\|`, `CASE`, `COALESCE`, `VALUES`, `UNION` | supported | primary | `types/*` |
 | `CHAR`, `VARCHAR` | supported | primary | `kit/BASIC` |
-| `GRAPHIC`, `VARGRAPHIC`, `DBCLOB` in CCSID 1200 and 13488; `NCHAR`, `NVARCHAR`, `NCLOB`; `CCSID` on columns and `CAST`; `FOR SBCS DATA` | supported | primary | `types/LOB1`, `types/CASTSTR` |
-| `FOR MIXED DATA` | refused SQL0604 | primary | `types/LOB1` |
+| `GRAPHIC`, `VARGRAPHIC`, `DBCLOB` in CCSID 1200 and 13488; `NCHAR`, `NVARCHAR`, `NCLOB`; `CCSID` on columns and `CAST`; `FOR SBCS DATA` | supported | primary | `types/LOB1`, `types/CASTSTR` || `FOR MIXED DATA` | refused SQL0604 | primary | `types/LOB1` |
 | `BINARY`, `VARBINARY` (binary vs character comparison SQL0401) | supported | primary | `types/CASTSTR` |
 | `CLOB`, `BLOB`, `DBCLOB`: functions, comparisons, `ORDER BY`, `GROUP BY`, `DISTINCT` | supported | primary | `types/LOB1` |
 | A LOB as an index or constraint key | refused SQL0350 | primary | `types/LOB1`, `ddl/SHOPLOB1` |
@@ -260,7 +259,9 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | `DATE`, `TIME`, `TIMESTAMP`, `TIMESTAMP(p)` 0 to 12 | supported | primary | `kit/BASIC` |
 | `BOOLEAN`: literals, `IS [NOT] TRUE/FALSE/UNKNOWN`, text casts; numeric casts SQL0461, arithmetic SQL0402 | supported | pub400 | `types/BOOL1` |
 | `XMLPARSE(DOCUMENT)`, `XMLSERIALIZE` (parse error SQ20398) | supported | primary | `types/XML1` |
-| `XML` as a column or `CAST` type, `XMLPARSE(CONTENT)`, `XMLQUERY`, `XMLTABLE`, `XMLEXISTS`, `XMLVALIDATE`, `XMLAGG` and the rest | refused SQL0084 | primary | `types/XML1` |
+| `XMLELEMENT`, `XMLATTRIBUTES`, `XMLFOREST`, `XMLCONCAT`, `XMLNAMESPACES`, `XMLTEXT`, `XMLCOMMENT`, `XMLPI`, `XMLDOCUMENT`, `XMLROW`, `CAST(NULL AS XML)`: values written as pub400 writes them (a named decimal without its leading zero, doubles `2E10`, XML dates and times, binary as base64), `OPTION EMPTY/NULL ON NULL`, `XMLBINARY USING BASE64/HEX` (SQL0171, 0242, 0461, SQ20227, SQ20275, SQ20331, SQ20332) | supported; an XML result describes as `CLOB` (an XML value is its text) | pub400 | `types/XMLPUB1`, `types/XMLPUB2` |
+| `XMLTABLE`: `XMLNAMESPACES`, `PASSING` (the context item and variables), `COLUMNS` with `FOR ORDINALITY`, `PATH`, `DEFAULT` and `XML` columns, no `COLUMNS`; XPath over the child, descendant, attribute, self, parent, ancestor and sibling axes with predicates, comparisons, arithmetic and the common functions (SQ16002, SQ16003, SQ16005, SQ16009, SQ16012, SQ16061; a value cut SQL0445; SQL0612) | partial: XQuery's `if`, `for`, `let`, `some` and `every` refused SQ16031, as pub400; an error found as rows are fetched comes at OPEN | pub400 | `types/XMLPUB1`, `types/XMLPUB2` |
+| `XML` as a column type, `CAST` of text to `XML` (SQL0461), `XMLPARSE(CONTENT)`, `XMLQUERY`, `XMLEXISTS`, `XMLVALIDATE`, `XSLTRANSFORM` | refused SQL0084 | primary, pub400 | `types/XML1`, `types/XMLREF` |
 | `ROWID`, `DATALINK` | refused SQL0084 | primary | `types/LOB1` |
 | `JSON_OBJECT`, `JSON_ARRAY` (incl. a fullselect), `FORMAT JSON/BSON`, `RETURNING`, `ABSENT/NULL ON NULL`, `WITH UNIQUE KEYS` | supported | pub400 | `types/JSON1` |
 | `JSON_VALUE`, `JSON_QUERY`, `JSON_EXISTS`, `IS JSON`, lax and strict paths, `ON EMPTY`, `ON ERROR` | supported | pub400 | `types/JSON1` |
@@ -493,7 +494,6 @@ Generated from the tables above; the rows are the authority.
 
 - `ENCRYPT_AES`, `ENCRYPT_RC2`, `ENCRYPT_TDES`, `DECRYPT_*`, `GETHINT`: refused SQL0084: IBM's encrypted layout is unpublished, so nothing made here could be read there
 - `VERIFY_GROUP_FOR_USER`: refused SQL0084
-- `XMLAGG`: refused SQL0084
 
 ### 7. Data types
 
@@ -503,7 +503,8 @@ Generated from the tables above; the rows are the authority.
 - Changes through a read-only view: refused SQL0150
 - `CLOB ... FOR BIT DATA`: refused SQL0683
 - LOB locators, `FREE LOCATOR`: refused: BLOCKED(rel), the engine's locator table exists; the statements come with dynamic and embedded SQL
-- `XML` as a column or `CAST` type, `XMLPARSE(CONTENT)`, `XMLQUERY`, `XMLTABLE`, `XMLEXISTS`, `XMLVALIDATE`, `XMLAGG` and the rest: refused SQL0084
+- `XMLTABLE`: partial: XQuery's `if`, `for`, `let`, `some` and `every` refused SQ16031, as pub400; an error found as rows are fetched comes at OPEN
+- `XML` as a column type, `XMLPARSE(CONTENT)`, `XMLQUERY`, `XMLEXISTS`, `XMLVALIDATE`, `XSLTRANSFORM`: refused SQL0084
 - `ROWID`, `DATALINK`: refused SQL0084
 - SQL/JSON path filters, item methods, `**`, `@`, variables, `PASSING`: refused SQL0084 (pub400 runs them)
 - `JSON_UPDATE`: refused SQL0204, as pub400 (7.5 has none)
