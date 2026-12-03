@@ -576,11 +576,8 @@ fn grant_and_revoke_map_to_object_authorities() {
     assert_eq!(db.code("GRANT SELECT ON QSG1T TO NOSUCHUSR"), -204);
     assert_eq!(db.code("GRANT SELECT ON NOSUCHTBL TO GSEL"), -204);
     assert_eq!(db.code("GRANT UPDATE (NAME) ON QSG1T TO GSEL"), -84);
-    assert_eq!(
-        db.code("GRANT EXECUTE ON PROCEDURE QSYS.QCMDEXC TO GSEL"),
-        -84
-    );
-    assert_eq!(db.code("GRANT USAGE ON SEQUENCE QSTEST.SEQ1 TO GSEL"), -84);
+    assert_eq!(db.code("GRANT UPDATE (NAME) ON NOSUCHTBL TO GSEL"), -204);
+    assert_eq!(db.code("GRANT USAGE ON SEQUENCE QSTEST.SEQ1 TO GSEL"), -204);
     assert_eq!(
         db.rows("SELECT COUNT(*) FROM QSYS2.SYSCOLAUTH"),
         [row(&["0"])]
@@ -655,4 +652,118 @@ fn grant_on_types_and_variables_as_the_primary() {
     let (ca, _) = db.run("REVOKE READ ON VARIABLE QSTEST.GVAR2 FROM GUSE");
     assert_eq!((ca.sqlcode, ca.sqlstate.as_str()), (569, "01006"));
     assert_eq!(db.code("GRANT USAGE ON TYPE QSTEST.NOTYPE TO GUSE"), -204);
+}
+
+/// `tools/conformance/sql/cases/ddl/GRANTRTN`: what DSPOBJAUT shows there.
+#[test]
+fn grant_on_routines_sequences_and_schemas_as_ibm() {
+    use store::obj::header::Authority as A;
+    let mut db = Db::new();
+    users(&mut db, &["GUSE", "GALL", "GALT"]);
+    db.ok(
+        "CREATE PROCEDURE QSTEST.GPRC (IN A INTEGER) LANGUAGE SQL BEGIN DECLARE X INTEGER; SET X = A; END",
+    );
+    db.ok(
+        "CREATE PROCEDURE QSTEST.GPRC (IN A CHAR(5), IN B INTEGER) SPECIFIC QSTEST.GPRC2 LANGUAGE SQL BEGIN DECLARE X CHAR(5); SET X = A; END",
+    );
+    db.ok("CREATE FUNCTION QSTEST.GFUN (A INTEGER) RETURNS INTEGER LANGUAGE SQL RETURN A + 1");
+    db.ok("CREATE SEQUENCE QSTEST.GSEQ");
+    // Two procedures of the name: not found without the signature.
+    assert_eq!(
+        db.code("GRANT EXECUTE ON PROCEDURE QSTEST.GPRC TO GUSE"),
+        -204
+    );
+    db.ok("GRANT EXECUTE ON PROCEDURE QSTEST.GPRC(INTEGER) TO GUSE");
+    db.ok("GRANT ALL ON SPECIFIC PROCEDURE QSTEST.GPRC2 TO GALL WITH GRANT OPTION");
+    db.ok("GRANT ALTER ON FUNCTION QSTEST.GFUN TO GALT");
+    db.ok("GRANT ALL PRIVILEGES ON FUNCTION QSTEST.GFUN(INTEGER) TO GALL");
+    assert_eq!(
+        db.code("GRANT SELECT ON FUNCTION QSTEST.GFUN TO GUSE"),
+        -104
+    );
+    assert_eq!(
+        db.code("GRANT EXECUTE ON PROCEDURE QSTEST.GPRC(DATE) TO GUSE"),
+        -204
+    );
+    assert_eq!(
+        db.code("GRANT EXECUTE ON SPECIFIC FUNCTION QSTEST.GPRC2 TO GUSE"),
+        -204
+    );
+    let e = A::OBJOPR | A::EXECUTE;
+    assert_eq!(obj_bits(&mut db, "GPRC", types::PGM, "GUSE"), Some(e));
+    assert_eq!(
+        obj_bits(&mut db, "GPRC2", types::PGM, "GALL"),
+        Some(e | A::OBJALTER | A::OBJMGT)
+    );
+    assert_eq!(
+        obj_bits(&mut db, "GFUN", types::SRVPGM, "GALT"),
+        Some(A::OBJALTER)
+    );
+    assert_eq!(
+        obj_bits(&mut db, "GFUN", types::SRVPGM, "GALL"),
+        Some(e | A::OBJALTER)
+    );
+    // A sequence's USAGE is *CHANGE.
+    let change = A::OBJOPR | A::READ | A::ADD | A::UPD | A::DLT | A::EXECUTE;
+    db.ok("GRANT USAGE ON SEQUENCE QSTEST.GSEQ TO GUSE");
+    db.ok("GRANT ALL ON SEQUENCE QSTEST.GSEQ TO GALL");
+    assert_eq!(
+        db.code("GRANT EXECUTE ON SEQUENCE QSTEST.GSEQ TO GALL"),
+        -104
+    );
+    assert_eq!(
+        obj_bits(&mut db, "GSEQ", types::DTAARA, "GUSE"),
+        Some(change)
+    );
+    assert_eq!(
+        obj_bits(&mut db, "GSEQ", types::DTAARA, "GALL"),
+        Some(change | A::OBJALTER)
+    );
+    // REVOKE keeps what the privileges left need; one not held warns.
+    db.ok("REVOKE USAGE ON SEQUENCE QSTEST.GSEQ FROM GALL");
+    assert_eq!(
+        obj_bits(&mut db, "GSEQ", types::DTAARA, "GALL"),
+        Some(A::OBJALTER)
+    );
+    db.ok("REVOKE ALTER ON SPECIFIC PROCEDURE QSTEST.GPRC2 FROM GALL");
+    assert_eq!(
+        obj_bits(&mut db, "GPRC2", types::PGM, "GALL"),
+        Some(e | A::OBJMGT)
+    );
+    let (ca, _) = db.run("REVOKE EXECUTE ON FUNCTION QSTEST.GFUN FROM GALT");
+    assert_eq!((ca.sqlcode, ca.sqlstate.as_str()), (569, "01006"));
+    assert_eq!(
+        obj_bits(&mut db, "GFUN", types::SRVPGM, "GALT"),
+        Some(A::OBJALTER)
+    );
+    db.ok("REVOKE EXECUTE ON PROCEDURE QSTEST.GPRC(INTEGER) FROM GUSE");
+    assert_eq!(obj_bits(&mut db, "GPRC", types::PGM, "GUSE"), None);
+    // A schema: USAGE *OBJOPR *READ *EXECUTE, CREATEIN *ADD as well.
+    db.ok("GRANT USAGE ON SCHEMA QSTEST TO GUSE");
+    db.ok("GRANT ALL ON SCHEMA QSTEST TO GALL");
+    let lib_bits = |db: &mut Db, user: &str| {
+        let mut t = db.store.begin().unwrap();
+        let lib = ops::find_library(&mut t, db.ctx.qsys, Name::parse("QSTEST").unwrap())
+            .unwrap()
+            .id;
+        let h = sec::auth::grant::header(&mut t, lib).unwrap();
+        let b = sec::auth::grant::private(&mut t, &h, user)
+            .unwrap()
+            .map(|a| a.0);
+        t.abort();
+        b
+    };
+    let usage = A::OBJOPR | A::READ | A::EXECUTE;
+    assert_eq!(lib_bits(&mut db, "GUSE"), Some(usage));
+    assert_eq!(lib_bits(&mut db, "GALL"), Some(usage | A::ADD));
+    db.ok("REVOKE USAGE ON SCHEMA QSTEST FROM GALL");
+    assert_eq!(lib_bits(&mut db, "GALL"), Some(usage | A::ADD));
+    db.ok("REVOKE CREATEIN ON SCHEMA QSTEST FROM GALL");
+    assert_eq!(lib_bits(&mut db, "GALL"), Some(usage));
+    assert_eq!(db.code("GRANT USAGE ON SCHEMA NOSUCHLIB9 TO GUSE"), -204);
+    assert_eq!(db.code("GRANT DROPIN ON SCHEMA QSTEST TO GUSE"), -104);
+    assert_eq!(
+        db.code("GRANT EXECUTE ON PACKAGE QSTEST.NOSUCH TO GUSE"),
+        -204
+    );
 }

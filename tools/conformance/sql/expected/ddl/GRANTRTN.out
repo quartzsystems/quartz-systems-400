@@ -1,0 +1,139 @@
+-- captured from primary
+> CREATE PROCEDURE {lib}.GPRC (IN A INTEGER) LANGUAGE SQL BEGIN DECLARE X 
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE PROCEDURE {lib}.GPRC (IN A CHAR(5), IN B INTEGER) SPECIFIC {lib}.
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE FUNCTION {lib}.GFUN (A INTEGER) RETURNS INTEGER LANGUAGE SQL RETU
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE SEQUENCE {lib}.GSEQ
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT EXECUTE ON PROCEDURE {lib}.GPRC TO QUSER
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> GRANT EXECUTE ON PROCEDURE {lib}.GPRC(INTEGER) TO QUSER
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT ALL ON SPECIFIC PROCEDURE {lib}.GPRC2 TO QPGMR WITH GRANT OPTION
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT EXECUTE ON FUNCTION {lib}.GFUN TO PUBLIC
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT ALTER ON FUNCTION {lib}.GFUN TO QPGMR
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT ALL PRIVILEGES ON FUNCTION {lib}.GFUN(INTEGER) TO QSYSOPR
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT SELECT ON FUNCTION {lib}.GFUN TO QPGMR
+sqlcode -104 sqlstate 42601 msgid SQL0104
+> GRANT USAGE ON PROCEDURE {lib}.GPRC(INTEGER) TO QPGMR
+sqlcode -104 sqlstate 42601 msgid SQL0104
+> GRANT EXECUTE ON PROCEDURE {lib}.GPRC(DATE) TO QUSER
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> GRANT EXECUTE ON SPECIFIC FUNCTION {lib}.GPRC2 TO QUSER
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> GRANT USAGE ON SEQUENCE {lib}.GSEQ TO QUSER
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT ALTER ON SEQUENCE {lib}.GSEQ TO QPGMR
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT ALL ON SEQUENCE {lib}.GSEQ TO QSYSOPR
+sqlcode 0 sqlstate 00000 msgid -
+> GRANT EXECUTE ON SEQUENCE {lib}.GSEQ TO QSYSOPR
+sqlcode -104 sqlstate 42601 msgid SQL0104
+> GRANT EXECUTE ON PROCEDURE {lib}.NOSUCH TO QUSER
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> GRANT USAGE ON SEQUENCE {lib}.NOSUCH TO QUSER
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> GRANT EXECUTE ON FUNCTION {lib}.GFUN TO NOSUCHUSR9
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> GRANT EXECUTE ON PACKAGE {lib}.NOSUCH TO QUSER
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> GRANT UPDATE(A) ON TABLE {lib}.NOSUCH TO QUSER
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GPRC) OBJTYPE(*PGM) OUTPUT(*OUTFI
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GPRC2) OBJTYPE(*PGM) OUTPUT(*OUTF
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GFUN) OBJTYPE(*SRVPGM) OUTPUT(*OU
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GSEQ) OBJTYPE(*DTAARA) OUTPUT(*OU
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT OANAME, OAUSR, OAOBJA, OAOPR, OAOMGT, OAEXS, OAALT, OAREF, OAREAD
+sqlcode 0 sqlstate 00000 msgid -
+# OANAME CHAR(10) NOT NULL
+# OAUSR CHAR(10) NOT NULL
+# OAOBJA CHAR(8) NOT NULL
+# OAOPR CHAR(1) NOT NULL
+# OAOMGT CHAR(1) NOT NULL
+# OAEXS CHAR(1) NOT NULL
+# OAALT CHAR(1) NOT NULL
+# OAREF CHAR(1) NOT NULL
+# OAREAD CHAR(1) NOT NULL
+# OAADD CHAR(1) NOT NULL
+# OAUPD CHAR(1) NOT NULL
+# OADLT CHAR(1) NOT NULL
+# OAEXEC CHAR(1) NOT NULL
+| 'GFUN      ' | '*PUBLIC   ' | 'USER DEF' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | 'X' |
+| 'GFUN      ' | 'QPGMR     ' | 'USER DEF' | ' ' | ' ' | ' ' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GFUN      ' | 'QSYSOPR   ' | 'USER DEF' | 'X' | ' ' | ' ' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | 'X' |
+| 'GPRC      ' | '*PUBLIC   ' | '*EXCLUDE' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GPRC      ' | 'QUSER     ' | 'USER DEF' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | 'X' |
+| 'GPRC2     ' | '*PUBLIC   ' | '*EXCLUDE' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GPRC2     ' | 'QPGMR     ' | 'USER DEF' | 'X' | 'X' | ' ' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | 'X' |
+| 'GSEQ      ' | '*PUBLIC   ' | '*EXCLUDE' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GSEQ      ' | 'QPGMR     ' | 'USER DEF' | ' ' | ' ' | ' ' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GSEQ      ' | 'QSYSOPR   ' | 'USER DEF' | 'X' | ' ' | ' ' | 'X' | ' ' | 'X' | 'X' | 'X' | 'X' | 'X' |
+| 'GSEQ      ' | 'QUSER     ' | '*CHANGE ' | 'X' | ' ' | ' ' | ' ' | ' ' | 'X' | 'X' | 'X' | 'X' | 'X' |
+> REVOKE EXECUTE ON PROCEDURE {lib}.GPRC(INTEGER) FROM QUSER
+sqlcode 0 sqlstate 00000 msgid -
+> REVOKE ALTER ON SPECIFIC PROCEDURE {lib}.GPRC2 FROM QPGMR
+sqlcode 0 sqlstate 00000 msgid -
+> REVOKE EXECUTE ON FUNCTION {lib}.GFUN FROM PUBLIC
+sqlcode 0 sqlstate 00000 msgid -
+> REVOKE EXECUTE ON FUNCTION {lib}.GFUN FROM QPGMR
+sqlcode 0 sqlstate 00000 msgid -
+warning 569 01006 SQL0569
+> REVOKE USAGE ON SEQUENCE {lib}.GSEQ FROM QSYSOPR
+sqlcode 0 sqlstate 00000 msgid -
+> REVOKE ALL ON SEQUENCE {lib}.GSEQ FROM QPGMR
+sqlcode 0 sqlstate 00000 msgid -
+> REVOKE USAGE ON SEQUENCE {lib}.GSEQ FROM QSRV
+sqlcode 0 sqlstate 00000 msgid -
+warning 569 01006 SQL0569
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GPRC) OBJTYPE(*PGM) OUTPUT(*OUTFI
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GPRC2) OBJTYPE(*PGM) OUTPUT(*OUTF
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GFUN) OBJTYPE(*SRVPGM) OUTPUT(*OU
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS.QCMDEXC('DSPOBJAUT OBJ({lib}/GSEQ) OBJTYPE(*DTAARA) OUTPUT(*OU
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT OANAME, OAUSR, OAOBJA, OAOPR, OAOMGT, OAEXS, OAALT, OAREF, OAREAD
+sqlcode 0 sqlstate 00000 msgid -
+# OANAME CHAR(10) NOT NULL
+# OAUSR CHAR(10) NOT NULL
+# OAOBJA CHAR(8) NOT NULL
+# OAOPR CHAR(1) NOT NULL
+# OAOMGT CHAR(1) NOT NULL
+# OAEXS CHAR(1) NOT NULL
+# OAALT CHAR(1) NOT NULL
+# OAREF CHAR(1) NOT NULL
+# OAREAD CHAR(1) NOT NULL
+# OAADD CHAR(1) NOT NULL
+# OAUPD CHAR(1) NOT NULL
+# OADLT CHAR(1) NOT NULL
+# OAEXEC CHAR(1) NOT NULL
+| 'GFUN      ' | '*PUBLIC   ' | '*EXCLUDE' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GFUN      ' | 'QPGMR     ' | 'USER DEF' | ' ' | ' ' | ' ' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GFUN      ' | 'QSYSOPR   ' | 'USER DEF' | 'X' | ' ' | ' ' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | 'X' |
+| 'GPRC      ' | '*PUBLIC   ' | '*EXCLUDE' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GPRC2     ' | '*PUBLIC   ' | '*EXCLUDE' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GPRC2     ' | 'QPGMR     ' | 'USER DEF' | 'X' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | 'X' |
+| 'GSEQ      ' | '*PUBLIC   ' | '*EXCLUDE' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GSEQ      ' | 'QSYSOPR   ' | 'USER DEF' | ' ' | ' ' | ' ' | 'X' | ' ' | ' ' | ' ' | ' ' | ' ' | ' ' |
+| 'GSEQ      ' | 'QUSER     ' | '*CHANGE ' | 'X' | ' ' | ' ' | ' ' | ' ' | 'X' | 'X' | 'X' | 'X' | 'X' |
+> DROP TABLE {lib}.GAUT
+sqlcode 0 sqlstate 00000 msgid -
+> DROP SPECIFIC PROCEDURE {lib}.GPRC2
+sqlcode 0 sqlstate 00000 msgid -
+> DROP PROCEDURE {lib}.GPRC
+sqlcode 0 sqlstate 00000 msgid -
+> DROP FUNCTION {lib}.GFUN
+sqlcode 0 sqlstate 00000 msgid -
+> DROP SEQUENCE {lib}.GSEQ
+sqlcode 0 sqlstate 00000 msgid -

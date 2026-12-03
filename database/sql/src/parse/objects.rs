@@ -112,6 +112,7 @@ impl Parser {
             .find(|k| self.eat_word(k))
         };
         let mut names = Vec::new();
+        let mut signatures = Vec::new();
         loop {
             names.push(if kind == Some("SCHEMA") {
                 crate::ast::ObjectName {
@@ -121,18 +122,20 @@ impl Parser {
             } else {
                 self.object_name()?
             });
-            // A routine's signature: kept for the later agents, not used.
+            // A routine's signature: its parameters' types.
+            let mut sig = None;
             if matches!(kind, Some("PROCEDURE" | "FUNCTION")) && self.eat_sym("(") {
-                let mut depth = 1;
-                while depth > 0 && !matches!(self.tok(), Tok::End) {
-                    if self.is_sym("(") {
-                        depth += 1;
-                    } else if self.is_sym(")") {
-                        depth -= 1;
+                let mut ts = Vec::new();
+                if !self.is_sym(")") {
+                    ts.push(self.type_spec()?);
+                    while self.eat_sym(",") {
+                        ts.push(self.type_spec()?);
                     }
-                    self.advance();
                 }
+                self.expect_sym(")")?;
+                sig = Some(ts);
             }
+            signatures.push(sig);
             if !self.eat_sym(",") {
                 break;
             }
@@ -142,6 +145,7 @@ impl Parser {
             Some(k) => GrantObject::Other {
                 kind: k.into(),
                 names,
+                signatures,
             },
         };
         self.expect_word(if revoke { "FROM" } else { "TO" })?;

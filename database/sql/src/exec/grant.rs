@@ -56,24 +56,20 @@ fn held_bit(p: &str) -> u32 {
 pub fn run(txn: &mut Txn<'_>, ctx: &mut SqlContext, g: &Grant, revoke: bool) -> Result<()> {
     let names_ = match &g.object {
         GrantObject::Tables(n) => n,
-        GrantObject::Other { kind, names } if matches!(kind.as_str(), "TYPE" | "VARIABLE") => {
-            return super::grant_obj::run(txn, ctx, g, kind, names, revoke);
+        GrantObject::Other {
+            kind,
+            names,
+            signatures,
+        } if super::grant_obj::handles(kind) => {
+            return super::grant_obj::run(txn, ctx, g, kind, names, signatures, revoke);
         }
         GrantObject::Other { kind, .. } => {
-            // BLOCKED(rel): routines, sequences, schemas and packages as
-            // objects come with SQL-2 and Section 3; the statement is
-            // parsed for them.
+            // `XSROBJECT`: QS/400 has no XML schema repository objects.
             return Err(SqlError::Unsupported {
-                what: format!("GRANT and REVOKE on a {kind}"),
+                what: format!("GRANT and REVOKE on a {kind}: no such objects are kept"),
             });
         }
     };
-    if let Some(p) = g.privileges.iter().find(|p| !p.columns.is_empty()) {
-        // BLOCKED(rel): the store keeps no column authorities.
-        return Err(SqlError::Unsupported {
-            what: format!("the column privilege {}: authorities by column", p.name),
-        });
-    }
     if let Some(p) = g.privileges.iter().find(|p| bits_of(&p.name).is_none()) {
         return Err(SqlError::Syntax {
             line: 1,
@@ -84,6 +80,12 @@ pub fn run(txn: &mut Txn<'_>, ctx: &mut SqlContext, g: &Grant, revoke: bool) -> 
     }
     for name in names_ {
         let id = ctx.resolve_file(txn, name)?;
+        if let Some(p) = g.privileges.iter().find(|p| !p.columns.is_empty()) {
+            // BLOCKED(rel): the store keeps no column authorities.
+            return Err(SqlError::Unsupported {
+                what: format!("the column privilege {}: authorities by column", p.name),
+            });
+        }
         let is_view = view::is_view(txn, id);
         let shown = name.name.value.clone();
         let mut privs: Vec<&str> = if g.all {

@@ -4,7 +4,7 @@
 
 //! `GRANT` and `REVOKE`.
 
-use super::{Ident, ObjectName};
+use super::{Ident, ObjectName, TypeSpec};
 
 /// One privilege as written, with its columns.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +29,8 @@ pub enum GrantObject {
         kind: String,
         /// The names.
         names: Vec<ObjectName>,
+        /// A routine's signature after each name, when given.
+        signatures: Vec<Option<Vec<TypeSpec>>>,
     },
 }
 

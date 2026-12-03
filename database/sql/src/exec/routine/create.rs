@@ -249,9 +249,12 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, r: &CreateRoutine) -> Res
         ..RoutineDef::default()
     };
     let routine_options = o.set_options.clone();
+    // The program is named for the specific name when one is given, as
+    // the primary names it (`ddl/GRANTRTN`).
+    let pgm_name = o.specific.as_ref().map_or(&r.name.name, |s| &s.name);
     let (owner, deps) = match &r.body {
         _ if func && !matches!(r.body, RoutineBody::External) => {
-            let program = program_name_of(txn, lib, &r.name.name, types::SRVPGM)?;
+            let program = program_name_of(txn, lib, pgm_name, types::SRVPGM)?;
             def.program_library = lib_name.to_string();
             def.program = program.to_string();
             // IBM's procedure in the service program: NAME_1, or NAME for a
@@ -273,7 +276,7 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, r: &CreateRoutine) -> Res
                     "SQL routine parameters with a CCSID or FOR BIT DATA",
                 ));
             }
-            let program = program_name(txn, lib, &r.name.name)?;
+            let program = program_name(txn, lib, pgm_name)?;
             def.program_library = lib_name.to_string();
             def.program = program.to_string();
             let commit = commit_option(&routine_options)?;
@@ -674,7 +677,7 @@ pub fn drop(txn: &mut Txn<'_>, ctx: &mut SqlContext, d: &DropRoutine) -> Result<
 
 /// The one routine a `DROP` names: `SQL0204` for none, `SQL0476` for
 /// more than one.
-pub(super) fn the_one(txn: &mut Txn<'_>, ctx: &mut SqlContext, d: &DropRoutine) -> Result<Found> {
+pub(crate) fn the_one(txn: &mut Txn<'_>, ctx: &mut SqlContext, d: &DropRoutine) -> Result<Found> {
     let routine_type = if d.kind == RoutineKind::Procedure {
         1
     } else {
