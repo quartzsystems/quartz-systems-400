@@ -251,6 +251,10 @@ fn group(
     if kind == DefKind::Ds && (d.kw("LIKEDS").is_some() || d.kw("LIKEREC").is_some()) {
         closed = true;
     }
+    // A prototype with OVERLOAD has no parameters and no END-PR.
+    if kind == DefKind::Pr && d.kw("OVERLOAD").is_some() {
+        closed = true;
+    }
     let mut j = k + 1;
     while !closed {
         let Some(Item::Free(child)) = its.get(j) else {

@@ -167,10 +167,7 @@ const TEXTS: &[(&str, &str)] = &[
         "RNF7519",
         "The value &1 is too short for a complete timestamp.",
     ),
-    (
-        "RNF7535",
-        "The number of parameters for &1 does not match its prototype.",
-    ),
+    ("RNF7535", "The arguments do not match the prototype of &1."),
     ("RNF7536", "A parameter does not match its prototype."),
     (
         "RNF0231",
@@ -641,7 +638,7 @@ const TEXTS: &[(&str, &str)] = &[
     ),
     (
         "RNF3588",
-        "EXTPGM and EXTPROC cannot both be given; the second is ignored.",
+        "The keyword cannot follow keyword &1; it is ignored.",
     ),
     (
         "RNF3601",
@@ -911,6 +908,81 @@ const TEXTS: &[(&str, &str)] = &[
         "Years, months or days cannot be added to or taken from a time.",
     ),
     ("RNF7602", "No EXCEPT operation names the output name &1."),
+    (
+        "RNF3818",
+        "The CCSID given for &1 is not valid; the keyword is ignored.",
+    ),
+    (
+        "RNF3585",
+        "The keyword cannot follow type keyword &1; it is ignored.",
+    ),
+    (
+        "RNF0566",
+        "Graphic data takes no CCSID keyword while CCSID(*GRAPH:*IGNORE) is in effect.",
+    ),
+    ("RNF1013", "The first parameter of CCSID is not valid."),
+    ("RNF1014", "The second parameter of CCSID is not valid."),
+    ("RNF1356", "/SET and /RESTORE do not take this keyword."),
+    ("RNF5269", "CAT has no number of blanks for either factor."),
+    (
+        "RNF5430",
+        "The operation cannot take character data of another CCSID.",
+    ),
+    (
+        "RNF3242",
+        "&1 in OVERLOAD must name a procedure or a prototype that is not itself overloaded.",
+    ),
+    (
+        "RNF3243",
+        "A prototype with OVERLOAD takes no keyword but its return type; the keyword is ignored.",
+    ),
+    (
+        "RNF3245",
+        "None of the prototypes OVERLOAD lists for &1 accepts these arguments.",
+    ),
+    (
+        "RNF3246",
+        "More than one prototype OVERLOAD lists for &1 accepts these arguments; the first is used.",
+    ),
+    (
+        "RNF3247",
+        "OVERLOAD cannot name the prototype it is on; the name is ignored.",
+    ),
+    (
+        "RNF5409",
+        "The procedure's return value is dropped by the CALLP.",
+    ),
+    (
+        "RNF3250",
+        "Argument &1 does not fit the OPTIONS(*EXACT) parameter without change.",
+    ),
+    (
+        "RNF7354",
+        "Argument &1 must be a null-capable field of exactly the parameter's type for OPTIONS(*NULLIND).",
+    ),
+    (
+        "RNF7356",
+        "Argument &1 is null-capable, but the parameter is not OPTIONS(*NULLIND); its null indicator is not passed.",
+    ),
+    (
+        "RNF3380",
+        "OPTIONS(*NULLIND) needs ALWNULL(*USRCTL); the option is ignored.",
+    ),
+    ("RNF3201", "NULLIND needs ALWNULL(*USRCTL)."),
+    (
+        "RNF0516",
+        "The name is already defined; the definition is ignored.",
+    ),
+    ("RNF7418", "The target of the assignment cannot be changed."),
+    (
+        "RNF0748",
+        "The operand of %LIST is not valid; the function is ignored.",
+    ),
+    (
+        "RNF1528",
+        "An exported procedure has no prototype, which REQPREXP(*REQUIRE) requires.",
+    ),
+    ("RNF1529", "An exported procedure has no prototype."),
 ];
 
 /// The text of a diagnostic, its values filled in.

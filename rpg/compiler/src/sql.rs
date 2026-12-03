@@ -114,6 +114,7 @@ fn declare_text(
         timfmt: ctl.timfmt,
         datsep: ctl.datsep.unwrap_or(ctl.datfmt.sep()),
         timsep: ctl.timsep.unwrap_or(ctl.timfmt.sep()),
+        char_ccsid: ctl.char_ccsid,
     };
     for d in &module.defs {
         let mut d = d.clone();

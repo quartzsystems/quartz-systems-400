@@ -46,6 +46,8 @@ pub struct V {
     pub dim: u32,
     /// The symbol it names, for references and assignment.
     pub sym: Option<SymId>,
+    /// Character data's CCSID as stored (`crate::ccsid`): 0 the job's.
+    pub ccsid: u16,
 }
 
 impl V {
@@ -57,6 +59,7 @@ impl V {
             fig: None,
             dim: 0,
             sym: None,
+            ccsid: 0,
         }
     }
 
@@ -156,7 +159,9 @@ impl Gen<'_> {
             }
             Expr::Ref { name, steps, at } => {
                 self.ref_at = *at;
+                let raw = std::mem::take(&mut self.raw_read);
                 let v = self.reference(name, steps, false)?;
+                let v = if raw { v } else { self.ccsid_read(v) };
                 // FIXNBR(*ZONED): a zoned value's bad digits repaired.
                 if self.ctl.fixnbr_zoned
                     && let Ty::Zoned(d, sc) = v.ty
@@ -325,6 +330,7 @@ impl Gen<'_> {
                 self.expr(&e, Want::default())
             }
             Some(Kind::Proto(_)) => self.call_expr(id, steps),
+            Some(Kind::Enum(ei)) => self.enum_ref(name, *ei, steps, modify),
             Some(Kind::Field | Kind::Subfield | Kind::Param | Kind::Ds(_)) => {
                 // A template has no storage.
                 if sym.template || sym.parent.is_some_and(|p| self.t.syms[p].template) {
@@ -412,6 +418,11 @@ impl Gen<'_> {
                 Some(V {
                     dim,
                     sym: Some(cur),
+                    ccsid: if ty.is_char() {
+                        self.t.syms[cur].ccsid
+                    } else {
+                        0
+                    },
                     ..V::place(ty, place)
                 })
             }
@@ -539,8 +550,15 @@ impl Gen<'_> {
             w
         };
         // Both operands are looked at, so each undefined name is told.
-        let va = self.expr(a, w);
-        let vb = self.expr(b, w);
+        // A field of another CCSID compares as UCS-2, as IBM compares it.
+        let unicode = relational && (self.ref_ccsid(a) != 0 || self.ref_ccsid(b) != 0);
+        let (va, vb) = if unicode {
+            let va = self.expr_raw(a).and_then(|v| self.as_ucs2(v));
+            let vb = self.expr_raw(b).and_then(|v| self.as_ucs2(v));
+            (va, vb)
+        } else {
+            (self.expr(a, w), self.expr(b, w))
+        };
         let (va, vb) = (va?, vb?);
         // An operand whose type could not be resolved: its own error
         // was given; the expression is reported as undefined.

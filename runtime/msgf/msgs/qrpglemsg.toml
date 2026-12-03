@@ -311,7 +311,7 @@ help = "Close the file with CLOSE before the activation group ends, or declare i
 [[msg]]
 id = "RNF7535"
 sev = 30
-text = "The number of parameters for &1 does not match its prototype."
+text = "The arguments do not match the prototype of &1."
 help = "The call passes more or fewer parameters than the prototype declares, and the extra ones are not OPTIONS(*NOPASS)."
 vars = ["*CHAR 50"]
 
@@ -1389,8 +1389,9 @@ help = "The keyword cannot be used with POS on a subfield."
 [[msg]]
 id = "RNF3588"
 sev = 20
-text = "EXTPGM and EXTPROC cannot both be given; the second is ignored."
-help = "A prototype calls a program (EXTPGM) or a procedure (EXTPROC), not both."
+text = "The keyword cannot follow keyword &1; it is ignored."
+help = "The keyword does not go with the one before it: EXTPGM with EXTPROC, or a character keyword with a numeric, indicator or pointer type."
+vars = ["*CHAR 50"]
 
 [[msg]]
 id = "RNF3601"
@@ -1978,3 +1979,155 @@ help = "The output name is declared but no EXCEPT writes it."
 vars = ["*CHAR 50"]
 
 
+
+[[msg]]
+id = "RNF3818"
+sev = 20
+text = "The CCSID given for &1 is not valid; the keyword is ignored."
+help = "Character data takes *JOBRUN, *JOBRUNMIX, *UTF8, *HEX or a single-byte, mixed or UTF-8 CCSID; UCS-2 data takes *UTF16, 1200 or 13488."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF3585"
+sev = 20
+text = "The keyword cannot follow type keyword &1; it is ignored."
+help = "A date, time or timestamp takes no keyword of character or numeric data."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF0566"
+sev = 20
+text = "Graphic data takes no CCSID keyword while CCSID(*GRAPH:*IGNORE) is in effect."
+help = "Give CCSID(*GRAPH:ccsid) on the control specification for graphic data to have CCSIDs."
+
+[[msg]]
+id = "RNF1013"
+sev = 20
+text = "The first parameter of CCSID is not valid."
+help = "CCSID takes *CHAR, *UCS2, *GRAPH or *EXACT first."
+
+[[msg]]
+id = "RNF1014"
+sev = 20
+text = "The second parameter of CCSID is not valid."
+help = "The CCSID named is not one the data type can have."
+
+[[msg]]
+id = "RNF1356"
+sev = 20
+text = "/SET and /RESTORE do not take this keyword."
+help = "/SET and /RESTORE take CCSID(*CHAR), CCSID(*UCS2), CCSID(*GRAPH), DATFMT and TIMFMT."
+
+[[msg]]
+id = "RNF5269"
+sev = 0
+text = "CAT has no number of blanks for either factor."
+help = "The factors are joined with their trailing blanks kept, as the operation does without a count."
+
+[[msg]]
+id = "RNF5430"
+sev = 30
+text = "The operation cannot take character data of another CCSID."
+help = "Convert the operand with an assignment first, or use an expression."
+
+[[msg]]
+id = "RNF3242"
+sev = 30
+text = "&1 in OVERLOAD must name a procedure or a prototype that is not itself overloaded."
+help = "OVERLOAD lists the prototypes a call may resolve to."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF3243"
+sev = 20
+text = "A prototype with OVERLOAD takes no keyword but its return type; the keyword is ignored."
+help = "The candidates' own keywords decide how each is called."
+
+[[msg]]
+id = "RNF3245"
+sev = 30
+text = "None of the prototypes OVERLOAD lists for &1 accepts these arguments."
+help = "The call's arguments must be passable to exactly one candidate."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF3246"
+sev = 30
+text = "More than one prototype OVERLOAD lists for &1 accepts these arguments; the first is used."
+help = "Change the candidates' parameters or the arguments so that one candidate alone accepts the call."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF3247"
+sev = 20
+text = "OVERLOAD cannot name the prototype it is on; the name is ignored."
+help = "A prototype cannot be a candidate of itself."
+
+[[msg]]
+id = "RNF5409"
+sev = 0
+text = "The procedure's return value is dropped by the CALLP."
+help = "Assign the call in an expression to keep the value."
+
+[[msg]]
+id = "RNF3250"
+sev = 30
+text = "Argument &1 does not fit the OPTIONS(*EXACT) parameter without change."
+help = "An OPTIONS(*EXACT) parameter takes only an argument it holds exactly: no longer text, no more digits or decimals, no other type."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF7354"
+sev = 30
+text = "Argument &1 must be a null-capable field of exactly the parameter's type for OPTIONS(*NULLIND)."
+help = "The null indicator of the field goes with it, so the field must match the parameter exactly."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF7356"
+sev = 0
+text = "Argument &1 is null-capable, but the parameter is not OPTIONS(*NULLIND); its null indicator is not passed."
+help = "Add OPTIONS(*NULLIND) to the parameter to pass the indicator."
+vars = ["*CHAR 50"]
+
+[[msg]]
+id = "RNF3380"
+sev = 20
+text = "OPTIONS(*NULLIND) needs ALWNULL(*USRCTL); the option is ignored."
+help = "Null indicators exist only under ALWNULL(*USRCTL)."
+
+[[msg]]
+id = "RNF3201"
+sev = 30
+text = "NULLIND needs ALWNULL(*USRCTL)."
+help = "Null indicators exist only under ALWNULL(*USRCTL)."
+
+[[msg]]
+id = "RNF0516"
+sev = 30
+text = "The name is already defined; the definition is ignored."
+help = "Each name of an enumeration is defined once."
+
+[[msg]]
+id = "RNF7418"
+sev = 30
+text = "The target of the assignment cannot be changed."
+help = "A constant or an enumeration's value cannot be assigned."
+
+[[msg]]
+id = "RNF0748"
+sev = 20
+text = "The operand of %LIST is not valid; the function is ignored."
+help = "%LIST takes values or expressions."
+
+[[msg]]
+id = "RNF1528"
+sev = 30
+text = "An exported procedure has no prototype, which REQPREXP(*REQUIRE) requires."
+help = "Declare a prototype for each exported procedure before it."
+
+[[msg]]
+id = "RNF1529"
+sev = 10
+text = "An exported procedure has no prototype."
+help = "REQPREXP(*WARN) reports exported procedures declared without a prototype."

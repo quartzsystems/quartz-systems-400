@@ -132,6 +132,10 @@ impl Gen<'_> {
     /// A null-capable field's null indicator, declared once.
     pub fn null_place(&mut self, s: crate::syms::SymId) -> String {
         let place = format!("{}__null", self.t.syms[s].ir.replace('.', "_"));
+        // An OPTIONS(*NULLIND) parameter's is the caller's, passed with it.
+        if self.t.syms[s].kind == Some(crate::syms::Kind::Param) {
+            return place;
+        }
         self.externs
             .entry(place.clone())
             .or_insert_with(|| format!("static {place}: ind inz(*OFF)"));

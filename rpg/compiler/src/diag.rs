@@ -99,7 +99,7 @@ pub mod ids {
     /// The number of parameters does not match the prototype.
     pub const PARM_COUNT: &str = "RNF7535";
     /// A parameter does not match its prototype.
-    pub const PARM_TYPE: &str = "RNF7536";
+    pub const PARM_TYPE: &str = "RNF7535";
     /// An argument for a parameter passed by reference is not a variable.
     pub const PARM_NOT_PLACE: &str = "RNF7542";
     /// An initial value has more decimal digits than the field.
@@ -502,4 +502,56 @@ pub mod ids {
     pub const DUMP_IGNORED: &str = "RNF5152";
     /// `CALLB` in a program for the default activation group.
     pub const DFTACTGRP_CALLB: &str = "RNF5378";
+    /// A `CCSID` keyword's parameter is not valid for the definition.
+    pub const CCSID_NOT_VALID: &str = "RNF3818";
+    /// A keyword not allowed after a date, time or timestamp type.
+    pub const AFTER_DATETIME: &str = "RNF3585";
+    /// `CCSID` on graphic data under `CCSID(*GRAPH:*IGNORE)`.
+    pub const GRAPH_CCSID_IGNORED: &str = "RNF0566";
+    /// The first parameter of `CCSID` is not valid.
+    pub const CCSID_FIRST: &str = "RNF1013";
+    /// The second parameter of `CCSID` is not valid.
+    pub const CCSID_SECOND: &str = "RNF1014";
+    /// A keyword `/SET` or `/RESTORE` does not take.
+    pub const NOT_FOR_SET: &str = "RNF1356";
+    /// An operation that cannot take data of another CCSID.
+    pub const CCSID_OPERAND: &str = "RNF5430";
+    /// `CAT` without a number of blanks.
+    pub const CAT_NO_BLANKS: &str = "RNF5269";
+    /// `OVERLOAD` names something that is not a candidate.
+    pub const OVERLOAD_NOT_PROTO: &str = "RNF3242";
+    /// A keyword not allowed with `OVERLOAD`.
+    pub const AFTER_OVERLOAD: &str = "RNF3243";
+    /// No `OVERLOAD` candidate matches the call.
+    pub const OVERLOAD_NONE: &str = "RNF3245";
+    /// More than one `OVERLOAD` candidate matches the call.
+    pub const OVERLOAD_MANY: &str = "RNF3246";
+    /// `OVERLOAD` names its own prototype.
+    pub const OVERLOAD_SELF: &str = "RNF3247";
+    /// A `CALLP` of a procedure that returns a value.
+    pub const VALUE_LOST: &str = "RNF5409";
+    /// An argument does not meet `OPTIONS(*EXACT)`.
+    pub const NOT_EXACT: &str = "RNF3250";
+    /// `OPTIONS(*CONVERT)` on a parameter that cannot take it.
+    pub const CONVERT_PARM: &str = "RNF0203";
+    /// An `OPTIONS(*NULLIND)` argument is not a null-capable field of
+    /// the parameter's type.
+    pub const NULLIND_ARG: &str = "RNF7354";
+    /// A null-capable argument for a parameter without `*NULLIND`.
+    pub const NULLIND_LOST: &str = "RNF7356";
+    /// `OPTIONS(*NULLIND)` without `ALWNULL(*USRCTL)`.
+    pub const NULLIND_NO_USRCTL: &str = "RNF3380";
+    /// `NULLIND` without `ALWNULL(*USRCTL)`.
+    pub const NULLIND_KW_NO_USRCTL: &str = "RNF3201";
+    /// A name defined twice in an enumeration.
+    pub const ENUM_TWICE: &str = "RNF0516";
+    /// A target that cannot be changed (a constant).
+    pub const CANNOT_MODIFY: &str = "RNF7418";
+    /// An operand `%LIST` does not take.
+    pub const LIST_OPERAND: &str = "RNF0748";
+    /// An exported procedure without a prototype under
+    /// `REQPREXP(*REQUIRE)`.
+    pub const NO_PROTO_REQUIRED: &str = "RNF1528";
+    /// The same under `REQPREXP(*WARN)`.
+    pub const NO_PROTO_WARN: &str = "RNF1529";
 }

@@ -516,7 +516,7 @@ impl Gen<'_> {
         for (k, o) in out.iter_mut().enumerate() {
             let src = V::place(Ty::Char(3), format!("[{p} +{}]:char(3)", k * 3));
             let t = self.tmp(&Ty::Int(10));
-            self.char_to_num(&t, &src, false);
+            self.char_to_num(&t, &src, false, false);
             let r = self.b.reg();
             self.b.ins(format!("{r} = cvt.i64 {}", t.op));
             *o = r;

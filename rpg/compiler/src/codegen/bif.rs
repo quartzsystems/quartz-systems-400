@@ -44,6 +44,14 @@ impl Gen<'_> {
         Some(v)
     }
 
+    /// A string argument read as stored (`ccsid::expr_raw`).
+    fn str_arg_raw(&mut self, e: &Expr) -> Option<V> {
+        self.raw_read = matches!(e, Expr::Ref { .. });
+        let v = self.str_arg(e);
+        self.raw_read = false;
+        v
+    }
+
     /// A string argument; anything else is `id` (sev 20).
     fn str_arg_or(&mut self, e: &Expr, id: &'static str, name: &str) -> Option<V> {
         let v = self.expr(e, Want::default())?;
@@ -122,7 +130,7 @@ impl Gen<'_> {
                 if !self.bif_arity(name, args, 1, 1) {
                     return None;
                 }
-                let v = self.expr(&args[0], w)?;
+                let v = self.expr_raw(&args[0])?;
                 let v = self.as_chars(&v);
                 if v.ty.is_varying() {
                     let r = self.b.reg();
@@ -174,6 +182,11 @@ impl Gen<'_> {
                 Some(V::lit(Ty::Packed(10, 0), n.to_string()))
             }
             "%ELEM" => {
+                if args.first().is_some_and(|a| self.enum_of(a).is_some()) {
+                    self.err(ids::BIF_NOT_VALID, 30, name.to_string());
+                    self.err(ids::ELEM_ARG, 20, name.to_string());
+                    return None;
+                }
                 if let Some(r) = self.elem_bif(args) {
                     return r;
                 }
@@ -321,8 +334,12 @@ impl Gen<'_> {
                 }
                 let from = self.str_arg(&args[0])?;
                 let to = self.str_arg(&args[1])?;
-                let s = self.str_arg(&args[2])?;
-                let t = self.tmp(&s.ty.clone());
+                let s = self.str_arg_raw(&args[2])?;
+                // The bytes as stored: the result keeps their CCSID.
+                let t = V {
+                    ccsid: s.ccsid,
+                    ..self.tmp(&s.ty.clone())
+                };
                 match args.get(3) {
                     Some(st) => {
                         let st = self.int_arg(st)?;
@@ -453,7 +470,7 @@ impl Gen<'_> {
                 let t = self.tmp(&ty);
                 let half = if name.ends_with('H') { " halfadj" } else { "" };
                 if v.ty.is_string() {
-                    self.char_to_num(&t, &v, name.ends_with('H'));
+                    self.char_to_num(&t, &v, name.ends_with('H'), true);
                 } else if v.ty.is_numeric() {
                     // %UNS of a negative value is status 103, even one
                     // that rounds to zero.
@@ -476,7 +493,7 @@ impl Gen<'_> {
                 if v.ty.is_string() {
                     // By RPG's rules for numeric text: status 105.
                     let t = self.tmp(&Ty::Float(8));
-                    self.char_to_num(&t, &v, false);
+                    self.char_to_num(&t, &v, false, true);
                     return Some(t);
                 }
                 let r = self.float_reg(&v);
@@ -550,6 +567,20 @@ impl Gen<'_> {
                 } else {
                     self.b.ins(format!("{r} = parms"));
                     let cur = self.cur_proc.to_ascii_uppercase();
+                    // Not the hidden null indicators.
+                    let hidden = self
+                        .t
+                        .find(0, &cur)
+                        .and_then(|id| match self.t.syms[id].kind {
+                            Some(Kind::Proto(pi)) => Some(Self::hidden_nulls(&self.t.protos[pi])),
+                            _ => None,
+                        })
+                        .unwrap_or(0);
+                    if hidden > 0 {
+                        let s = self.b.reg();
+                        self.b.ins(format!("{s} = sub {r}, {hidden}"));
+                        return Some(V::reg(Ty::Int(10), s));
+                    }
                     let rtnparm = self.t.find(0, &cur).is_some_and(|id| {
                         matches!(self.t.syms[id].kind, Some(Kind::Proto(pi)) if self.t.protos[pi].rtnparm)
                     });
@@ -562,7 +593,7 @@ impl Gen<'_> {
                 Some(V::reg(Ty::Int(10), r))
             }
             "%ADDR" => {
-                let v = self.expr(args.first()?, Want::default())?;
+                let v = self.expr_raw(args.first()?)?;
                 if v.kind != Vk::Place {
                     self.err(ids::ADDR_PARM, 20, name.to_string());
                     return None;
@@ -735,7 +766,7 @@ impl Gen<'_> {
             }
             return Some((self.t.size(&s.ty), s.dim));
         }
-        let v = self.expr(e, Want::default())?;
+        let v = self.expr_raw(e)?;
         if v.kind == Vk::Lit && v.ty.is_numeric() {
             let (d, _) = v.ty.shape().unwrap_or((1, 0));
             return Some((u32::from(d), 0));
@@ -765,8 +796,9 @@ impl Gen<'_> {
 
     /// Character data to a number by RPG's rules (blanks around it, a
     /// sign before or after, the `DECEDIT` point); anything else is
-    /// status 105.
-    pub fn char_to_num(&mut self, dst: &V, src: &V, half: bool) {
+    /// status 105; blanks are a number only with `*ALWBLANKNUM` when `bif`
+    /// (a conversion built-in function), always otherwise.
+    pub fn char_to_num(&mut self, dst: &V, src: &V, half: bool, bif: bool) {
         let s = self.lit_storage(src);
         let n = src.ty.str_len().unwrap_or(1);
         let sv = V::place(src.ty.clone(), s.clone());
@@ -781,7 +813,10 @@ impl Gen<'_> {
         self.b.ins(format!(
             "callb _QRNX_CHARTONUM({}, {dd}, {s}, {sd}, {})",
             dst.op,
-            point | (i32::from(half) << 8)
+            point
+                | (i32::from(half) << 8)
+                | (i32::from(self.ctl.alwblanknum || !bif) << 9)
+                | (i32::from(self.ctl.usedecedit && bif) << 10)
         ));
     }
 
@@ -880,7 +915,7 @@ impl Gen<'_> {
         let t = self.tmp(&Ty::Packed(d, s));
         let half = if name == "%DECH" { " halfadj" } else { "" };
         if v.ty.is_string() {
-            self.char_to_num(&t, &v, name == "%DECH");
+            self.char_to_num(&t, &v, name == "%DECH", true);
         } else if v.ty.is_numeric() {
             let o = self.dec_operand(&v);
             self.b.ins(format!("dec.mov {}, {o}{half}", t.op));
@@ -1028,16 +1063,19 @@ impl Gen<'_> {
         let Some(Kind::Proto(pi)) = self.t.syms[id].kind.clone() else {
             return None;
         };
-        let p = self.t.protos[pi].clone();
+        let mut p = self.t.protos[pi].clone();
+        let args: Vec<Expr> = match steps.first() {
+            Some(Step::Args(a)) => a.clone(),
+            _ => Vec::new(),
+        };
+        if !p.overload.is_empty() {
+            p = self.overload_pick(&p, &args, true)?;
+        }
         // In an expression the procedure must return a value.
         if p.ret.is_none() {
             self.err(ids::CALL_NO_VALUE, 30, p.name.clone());
             return None;
         }
-        let args: Vec<Expr> = match steps.first() {
-            Some(Step::Args(a)) => a.clone(),
-            _ => Vec::new(),
-        };
         self.call(&p, &args, true)
     }
 
@@ -1057,11 +1095,18 @@ impl Gen<'_> {
             self.err(ids::NO_PROTOTYPE, 30, name.clone());
             return None;
         };
-        let p = self.t.protos[pi].clone();
+        let mut p = self.t.protos[pi].clone();
         let args: Vec<Expr> = match steps.first() {
             Some(Step::Args(a)) => a.clone(),
             _ => Vec::new(),
         };
+        if !p.overload.is_empty() {
+            p = self.overload_pick(&p, &args, false)?;
+            // The value the procedure returns is not used.
+            if p.ret.is_some() {
+                self.err(ids::VALUE_LOST, 0, p.name.clone());
+            }
+        }
         self.call(&p, &args, false).map(|_| ())
     }
 
@@ -1076,7 +1121,8 @@ impl Gen<'_> {
         if prm.likefile.is_some() {
             return self.file_argument(e);
         }
-        let v = self.expr(e, Want::default())?;
+        // A field passes from its own CCSID.
+        let v = self.expr_raw(e)?;
         let v = if matches!(prm.ty, Ty::Ds(_)) {
             v
         } else {
@@ -1087,7 +1133,9 @@ impl Gen<'_> {
             (Ty::Ds(a), Ty::Ds(b)) => self.t.ds[*a].ir_type == self.t.ds[*b].ir_type,
             _ => false,
         };
-        let same = (v.ty == prm.ty || same_ds) && v.dim == prm.dim;
+        let same = (v.ty == prm.ty || same_ds)
+            && v.dim == prm.dim
+            && (!v.ty.is_char() || v.ccsid == prm.ccsid);
         // OPTIONS(*STRING): text passes as the address of a copy ended
         // by a null byte.
         if prm.string && prm.ty == Ty::Ptr && v.ty.is_string() {
@@ -1101,6 +1149,14 @@ impl Gen<'_> {
             return Some(r);
         }
         if prm.value || prm.konst {
+            if self.strict_mismatch(&prm.ty, &v) {
+                self.err(ids::PARM_TYPE, 30, "");
+                return None;
+            }
+            let v = self.parm_value(prm, e, v)?;
+            if let Some(t) = self.parm_rightadj(prm, &v) {
+                return Some(t);
+            }
             // Converted into a temporary of the parameter's type, unless
             // it is already a place of that type.
             if same && v.kind == Vk::Place && !prm.value {
@@ -1126,12 +1182,16 @@ impl Gen<'_> {
                 && v.ty.is_string()
                 && prm.ty.is_string()
                 && v.ty.var_prefix() == prm.ty.var_prefix()
+                && (!v.ty.is_char() || v.ccsid == prm.ccsid)
                 && v.kind == Vk::Place
                 && !prm.value
             {
                 return Some(v.op);
             }
-            let t = self.tmp(&prm.ty.clone());
+            let t = V {
+                ccsid: if prm.ty.is_char() { prm.ccsid } else { 0 },
+                ..self.tmp(&prm.ty.clone())
+            };
             self.assign(&t, &v, false);
             return Some(t.op);
         }
@@ -1170,6 +1230,7 @@ impl Gen<'_> {
                 continue;
             }
             let op = self.argument(prm, a)?;
+            let null = self.parm_null(prm, a)?;
             // A system C-style procedure takes a pointer where RPG
             // passes by reference, as IBM's C functions do.
             if cstyle && !prm.value {
@@ -1183,6 +1244,7 @@ impl Gen<'_> {
                 continue;
             }
             ops.push(op);
+            ops.extend(null);
         }
         let list = ops.join(", ");
         let callee = match self.through_pointer(p) {
@@ -1228,9 +1290,13 @@ impl Gen<'_> {
                 Some(V::reg(rt.clone(), r))
             }
             Some(rt) => {
-                let t = self.tmp(rt);
+                let t = V {
+                    ccsid: if rt.is_char() { p.ret_ccsid } else { 0 },
+                    ..self.tmp(rt)
+                };
                 self.b.ins(format!("{callee}({list}) -> {}", t.op));
-                Some(t)
+                // A value of another CCSID reads in the job's.
+                Some(self.ccsid_read(t))
             }
             None => {
                 self.b.ins(format!("{callee}({list})"));
@@ -1361,6 +1427,11 @@ impl Gen<'_> {
                 s
             })
             .collect();
+        // OPTIONS(*NULLIND): the null indicator right after its parameter.
+        let mut params = params;
+        for (k, _) in p.parms.iter().enumerate().filter(|(_, x)| x.nullind).rev() {
+            params.insert(k + 1, format!("$n{}: ind", k + 1));
+        }
         let ret = p
             .ret
             .as_ref()

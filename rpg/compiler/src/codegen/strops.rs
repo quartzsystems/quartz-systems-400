@@ -312,9 +312,10 @@ impl Gen<'_> {
             return;
         };
         let Some(t) = self.target(&r) else { return };
-        let Some(v) = self.expr(&f2, Want::default()) else {
+        let Some(v) = self.expr_raw(&f2) else {
             return;
         };
+        let v = self.move_ccsid(v, &t);
         // An indicator takes only '0' or '1'.
         if t.ty == Ty::Ind
             && let Expr::Lit(Lit::Char(s), _) = &f2
@@ -549,6 +550,9 @@ impl Gen<'_> {
         };
         let Some(t) = self.target(&r) else { return };
         let t = self.as_chars(&t);
+        if self.cat_ccsid(op, &t) {
+            return;
+        }
         if !t.ty.is_char() {
             self.err(ids::TYPE_MISMATCH, 30, "CAT");
             return;

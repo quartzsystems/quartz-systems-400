@@ -50,6 +50,8 @@ pub enum Kind {
     Klist,
     /// A `PLIST`.
     Plist,
+    /// An enumeration (`DCL-ENUM`): its index in [`Table::enums`].
+    Enum(usize),
 }
 
 /// How a field's storage is held.
@@ -132,6 +134,8 @@ pub struct Sym {
     pub stride: u32,
     /// The array subfield whose elements an overlaying array lies in.
     pub ovl_root: Option<SymId>,
+    /// Character data's CCSID (`crate::ccsid`): 0 the job's.
+    pub ccsid: u16,
 }
 
 /// A data structure's layout.
@@ -187,6 +191,16 @@ pub struct Parm {
     pub trim: bool,
     /// `LIKEFILE(parent)`: a file, passed as its control block.
     pub likefile: Option<String>,
+    /// Character data's CCSID (`crate::ccsid`): 0 the job's.
+    pub ccsid: u16,
+    /// `OPTIONS(*EXACT)`.
+    pub exact: bool,
+    /// `OPTIONS(*CONVERT)`.
+    pub convert: bool,
+    /// `OPTIONS(*RIGHTADJ)`.
+    pub rightadj: bool,
+    /// `OPTIONS(*NULLIND)`.
+    pub nullind: bool,
 }
 
 /// A prototype or a procedure interface.
@@ -211,8 +225,21 @@ pub struct Proto {
     /// `RTNPARM`: the return value travels as a hidden first
     /// parameter, which `%PARMS` counts.
     pub rtnparm: bool,
+    /// `OVERLOAD`: the candidate prototypes' names.
+    pub overload: Vec<String>,
+    /// The return value's CCSID (`crate::ccsid`): 0 the job's.
+    pub ret_ccsid: u16,
     /// Where it is declared.
     pub def_line: u32,
+}
+
+/// An enumeration (`DCL-ENUM`).
+#[derive(Clone, Debug, Default)]
+pub struct Enum {
+    /// `QUALIFIED`: its constants are named `ENUM.NAME` only.
+    pub qualified: bool,
+    /// Its constants, in order.
+    pub members: Vec<SymId>,
 }
 
 /// One reference to a symbol, for the cross-reference.
@@ -235,6 +262,8 @@ pub struct Table {
     pub ds: Vec<Ds>,
     /// Prototypes and interfaces.
     pub protos: Vec<Proto>,
+    /// Enumerations: each one's constants, in order.
+    pub enums: Vec<Enum>,
     /// Names by scope.
     scopes: Vec<HashMap<String, SymId>>,
     /// References by symbol.
@@ -263,6 +292,8 @@ pub struct Table {
     pub extbinint: bool,
     /// `ALWNULL(*USRCTL)`: null-capable fields have null indicators.
     pub alwnull_usrctl: bool,
+    /// `CCSID(*GRAPH:...)` other than `*IGNORE`.
+    pub graph_ccsid: bool,
     /// Files dropped because every format was ignored: their names are
     /// undefined without a message of their own.
     pub dropped_files: Vec<String>,

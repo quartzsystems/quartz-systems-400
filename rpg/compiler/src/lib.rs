@@ -30,11 +30,13 @@
 )]
 
 pub mod blocks;
+pub mod ccsid;
 pub mod codegen;
 pub mod compile;
 pub mod ctl;
 pub mod decl;
 pub mod diag;
+pub mod directives;
 pub mod dtfmt;
 pub mod extfiles;
 pub mod files;

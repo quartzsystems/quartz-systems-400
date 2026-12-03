@@ -52,6 +52,9 @@ impl Gen<'_> {
         } else {
             self.as_chars(src)
         };
+        if self.ccsid_assign(&dst, &src) {
+            return;
+        }
         // Text of another class converts to the target's.
         let src = match (super::ucs2::class(&dst.ty), super::ucs2::class(&src.ty)) {
             (Some(to), Some(from)) if to != from && src.fig.is_none() => {
@@ -1401,7 +1404,13 @@ impl Gen<'_> {
             compared: false,
         };
         let value = match aop {
-            AssignOp::Set => self.expr(v, w),
+            // A whole field is assigned from its CCSID.
+            AssignOp::Set => {
+                self.raw_read = matches!(v, Expr::Ref { .. });
+                let x = self.expr(v, w);
+                self.raw_read = false;
+                x
+            }
             _ => {
                 let cur = self.expr(t, w);
                 let rhs = self.expr(v, w);
@@ -1739,7 +1748,14 @@ impl Gen<'_> {
                         compared: false,
                     },
                 ) {
-                    self.assign(&V::place(rt, t.clone()), &val, false);
+                    self.assign(
+                        &V {
+                            ccsid: self.ret_ccsid,
+                            ..V::place(rt, t.clone())
+                        },
+                        &val,
+                        false,
+                    );
                 }
             }
             self.b.term(format!("br {exit}"));
@@ -1751,6 +1767,7 @@ impl Gen<'_> {
                     result_scale: rt.shape().map_or(0, |(_, s)| s),
                     ..qdecimal::Mode::default()
                 };
+                self.raw_read = matches!(e, Expr::Ref { .. });
                 let Some(val) = self.expr(
                     e,
                     Want {
@@ -1786,7 +1803,14 @@ impl Gen<'_> {
                     }
                 } else {
                     let t = self.b.temp(&ir);
-                    self.assign(&V::place(rt, t.clone()), &val, false);
+                    self.assign(
+                        &V {
+                            ccsid: self.ret_ccsid,
+                            ..V::place(rt, t.clone())
+                        },
+                        &val,
+                        false,
+                    );
                     self.b.term(format!("ret {t}"));
                 }
             }
@@ -1833,7 +1857,7 @@ impl Gen<'_> {
                     self.b.term(format!("brif {some}, {yes}, {no}"));
                     self.b.place(&yes);
                     if t.ty.is_numeric() {
-                        self.char_to_num(&t, &reply, false);
+                        self.char_to_num(&t, &reply, false, false);
                     } else {
                         self.assign(&t, &reply, false);
                     }
@@ -2079,11 +2103,31 @@ pub fn init_symbol(g: &mut Gen<'_>, id: SymId) {
             default_value(g, &s.ty, s.dim, &place);
             load_ctdata(g, id, &place);
         }
-        Some(Kind::Field) => match &s.inz {
-            Some(Some(e)) => inz_value(g, &s.ty, s.dim, &place, e),
-            _ => default_value(g, &s.ty, s.dim, &place),
-        },
+        Some(Kind::Field) => {
+            match &s.inz {
+                Some(Some(e)) => inz_value(g, &s.ty, s.dim, &place, e),
+                _ => default_value(g, &s.ty, s.dim, &place),
+            }
+            reencode(g, &s.ty, s.dim, &place, s.ccsid);
+        }
         _ => {}
+    }
+}
+
+/// Character data of a converting CCSID: its initial value, set in the
+/// job's CCSID, re-encoded in place.
+fn reencode(g: &mut Gen<'_>, ty: &Ty, dim: u32, place: &str, ccsid: u16) {
+    if !ty.is_char() || !crate::ccsid::converts(ccsid) {
+        return;
+    }
+    let places: Vec<String> = if dim > 0 {
+        (0..dim).map(|i| format!("{place}[{i}]")).collect()
+    } else {
+        vec![place.to_string()]
+    };
+    for p in places {
+        let v = V::place(ty.clone(), p);
+        g.ccsid_cvt(&v, ccsid, &v, 0);
     }
 }
 
@@ -2124,8 +2168,14 @@ fn init_subfields(g: &mut Gen<'_>, di: usize, base: &str, ds_inz: bool, values: 
             continue;
         }
         match (&ss.inz, ds_inz) {
-            (Some(Some(e)), _) if values => inz_value(g, &ss.ty, ss.dim, &p, e),
-            (Some(_), _) | (None, true) => default_value(g, &ss.ty, ss.dim, &p),
+            (Some(Some(e)), _) if values => {
+                inz_value(g, &ss.ty, ss.dim, &p, e);
+                reencode(g, &ss.ty, ss.dim, &p, ss.ccsid);
+            }
+            (Some(_), _) | (None, true) => {
+                default_value(g, &ss.ty, ss.dim, &p);
+                reencode(g, &ss.ty, ss.dim, &p, ss.ccsid);
+            }
             (None, false) => {
                 // Pointers are null even in a blank structure.
                 if matches!(ss.ty, Ty::Ptr | Ty::ProcPtr) {
@@ -2646,6 +2696,7 @@ pub fn subprocedure(g: &mut Gen<'_>, p: &Proc, scope: usize) -> String {
             .cloned()
             .or_else(|| g.t.protos.iter().rev().find(|x| x.name == name).cloned());
     g.ret = proto.as_ref().and_then(|x| x.ret.clone());
+    g.ret_ccsid = proto.as_ref().map_or(0, |x| x.ret_ccsid);
     let mut params = Vec::new();
     // The interface's names (a prototype's may be *N).
     let pi_names: Vec<String> =
@@ -2693,6 +2744,9 @@ pub fn subprocedure(g: &mut Gen<'_>, p: &Proc, scope: usize) -> String {
                 s.push_str(" *VARSIZE");
             }
             params.push(s);
+            if prm.nullind {
+                params.push(format!("{}__null: ind", ir.replace('.', "_")));
+            }
         }
     }
     // A file parameter is the caller's file while the procedure runs.

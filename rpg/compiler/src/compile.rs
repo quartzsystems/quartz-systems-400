@@ -202,8 +202,18 @@ fn declare_scope(
         timfmt: ctl.timfmt,
         datsep: ctl.datsep.unwrap_or(ctl.datfmt.sep()),
         timsep: ctl.timsep.unwrap_or(ctl.timfmt.sep()),
+        char_ccsid: ctl.char_ccsid,
     };
     for d in in_dependency_order(defs) {
+        // The /SET directives in force where it is written.
+        let s = crate::directives::at(&ctl.sets, d.at.line);
+        (cx.datfmt, cx.datsep) = s
+            .datfmt
+            .unwrap_or((ctl.datfmt, ctl.datsep.unwrap_or(ctl.datfmt.sep())));
+        (cx.timfmt, cx.timsep) = s
+            .timfmt
+            .unwrap_or((ctl.timfmt, ctl.timsep.unwrap_or(ctl.timfmt.sep())));
+        cx.char_ccsid = s.char_ccsid.unwrap_or(ctl.char_ccsid);
         decl::declare(&mut cx, d);
     }
     // IMPORT('name') and EXPORT('name'): the external name is the IR's.
@@ -403,7 +413,8 @@ pub fn compile(
             _ => {}
         }
     }
-    let ctl = ctl::resolve(opts, &module.ctl, &mut diags);
+    let mut ctl = ctl::resolve(opts, &module.ctl, &mut diags);
+    ctl.sets = crate::directives::collect(&read, &mut diags);
     // A linear module has no main-procedure calculations, and its MAIN
     // procedure is one of its own.
     if ctl.nomain || ctl.main.is_some() {
@@ -454,6 +465,7 @@ pub fn compile(
     let mut t = Table::new();
     t.extbinint = ctl.extbinint;
     t.alwnull_usrctl = ctl.alwnull == "*USRCTL";
+    t.graph_ccsid = ctl.graph_ccsid;
     let mut files = Vec::new();
     declare_scope(
         &mut t,
@@ -540,6 +552,7 @@ pub fn compile(
                 timfmt: ctl.timfmt,
                 datsep: ctl.datsep.unwrap_or(ctl.datfmt.sep()),
                 timsep: ctl.timsep.unwrap_or(ctl.timfmt.sep()),
+                char_ccsid: ctl.char_ccsid,
             };
             let mut iface = decl::check_keywords(&mut cx, &iface, None);
             for c in &mut iface.children {
@@ -659,6 +672,8 @@ pub fn compile(
                 scope,
                 storage: Storage::Param,
                 readonly: prm.konst,
+                nullind: prm.nullind,
+                ccsid: if prm.ty.is_char() { prm.ccsid } else { 0 },
                 def_line: iface.children.get(k).map_or(iface.at.line, |c| c.at.line),
                 ..Sym::default()
             };
@@ -676,7 +691,7 @@ pub fn compile(
                     for (k, (d, i)) in declared.parms.iter().zip(&proto.parms).enumerate() {
                         let known =
                             d.ty != crate::types::Ty::Unknown && i.ty != crate::types::Ty::Unknown;
-                        if known && (d.ty != i.ty || d.dim != i.dim) {
+                        if known && (d.ty != i.ty || d.dim != i.dim || d.ccsid != i.ccsid) {
                             let at = iface.children.get(k).map_or(iface.at, |c| c.at);
                             diags.push(
                                 Diag::new(crate::diag::ids::PI_PARM_DIFFERS, 30, at)
@@ -688,6 +703,15 @@ pub fn compile(
                 }
             }
             None => {
+                // REQPREXP: an exported procedure needs its prototype.
+                if ctl.reqprexp > 0 && p.kws.iter().any(|k| k.name == "EXPORT") {
+                    let (id, sev) = if ctl.reqprexp == 2 {
+                        (crate::diag::ids::NO_PROTO_REQUIRED, 30)
+                    } else {
+                        (crate::diag::ids::NO_PROTO_WARN, 10)
+                    };
+                    diags.push(Diag::new(id, sev, p.at));
+                }
                 let idx = t.protos.len();
                 t.protos.push(Proto {
                     def_line: iface.at.line,
@@ -716,6 +740,7 @@ pub fn compile(
         );
         crate::extfiles::declare_calc_fields(&mut t, &mut diags, scope, &prefix, &p.calcs);
     }
+    decl::check_overloads(&t, &mut diags);
     diags.extend(crate::blocks::check(&module.calcs));
     for p in &module.procs {
         diags.extend(crate::blocks::check(&p.calcs));

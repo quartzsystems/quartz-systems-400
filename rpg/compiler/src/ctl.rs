@@ -176,6 +176,19 @@ pub struct Ctl {
     pub altseq_src: bool,
     /// `EXTBININT(*YES)`.
     pub extbinint: bool,
+    /// `CCSID(*CHAR:...)`: character data's default CCSID
+    /// (`crate::ccsid`).
+    pub char_ccsid: u16,
+    /// `EXPROPTS(*ALWBLANKNUM)`: blank text converts to zero.
+    pub alwblanknum: bool,
+    /// `EXPROPTS(*USEDECEDIT)`: text converts with `DECEDIT`'s point.
+    pub usedecedit: bool,
+    /// `CCSIDCVT(*EXCP)`: a character a conversion loses is status 452.
+    pub ccsidcvt_excp: bool,
+    /// `REQPREXP`: 0 `*NO`, 1 `*WARN`, 2 `*REQUIRE`.
+    pub reqprexp: u8,
+    /// `/SET` and `/RESTORE`: the settings in force from each line on.
+    pub sets: Vec<(u32, crate::directives::Settings)>,
 }
 
 impl Ctl {
@@ -401,8 +414,16 @@ pub fn resolve(o: &Options, kws: &[Keyword], diags: &mut Vec<Diag>) -> Ctl {
                     continue;
                 }
                 for i in 0..k.args.len() {
-                    if word_arg(k, i).as_deref() == Some("*RESDECPOS") {
-                        c.resdecpos = true;
+                    match word_arg(k, i).as_deref() {
+                        Some("*RESDECPOS") => c.resdecpos = true,
+                        Some("*ALWBLANKNUM") => c.alwblanknum = true,
+                        Some("*USEDECEDIT") => c.usedecedit = true,
+                        // BLOCKED(rel): the key checks of *STRICTKEYS are not made.
+                        Some("*STRICTKEYS") => diags.push(
+                            Diag::new(ids::UNSUPPORTED, 30, k.at)
+                                .arg("EXPROPTS(*STRICTKEYS)".to_string()),
+                        ),
+                        _ => {}
                     }
                 }
             }
@@ -437,10 +458,43 @@ pub fn resolve(o: &Options, kws: &[Keyword], diags: &mut Vec<Diag>) -> Ctl {
             }
             "TRUNCNBR" => c.truncnbr = word_arg(k, 0).as_deref() != Some("*NO"),
             "FORMSALIGN" => c.formsalign = word_arg(k, 0).as_deref() != Some("*NO"),
-            "CCSID" => {
-                if word_arg(k, 0).as_deref() == Some("*GRAPH") {
-                    c.graph_ccsid = word_arg(k, 1).as_deref() != Some("*IGNORE");
+            "CCSID" => match word_arg(k, 0).as_deref() {
+                Some("*GRAPH") => c.graph_ccsid = word_arg(k, 1).as_deref() != Some("*IGNORE"),
+                Some("*CHAR") => {
+                    match crate::ccsid::char_ccsid(word_arg(k, 1).as_deref(), int_arg(k, 1)) {
+                        Some(n) => c.char_ccsid = n,
+                        None => bad_parm(diags, k, ids::CCSID_SECOND, true),
+                    }
                 }
+                // Every UCS-2 CCSID is the IR's UCS-2 data.
+                Some("*UCS2") => {
+                    if !crate::ccsid::ucs2_ok(word_arg(k, 1).as_deref(), int_arg(k, 1)) {
+                        bad_parm(diags, k, ids::CCSID_SECOND, true);
+                    }
+                }
+                // Literals are in the source's CCSID, which is the job's.
+                Some("*EXACT") => {}
+                _ => bad_parm(diags, k, ids::CCSID_FIRST, true),
+            },
+            "CCSIDCVT" => {
+                for i in 0..k.args.len() {
+                    match word_arg(k, i).as_deref() {
+                        Some("*EXCP") => c.ccsidcvt_excp = true,
+                        // BLOCKED(rel): the listing has no CCSID conversion section.
+                        Some("*LIST") => diags.push(
+                            Diag::new(ids::UNSUPPORTED, 30, k.at)
+                                .arg("CCSIDCVT(*LIST)".to_string()),
+                        ),
+                        _ => {}
+                    }
+                }
+            }
+            "REQPREXP" => {
+                c.reqprexp = match word_arg(k, 0).as_deref() {
+                    Some("*WARN") => 1,
+                    Some("*REQUIRE") => 2,
+                    _ => 0,
+                };
             }
             "GENLVL" => {
                 c.genlvl = int_arg(k, 0)

@@ -34,6 +34,8 @@ pub struct Cx<'a> {
     pub datsep: char,
     /// The default time separator.
     pub timsep: char,
+    /// The default CCSID of character data (`CCSID(*CHAR:...)`, `/SET`).
+    pub char_ccsid: u16,
 }
 
 fn diag(cx: &mut Cx<'_>, id: &'static str, sev: u8, at: Pos, arg: &str) {
@@ -825,6 +827,225 @@ const NOT_FOR_FIELD: &[&str] = &[
     "QUALIFIED",
 ];
 
+/// The CCSID of a definition's character data (`crate::ccsid`): its
+/// `CCSID` keyword, else its `LIKE`'s, else the default `CCSID(*CHAR)` or
+/// `/SET` gives character fields. A keyword the type does not take is
+/// reported and ignored, as IBM does.
+pub fn def_ccsid(cx: &mut Cx<'_>, d: &Def, ty: &Ty) -> u16 {
+    let is_char = matches!(ty, Ty::Char(_) | Ty::VarChar(..));
+    let Some(k) = d.kw("CCSID") else {
+        let like = d
+            .kw("LIKE")
+            .and_then(|k| word_arg(k, 0))
+            .and_then(|n| cx.t.find(cx.scope, &n))
+            .map(|i| cx.t.syms[i].ccsid);
+        return match like {
+            Some(c) if is_char => c,
+            _ if is_char => cx.char_ccsid,
+            _ => 0,
+        };
+    };
+    let at = k.arg(0).and_then(|a| a.toks.first()).map_or(k.at, |t| t.at);
+    let word = word_arg(k, 0);
+    let num = int_arg(k, 0);
+    let bad = |cx: &mut Cx<'_>| {
+        cx.diags
+            .push(Diag::new(ids::CCSID_NOT_VALID, 20, at).arg(d.name.to_ascii_uppercase()));
+        0
+    };
+    match ty {
+        Ty::Char(_) | Ty::VarChar(..) => {
+            crate::ccsid::char_ccsid(word.as_deref(), num).unwrap_or_else(|| bad(cx))
+        }
+        Ty::Ucs2(_) | Ty::VarUcs2(..) => {
+            if !crate::ccsid::ucs2_ok(word.as_deref(), num) {
+                bad(cx);
+            }
+            0
+        }
+        Ty::Graph(_) | Ty::VarGraph(..) => {
+            // Graphic data keeps the module's graphic CCSID.
+            let id = if cx.t.graph_ccsid {
+                ids::UNSUPPORTED
+            } else {
+                ids::GRAPH_CCSID_IGNORED
+            };
+            cx.diags
+                .push(Diag::new(id, 20, k.at).arg("CCSID".to_string()));
+            0
+        }
+        Ty::Date(..) | Ty::Time(..) | Ty::Timestamp(_) => {
+            cx.diags
+                .push(Diag::new(ids::AFTER_DATETIME, 20, k.at).arg(ty_keyword(ty)));
+            0
+        }
+        Ty::Unknown | Ty::Ds(_) => 0,
+        _ => {
+            cx.diags
+                .push(Diag::new(ids::PR_EXCLUDED, 20, k.at).arg(ty_keyword(ty)));
+            0
+        }
+    }
+}
+
+/// A parameter's `OPTIONS(*CONVERT)` and `OPTIONS(*NULLIND)`, as kept:
+/// `*CONVERT` only for character data passed `CONST` or `VALUE`
+/// (RNF0203), `*NULLIND` only under `ALWNULL(*USRCTL)` (RNF3380).
+fn parm_options(cx: &mut Cx<'_>, c: &Def, opts: &[String], ty: &Ty) -> (bool, bool) {
+    let has = |o: &str| opts.iter().any(|x| x == o);
+    let at = c.kw("OPTIONS").map_or(c.at, |k| k.at);
+    let by_ref = c.kw("VALUE").is_none() && c.kw("CONST").is_none();
+    let mut convert = has("*CONVERT");
+    if convert && (by_ref || !ty.is_char()) {
+        cx.diags
+            .push(Diag::new(ids::CONVERT_PARM, 30, at).arg("OPTIONS(*CONVERT)".to_string()));
+        convert = false;
+    }
+    let mut nullind = has("*NULLIND");
+    if nullind && !cx.t.alwnull_usrctl {
+        cx.diags.push(Diag::new(ids::NULLIND_NO_USRCTL, 20, at));
+        nullind = false;
+    } else if nullind && has("*NOPASS") {
+        // BLOCKED(rel): the null indicator travels right after its
+        // parameter, which an omitted *NOPASS parameter would shift.
+        cx.diags.push(
+            Diag::new(ids::UNSUPPORTED, 30, at).arg("OPTIONS(*NULLIND : *NOPASS)".to_string()),
+        );
+        nullind = false;
+    }
+    (convert, nullind)
+}
+
+/// An enumeration: its constants, each a literal of the one kind of
+/// data (RNF0203), named once (RNF0516); a qualified one's are named
+/// through it only.
+fn declare_enum(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
+    let qualified = d.kw("QUALIFIED").is_some();
+    let idx = cx.t.enums.len();
+    cx.t.enums.push(crate::syms::Enum {
+        qualified,
+        members: Vec::new(),
+    });
+    let id = add(
+        cx,
+        Sym {
+            name: d.name.to_ascii_uppercase(),
+            kind: Some(Kind::Enum(idx)),
+            scope: cx.scope,
+            def_line: d.at.line,
+            ..Sym::default()
+        },
+        d.at,
+    )?;
+    let kind_of = |e: &Expr| match e {
+        Expr::Lit(Lit::Num(_), _) => 1,
+        Expr::Lit(Lit::Char(_) | Lit::Hex(_), _) => 2,
+        _ => 0,
+    };
+    let mut first = None;
+    let mut names: Vec<String> = Vec::new();
+    for c in &d.children {
+        let name = c.name.to_ascii_uppercase();
+        let Some(v) = c.value.clone() else {
+            diag(cx, ids::CONST_NO_VALUE, 30, c.at, &name);
+            continue;
+        };
+        let k = kind_of(&v);
+        if *first.get_or_insert(k) != k || k == 0 {
+            cx.diags
+                .push(Diag::new(ids::BIF_NOT_VALID, 30, c.at).arg(name.clone()));
+            continue;
+        }
+        if names.contains(&name) {
+            diag(cx, ids::ENUM_TWICE, 30, c.at, &name);
+            continue;
+        }
+        names.push(name.clone());
+        let s = Sym {
+            name: name.clone(),
+            kind: Some(Kind::Const(ConstVal::Expr(v))),
+            scope: cx.scope,
+            def_line: c.at.line,
+            ..Sym::default()
+        };
+        let m = if qualified {
+            Some(cx.t.add_hidden(s))
+        } else {
+            add(cx, s, c.at)
+        };
+        if let Some(m) = m {
+            cx.t.enums[idx].members.push(m);
+        }
+    }
+    Some(id)
+}
+
+/// `OVERLOAD` on a prototype: no keyword of a call may follow it, and it
+/// cannot name its own prototype (both ignored, as IBM ignores them).
+fn overload_keywords(cx: &mut Cx<'_>, d: &Def, p: &mut Proto) {
+    let Some(k) = d.kw("OVERLOAD") else { return };
+    for w in ["EXTPROC", "EXTPGM", "OPDESC", "RTNPARM"] {
+        if let Some(x) = d.kw(w) {
+            cx.diags.push(Diag::new(ids::AFTER_OVERLOAD, 20, x.at));
+        }
+    }
+    p.extproc = None;
+    p.extpgm = None;
+    p.opdesc = false;
+    p.rtnparm = false;
+    if p.overload.contains(&p.name) {
+        cx.diags.push(Diag::new(ids::OVERLOAD_SELF, 20, k.at));
+        let me = p.name.clone();
+        p.overload.retain(|n| *n != me);
+        if p.overload.is_empty() {
+            cx.diags
+                .push(Diag::new(ids::NEEDS_PARM, 20, k.at).arg("OVERLOAD".to_string()));
+        }
+    }
+}
+
+/// Each `OVERLOAD` names a prototype or procedure that is not itself
+/// overloaded (RNF3242), or a name not defined (RNF7030, once a name).
+pub fn check_overloads(t: &Table, diags: &mut Vec<Diag>) {
+    let mut told = std::collections::BTreeSet::new();
+    for p in &t.protos {
+        let at = Pos {
+            line: p.def_line,
+            col: 0,
+        };
+        for n in &p.overload {
+            match t.find(0, n).map(|i| &t.syms[i].kind) {
+                None => {
+                    if told.insert(n.clone()) {
+                        diags.push(Diag::new(ids::NOT_DEFINED, 30, at).arg(n.clone()));
+                    }
+                }
+                Some(Some(Kind::Proto(ci))) if t.protos[*ci].overload.is_empty() => {}
+                Some(_) => diags.push(Diag::new(ids::OVERLOAD_NOT_PROTO, 30, at).arg(n.clone())),
+            }
+        }
+    }
+}
+
+/// The free-form keyword of a type, for messages.
+fn ty_keyword(ty: &Ty) -> String {
+    match ty {
+        Ty::Date(..) => "DATE",
+        Ty::Time(..) => "TIME",
+        Ty::Timestamp(_) => "TIMESTAMP",
+        Ty::Int(_) => "INT",
+        Ty::Uns(_) => "UNS",
+        Ty::Packed(..) => "PACKED",
+        Ty::Zoned(..) => "ZONED",
+        Ty::Bin(..) => "BINDEC",
+        Ty::Float(_) => "FLOAT",
+        Ty::Ind => "IND",
+        Ty::Ptr => "POINTER",
+        _ => "",
+    }
+    .to_string()
+}
+
 /// A definition's keywords: each known, given once, with a parameter
 /// when it takes one, and not excluded by another; a constant takes
 /// none. IBM ignores such a keyword: the definition comes back without
@@ -1006,12 +1227,23 @@ pub fn declare(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
                 no_type(cx, d.at, &d.name.to_ascii_uppercase(), d.fixed.is_some());
             }
             let ty = ty.unwrap_or(Ty::Unknown);
+            let ccsid = def_ccsid(cx, d, &ty);
+            // NULLIND needs ALWNULL(*USRCTL).
+            let nullind = match d.kw("NULLIND") {
+                Some(k) if !cx.t.alwnull_usrctl => {
+                    cx.diags
+                        .push(Diag::new(ids::NULLIND_KW_NO_USRCTL, 30, k.at));
+                    false
+                }
+                k => k.is_some(),
+            };
             let dim = dim_of(cx, d);
             let storage = storage_of(cx, d);
             let s = Sym {
                 name: d.name.to_ascii_uppercase(),
                 kind: Some(Kind::Field),
                 ty,
+                ccsid,
                 dim,
                 ir: ir_name(cx, &d.name),
                 scope: cx.scope,
@@ -1039,7 +1271,7 @@ pub fn declare(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
                 } else {
                     0
                 },
-                nullind: d.kw("NULLIND").is_some(),
+                nullind,
                 altseq_none: d.kw("ALTSEQ").and_then(|k| word_arg(k, 0)).as_deref()
                     == Some("*NONE"),
                 fromfile: d
@@ -1069,8 +1301,10 @@ pub fn declare(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
             Some(id)
         }
         DefKind::Ds => declare_ds(cx, d),
+        DefKind::Enum => declare_enum(cx, d),
         DefKind::Pr => {
-            let p = proto(cx, d);
+            let mut p = proto(cx, d);
+            overload_keywords(cx, d, &mut p);
             let idx = cx.t.protos.len();
             cx.t.protos.push(p);
             let s = Sym {
@@ -1617,10 +1851,12 @@ fn declare_ds(cx: &mut Cx<'_>, d: &Def) -> Option<SymId> {
             }
             None => (sdim, 0, None),
         };
+        let ccsid = def_ccsid(cx, c, &ty);
         let sub = Sym {
             name: cname.clone(),
             kind: Some(Kind::Subfield),
             ty,
+            ccsid,
             dim: sdim,
             stride,
             ovl_root,
@@ -1726,8 +1962,20 @@ pub fn proto(cx: &mut Cx<'_>, d: &Def) -> Proto {
         opdesc: d.kw("OPDESC").is_some(),
         rtnparm: d.kw("RTNPARM").is_some(),
         def_line: d.at.line,
+        overload: d
+            .kw("OVERLOAD")
+            .map(|k| {
+                (0..k.args.len())
+                    .filter_map(|i| word_arg(k, i))
+                    .map(|n| n.to_ascii_uppercase())
+                    .collect()
+            })
+            .unwrap_or_default(),
         ..Proto::default()
     };
+    if let Some(t) = &p.ret {
+        p.ret_ccsid = def_ccsid(cx, d, &t.clone());
+    }
     for c in &d.children {
         let ty = type_of(cx, c, false).or_else(|| {
             c.kw("LIKEDS")
@@ -1742,9 +1990,16 @@ pub fn proto(cx: &mut Cx<'_>, d: &Def) -> Proto {
             .kw("OPTIONS")
             .map(|k| (0..k.args.len()).filter_map(|i| word_arg(k, i)).collect())
             .unwrap_or_default();
+        let ty = ty.unwrap_or(Ty::Unknown);
+        let (convert, nullind) = parm_options(cx, c, &opts, &ty);
         p.parms.push(Parm {
             name: c.name.to_ascii_uppercase(),
-            ty: ty.unwrap_or(Ty::Unknown),
+            ccsid: def_ccsid(cx, c, &ty),
+            exact: opts.iter().any(|o| o == "*EXACT"),
+            convert,
+            rightadj: opts.iter().any(|o| o == "*RIGHTADJ"),
+            nullind,
+            ty,
             dim: dim_of(cx, c),
             value: c.kw("VALUE").is_some(),
             konst: c.kw("CONST").is_some(),

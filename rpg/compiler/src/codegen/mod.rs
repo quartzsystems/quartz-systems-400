@@ -15,6 +15,7 @@ pub mod arrays;
 pub mod bif;
 pub mod bifmisc;
 pub mod calls;
+pub mod ccsid;
 pub mod cycle;
 pub mod datagen;
 pub mod dates;
@@ -24,11 +25,14 @@ pub mod dspio;
 pub mod dtaara;
 pub mod dump;
 pub mod emit;
+pub mod enums;
 pub mod exc;
 pub mod expr;
 pub mod heap;
 pub mod oa;
 pub mod output;
+pub mod overload;
+pub mod parmopts;
 pub mod special;
 pub mod sql;
 pub mod stmt;
@@ -194,6 +198,13 @@ pub struct Gen<'a> {
     /// The operands of `%DIV` and `%REM` are being generated: their
     /// arithmetic is signed (`EXP127`).
     pub signed_ops: bool,
+    /// The next reference is read as stored, without converting its
+    /// CCSID (`%ADDR`, `%LEN`, a whole-field assignment).
+    pub raw_read: bool,
+    /// The CCSID of the procedure's character return value.
+    pub ret_ccsid: u16,
+    /// Candidates of `OVERLOAD` are being tried (`overload`).
+    pub strict_args: bool,
     /// Statement numbers already marked.
     pub marked: BTreeSet<u32>,
     /// Emit `debug.stmt` and `debug.var`.
@@ -413,6 +424,9 @@ pub fn module(
         at: Pos::default(),
         rhs_at: None,
         signed_ops: false,
+        raw_read: false,
+        ret_ccsid: 0,
+        strict_args: false,
         marked: BTreeSet::new(),
         debug: opts.dbgview != "*NONE",
         monitors: 0,
@@ -645,7 +659,7 @@ pub fn module(
 /// value is there before any call, a local static's from the first.
 pub fn static_inz(s: &crate::syms::Sym) -> String {
     use rpgfront::ast::Lit;
-    if s.dim > 0 || !matches!(s.kind, Some(Kind::Field)) {
+    if s.dim > 0 || !matches!(s.kind, Some(Kind::Field)) || crate::ccsid::converts(s.ccsid) {
         return String::new();
     }
     match (&s.inz, &s.ty) {

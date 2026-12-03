@@ -698,6 +698,7 @@ impl Gen<'_> {
                         };
                         self.clear_place(&V {
                             dim: sym.dim,
+                            ccsid: sym.ccsid,
                             ..V::place(sym.ty.clone(), sp)
                         });
                     }
@@ -719,7 +720,14 @@ impl Gen<'_> {
                     self.b.ins(format!("mov {p}, {v}"));
                 }
                 ty if ty.is_varying() => self.b.ins(format!("mov {p}, \"\"")),
-                _ => self.b.ins(format!("mov {p}, *BLANKS")),
+                _ => {
+                    self.b.ins(format!("mov {p}, *BLANKS"));
+                    // Blanks of the field's CCSID.
+                    if t.ty.is_char() && crate::ccsid::converts(t.ccsid) {
+                        let v = V::place(t.ty.clone(), p.clone());
+                        self.ccsid_cvt(&v, t.ccsid, &v, 0);
+                    }
+                }
             }
         }
     }
@@ -1035,6 +1043,7 @@ impl Gen<'_> {
         let Some(t) = self.target(&item) else { return };
         let r = match &*coll {
             Expr::Bif { name, args, .. } if name == "%SPLIT" => self.split_range(args),
+            e if self.enum_of(e).is_some() => self.enum_of(e).and_then(|ei| self.enum_range(ei)),
             e => self.range(e),
         };
         let Some(r) = r else { return };

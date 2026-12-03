@@ -72,6 +72,10 @@ impl Gen<'_> {
             "%SCANRPL" => self.scanrpl_bif(args),
             "%MAXARR" | "%MINARR" => self.extreme_bif(name, args),
             "%STR" => self.str_bif(args),
+            "%LIST" if args.iter().any(|a| self.enum_of(a).is_some()) => {
+                self.err(ids::LIST_OPERAND, 20, name.to_string());
+                None
+            }
             "%SPLIT" | "%LIST" | "%RANGE" => {
                 self.err(ids::BAD_EXPRESSION_TYPE, 30, name.to_string());
                 None
@@ -621,6 +625,15 @@ impl Gen<'_> {
 
     /// `x IN %LIST(a : b ...)` and `x IN %RANGE(low : high)`.
     pub fn in_op(&mut self, a: &Expr, b: &Expr) -> Option<V> {
+        // An enumeration: its values.
+        if let Some(ei) = self.enum_of(b) {
+            let list = Expr::Bif {
+                name: "%LIST".into(),
+                args: self.enum_values(ei),
+                at: b.pos(),
+            };
+            return self.in_op(a, &list);
+        }
         let Expr::Bif { name, args, .. } = b else {
             self.err(ids::BAD_EXPRESSION_TYPE, 30, "IN");
             return None;

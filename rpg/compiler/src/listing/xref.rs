@@ -178,11 +178,16 @@ fn attrs_of(c: &Compiled, s: &Sym) -> Vec<String> {
         Some(Kind::Label) => return vec!["TAG".into()],
         Some(Kind::Klist) => return vec!["KLIST".into()],
         Some(Kind::Plist) => return vec!["PLIST".into()],
+        Some(Kind::Enum(_)) => return vec!["ENUM".into()],
         Some(Kind::Const(_)) => return vec!["CONST".into()],
         Some(Kind::Proto(pi)) => {
             let mut v = Vec::new();
             if let Some(r) = c.table.protos.get(*pi).and_then(|p| p.ret.clone()) {
                 v.extend(type_attrs(c, &r));
+                let rc = c.table.protos[*pi].ret_ccsid;
+                if rc != 0 && !v.is_empty() {
+                    v.push(format!("CCSID({rc})"));
+                }
                 // RTNPARM: the value is a hidden parameter.
                 if c.table.protos[*pi].rtnparm && !v.is_empty() {
                     v.insert(1, "BASED(_QRNL_PST+)".into());
@@ -226,6 +231,9 @@ fn attrs_of(c: &Compiled, s: &Sym) -> Vec<String> {
     }
     if matches!(s.ty, Ty::Ucs2(_) | Ty::VarUcs2(..)) {
         v.push("CCSID(13488)".into());
+    } else if s.ccsid != 0 && matches!(s.ty, Ty::Char(_) | Ty::VarChar(..)) {
+        // A definition's own CCSID.
+        v.push(format!("CCSID({})", s.ccsid));
     }
     // A module's character data under `/SET CCSID(*CHAR:*JOBRUNMIX)`.
     if c.ctl.nomain && matches!(s.ty, Ty::Char(_) | Ty::VarChar(..) | Ty::Ds(_)) && jobrunmix(c) {

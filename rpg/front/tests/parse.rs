@@ -164,3 +164,31 @@ fn mixed_source_and_errors() {
     assert_eq!(codes[..2], ["EVAL", "EVAL"]);
     assert!(!codes.contains(&"FROBNICATE"));
 }
+
+#[test]
+fn overload_prototype_and_enum() {
+    let src = "**FREE
+dcl-pr fmt varchar(30) overload(fmtnum : fmtchr);
+dcl-pr fmtnum varchar(30);
+  n packed(15:5) const;
+end-pr;
+dcl-enum size qualified;
+  small 1;
+  big 10;
+end-enum;
+*inlr = *on;
+";
+    let (m, diags) = run(src);
+    assert!(diags.is_empty(), "{diags:?}");
+    // OVERLOAD ends its prototype: no parameters, no END-PR.
+    assert_eq!(m.defs[0].kind, DefKind::Pr);
+    assert!(m.defs[0].children.is_empty());
+    assert_eq!(m.defs[1].children.len(), 1);
+    let e = &m.defs[2];
+    assert_eq!((e.kind, e.children.len()), (DefKind::Enum, 2));
+    assert!(
+        e.children
+            .iter()
+            .all(|c| c.kind == DefKind::Const && c.value.is_some())
+    );
+}
