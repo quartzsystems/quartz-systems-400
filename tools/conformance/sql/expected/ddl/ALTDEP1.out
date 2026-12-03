@@ -1,0 +1,131 @@
+-- captured from primary
+> CREATE TABLE {lib}.ALTD (ID INTEGER NOT NULL, NAME CHAR(10), AMT DECIMAL
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE UNIQUE INDEX {lib}.ALTDX1 ON {lib}.ALTD (ID)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE INDEX {lib}.ALTDX2 ON {lib}.ALTD (CODE, NAME)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE VIEW {lib}.ALTDV1 AS SELECT ID, NAME FROM {lib}.ALTD WHERE CODE =
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE VIEW {lib}.ALTDV2 AS SELECT * FROM {lib}.ALTD
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TABLE {lib}.ALTDO (ID INTEGER, NOTE CHAR(5))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.ALTDO VALUES (1, 'n1'), (3, 'n3')
+sqlcode 0 sqlstate 00000 msgid - count 2
+> CREATE VIEW {lib}.ALTDV3 AS SELECT D.ID, D.AMT, O.NOTE FROM {lib}.ALTD D
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE VIEW {lib}.ALTDV4 AS SELECT ID, NAME FROM {lib}.ALTDV2
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.ALTD ADD COLUMN EXTRA CHAR(3) DEFAULT 'X'
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME, COLUMN_NAME, LENGTH, NUMERIC_SCALE FROM QSYS2.SYSCOLU
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+| 'ALTD' | 'ID' | 4 | 0 |
+| 'ALTD' | 'NAME' | 10 | NULL |
+| 'ALTD' | 'AMT' | 7 | 2 |
+| 'ALTD' | 'CODE' | 2 | NULL |
+| 'ALTD' | 'EXTRA' | 3 | NULL |
+| 'ALTDO' | 'ID' | 4 | 0 |
+| 'ALTDO' | 'NOTE' | 5 | NULL |
+| 'ALTDV1' | 'ID' | 4 | 0 |
+| 'ALTDV1' | 'NAME' | 10 | NULL |
+| 'ALTDV2' | 'ID' | 4 | 0 |
+| 'ALTDV2' | 'NAME' | 10 | NULL |
+| 'ALTDV2' | 'AMT' | 7 | 2 |
+| 'ALTDV2' | 'CODE' | 2 | NULL |
+| 'ALTDV3' | 'ID' | 4 | 0 |
+| 'ALTDV3' | 'AMT' | 7 | 2 |
+| 'ALTDV3' | 'NOTE' | 5 | NULL |
+| 'ALTDV4' | 'ID' | 4 | 0 |
+| 'ALTDV4' | 'NAME' | 10 | NULL |
+> ALTER TABLE {lib}.ALTD ALTER COLUMN NAME SET DATA TYPE CHAR(20)
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.ALTD ALTER COLUMN AMT SET DATA TYPE DECIMAL(9, 3)
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.ALTD ALTER COLUMN ID SET DATA TYPE BIGINT
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME, COLUMN_NAME, LENGTH, NUMERIC_SCALE FROM QSYS2.SYSCOLU
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+| 'ALTD' | 'ID' | 8 | 0 |
+| 'ALTD' | 'NAME' | 20 | NULL |
+| 'ALTD' | 'AMT' | 9 | 3 |
+| 'ALTD' | 'CODE' | 2 | NULL |
+| 'ALTD' | 'EXTRA' | 3 | NULL |
+| 'ALTDO' | 'ID' | 4 | 0 |
+| 'ALTDO' | 'NOTE' | 5 | NULL |
+| 'ALTDV1' | 'ID' | 8 | 0 |
+| 'ALTDV1' | 'NAME' | 20 | NULL |
+| 'ALTDV2' | 'ID' | 8 | 0 |
+| 'ALTDV2' | 'NAME' | 20 | NULL |
+| 'ALTDV2' | 'AMT' | 9 | 3 |
+| 'ALTDV2' | 'CODE' | 2 | NULL |
+| 'ALTDV3' | 'ID' | 8 | 0 |
+| 'ALTDV3' | 'AMT' | 9 | 3 |
+| 'ALTDV3' | 'NOTE' | 5 | NULL |
+| 'ALTDV4' | 'ID' | 8 | 0 |
+| 'ALTDV4' | 'NAME' | 20 | NULL |
+> INSERT INTO {lib}.ALTD (ID, NAME, AMT, CODE) VALUES (1, 'ONE', 1.5, 'A')
+sqlcode 0 sqlstate 00000 msgid - count 4
+> SELECT * FROM {lib}.ALTDV2 ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID BIGINT NOT NULL
+# NAME CHAR(20)
+# AMT DECIMAL(9,3)
+# CODE CHAR(2)
+| 1 | 'ONE                 ' | 1.500 | 'A ' |
+| 2 | 'TWO                 ' | 2.500 | 'B ' |
+| 3 | 'THREE               ' | 3.500 | 'A ' |
+| 4 | 'A NAME LONGER THAN X' | 4.125 | 'A ' |
+> SELECT ID, NAME FROM {lib}.ALTDV1 ORDER BY NAME
+sqlcode 0 sqlstate 00000 msgid -
+# ID BIGINT NOT NULL
+# NAME CHAR(20)
+| 4 | 'A NAME LONGER THAN X' |
+| 1 | 'ONE                 ' |
+| 3 | 'THREE               ' |
+> SELECT NAME FROM {lib}.ALTDV4 WHERE ID = 4
+sqlcode 0 sqlstate 00000 msgid -
+# NAME CHAR(20)
+| 'A NAME LONGER THAN X' |
+> SELECT ID, AMT, NOTE FROM {lib}.ALTDV3 ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID BIGINT NOT NULL
+# AMT DECIMAL(9,3)
+# NOTE CHAR(5)
+| 1 | 1.500 | 'n1   ' |
+| 3 | 3.500 | 'n3   ' |
+> SELECT ID, EXTRA FROM {lib}.ALTD WHERE CODE = 'A' AND NAME = 'THREE'
+sqlcode 0 sqlstate 00000 msgid -
+# ID BIGINT NOT NULL
+# EXTRA CHAR(3)
+| 3 | 'X  ' |
+> INSERT INTO {lib}.ALTD (ID, NAME) VALUES (1, 'DUP')
+sqlcode -803 sqlstate 23505 msgid SQL0803
+> SELECT INDEX_NAME FROM QSYS2.SYSINDEXES WHERE INDEX_SCHEMA = '{lib}' AND
+sqlcode 0 sqlstate 00000 msgid -
+# INDEX_NAME VARCHAR(128) NOT NULL
+| 'ALTDX1' |
+| 'ALTDX2' |
+> DROP VIEW {lib}.ALTDV4
+sqlcode 0 sqlstate 00000 msgid -
+> DROP VIEW {lib}.ALTDV3
+sqlcode 0 sqlstate 00000 msgid -
+> DROP VIEW {lib}.ALTDV2
+sqlcode 0 sqlstate 00000 msgid -
+> DROP VIEW {lib}.ALTDV1
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.ALTDO
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.ALTD
+sqlcode 0 sqlstate 00000 msgid -

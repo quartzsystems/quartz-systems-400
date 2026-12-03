@@ -1,0 +1,81 @@
+-- captured from qs400, kept by hand: the primary cancels any DROP COLUMN with SQL0952 (oracle/probes/alter/a1.out, a3.out); RESTRICT and CASCADE as IBM documents them
+> CREATE TABLE {lib}.ALTE (ID INTEGER NOT NULL, NAME CHAR(10), AMT DECIMAL
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.ALTE VALUES (1, 'ONE', 1.5, 'A', 'x'), (2, 'TWO', 2.5,
+sqlcode 0 sqlstate 00000 msgid - count 2
+> CREATE UNIQUE INDEX {lib}.ALTEX1 ON {lib}.ALTE (ID)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE INDEX {lib}.ALTEX2 ON {lib}.ALTE (CODE, NAME)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE VIEW {lib}.ALTEV1 AS SELECT ID, NAME FROM {lib}.ALTE WHERE CODE =
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE VIEW {lib}.ALTEV2 AS SELECT * FROM {lib}.ALTE
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TABLE {lib}.ALTEO (ID INTEGER, NOTE CHAR(5))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE VIEW {lib}.ALTEV3 AS SELECT D.ID, D.AMT, O.NOTE FROM {lib}.ALTE D
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE VIEW {lib}.ALTEV4 AS SELECT ID, NAME FROM {lib}.ALTEV2
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.ALTE DROP COLUMN AMT RESTRICT
+sqlcode -478 sqlstate 42893 msgid SQL0478
+> ALTER TABLE {lib}.ALTE DROP COLUMN CODE RESTRICT
+sqlcode -478 sqlstate 42893 msgid SQL0478
+> ALTER TABLE {lib}.ALTE DROP COLUMN NAME RESTRICT
+sqlcode -478 sqlstate 42893 msgid SQL0478
+> ALTER TABLE {lib}.ALTE DROP COLUMN EXTRA RESTRICT
+sqlcode -478 sqlstate 42893 msgid SQL0478
+> ALTER TABLE {lib}.ALTE DROP COLUMN EXTRA
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME, TABLE_TYPE FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# TABLE_TYPE CHAR(1) NOT NULL
+| 'ALTE' | 'T' |
+| 'ALTEO' | 'T' |
+| 'ALTEV1' | 'V' |
+| 'ALTEV3' | 'V' |
+> ALTER TABLE {lib}.ALTE DROP COLUMN CODE
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME, TABLE_TYPE FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# TABLE_TYPE CHAR(1) NOT NULL
+| 'ALTE' | 'T' |
+| 'ALTEO' | 'T' |
+| 'ALTEV3' | 'V' |
+> SELECT INDEX_NAME FROM QSYS2.SYSINDEXES WHERE INDEX_SCHEMA = '{lib}' AND
+sqlcode 0 sqlstate 00000 msgid -
+# INDEX_NAME VARCHAR(128) NOT NULL
+| 'ALTEX1' |
+> ALTER TABLE {lib}.ALTE DROP COLUMN AMT CASCADE
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME, TABLE_TYPE FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# TABLE_TYPE CHAR(1) NOT NULL
+| 'ALTE' | 'T' |
+| 'ALTEO' | 'T' |
+> SELECT * FROM {lib}.ALTE ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# NAME CHAR(10)
+| 1 | 'ONE       ' |
+| 2 | 'TWO       ' |
+> INSERT INTO {lib}.ALTE VALUES (1, 'DUP')
+sqlcode -803 sqlstate 23505 msgid SQL0803
+> INSERT INTO {lib}.ALTE VALUES (3, 'THREE')
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT * FROM {lib}.ALTE ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# NAME CHAR(10)
+| 1 | 'ONE       ' |
+| 2 | 'TWO       ' |
+| 3 | 'THREE     ' |
+> DROP TABLE {lib}.ALTEO
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.ALTE
+sqlcode 0 sqlstate 00000 msgid -

@@ -1,0 +1,215 @@
+-- captured from primary
+> CALL QSYS2.QCMDEXC('CHGJOB INQMSGRPY(*DFT)', 22)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TABLE {lib}.ALTP (ID INTEGER NOT NULL, NAME CHAR(10), AMT DECIMAL
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CALL QSYS2.QCMDEXC('CRTSRCPF FILE({lib}/ALTDSRC) RCDLEN(92) MBR(ALTDL1)
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('ADDPFM FILE({lib}/ALTDSRC) MBR(ALTDL2)', 39)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE ALIAS {lib}.ALTDSA1 FOR {lib}.ALTDSRC(ALTDL1)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE ALIAS {lib}.ALTDSA2 FOR {lib}.ALTDSRC(ALTDL2)
+sqlcode 0 sqlstate 00000 msgid -
+> INSERT INTO {lib}.ALTDSA1 VALUES (1, 0, '     A          R ALTP         
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.ALTDSA1 VALUES (2, 0, '     A          K ID           
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.ALTDSA2 VALUES (1, 0, '     A          R ALTL2R       
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.ALTDSA2 VALUES (2, 0, '     A            ID           
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.ALTDSA2 VALUES (3, 0, '     A            NAME         
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.ALTDSA2 VALUES (4, 0, '     A            CODE         
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.ALTDSA2 VALUES (5, 0, '     A          K NAME         
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.ALTDSA2 VALUES (6, 0, '     A          S CODE         
+sqlcode 0 sqlstate 00000 msgid - count 1
+> CALL QSYS2.QCMDEXC('CRTLF FILE({lib}/ALTDL1) SRCFILE({lib}/ALTDSRC)', 
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('CRTLF FILE({lib}/ALTDL2) SRCFILE({lib}/ALTDSRC)', 
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE VIEW {lib}.ALTPV1 AS SELECT ID, AMT FROM {lib}.ALTP
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE INDEX {lib}.ALTPX1 ON {lib}.ALTP (AMT)
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME, COLUMN_NAME, LENGTH, NUMERIC_SCALE FROM QSYS2.SYSCOLU
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+| 'ALTDL1' | 'ID' | 4 | 0 |
+| 'ALTDL1' | 'NAME' | 10 | NULL |
+| 'ALTDL1' | 'AMT' | 7 | 2 |
+| 'ALTDL1' | 'CODE' | 2 | NULL |
+| 'ALTDL2' | 'ID' | 4 | 0 |
+| 'ALTDL2' | 'NAME' | 10 | NULL |
+| 'ALTDL2' | 'CODE' | 2 | NULL |
+| 'ALTP' | 'ID' | 4 | 0 |
+| 'ALTP' | 'NAME' | 10 | NULL |
+| 'ALTP' | 'AMT' | 7 | 2 |
+| 'ALTP' | 'CODE' | 2 | NULL |
+| 'ALTPV1' | 'ID' | 4 | 0 |
+| 'ALTPV1' | 'AMT' | 7 | 2 |
+> ALTER TABLE {lib}.ALTP ADD COLUMN EXTRA CHAR(3) DEFAULT 'X'
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.ALTP ALTER COLUMN NAME SET DATA TYPE CHAR(20)
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME, COLUMN_NAME, LENGTH, NUMERIC_SCALE FROM QSYS2.SYSCOLU
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+| 'ALTDL1' | 'ID' | 4 | 0 |
+| 'ALTDL1' | 'NAME' | 20 | NULL |
+| 'ALTDL1' | 'AMT' | 7 | 2 |
+| 'ALTDL1' | 'CODE' | 2 | NULL |
+| 'ALTDL1' | 'EXTRA' | 3 | NULL |
+| 'ALTDL2' | 'ID' | 4 | 0 |
+| 'ALTDL2' | 'NAME' | 10 | NULL |
+| 'ALTDL2' | 'CODE' | 2 | NULL |
+| 'ALTP' | 'ID' | 4 | 0 |
+| 'ALTP' | 'NAME' | 20 | NULL |
+| 'ALTP' | 'AMT' | 7 | 2 |
+| 'ALTP' | 'CODE' | 2 | NULL |
+| 'ALTP' | 'EXTRA' | 3 | NULL |
+| 'ALTPV1' | 'ID' | 4 | 0 |
+| 'ALTPV1' | 'AMT' | 7 | 2 |
+> ALTER TABLE {lib}.ALTP DROP COLUMN EXTRA RESTRICT
+sqlcode -952 sqlstate 57014 msgid SQL0952
+> ALTER TABLE {lib}.ALTP DROP COLUMN CODE RESTRICT
+sqlcode -952 sqlstate 57014 msgid SQL0952
+> ALTER TABLE {lib}.ALTP DROP COLUMN AMT RESTRICT
+sqlcode -952 sqlstate 57014 msgid SQL0952
+> SELECT TABLE_NAME, TABLE_TYPE FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# TABLE_TYPE CHAR(1) NOT NULL
+| 'ALTDL1' | 'L' |
+| 'ALTDL2' | 'L' |
+| 'ALTDSA1' | 'A' |
+| 'ALTDSA2' | 'A' |
+| 'ALTDSRC' | 'P' |
+| 'ALTP' | 'T' |
+| 'ALTPV1' | 'V' |
+> SELECT INDEX_NAME FROM QSYS2.SYSINDEXES WHERE INDEX_SCHEMA = '{lib}' AND
+sqlcode 0 sqlstate 00000 msgid -
+# INDEX_NAME VARCHAR(128) NOT NULL
+| 'ALTPX1' |
+> SELECT TABLE_NAME, COLUMN_NAME, LENGTH FROM QSYS2.SYSCOLUMNS WHERE TABLE
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# LENGTH INTEGER NOT NULL
+| 'ALTDL1' | 'ID' | 4 |
+| 'ALTDL1' | 'NAME' | 20 |
+| 'ALTDL1' | 'AMT' | 7 |
+| 'ALTDL1' | 'CODE' | 2 |
+| 'ALTDL1' | 'EXTRA' | 3 |
+| 'ALTDL2' | 'ID' | 4 |
+| 'ALTDL2' | 'NAME' | 10 |
+| 'ALTDL2' | 'CODE' | 2 |
+| 'ALTP' | 'ID' | 4 |
+| 'ALTP' | 'NAME' | 20 |
+| 'ALTP' | 'AMT' | 7 |
+| 'ALTP' | 'CODE' | 2 |
+| 'ALTP' | 'EXTRA' | 3 |
+> ALTER TABLE {lib}.ALTP DROP COLUMN AMT
+sqlcode -952 sqlstate 57014 msgid SQL0952
+> SELECT TABLE_NAME, TABLE_TYPE FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# TABLE_TYPE CHAR(1) NOT NULL
+| 'ALTDL1' | 'L' |
+| 'ALTDL2' | 'L' |
+| 'ALTDSA1' | 'A' |
+| 'ALTDSA2' | 'A' |
+| 'ALTDSRC' | 'P' |
+| 'ALTP' | 'T' |
+| 'ALTPV1' | 'V' |
+> SELECT INDEX_NAME FROM QSYS2.SYSINDEXES WHERE INDEX_SCHEMA = '{lib}' AND
+sqlcode 0 sqlstate 00000 msgid -
+# INDEX_NAME VARCHAR(128) NOT NULL
+| 'ALTPX1' |
+> SELECT TABLE_NAME, COLUMN_NAME, LENGTH FROM QSYS2.SYSCOLUMNS WHERE TABLE
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# LENGTH INTEGER NOT NULL
+| 'ALTDL1' | 'ID' | 4 |
+| 'ALTDL1' | 'NAME' | 20 |
+| 'ALTDL1' | 'AMT' | 7 |
+| 'ALTDL1' | 'CODE' | 2 |
+| 'ALTDL1' | 'EXTRA' | 3 |
+| 'ALTDL2' | 'ID' | 4 |
+| 'ALTDL2' | 'NAME' | 10 |
+| 'ALTDL2' | 'CODE' | 2 |
+| 'ALTP' | 'ID' | 4 |
+| 'ALTP' | 'NAME' | 20 |
+| 'ALTP' | 'AMT' | 7 |
+| 'ALTP' | 'CODE' | 2 |
+| 'ALTP' | 'EXTRA' | 3 |
+> ALTER TABLE {lib}.ALTP DROP COLUMN CODE CASCADE
+sqlcode -952 sqlstate 57014 msgid SQL0952
+> SELECT TABLE_NAME, TABLE_TYPE FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# TABLE_TYPE CHAR(1) NOT NULL
+| 'ALTDL1' | 'L' |
+| 'ALTDL2' | 'L' |
+| 'ALTDSA1' | 'A' |
+| 'ALTDSA2' | 'A' |
+| 'ALTDSRC' | 'P' |
+| 'ALTP' | 'T' |
+| 'ALTPV1' | 'V' |
+> SELECT TABLE_NAME, COLUMN_NAME, LENGTH FROM QSYS2.SYSCOLUMNS WHERE TABLE
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# LENGTH INTEGER NOT NULL
+| 'ALTDL1' | 'ID' | 4 |
+| 'ALTDL1' | 'NAME' | 20 |
+| 'ALTDL1' | 'AMT' | 7 |
+| 'ALTDL1' | 'CODE' | 2 |
+| 'ALTDL1' | 'EXTRA' | 3 |
+| 'ALTDL2' | 'ID' | 4 |
+| 'ALTDL2' | 'NAME' | 10 |
+| 'ALTDL2' | 'CODE' | 2 |
+| 'ALTP' | 'ID' | 4 |
+| 'ALTP' | 'NAME' | 20 |
+| 'ALTP' | 'AMT' | 7 |
+| 'ALTP' | 'CODE' | 2 |
+| 'ALTP' | 'EXTRA' | 3 |
+> INSERT INTO {lib}.ALTP (ID, NAME) VALUES (2, 'TWO'), (1, 'ONE')
+sqlcode 0 sqlstate 00000 msgid - count 2
+> SELECT * FROM {lib}.ALTDL1
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# NAME CHAR(20)
+# AMT DECIMAL(7,2)
+# CODE CHAR(2)
+# EXTRA CHAR(3)
+| 2 | 'TWO                 ' | NULL | NULL | 'X  ' |
+| 1 | 'ONE                 ' | NULL | NULL | 'X  ' |
+> DROP ALIAS {lib}.ALTDSA1
+sqlcode 0 sqlstate 00000 msgid -
+> DROP ALIAS {lib}.ALTDSA2
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('DLTF FILE({lib}/ALTDSRC)', 25)
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('DLTF FILE({lib}/ALTDL2)', 24)
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('DLTF FILE({lib}/ALTDL1)', 24)
+sqlcode 0 sqlstate 00000 msgid -
+> DROP VIEW {lib}.ALTPV1
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.ALTP
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TABLE_NAME FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = '{lib}' AND 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL

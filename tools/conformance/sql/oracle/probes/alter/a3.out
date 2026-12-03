@@ -1,0 +1,25 @@
+-- captured from primary
+> CALL QSYS2.QCMDEXC('CHGJOB INQMSGRPY(*SYSRPYL)', 26)
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TABLE {lib}.ALTR (ID INTEGER NOT NULL, NAME CHAR(10), AMT DECIMAL
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE VIEW {lib}.ALTRV1 AS SELECT ID, AMT FROM {lib}.ALTR
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.ALTR DROP COLUMN NAME RESTRICT
+sqlcode -952 sqlstate 57014 msgid SQL0952
+> ALTER TABLE {lib}.ALTR DROP COLUMN AMT RESTRICT
+sqlcode -952 sqlstate 57014 msgid SQL0952
+> SELECT TABLE_NAME, COLUMN_NAME FROM QSYS2.SYSCOLUMNS WHERE TABLE_SCHEMA 
+sqlcode 0 sqlstate 00000 msgid -
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+| 'ALTR' | 'ID' |
+| 'ALTR' | 'NAME' |
+| 'ALTR' | 'AMT' |
+| 'ALTRV1' | 'ID' |
+| 'ALTRV1' | 'AMT' |
+> DROP VIEW {lib}.ALTRV1
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.ALTR
+sqlcode 0 sqlstate 00000 msgid -
