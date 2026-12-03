@@ -288,3 +288,116 @@ fn read_triggers_fire_for_the_rows_a_scan_keeps() {
         1
     );
 }
+
+impl Db {
+    /// Make the triggers named `names` of `file` SQL ones in `MODE DB2SQL`,
+    /// statement triggers when `statement`.
+    fn sqlify(&mut self, file: &str, names: &[&str], statement: bool) {
+        let mut t = self.store.begin().unwrap();
+        let f = ops::resolve(
+            &mut t,
+            self.ctx.qsys,
+            &self.ctx.names,
+            qsname::LibSpec::Libl,
+            Name::parse(file).unwrap(),
+            types::FILE,
+        )
+        .unwrap()
+        .id;
+        let mut all = db::trg::list(&mut t, f).unwrap();
+        for x in all.iter_mut().filter(|x| names.contains(&x.name.as_str())) {
+            x.sql = true;
+            x.db2sql = true;
+            x.statement = statement;
+        }
+        db::trg::store(&mut t, f, &all, 1).unwrap();
+        t.commit().unwrap();
+    }
+}
+
+/// Statement triggers are called once a statement ends, with no record,
+/// rows or none; each trigger over all its rows before the next
+/// (`tools/conformance/sql/expected/trigger/TRGSTMT.out`).
+#[test]
+fn statement_triggers_fire_once_rows_or_none() {
+    let mut db = Db::new();
+    db.ok("CREATE TABLE QSTEST.STT (C1 CHAR(5) NOT NULL, N INTEGER)");
+    db.add("STT", &trg("STMT", Time::After, Event::Insert, false));
+    db.add("STT", &trg("ROW", Time::After, Event::Insert, false));
+    db.add("STT", &trg("UPD", Time::After, Event::Update, false));
+    db.sqlify("STT", &["STMT", "UPD"], true);
+    db.sqlify("STT", &["ROW"], false);
+    let probe = Rc::new(RefCell::new(Probe::default()));
+    db.ctx.triggers = Some(probe.clone());
+    let fired = |db: &mut Db, sql: &str| {
+        probe.borrow_mut().calls.clear();
+        db.ok(sql);
+        probe
+            .borrow()
+            .calls
+            .iter()
+            .map(|c| c.0.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        fired(
+            &mut db,
+            "INSERT INTO QSTEST.STT VALUES ('a', 1), ('b', 2), ('c', 3)"
+        ),
+        ["STMT", "ROW", "ROW", "ROW"]
+    );
+    assert_eq!(
+        fired(
+            &mut db,
+            "INSERT INTO QSTEST.STT SELECT C1, N FROM QSTEST.STT WHERE N > 9"
+        ),
+        ["STMT"]
+    );
+    assert_eq!(
+        fired(&mut db, "UPDATE QSTEST.STT SET N = 0 WHERE N > 9"),
+        ["UPD"]
+    );
+    assert_eq!(fired(&mut db, "UPDATE QSTEST.STT SET N = 0"), ["UPD"]);
+    assert_eq!(
+        fired(&mut db, "DELETE FROM QSTEST.STT"),
+        Vec::<String>::new()
+    );
+}
+
+/// A view's `INSTEAD OF` trigger makes its changes: the view's base is
+/// untouched and the count is the rows the statement named.
+#[test]
+fn instead_of_triggers_take_a_views_changes() {
+    let mut db = Db::new();
+    db.ok("CREATE TABLE QSTEST.ITB (C1 CHAR(5) NOT NULL, N INTEGER)");
+    db.ok("INSERT INTO QSTEST.ITB VALUES ('a', 1), ('b', 2)");
+    db.ok("CREATE VIEW QSTEST.ITV AS SELECT C1, N FROM QSTEST.ITB");
+    db.add("ITV", &trg("IINS", Time::InsteadOf, Event::Insert, false));
+    db.add("ITV", &trg("IUPD", Time::InsteadOf, Event::Update, false));
+    db.add("ITV", &trg("IDLT", Time::InsteadOf, Event::Delete, false));
+    db.sqlify("ITV", &["IINS", "IUPD"], false);
+    db.sqlify("ITV", &["IDLT"], true);
+    let probe = Rc::new(RefCell::new(Probe::default()));
+    db.ctx.triggers = Some(probe.clone());
+    let count = |o: Outcome| match o {
+        Outcome::Count(n) => n,
+        o => panic!("{o:?}"),
+    };
+    assert_eq!(count(db.ok("INSERT INTO QSTEST.ITV (C1) VALUES ('c')")), 1);
+    assert_eq!(count(db.ok("UPDATE QSTEST.ITV SET N = N + 1")), 2);
+    assert_eq!(count(db.ok("DELETE FROM QSTEST.ITV WHERE N > 9")), 0);
+    let calls = probe.borrow().calls.clone();
+    let names: Vec<&str> = calls.iter().map(|c| c.0.as_str()).collect();
+    assert_eq!(names, ["IINS", "IUPD", "IUPD", "IDLT"]);
+    // Insert, update, delete events.
+    assert_eq!(
+        calls.iter().map(|c| c.1).collect::<Vec<_>>(),
+        [0xF1, 0xF3, 0xF3, 0xF2]
+    );
+    assert_eq!(
+        db.rows("SELECT C1, N FROM QSTEST.ITB ORDER BY C1"),
+        ["a|1", "b|2"]
+    );
+    db.ctx.triggers = None;
+    assert_eq!(db.code("INSERT INTO QSTEST.ITV VALUES ('d', 4)").0, -84);
+}

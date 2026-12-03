@@ -13,10 +13,21 @@
 //! is named as an SQL procedure's, a `BEFORE` trigger is `DB2ROW`
 //! (`SQL7051` when the mode was not given), an `AFTER` one `DB2SQL`
 //! unless told, and a failing body is `SQL0723`.
+//!
+//! A statement trigger (`FOR EACH STATEMENT`) is called once a statement
+//! has changed its rows, however many ([`fire`]). Transition tables are
+//! files in the job's `QTEMP` (`db::trg::transition`): the body is
+//! compiled with each reference to one made a reference to its file. An
+//! `INSTEAD OF` trigger is a view's, called in place of the change
+//! ([`instead`]).
 
+pub mod fire;
+pub mod instead;
 pub mod program;
 mod refs;
 
+use db::FormatDef;
+use db::file::FileDesc;
 use db::sqlinf::names::{self, Space, Target};
 use db::trg::ops::{NewTrg, Pick};
 use db::trg::{Event, MtAction, SqlDef, Threadsafe, Time, Trigger};
@@ -26,8 +37,10 @@ use store::obj::{ObjectId, ops, types};
 use store::txn::Txn;
 
 use super::routine::create::{Cat, body_definition, commit_option, make_program, program_name};
-use super::{SqlContext, TableInfo, names as sqlnames};
-use crate::ast::{CreateTrigger, Ident, ObjectName, PlKind, PlStmt, TriggerEvent, TriggerTime};
+use super::{SqlContext, names as sqlnames};
+use crate::ast::{
+    CreateTrigger, Ident, Naming, ObjectName, PlKind, PlStmt, TriggerEvent, TriggerTime,
+};
 use crate::error::{Result, SqlError};
 
 fn unsupported(what: &str) -> SqlError {
@@ -117,10 +130,28 @@ fn mode(ctx: &mut SqlContext, t: &CreateTrigger) -> Result<bool> {
                 "FOR EACH STATEMENT with BEFORE or MODE DB2ROW".into(),
             ));
         }
-        // BLOCKED(rel): a statement trigger is called once per statement
-        // with its transition tables, which the trigger buffer has no
-        // room for.
-        return Err(unsupported("FOR EACH STATEMENT triggers"));
+        if let Some(r) = t.old_row.as_ref().or(t.new_row.as_ref()) {
+            return Err(coded(
+                -697,
+                "42899",
+                format!("{} names a row, which a statement trigger has not", r.value),
+            ));
+        }
+    }
+    if t.time == TriggerTime::InsteadOf {
+        if t.when.is_some()
+            || std::iter::once(&t.event)
+                .chain(&t.more_events)
+                .any(|e| matches!(e, TriggerEvent::Update(c) if !c.is_empty()))
+        {
+            return Err(coded(
+                -628,
+                "42613",
+                "WHEN or UPDATE OF columns in an INSTEAD OF trigger".into(),
+            ));
+        }
+        // Called as a DB2SQL trigger is, once the rows are known.
+        return Ok(true);
     }
     Ok(match (t.time, t.db2sql) {
         (TriggerTime::Before, None | Some(true)) => {
@@ -158,18 +189,131 @@ fn check_referencing(t: &CreateTrigger, db2sql: bool) -> Result<()> {
     ) {
         return Err(bad_correlation(n, 1));
     }
-    if let Some(tb) = t.old_table.as_ref().or(t.new_table.as_ref()) {
-        if t.time == TriggerTime::Before || !db2sql {
-            return Err(bad_correlation(tb, 3));
+    if let Some(tb) = t.old_table.as_ref().or(t.new_table.as_ref())
+        && (t.time == TriggerTime::Before || !db2sql)
+    {
+        return Err(bad_correlation(tb, 3));
+    }
+    // Each name once (`SQL0212`).
+    let given: Vec<&Ident> = [&t.old_row, &t.new_row, &t.old_table, &t.new_table]
+        .into_iter()
+        .flatten()
+        .collect();
+    for (i, a) in given.iter().enumerate() {
+        if given[..i].iter().any(|b| b.value == a.value) {
+            return Err(coded(
+                -212,
+                "42712",
+                format!("{} is given twice in REFERENCING", a.value),
+            ));
         }
-        // BLOCKED(rel): transition tables of a row trigger.
-        return Err(unsupported("OLD TABLE and NEW TABLE (transition tables)"));
     }
     Ok(())
 }
 
-/// The table a trigger is on: a physical file for `BEFORE` and `AFTER`.
-fn subject(txn: &mut Txn<'_>, ctx: &SqlContext, t: &CreateTrigger) -> Result<TableInfo> {
+/// What a trigger is on: a table, or a view for `INSTEAD OF`; `format`
+/// is [`subject_format`]'s.
+struct Subject {
+    id: ObjectId,
+    desc: FileDesc,
+    format: FormatDef,
+}
+
+impl Subject {
+    /// The field named, by system name or alias.
+    fn field(&self, name: &str) -> Option<&dds::FieldDef> {
+        let fields = &self.format.format.fields;
+        Name::parse(name)
+            .ok()
+            .and_then(|n| fields.iter().find(|f| f.name == n))
+            .or_else(|| fields.iter().find(|f| f.alias.as_deref() == Some(name)))
+    }
+}
+
+/// The format a trigger's buffer and program have for file `id`: the
+/// file's, and for a view each column nullable (an `INSTEAD OF`
+/// trigger's new row has a null for a column the statement left out).
+///
+/// # Errors
+///
+/// The file cannot be described.
+pub(crate) fn subject_format(txn: &mut Txn<'_>, id: ObjectId) -> Result<FormatDef> {
+    let desc = db::file::describe(txn, id)?;
+    let fmt = desc
+        .formats
+        .first()
+        .cloned()
+        .ok_or_else(|| SqlError::ObjectNotFound {
+            name: desc.name().to_string(),
+            kind: "table",
+        })?;
+    if !super::view::is_view(txn, id) {
+        return Ok(fmt);
+    }
+    let mut f = fmt.format;
+    f.keys.clear();
+    for x in &mut f.fields {
+        x.allow_null = true;
+    }
+    Ok(FormatDef::new(f, None, None)?)
+}
+
+/// Whether view `id` has `WITH CHECK OPTION`, or a view it is over has.
+fn under_check_option(txn: &mut Txn<'_>, ctx: &SqlContext, id: ObjectId, depth: u8) -> bool {
+    let Some((def, deps)) = super::view::definition(txn, id) else {
+        return false;
+    };
+    if def.check != db::sqlinf::body::CheckOption::None {
+        return true;
+    }
+    depth < 32
+        && deps.iter().any(|d| {
+            super::view::dependency_object(txn, ctx, d)
+                .is_some_and(|o| under_check_option(txn, ctx, o, depth + 1))
+        })
+}
+
+/// The events file `id` has `INSTEAD OF` triggers for (none for a file
+/// that is no view).
+pub(crate) fn instead_events(txn: &mut Txn<'_>, id: ObjectId) -> Vec<Event> {
+    db::trg::list(txn, id)
+        .map(|l| {
+            l.iter()
+                .filter(|t| t.time == Time::InsteadOf && t.enabled)
+                .map(|t| t.event)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The enabled `INSTEAD OF` trigger of `event` on view `view`, when
+/// there is one.
+pub(crate) fn instead_of(
+    txn: &mut Txn<'_>,
+    view: ObjectId,
+    event: Event,
+) -> Result<Option<Trigger>> {
+    Ok(db::trg::list(txn, view)?
+        .into_iter()
+        .find(|t| t.time == Time::InsteadOf && t.event == event && t.enabled))
+}
+
+/// The table a trigger is on: a physical file for `BEFORE` and `AFTER`,
+/// a view for `INSTEAD OF`.
+fn subject(txn: &mut Txn<'_>, ctx: &SqlContext, t: &CreateTrigger) -> Result<Subject> {
+    let system = t.table.schema.as_ref().is_some_and(|s| {
+        matches!(
+            s.value.to_ascii_uppercase().as_str(),
+            "QSYS" | "QSYS2" | "SYSIBM" | "SYSCAT" | "SYSSTAT" | "SYSPROC" | "SYSIBMADM"
+        )
+    });
+    if system || super::catalog::is_view(&t.table) {
+        return Err(coded(
+            -607,
+            "42832",
+            format!("{} is a system table or view", t.table.name.value),
+        ));
+    }
     let id = ctx.resolve_file(txn, &t.table)?;
     let view = super::view::is_view(txn, id);
     let not_type = |code| {
@@ -184,9 +328,29 @@ fn subject(txn: &mut Txn<'_>, ctx: &SqlContext, t: &CreateTrigger) -> Result<Tab
     };
     match t.time {
         TriggerTime::InsteadOf if view => {
-            // BLOCKED(rel): an insert, update or delete of a view runs its
-            // INSTEAD OF triggers in place of the change.
-            Err(unsupported("INSTEAD OF triggers"))
+            if under_check_option(txn, ctx, id, 0) {
+                return Err(coded(
+                    -20179,
+                    "428FQ",
+                    format!(
+                        "view {} has WITH CHECK OPTION, or is over a view that has",
+                        t.table.name.value
+                    ),
+                ));
+            }
+            let format = subject_format(txn, id)?;
+            if format.format.fields.iter().any(|f| f.data_type.is_lob()) {
+                // BLOCKED(rel): a view's LOB values in an INSTEAD OF
+                // trigger's buffer, which has no member to keep them.
+                return Err(unsupported(
+                    "INSTEAD OF triggers on a view with LOB columns",
+                ));
+            }
+            Ok(Subject {
+                id,
+                desc: db::file::describe(txn, id)?,
+                format,
+            })
         }
         TriggerTime::InsteadOf => Err(not_type(-159)),
         _ if view => Err(not_type(-156)),
@@ -195,7 +359,11 @@ fn subject(txn: &mut Txn<'_>, ctx: &SqlContext, t: &CreateTrigger) -> Result<Tab
             if info.desc.attr.kind != db::file::FileKind::Physical {
                 return Err(not_type(-156));
             }
-            Ok(info)
+            Ok(Subject {
+                id: info.id,
+                desc: info.desc,
+                format: info.format,
+            })
         }
     }
 }
@@ -261,13 +429,31 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     };
     let event = event_of(&t.event);
     let more: Vec<Event> = t.more_events.iter().map(event_of).collect();
+    if t.time == TriggerTime::InsteadOf {
+        // One a view for each event (`SQ20178`), the one replaced aside.
+        let taken = db::trg::list(txn, info.id)?.into_iter().any(|x| {
+            x.time == Time::InsteadOf
+                && (x.event == event || more.contains(&x.event))
+                && !(t.replace && x.name == name && x.library == lib_name)
+        });
+        if taken {
+            return Err(coded(
+                -20178,
+                "428FP",
+                format!(
+                    "view {} has an INSTEAD OF trigger for the event already",
+                    t.table.name.value
+                ),
+            ));
+        }
+    }
     let mut update_cols = Vec::new();
     if let Some(TriggerEvent::Update(cols)) = std::iter::once(&t.event)
         .chain(&t.more_events)
         .find(|e| matches!(e, TriggerEvent::Update(_)))
     {
         for c in cols {
-            let (_, f) = info
+            let f = info
                 .field(&c.value)
                 .ok_or_else(|| SqlError::ColumnNotFound {
                     name: c.value.clone(),
@@ -299,6 +485,46 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     }
     let program = program_name(txn, lib, &t.name.name)?;
     let pgm = program.to_string();
+    // Transition tables: their names and their files in QTEMP.
+    let tables: Vec<(String, String)> = [(&t.old_table, false), (&t.new_table, true)]
+        .into_iter()
+        .filter_map(|(n, new)| {
+            n.as_ref().map(|n| {
+                let file = db::trg::transition::file_name((lib_name, program), new);
+                (n.value.clone(), file.to_string())
+            })
+        })
+        .collect();
+    let mut body = (*t.body).clone();
+    let mut when = t.when.clone();
+    if !tables.is_empty() {
+        if info
+            .format
+            .format
+            .fields
+            .iter()
+            .any(|f| f.data_type.is_lob())
+        {
+            // BLOCKED(rel): a transition table's rows would share the
+            // subject's LOB values, which the store keeps per member.
+            return Err(unsupported("transition tables of a table with LOB columns"));
+        }
+        let sep = if ctx.naming == Naming::Sys { "/" } else { "." };
+        if let Some(text) = refs::transition_text(&t.body_text, &tables, sep)? {
+            body = crate::parse::parse_trigger_body(&text, ctx.naming)?;
+        }
+        if let Some(w) = &t.when
+            && let Some(text) = refs::transition_text(&w.text, &tables, sep)?
+        {
+            when = Some(crate::parse::parse_trigger_when(&text, ctx.naming)?);
+        }
+        // The files are there for the body to compile against.
+        let qtemp = ctx.make_qtemp(txn)?;
+        for (_, f) in &tables {
+            let f = Name::parse(f).map_err(|_| unsupported(f))?;
+            db::trg::transition::prepare(txn, ctx.job, qtemp, f, &info.format, ctx.clock())?;
+        }
+    }
     let (mut sig, slots) = program::signature(
         &pgm,
         &name,
@@ -310,12 +536,11 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     );
     sig.naming = ctx.naming;
     sig.commit = commit_option(&options)?;
-    let mut body = (*t.body).clone();
     if before {
         refs::not_atomic(&mut body);
     }
     // `WHEN`: the body runs when the condition is true.
-    if let Some(w) = &t.when {
+    if let Some(w) = &when {
         body = PlStmt {
             label: None,
             line: t.body.line,
@@ -351,6 +576,8 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     let mut def = SqlDef {
         old_row: old_row.clone().unwrap_or_default(),
         new_row: new_row.clone().unwrap_or_default(),
+        old_table: corr(&t.old_table).unwrap_or_default(),
+        new_table: corr(&t.new_table).unwrap_or_default(),
         condition: if t.when.is_some() {
             body_definition(&format!("( {cond_text} )"))
         } else {
@@ -389,14 +616,29 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     let file_name = info.desc.name();
     let file_lib = info.desc.library_name;
     // Each column once in the condition and once in the statement, as
-    // the primary lists them.
+    // the primary lists them; one read from a transition table is the
+    // subject's.
+    let subject_cols: Vec<String> = info
+        .format
+        .format
+        .fields
+        .iter()
+        .flat_map(|f| std::iter::once(f.name.to_string()).chain(f.alias.clone()))
+        .collect();
     for part in [cond_text.as_str(), t.body_text.as_str()] {
         let mut seen: Vec<Name> = Vec::new();
-        for u in refs::qualified_uses(part, &both) {
-            let Some(c) = cols.iter().find(|c| c.names.contains(&u)) else {
-                continue;
+        let mut reads = refs::qualified_uses(part, &both);
+        if !tables.is_empty() {
+            reads.extend(refs::column_words(part, &subject_cols));
+        }
+        for u in reads {
+            let n = match cols.iter().find(|c| c.names.contains(&u)) {
+                Some(c) => Name::parse(&c.names[0]).unwrap_or(file_name),
+                None => match info.field(&u) {
+                    Some(f) => f.name,
+                    None => continue,
+                },
             };
-            let n = Name::parse(&c.names[0]).unwrap_or(file_name);
             if !seen.contains(&n) {
                 seen.push(n);
                 def.columns.push((file_lib, file_name, n));
@@ -404,6 +646,10 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
         }
     }
     for n in refs::tables(&t.body_text) {
+        // A transition table is no table the trigger depends on.
+        if n.schema.is_none() && tables.iter().any(|(x, _)| *x == n.name) {
+            continue;
+        }
         let on = ObjectName {
             schema: n.schema.map(|s| Ident {
                 value: s,
@@ -457,7 +703,7 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     };
     let mut in_place = old.as_ref().is_some_and(|(f, _)| *f == info.id);
     if in_place && (!more.is_empty() || several(info.id, txn)?) {
-        db::trg::ops::remove(
+        db::trg::ops::remove_sql(
             txn,
             info.id,
             &Pick::Named(name.clone(), Some(lib_name)),
@@ -467,7 +713,7 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     }
     if let Some((file, o)) = &old {
         if *file != info.id {
-            db::trg::ops::remove(
+            db::trg::ops::remove_sql(
                 txn,
                 *file,
                 &Pick::Named(name.clone(), Some(lib_name)),
@@ -563,7 +809,7 @@ pub fn drop(txn: &mut Txn<'_>, ctx: &mut SqlContext, name: &ObjectName) -> Resul
     if let Some(t) = trigger_of(txn, lib, target.id, &name.name.value)? {
         db::auth::check(txn, "file.change", target.id)?;
         check_program_delete(txn, ctx, &t)?;
-        db::trg::ops::remove(
+        db::trg::ops::remove_sql(
             txn,
             target.id,
             &Pick::Named(t.name.clone(), Some(lib_name)),

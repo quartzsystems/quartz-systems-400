@@ -60,6 +60,25 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, v: &CreateView) -> Result
             ),
         });
     }
+    // A check option cannot hold over a view whose changes an INSTEAD OF
+    // trigger makes (`SQL0160`).
+    if v.check_option
+        && let QueryBody::Select(s) = &v.query.body
+        && s.from.iter().any(|f| {
+            matches!(f, TableRef::Table { name: t, .. }
+                if ctx.resolve_file(txn, t)
+                    .is_ok_and(|id| !super::trigger::instead_events(txn, id).is_empty()))
+        })
+    {
+        return Err(SqlError::Coded {
+            code: -160,
+            state: "42813",
+            what: format!(
+                "WITH CHECK OPTION is not allowed for view {}",
+                v.name.name.value
+            ),
+        });
+    }
     // A simple view stays a logical file (RPG opens it); any other runs
     // its query.
     let over_physical = match &v.query.body {

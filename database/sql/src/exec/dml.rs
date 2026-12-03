@@ -245,7 +245,12 @@ pub fn insert(
     params: &[Value],
     ins: &Insert,
 ) -> Result<u64> {
-    let t = ctx.resolve_table(txn, &ins.table)?;
+    // A view with an INSTEAD OF trigger: the trigger inserts.
+    let instead = super::trigger::instead::target(txn, ctx, &ins.table, db::trg::Event::Insert)?;
+    let t = match &instead {
+        Some(v) => v.table.clone(),
+        None => ctx.resolve_table(txn, &ins.table)?,
+    };
     let idx = column_indexes(&t, &ins.columns)?;
     let mut rows: Vec<Vec<Option<Value>>> = Vec::new();
     match &ins.source {
@@ -286,6 +291,9 @@ pub fn insert(
                 rows.push(r.into_iter().map(Some).collect());
             }
         }
+    }
+    if let Some(v) = &instead {
+        return super::trigger::instead::insert(txn, ctx, v, &idx, rows);
     }
     write_rows(txn, ctx, params, &t, &idx, ins.overriding, rows)
 }
@@ -345,6 +353,9 @@ pub(crate) fn write_rows(
         n += 1;
     }
     ctx.release_open();
+    if result.is_ok() {
+        result = ctx.statement_triggers(txn, &mut o, db::trg::Event::Insert);
+    }
     o.close(txn);
     result.map(|()| n)
 }
@@ -385,7 +396,7 @@ fn check_types(t: &TableInfo, alias: &str, w: &Where, set: Option<&[Assignment]>
 }
 
 /// Evaluate the `SET` assignments against a row: field index to value.
-fn assignments(
+pub(crate) fn assignments(
     txn: &mut Txn<'_>,
     ev: &mut Evaluator<'_>,
     t: &TableInfo,
@@ -477,6 +488,14 @@ fn change(
     w: &Where,
     set: Option<&[Assignment]>,
 ) -> Result<u64> {
+    let event = if set.is_some() {
+        db::trg::Event::Update
+    } else {
+        db::trg::Event::Delete
+    };
+    if let Some(v) = super::trigger::instead::target(txn, ctx, table, event)? {
+        return super::trigger::instead::change(txn, ctx, params, &v, (table, alias), w, set);
+    }
     let t = ctx.resolve_table(txn, table)?;
     let alias = alias.map_or_else(|| table.name.value.clone(), |a| a.value.clone());
     // A column set that the table lacks is refused before any row is read
@@ -528,6 +547,7 @@ fn change(
     ctx.hold_open();
     let result = change_rows(txn, ctx, params, &t, &schema, rows, &mut o, set, cond);
     ctx.release_open();
+    let result = result.and_then(|n| ctx.statement_triggers(txn, &mut o, event).map(|()| n));
     o.close(txn);
     result
 }
@@ -761,6 +781,12 @@ pub fn merge(
     params: &[Value],
     m: &crate::ast::Merge,
 ) -> Result<u64> {
+    if super::trigger::instead::any(txn, ctx, &m.target)? {
+        // BLOCKED(rel): MERGE into a view through its INSTEAD OF triggers.
+        return Err(SqlError::Unsupported {
+            what: "MERGE into a view with an INSTEAD OF trigger".into(),
+        });
+    }
     let t = ctx.resolve_table(txn, &m.target)?;
     let alias = m
         .alias
@@ -780,8 +806,33 @@ pub fn merge(
         answers,
         changed: std::collections::HashSet::new(),
     };
-    let result = w.run(txn, ctx, params, &mut o, steps);
+    let mut result = w.run(txn, ctx, params, &mut o, steps);
     ctx.release_open();
+    // The statement triggers of each event the actions name.
+    for event in [
+        db::trg::Event::Insert,
+        db::trg::Event::Update,
+        db::trg::Event::Delete,
+    ] {
+        let named = m.actions.iter().any(|a| {
+            matches!(
+                (a, event),
+                (
+                    crate::ast::MergeAction::Insert { .. },
+                    db::trg::Event::Insert
+                ) | (
+                    crate::ast::MergeAction::Update { .. },
+                    db::trg::Event::Update
+                ) | (
+                    crate::ast::MergeAction::Delete { .. },
+                    db::trg::Event::Delete
+                )
+            )
+        });
+        if named && result.is_ok() {
+            result = ctx.statement_triggers(txn, &mut o, event).and(result);
+        }
+    }
     o.close(txn);
     result
 }

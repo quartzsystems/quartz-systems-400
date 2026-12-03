@@ -521,7 +521,8 @@ fn all_triggers(txn: &mut Txn<'_>, ctx: &SqlContext) -> Result<Vec<OnTable>> {
             let Ok(desc) = db::file::describe(txn, id) else {
                 continue;
             };
-            if desc.header.sql.is_none() || desc.attr.kind != db::file::FileKind::Physical {
+            // Tables, and views for their INSTEAD OF triggers.
+            if desc.header.sql.is_none() {
                 continue;
             }
             let trgs = db::trg::list(txn, id)?;

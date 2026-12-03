@@ -91,8 +91,9 @@ fn trigger_answer(v: &[Value]) -> Option<(Vec<u8>, Option<Failure>)> {
     Some((buf.clone(), failure))
 }
 
-/// The calls of `MODE DB2SQL` after triggers a statement has made so
-/// far, made when it has changed every row ([`fire_deferred`]).
+/// The calls of `MODE DB2SQL` after triggers (statement triggers
+/// included) a statement has made so far, made when it has changed every
+/// row ([`fire_deferred`]).
 pub type Deferred = Rc<RefCell<Vec<Call>>>;
 
 /// Trigger programs called through a [`MidCaller`].
@@ -110,32 +111,46 @@ impl Triggers {
     }
 
     fn now(&self, txn: &mut Txn<'_>, call: &mut Call) -> std::result::Result<(), Failure> {
-        // What the statement wrote so far is committed and the store
-        // given back: the program's own requests are others'.
-        txn.commit_part()
-            .map_err(|e| refused(call, &e.to_string()))?;
-        if !txn.suspend() {
-            return Err(refused(call, "the statement cannot give the store back"));
-        }
-        let answer = (self.mid)(trigger_plan(call));
-        txn.resume().map_err(|e| refused(call, &e.to_string()))?;
-        let Some(v) = answer else {
-            return Err(refused(call, "the statement ended while it ran"));
-        };
-        let (buf, failure) =
-            trigger_answer(&v).ok_or_else(|| refused(call, "its answer was not understood"))?;
-        if let Some(f) = failure {
-            return Err(f);
-        }
-        if buf.len() == call.buffer.len() {
-            call.buffer = buf;
-        }
-        Ok(())
+        call_now(&self.mid, txn, call)
     }
 }
 
+/// Make one trigger call through `mid` now: what the statement wrote so
+/// far is committed and the store given back, as the program's own
+/// requests are others'.
+///
+/// # Errors
+///
+/// The program failed, or could not be called.
+pub fn call_now(
+    mid: &MidCaller,
+    txn: &mut Txn<'_>,
+    call: &mut Call,
+) -> std::result::Result<(), Failure> {
+    txn.commit_part()
+        .map_err(|e| refused(call, &e.to_string()))?;
+    if !txn.suspend() {
+        return Err(refused(call, "the statement cannot give the store back"));
+    }
+    let answer = mid(trigger_plan(call));
+    txn.resume().map_err(|e| refused(call, &e.to_string()))?;
+    let Some(v) = answer else {
+        return Err(refused(call, "the statement ended while it ran"));
+    };
+    let (buf, failure) =
+        trigger_answer(&v).ok_or_else(|| refused(call, "its answer was not understood"))?;
+    if let Some(f) = failure {
+        return Err(f);
+    }
+    if buf.len() == call.buffer.len() {
+        call.buffer = buf;
+    }
+    Ok(())
+}
+
 /// A statement has changed every row: the `MODE DB2SQL` after triggers it
-/// deferred, called in the order the rows changed.
+/// deferred and its statement triggers, made as `exec::trigger::fire`
+/// says.
 ///
 /// # Errors
 ///
@@ -143,21 +158,40 @@ impl Triggers {
 /// not made.
 pub fn fire_deferred(
     txn: &mut Txn<'_>,
-    mid: Option<&MidCaller>,
+    ctx: &crate::exec::SqlContext,
     later: &Deferred,
 ) -> crate::error::Result<()> {
     let calls = std::mem::take(&mut *later.borrow_mut());
-    let Some(mid) = mid else { return Ok(()) };
-    let t = Triggers {
-        mid: Rc::clone(mid),
-        later: Rc::default(),
-    };
-    for mut c in calls {
-        t.now(txn, &mut c).map_err(|f| {
-            crate::error::SqlError::from(db::trg::fire::failed(c.file, &c.trigger, false, f))
-        })?;
+    if ctx.midcall.is_none() && ctx.triggers.is_none() {
+        return Ok(());
     }
-    Ok(())
+    crate::exec::trigger::fire::fire_calls(txn, ctx, calls)
+}
+
+/// The context's own caller (`SqlContext::triggers`), with the `MODE
+/// DB2SQL` after calls kept for the statement's end as [`Triggers`] keeps
+/// them.
+pub struct Deferring {
+    inner: db::trg::fire::CallerRef,
+    later: Deferred,
+}
+
+impl Deferring {
+    /// Over `inner`, keeping calls in `later`.
+    #[must_use]
+    pub fn shared(inner: db::trg::fire::CallerRef, later: Deferred) -> db::trg::fire::CallerRef {
+        Rc::new(RefCell::new(Self { inner, later }))
+    }
+}
+
+impl Caller for Deferring {
+    fn call(&mut self, txn: &mut Txn<'_>, call: &mut Call) -> std::result::Result<(), Failure> {
+        if call.deferred {
+            self.later.borrow_mut().push(call.clone());
+            return Ok(());
+        }
+        self.inner.borrow_mut().call(txn, call)
+    }
 }
 
 fn refused(c: &Call, why: &str) -> Failure {
@@ -196,6 +230,11 @@ mod tests {
             library: n("QSTEST"),
             buffer: vec![0x40, 0, 0xF1],
             deferred: false,
+            order: 1,
+            statement: false,
+            empty: false,
+            subject: store::obj::ObjectId::NONE,
+            tables: None,
         };
         let p = CallPlan::decode(&trigger_plan(&c).encode()).unwrap();
         assert_eq!(

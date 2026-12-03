@@ -922,12 +922,39 @@ impl SqlContext {
         Ok(o)
     }
 
+    /// A statement changed rows of the file `o` is open over for `event`
+    /// (none, perhaps): its after statement triggers are called once it
+    /// ends, with no record when no row of theirs changed
+    /// (`trigger::fire`).
+    pub(crate) fn statement_triggers(
+        &self,
+        txn: &mut Txn<'_>,
+        o: &mut Odp,
+        event: db::trg::Event,
+    ) -> Result<()> {
+        let calls = o.statement_calls(txn, event)?;
+        if calls.is_empty() {
+            return Ok(());
+        }
+        if self.triggers.is_none() && self.midcall.is_none() {
+            return Err(db::DbError::TriggerNotCallable {
+                file: calls[0].file.to_string(),
+            }
+            .into());
+        }
+        self.later_triggers.borrow_mut().extend(calls);
+        Ok(())
+    }
+
     /// What calls trigger programs for this context's statements, when
     /// anything can.
     #[must_use]
     pub fn trigger_caller(&self) -> Option<db::trg::fire::CallerRef> {
         if let Some(c) = &self.triggers {
-            return Some(c.clone());
+            return Some(routine::midcall::Deferring::shared(
+                c.clone(),
+                self.later_triggers.clone(),
+            ));
         }
         self.midcall
             .as_ref()
@@ -1127,9 +1154,7 @@ impl Prepared {
         };
         // `MODE DB2SQL` after triggers fire once every row has changed.
         let later = ctx.later_triggers.clone();
-        let r = r.and_then(|o| {
-            routine::midcall::fire_deferred(txn, ctx.midcall.as_ref(), &later).map(|()| o)
-        });
+        let r = r.and_then(|o| routine::midcall::fire_deferred(txn, ctx, &later).map(|()| o));
         later.borrow_mut().clear();
         routine::extfunc::finish(txn, ctx);
         ctx.release_stmt_reads();

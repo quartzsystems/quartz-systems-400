@@ -1125,6 +1125,48 @@ help = "The statement names a table where it needs a view, or a view where it ne
 vars = ["*CHAR 128", "*CHAR 128"]
 
 [[msg]]
+id = "SQL0155"
+sev = 30
+text = "A transition table cannot be changed."
+help = "A trigger's OLD TABLE and NEW TABLE hold the rows the statement changed and can only be read. Insert, update or delete another table."
+
+[[msg]]
+id = "SQL0160"
+sev = 30
+text = "WITH CHECK OPTION is not allowed for this view."
+help = "The check option needs a view whose rows can be tested as they change: one over a single table or view, without DISTINCT, grouping or set operations, and not over a view with an INSTEAD OF trigger. Leave the option out."
+
+[[msg]]
+id = "SQL0212"
+sev = 30
+text = "A name is given twice in the REFERENCING clause."
+help = "Each correlation name and transition table name of a trigger must differ from the others. Give each its own name."
+
+[[msg]]
+id = "SQL0607"
+sev = 30
+text = "The statement cannot work on a system table or view."
+help = "The catalog views and the system's own tables belong to the system: no trigger can be defined on them and they cannot be changed. Name a table or view of your own."
+
+[[msg]]
+id = "SQL0697"
+sev = 30
+text = "A statement trigger has no old or new row."
+help = "FOR EACH STATEMENT triggers are called once for the whole statement, so OLD ROW and NEW ROW have nothing to name. Use OLD TABLE and NEW TABLE, or make the trigger FOR EACH ROW."
+
+[[msg]]
+id = "SQ20178"
+sev = 30
+text = "The view has an INSTEAD OF trigger for this event already."
+help = "A view has at most one INSTEAD OF trigger for each of INSERT, UPDATE and DELETE. Drop the one there, or put both bodies in one trigger."
+
+[[msg]]
+id = "SQ20179"
+sev = 30
+text = "An INSTEAD OF trigger cannot be on a view with a check option."
+help = "The view, or a view it reads, was made WITH CHECK OPTION, which an INSTEAD OF trigger would bypass. Make the view again without the option."
+
+[[msg]]
 id = "SQL0628"
 sev = 30
 text = "Clauses that cannot go together were given."

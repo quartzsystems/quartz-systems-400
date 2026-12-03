@@ -468,6 +468,9 @@ pub fn virtual_table(
                     Some(v) => !v.read_only,
                     None => !d.formats[0].logical.as_ref().is_some_and(|l| l.join),
                 };
+                // An INSTEAD OF trigger makes its event's changes.
+                let instead = crate::exec::trigger::instead_events(txn, d.id);
+                let can = |e| updatable || instead.contains(&e);
                 let owner = ccsid::decode_trimmed(&d.header.owner);
                 rows.push(vec![
                     s(md.sql.clone()),
@@ -479,13 +482,25 @@ pub fn virtual_table(
                         _ => "N",
                     }),
                     def.as_ref().map_or(Value::Null, |v| s(v.query.clone())),
-                    s(if updatable { "Y" } else { "N" }),
+                    s(if can(db::trg::Event::Update) {
+                        "Y"
+                    } else {
+                        "N"
+                    }),
                     s(md.schema.clone()),
                     s(d.name().to_string()),
                     s(lib.to_string()),
-                    s(if updatable { "YES" } else { "NO" }),
+                    s(if can(db::trg::Event::Insert) {
+                        "YES"
+                    } else {
+                        "NO"
+                    }),
                     n(0),
-                    s(if updatable { "Y" } else { "N" }),
+                    s(if can(db::trg::Event::Delete) {
+                        "Y"
+                    } else {
+                        "N"
+                    }),
                     s(owner),
                     Value::Null,
                 ]);

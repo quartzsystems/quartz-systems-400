@@ -419,16 +419,16 @@ fn definitions_the_primary_refuses() {
             -628,
             "42613",
         ),
-        // Not built yet: refused, not ignored.
+        // A transition table is only read; INSTEAD OF has no WHEN.
         (
-            "CREATE TRIGGER QSTEST.T8 AFTER INSERT ON QSTEST.STRG2 REFERENCING NEW TABLE AS NT FOR EACH STATEMENT INSERT INTO QSTEST.STRG2 VALUES (1, 'X', 1)",
-            -84,
-            "42612",
+            "CREATE TRIGGER QSTEST.T8 AFTER INSERT ON QSTEST.STRG2 REFERENCING NEW TABLE AS NT FOR EACH STATEMENT INSERT INTO NT VALUES (1, 'X', 1)",
+            -155,
+            "42807",
         ),
         (
-            "CREATE TRIGGER QSTEST.T9 INSTEAD OF INSERT ON QSTEST.STRGV REFERENCING NEW AS N FOR EACH ROW INSERT INTO QSTEST.STRG2 VALUES (N.ID, N.NAME, 0)",
-            -84,
-            "42612",
+            "CREATE TRIGGER QSTEST.T9 INSTEAD OF INSERT ON QSTEST.STRGV REFERENCING NEW AS N FOR EACH ROW WHEN (N.ID > 1) INSERT INTO QSTEST.STRG2 VALUES (N.ID, N.NAME, 0)",
+            -628,
+            "42613",
         ),
         (
             "CREATE TRIGGER QSTEST.T10 AFTER INSERT OR INSERT ON QSTEST.STRG2 FOR EACH ROW SET CURRENT SCHEMA = QSTEST",

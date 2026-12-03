@@ -317,6 +317,136 @@ pub(super) fn tables(text: &str) -> Vec<Named> {
     out
 }
 
+/// Whether token `i` of `t` is where a table is named: after `FROM`,
+/// `JOIN`, `UPDATE` or `INTO`, or after a comma of a `FROM` list.
+fn table_position(t: &[&Tok], i: usize) -> bool {
+    let Some(prev) = i.checked_sub(1).map(|p| t[p]) else {
+        return false;
+    };
+    match prev {
+        Tok::Word(w) => matches!(w.as_str(), "FROM" | "JOIN" | "UPDATE" | "INTO"),
+        Tok::Sym(",") => {
+            let mut depth = 0i32;
+            for j in (0..i - 1).rev() {
+                match t[j] {
+                    Tok::Sym(")") => depth += 1,
+                    Tok::Sym("(" | ";") if depth == 0 => return false,
+                    Tok::Sym("(") => depth -= 1,
+                    Tok::Word(w) if depth == 0 => match w.as_str() {
+                        "FROM" => return true,
+                        "SELECT" | "WHERE" | "SET" | "VALUES" | "BY" | "HAVING" | "INTO"
+                        | "USING" | "RETURN" | "CALL" | "THEN" | "ELSE" | "DO" | "BEGIN" => {
+                            return false;
+                        }
+                        _ => {}
+                    },
+                    _ => {}
+                }
+            }
+            false
+        }
+        _ => false,
+    }
+}
+
+/// `SQL0155`: a transition table is only read.
+fn changes_transition(name: &str) -> SqlError {
+    SqlError::Coded {
+        code: -155,
+        state: "42807",
+        what: format!("transition table {name} cannot be changed"),
+    }
+}
+
+/// `text` with each table reference to a transition table made one to
+/// its file (`tables`: the name `REFERENCING` gave it and the file in
+/// `QTEMP`), the name kept as its correlation name; `sep` is the naming's
+/// qualifier (`.` or `/`). `None` when nothing names one.
+///
+/// # Errors
+///
+/// `SQL0155`: a statement changes a transition table.
+pub(super) fn transition_text(
+    text: &str,
+    tables: &[(String, String)],
+    sep: &'static str,
+) -> Result<Option<String>> {
+    let Ok(toks) = tokenize(text) else {
+        return Ok(None);
+    };
+    let toks: Vec<_> = toks
+        .into_iter()
+        .filter(|t| !matches!(t.tok, Tok::End))
+        .collect();
+    let t: Vec<&Tok> = toks.iter().map(|t| &t.tok).collect();
+    let word = |i: Option<usize>, w: &str| matches!(i.and_then(|i| t.get(i)), Some(Tok::Word(x)) if x == w);
+    let mut seq: Vec<(Tok, u32)> = Vec::new();
+    let mut any = false;
+    for (i, tk) in toks.iter().enumerate() {
+        let file = match &tk.tok {
+            Tok::Word(s) | Tok::Delimited(s) => tables.iter().find(|(n, _)| n == s),
+            _ => None,
+        };
+        let qualifier = matches!(t.get(i + 1), Some(Tok::Sym("." | "/")));
+        let Some((name, file)) = file.filter(|_| !qualifier && table_position(&t, i)) else {
+            seq.push((tk.tok.clone(), tk.line));
+            continue;
+        };
+        let before = i.checked_sub(1);
+        let target = (word(before, "INTO")
+            && (word(i.checked_sub(2), "INSERT") || word(i.checked_sub(2), "MERGE")))
+            || word(before, "UPDATE")
+            || (word(before, "FROM") && word(i.checked_sub(2), "DELETE"));
+        if target {
+            return Err(changes_transition(name));
+        }
+        any = true;
+        seq.push((Tok::Word("QTEMP".into()), tk.line));
+        seq.push((Tok::Sym(sep), tk.line));
+        seq.push((Tok::Word(file.clone()), tk.line));
+        let named = match t.get(i + 1) {
+            Some(Tok::Word(w)) => w == "AS" || !(is_clause(w) || matches!(w.as_str(), "END")),
+            Some(Tok::Delimited(_)) => true,
+            _ => false,
+        };
+        if !named {
+            seq.push((tk.tok.clone(), tk.line));
+        }
+    }
+    if !any {
+        return Ok(None);
+    }
+    let mut out = String::new();
+    for (i, (tk, line)) in seq.iter().enumerate() {
+        crate::pl::rewrite::render(tk, &mut out);
+        let next_line = seq.get(i + 1).is_some_and(|(_, l)| l > line);
+        out.push(if next_line { '\n' } else { ' ' });
+    }
+    Ok(Some(out))
+}
+
+/// The words of `text` naming one of `cols` as a column (not a
+/// qualifier, not a function), each once, in order: the columns a
+/// statement reads from its transition tables.
+pub(super) fn column_words(text: &str, cols: &[String]) -> Vec<String> {
+    let Ok(toks) = tokenize(text) else {
+        return Vec::new();
+    };
+    let t: Vec<&Tok> = toks.iter().map(|t| &t.tok).collect();
+    let mut out: Vec<String> = Vec::new();
+    for (i, tk) in t.iter().enumerate() {
+        let (Tok::Word(s) | Tok::Delimited(s)) = tk else {
+            continue;
+        };
+        if matches!(t.get(i + 1), Some(Tok::Sym("." | "("))) || !cols.contains(s) || out.contains(s)
+        {
+            continue;
+        }
+        out.push(s.clone());
+    }
+    out
+}
+
 /// A word that ends a table reference.
 fn is_clause(w: &str) -> bool {
     matches!(
@@ -377,6 +507,47 @@ mod tests {
         assert_eq!(
             t[0].insert.as_deref(),
             Some(&["TXT".to_string(), "N".to_string()][..])
+        );
+    }
+
+    #[test]
+    fn transition_tables_become_files() {
+        let names = [
+            ("OT".to_string(), "QTAO".to_string()),
+            ("NT".to_string(), "QTAN".to_string()),
+        ];
+        let got = transition_text(
+            "INSERT INTO LOG SELECT N.ID FROM OT O JOIN NT N ON O.ID = N.ID, NT WHERE NT.ID = 1",
+            &names,
+            ".",
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            got.trim_end(),
+            "INSERT INTO LOG SELECT N . ID FROM QTEMP . QTAO O JOIN QTEMP . QTAN N ON O . ID = N . ID , QTEMP . QTAN NT WHERE NT . ID = 1"
+        );
+        assert!(
+            transition_text("SET X = (SELECT COUNT(*) FROM NT)", &names, "/")
+                .unwrap()
+                .unwrap()
+                .contains("QTEMP / QTAN NT )")
+        );
+        assert!(transition_text("VALUES 1", &names, ".").unwrap().is_none());
+        for bad in [
+            "INSERT INTO NT VALUES 1",
+            "DELETE FROM OT",
+            "UPDATE NT SET A = 1",
+        ] {
+            assert!(matches!(
+                transition_text(bad, &names, "."),
+                Err(SqlError::Coded { code: -155, .. })
+            ));
+        }
+        let cols = ["AMT".to_string(), "ID".to_string(), "NAME".to_string()];
+        assert_eq!(
+            column_words("SELECT SUM(AMT), O.NAME, N.ID, O.ID FROM NT", &cols),
+            ["AMT", "NAME", "ID"]
         );
     }
 }

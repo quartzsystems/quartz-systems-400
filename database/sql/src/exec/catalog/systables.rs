@@ -57,8 +57,12 @@ pub(super) fn columns(alias: &str) -> Vec<ColInfo> {
     ]
 }
 
-/// Whether rows can be inserted through a view or logical file.
+/// Whether rows can be inserted through a view (or by its `INSTEAD OF`
+/// trigger) or logical file.
 fn insertable(txn: &mut Txn<'_>, d: &FileDesc) -> bool {
+    if crate::exec::trigger::instead_events(txn, d.id).contains(&db::trg::Event::Insert) {
+        return true;
+    }
     match crate::exec::view::definition(txn, d.id) {
         Some((v, _)) => !v.read_only,
         None => !d
@@ -87,7 +91,10 @@ pub(super) fn rows(
         let logical = d.formats.first().and_then(|f| f.logical.as_ref());
         let select_omit = m.kind.is_none() && logical.is_some_and(|l| !l.select_omit.is_empty());
         let owner = ccsid::decode_trimmed(&d.header.owner);
-        let insert = d.attr.kind != FileKind::Logical || insertable(txn, d);
+        // A view that runs its query is a file of its own kind.
+        let view =
+            d.attr.kind == FileKind::Logical || crate::exec::view::definition(txn, d.id).is_some();
+        let insert = !view || insertable(txn, d);
         rows.push(row(&RowParts {
             sql: m.sql.clone(),
             owner: owner.clone(),

@@ -1081,6 +1081,23 @@ pub fn parse(text: &str, naming: Naming) -> Result<Statement> {
     Parser::new(text, naming)?.statement()
 }
 
+/// Parse a trigger's triggered statement given as text (its transition
+/// tables' names rewritten), `INSERTING`, `UPDATING` and `DELETING` read
+/// as `CREATE TRIGGER` reads them.
+pub fn parse_trigger_body(text: &str, naming: Naming) -> Result<crate::ast::PlStmt> {
+    let text = trigger::event_predicates(text).unwrap_or_else(|| text.to_string());
+    Parser::new(&text, naming)?.pl_stmt()
+}
+
+/// Parse a trigger's `WHEN` condition given as text, as
+/// [`parse_trigger_body`] does its statement; the text is kept as given.
+pub fn parse_trigger_when(text: &str, naming: Naming) -> Result<crate::ast::PlExpr> {
+    let read = trigger::event_predicates(text).unwrap_or_else(|| text.to_string());
+    let mut e = Parser::new(&read, naming)?.pl_expr()?;
+    e.text = text.to_string();
+    Ok(e)
+}
+
 /// Parse one expression, as a column default is kept.
 pub fn parse_expr(text: &str, naming: Naming) -> Result<crate::ast::Expr> {
     Parser::new(text, naming)?.expr()

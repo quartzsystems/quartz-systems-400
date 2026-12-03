@@ -284,9 +284,23 @@ impl Parser {
             Tok::Sym("(") => {
                 self.advance();
                 if self.starts_query() {
-                    let q = self.query()?;
-                    self.expect_sym(")")?;
-                    return Ok(Expr::Subquery(Box::new(q)));
+                    // `((SELECT ...) > 1)`: an expression that starts with
+                    // a subquery, read again as one when it is no query.
+                    let nested = self.is_sym("(");
+                    let (at, params) = (self.at, self.params);
+                    let q = self.query();
+                    if !nested {
+                        let q = q?;
+                        self.expect_sym(")")?;
+                        return Ok(Expr::Subquery(Box::new(q)));
+                    }
+                    if let Ok(q) = q
+                        && self.eat_sym(")")
+                    {
+                        return Ok(Expr::Subquery(Box::new(q)));
+                    }
+                    self.at = at;
+                    self.params = params;
                 }
                 let first = self.expr()?;
                 if self.eat_sym(",") {
