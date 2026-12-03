@@ -1489,10 +1489,11 @@ What IBM leaves open, and QS/400's choice:
   is rediscovered for the request but the block is not updated.
 - Any job may call the API with any SNMP user, as on IBM i.
 
-The marker in `lic/slic/src/stgsvc/snmp/keys.rs` holds here too: until
-the service's key maker turns passwords into keys, a user added with
-`KEYTYPE(*NONLOCALIZED)` gets `API_RC_NOT_OK` (the reason in the job
-log) instead of its keys.
+A user added with `KEYTYPE(*NONLOCALIZED)` (passwords) has its keys
+localized by the service's key maker (`stgsvc/snmp/keys.rs`, §3.3) to
+the engine ID the API discovered; a user with `*LOCALIZED` keys holds
+them for the local engine only, so the API answers `API_RC_NOT_OK` for
+it toward another agent.
 
 Tests: `cargo test -p snmpmgr` (the functions against the fixture agent
 on the loopback, an IR program and an RPG program with its own

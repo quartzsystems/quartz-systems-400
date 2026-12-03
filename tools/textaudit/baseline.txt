@@ -2961,6 +2961,9 @@ lic/slic/src/stgsvc/served.rs	{name} has no shipped definition
 lic/slic/src/stgsvc/served.rs	{}/{} end code {code}
 lic/slic/src/stgsvc/seu.rs	CPF3330 Member {m} in {real}/{} is held by another job.
 lic/slic/src/stgsvc/seu.rs	CPF9812 File {file} in library {lib} not found.
+lic/slic/src/stgsvc/snmp/host.rs	Main storage
+lic/slic/src/stgsvc/snmp/host.rs	not detected
+lic/slic/src/stgsvc/snmp/host.rs	{} PTF for {} {}
 lic/slic/src/stgsvc/splcmd.rs	  (No spooled output files)\n
 lic/slic/src/stgsvc/splcmd.rs	CPD0071 TOUSRID needs a user and a system
 lic/slic/src/stgsvc/splcmd.rs	CPD0084 CTLCHAR({c}) is not valid
@@ -3426,6 +3429,12 @@ work/qsjob/src/command/tcpsvr.rs	unexpected answer {other:?}
 work/qsjob/src/command/tcpsvr.rs	unexpected answer {other:?}
 work/qsjob/src/command/tcpsvr.rs	{} FTP attributes changed.\n
 work/qsjob/src/command/tcpsvr.rs	{} TELNET attributes changed.\n
+work/qsjob/src/command/trpmgr.rs	The SNMP trap manager could not be started: {e}
+work/qsjob/src/command/trpmgr.rs	The SNMP trap manager is already running.
+work/qsjob/src/command/trpmgr.rs	The SNMP trap manager is not running.
+work/qsjob/src/command/trpmgr.rs	The SNMP trap manager was not ended: {e}
+work/qsjob/src/command/trpmgr.rs	{} The SNMP trap manager is ending.\n
+work/qsjob/src/command/trpmgr.rs	{} The SNMP trap manager is starting.\n
 work/qsjob/src/command/uiapi.rs	No help module {module} in {doc}.
 work/qsjob/src/command/uiapi.rs	Panel group {doc} has no help.
 work/qsjob/src/command/uiapi.rs	{} needs a display.

@@ -45,15 +45,14 @@ pub fn request(system: &mut System, ask: &SnmpMgrAsk) -> Result<SnmpMgrReply, St
             },
             Some(sealer) => {
                 match keys::agent_keys(
-                    keys::maker(),
                     &sealer,
                     &u.name,
                     u.auth,
                     &u.keys,
                     &ask.engine_id,
                 ) {
-                    Ok(Some((auth_key, privacy_key))) => SnmpMgrUser::Keys {
-                        keys: keys_of(u.auth, u.privacy, auth_key, privacy_key),
+                    Ok(Some(k)) => SnmpMgrUser::Keys {
+                        keys: keys_of(u.auth, u.privacy, k.auth, k.privacy),
                     },
                     Ok(None) => SnmpMgrUser::Unavailable {
                         why: SnmpMgrWhy::NotLocalized,
