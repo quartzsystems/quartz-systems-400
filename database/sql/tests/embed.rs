@@ -653,6 +653,7 @@ fn a_called_procedures_result_set_describes_as_a_cursor() {
 }
 
 #[test]
+#[allow(clippy::many_single_char_names)]
 fn result_sets_are_read_through_locators() {
     let mut s = session();
     let x = |s: &mut Session, scope: &str, d: Desc, ins: Vec<Value>| run(s, scope, d, ins);

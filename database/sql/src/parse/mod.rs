@@ -29,6 +29,7 @@ mod routine;
 mod savepoint;
 mod temp;
 mod trigger;
+pub(crate) use trigger::EVENT_VAR;
 mod types;
 
 use crate::ast::{

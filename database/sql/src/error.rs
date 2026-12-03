@@ -367,6 +367,14 @@ pub enum SqlError {
     },
 }
 
+/// `INSERTING`, `UPDATING` or `DELETING` read as a column: a trigger's
+/// predicate outside a trigger, SQL0109 as pub400 gives it.
+fn event_predicate(name: &str) -> bool {
+    ["INSERTING", "UPDATING", "DELETING"]
+        .iter()
+        .any(|p| name.eq_ignore_ascii_case(p))
+}
+
 impl SqlError {
     /// The `SQLCODE`.
     #[must_use]
@@ -377,6 +385,7 @@ impl SqlError {
             Self::NameTooLong { .. } => -107,
             Self::Literal { .. } | Self::Conversion { .. } => -302,
             Self::ObjectNotFound { .. } => -204,
+            Self::ColumnNotFound { name } if event_predicate(name) => -109,
             Self::ColumnNotFound { .. } => -206,
             Self::AmbiguousColumn { .. } => -203,
             Self::TypeMismatch { .. } => -401,
@@ -430,6 +439,7 @@ impl SqlError {
             Self::NameTooLong { .. } => "42622",
             Self::Literal { .. } | Self::Conversion { .. } => "22018",
             Self::ObjectNotFound { .. } => "42704",
+            Self::ColumnNotFound { name } if event_predicate(name) => "42601",
             Self::ColumnNotFound { .. } => "42703",
             Self::AmbiguousColumn { .. } => "42702",
             Self::TypeMismatch { .. } => "42818",

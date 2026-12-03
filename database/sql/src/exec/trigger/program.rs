@@ -132,6 +132,7 @@ pub(super) fn signature(
     old: Option<&str>,
     new: Option<&str>,
     before: bool,
+    event: bool,
 ) -> (Signature, Vec<Slot>) {
     let mut parms = Vec::new();
     let mut slots = Vec::new();
@@ -166,6 +167,19 @@ pub(super) fn signature(
             read_only: !(is_new && before),
         });
     }
+    // The event, for INSERTING, UPDATING and DELETING: the last parameter.
+    if event {
+        parms.push(SigParm {
+            name: crate::parse::EVENT_VAR.into(),
+            mode: ParmMode::In,
+            ty: TypeSpec {
+                data_type: DataType::Char(1),
+                ccsid: None,
+                bit_data: false,
+                udt: None,
+            },
+        });
+    }
     let sig = Signature {
         program: program.to_string(),
         routine: routine.to_string(),
@@ -193,6 +207,8 @@ pub(super) fn entry(
     before: bool,
 ) -> String {
     let n = slots.len();
+    // The event parameter after the columns' (`signature`).
+    let all = n + usize::from(sig.parms.len() > n);
     let old_null = HEADER_LEN + parts.rec_len;
     let new_null = parts.new + parts.rec_len;
     let at = |s: &Slot| (if s.new { parts.new } else { HEADER_LEN }) + cols[s.col].offset as usize;
@@ -202,7 +218,7 @@ pub(super) fn entry(
         o,
         "proc {program}($buf: bytes(1) *VARSIZE, $len: bytes(4)) entry {{"
     );
-    for i in 1..=n {
+    for i in 1..=all {
         let _ = writeln!(o, "  auto $i{i}: i16");
     }
     o.push_str("  auto $state: char(5)\n  auto $rname: varchar(517)\n  auto $sname: varchar(128)\n  auto $diag: varchar(70)\n  auto $ca: bytes(136)\n");
@@ -228,7 +244,11 @@ pub(super) fn entry(
             )
         })
         .collect();
-    args.extend((1..=n).map(|i| format!("$i{i}")));
+    if all > n {
+        let _ = writeln!(o, "  store $i{all}, %z0");
+        args.push("[%b +30]:char(1)".into());
+    }
+    args.extend((1..=all).map(|i| format!("$i{i}")));
     args.extend(["$state", "$rname", "$sname", "$diag", "$ca"].map(String::from));
     let _ = writeln!(
         o,

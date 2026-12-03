@@ -204,6 +204,9 @@ pub struct Trigger {
     pub statement: bool,
     /// `MODE DB2SQL` (SQL).
     pub db2sql: bool,
+    /// `SECURED` (SQL; row and column access control is not provided,
+    /// so it is kept for the catalogs only).
+    pub secured: bool,
     /// `THDSAFE`.
     pub threadsafe: Threadsafe,
     /// `MLTTHDACN`.
@@ -347,6 +350,7 @@ impl Trigger {
             sql: false,
             statement: false,
             db2sql: false,
+            secured: false,
             threadsafe: Threadsafe::Unknown,
             mt_action: MtAction::Sysval,
             number: 0,
@@ -368,7 +372,8 @@ impl Trigger {
         b[2] = u8::from(!self.enabled)
             | u8::from(!self.operative) << 1
             | u8::from(self.alwrepchg) << 2
-            | u8::from(self.sql) << 3;
+            | u8::from(self.sql) << 3
+            | u8::from(self.secured) << 4;
         b[3] = match self.update_condition {
             UpdateCondition::None => 0,
             UpdateCondition::Always => 1,
@@ -463,6 +468,7 @@ impl Trigger {
             enabled: b[2] & 1 == 0,
             operative: b[2] & 2 == 0,
             sql: b[2] & 8 != 0,
+            secured: b[2] & 16 != 0,
             statement: b[7] != 0,
             db2sql: b[6] != 0,
             threadsafe: match b[4] {

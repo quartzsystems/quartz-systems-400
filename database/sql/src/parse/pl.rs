@@ -465,6 +465,7 @@ impl Parser {
     }
 
     /// One declaration, after `DECLARE`.
+    #[allow(clippy::too_many_lines)] // each kind of declaration in turn
     fn declaration(&mut self, c: &mut Compound) -> Result<()> {
         if self.is_word("CONTINUE") || self.is_word("EXIT") || self.is_word("UNDO") {
             let kind = match self.advance() {

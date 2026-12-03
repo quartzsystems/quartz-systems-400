@@ -97,16 +97,16 @@ pub(super) fn returned(
         if c.routine == routine {
             for s in c.sets.iter().filter(|s| !s.allocated) {
                 // The new sets take the `RS#n` names of this scope.
-                if s.scope != scope || !s.key.starts_with("RS#") {
-                    if let Some(sc) = scopes.get_mut(&s.scope) {
-                        sc.cursors.remove(&s.key);
-                    }
+                if (s.scope != scope || !s.key.starts_with("RS#"))
+                    && let Some(sc) = scopes.get_mut(&s.scope)
+                {
+                    sc.cursors.remove(&s.key);
                 }
             }
             continue;
         }
         if let Some(sc) = scopes.get_mut(scope) {
-            for s in c.sets.iter_mut() {
+            for s in &mut c.sets {
                 if !s.allocated
                     && s.scope == scope
                     && s.key.starts_with("RS#")
@@ -159,12 +159,11 @@ pub(super) fn associate(c: &Call, count: usize) -> (Sqlca, Vec<Value>) {
         .map(|i| Value::int(c.sets.get(i).map_or(0, |s| s.locator)))
         .collect();
     let n = c.sets.len();
-    let ca = if n > count {
-        code(494, "01614", &format!("{n} result sets, {count} locators"))
-    } else if n < count {
-        code(387, "02001", &format!("{n} result sets, {count} locators"))
-    } else {
-        Sqlca::default()
+    let what = format!("{n} result sets, {count} locators");
+    let ca = match n.cmp(&count) {
+        std::cmp::Ordering::Greater => code(494, "01614", &what),
+        std::cmp::Ordering::Less => code(387, "02001", &what),
+        std::cmp::Ordering::Equal => Sqlca::default(),
     };
     (ca, row)
 }

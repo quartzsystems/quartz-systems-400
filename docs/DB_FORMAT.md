@@ -922,7 +922,7 @@ for the table, with the trigger program's name.
 |---|---|---|---|
 | 0 | 1 | time | 1 `*BEFORE`, 2 `*AFTER`, 3 `INSTEAD OF` |
 | 1 | 1 | event | 1 `*INSERT`, 2 `*DELETE`, 3 `*UPDATE`, 4 `*READ` (the trigger buffer's digit) |
-| 2 | 1 | flags | bit 0 disabled, bit 1 inoperative, bit 2 `ALWREPCHG(*YES)`, bit 3 an SQL trigger |
+| 2 | 1 | flags | bit 0 disabled, bit 1 inoperative, bit 2 `ALWREPCHG(*YES)`, bit 3 an SQL trigger, bit 4 `SECURED` (V1R2M0; 0 before) |
 | 3 | 1 | update_condition | 0 not an update trigger, 1 `*ALWAYS`, 2 `*CHANGE` |
 | 4 | 1 | threadsafe | 0 `*UNKNOWN`, 1 `*YES`, 2 `*NO` |
 | 5 | 1 | mt_action | 0 `*SYSVAL`, 1 `*MSG`, 2 `*NORUN`, 3 `*RUN` |

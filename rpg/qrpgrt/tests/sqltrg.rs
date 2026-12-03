@@ -220,6 +220,55 @@ impl Env {
 }
 
 #[test]
+fn a_trigger_of_several_events_reads_its_event() {
+    let mut e = env();
+    e.ok("CREATE TABLE QSTEST.MTRG (K INT, V VARCHAR(10))");
+    e.ok("CREATE TABLE QSTEST.MTRGL (E VARCHAR(10), K INT)");
+    e.ok("CREATE TRIGGER QSTEST.MTA AFTER INSERT OR UPDATE OR DELETE ON QSTEST.MTRG REFERENCING NEW AS N OLD AS O FOR EACH ROW MODE DB2ROW BEGIN IF INSERTING THEN INSERT INTO QSTEST.MTRGL VALUES ('I', N.K); END IF; IF UPDATING THEN INSERT INTO QSTEST.MTRGL VALUES ('U', N.K); END IF; IF DELETING THEN INSERT INTO QSTEST.MTRGL VALUES ('D', O.K); END IF; END");
+    // Outside a trigger the predicates are SQL0109, as pub400.
+    assert_eq!(
+        e.code("VALUES CASE WHEN INSERTING THEN 1 ELSE 0 END"),
+        (-109, "42601".into())
+    );
+    e.ok("CREATE TRIGGER QSTEST.MTB BEFORE INSERT OR UPDATE OF V ON QSTEST.MTRG REFERENCING NEW AS N FOR EACH ROW MODE DB2ROW SECURED SET N.V = CASE WHEN INSERTING THEN 'ins' WHEN UPDATING THEN 'upd' ELSE 'x' END");
+    e.ok("INSERT INTO QSTEST.MTRG VALUES (1, 'a'), (2, 'b')");
+    e.ok("UPDATE QSTEST.MTRG SET V = 'c' WHERE K = 1");
+    e.ok("UPDATE QSTEST.MTRG SET K = 5 WHERE K = 2");
+    e.ok("DELETE FROM QSTEST.MTRG WHERE K = 5");
+    assert_eq!(e.rows("SELECT K, V FROM QSTEST.MTRG ORDER BY K"), ["1|upd"]);
+    assert_eq!(
+        e.rows("SELECT E, K FROM QSTEST.MTRGL ORDER BY E, K"),
+        ["D|5", "I|1", "I|2", "U|1", "U|5"]
+    );
+    // One catalog row per event; UPDATE OF on the update entry only.
+    assert_eq!(
+        e.rows("SELECT TRIGGER_NAME, EVENT_MANIPULATION, ACTION_TIMING FROM QSYS2.SYSTRIGGERS WHERE TRIGGER_SCHEMA = 'QSTEST' ORDER BY 1, 2"),
+        [
+            "MTA|DELETE|AFTER",
+            "MTA|INSERT|AFTER",
+            "MTA|UPDATE|AFTER",
+            "MTB|INSERT|BEFORE",
+            "MTB|UPDATE|BEFORE"
+        ]
+    );
+    assert_eq!(
+        e.rows("SELECT TRIGGER_NAME, TRIGGERED_UPDATE_COLUMNS FROM QSYS2.SYSTRIGUPD WHERE TRIGGER_SCHEMA = 'QSTEST'"),
+        ["MTB|V"]
+    );
+    // Replaced by a trigger of one event, then dropped whole.
+    e.ok("CREATE OR REPLACE TRIGGER QSTEST.MTA AFTER DELETE ON QSTEST.MTRG REFERENCING OLD AS O FOR EACH ROW MODE DB2ROW INSERT INTO QSTEST.MTRGL VALUES ('D2', O.K)");
+    assert_eq!(
+        e.rows("SELECT COUNT(*) FROM QSYS2.SYSTRIGGERS WHERE TRIGGER_NAME = 'MTA'"),
+        ["1"]
+    );
+    e.ok("DROP TRIGGER QSTEST.MTB");
+    assert_eq!(
+        e.rows("SELECT COUNT(*) FROM QSYS2.SYSTRIGGERS WHERE TRIGGER_NAME = 'MTB'"),
+        ["0"]
+    );
+}
+
+#[test]
 fn sql_changes_fire_sql_triggers_as_the_primary() {
     let mut e = env();
     e.ok("CREATE TABLE QSTEST.STRG1 (ID INT NOT NULL, NAME CHAR(10), AMT DECIMAL(7, 2), D DATE)");
@@ -382,9 +431,9 @@ fn definitions_the_primary_refuses() {
             "42612",
         ),
         (
-            "CREATE TRIGGER QSTEST.T10 AFTER INSERT OR DELETE ON QSTEST.STRG2 FOR EACH ROW SET CURRENT SCHEMA = QSTEST",
-            -84,
-            "42612",
+            "CREATE TRIGGER QSTEST.T10 AFTER INSERT OR INSERT ON QSTEST.STRG2 FOR EACH ROW SET CURRENT SCHEMA = QSTEST",
+            -104,
+            "42601",
         ),
     ];
     for (text, code, state) in cases {

@@ -107,8 +107,16 @@ impl Fx {
     }
 
     fn run(&mut self, text: &str) -> sql::RunReport {
+        self.run_by("", text)
+    }
+
+    /// `text` with `user` as the statement's authorization ID.
+    fn run_by(&mut self, user: &str, text: &str) -> sql::RunReport {
         let mut ctx = SqlContext::new(self.qsys, JobHandle(2), self.names.clone());
         ctx.now = Some(NOW);
+        if !user.is_empty() {
+            ctx.user = user.into();
+        }
         let opts = RunOpts {
             naming: Naming::Sql,
             ..RunOpts::default()
@@ -198,6 +206,26 @@ fn denied(listing: &str) -> bool {
 
 fn with(words: &[&str]) -> Auth {
     Auth::parse(words, false).unwrap()
+}
+
+#[test]
+fn a_secured_trigger_needs_secadm() {
+    let mut fx = Fx::new("CREATE TABLE QSTEST.SEC1 (K INT); CREATE TABLE QSTEST.SEC2 (K INT);");
+    let trigger = |s: &str| {
+        format!(
+            "CREATE OR REPLACE TRIGGER QSTEST.SECT AFTER INSERT ON QSTEST.SEC1 REFERENCING NEW AS N FOR EACH ROW MODE DB2ROW {s} INSERT INTO QSTEST.SEC2 VALUES (N.K);"
+        )
+    };
+    let r = fx.run_by("BOB", &trigger("SECURED"));
+    assert!(
+        r.errors > 0 && r.listing.contains("SQL0552"),
+        "{}",
+        r.listing
+    );
+    let r = fx.run_by("BOB", &trigger("NOT SECURED"));
+    assert_eq!(r.errors, 0, "{}", r.listing);
+    let r = fx.run_by("QSECOFR", &trigger("SECURED"));
+    assert_eq!(r.errors, 0, "{}", r.listing);
 }
 
 #[test]

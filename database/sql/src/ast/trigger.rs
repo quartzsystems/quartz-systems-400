@@ -30,6 +30,7 @@ pub enum TriggerEvent {
 
 /// `CREATE [OR REPLACE] TRIGGER`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // the statement's clauses
 pub struct CreateTrigger {
     /// `OR REPLACE`.
     pub replace: bool,
@@ -39,6 +40,12 @@ pub struct CreateTrigger {
     pub time: TriggerTime,
     /// What.
     pub event: TriggerEvent,
+    /// The other events of `INSERT OR UPDATE OR DELETE`, in order.
+    pub more_events: Vec<TriggerEvent>,
+    /// `SECURED`.
+    pub secured: bool,
+    /// The body uses `INSERTING`, `UPDATING` or `DELETING`.
+    pub predicates: bool,
     /// `ON`: the table or view.
     pub table: ObjectName,
     /// `REFERENCING OLD [ROW] AS`.

@@ -4,6 +4,8 @@
 
 //! `CREATE TRIGGER` and `DROP TRIGGER`.
 
+use std::fmt::Write as _;
+
 use super::Parser;
 use crate::ast::{CreateTrigger, Statement, TriggerEvent, TriggerTime};
 use crate::error::Result;
@@ -24,28 +26,20 @@ impl Parser {
         } else {
             return Err(self.expected("BEFORE, AFTER or INSTEAD OF"));
         };
-        let event = if self.eat_word("INSERT") {
-            TriggerEvent::Insert
-        } else if self.eat_word("DELETE") {
-            TriggerEvent::Delete
-        } else if self.eat_word("UPDATE") {
-            let mut cols = Vec::new();
-            if self.eat_word("OF") {
-                cols.push(self.ident()?);
-                while self.eat_sym(",") {
-                    cols.push(self.ident()?);
-                }
+        let event = self.trigger_event()?;
+        // INSERT OR UPDATE OR DELETE: one trigger for several events.
+        let mut more_events: Vec<TriggerEvent> = Vec::new();
+        while self.eat_word("OR") {
+            let e = self.trigger_event()?;
+            let same = |a: &TriggerEvent| std::mem::discriminant(a) == std::mem::discriminant(&e);
+            if same(&event) || more_events.iter().any(same) {
+                return Err(crate::error::SqlError::Coded {
+                    code: -104,
+                    state: "42601",
+                    what: "an event given twice in a trigger".into(),
+                });
             }
-            TriggerEvent::Update(cols)
-        } else {
-            return Err(self.expected("INSERT, DELETE or UPDATE"));
-        };
-        if self.is_word("OR") {
-            // BLOCKED(rel): one trigger for several events, with the
-            // INSERTING, UPDATING and DELETING predicates (7.2).
-            return Err(Self::unsupported(
-                "a trigger for more than one event (INSERT OR UPDATE ...)",
-            ));
+            more_events.push(e);
         }
         self.expect_word("ON")?;
         let table = self.object_name()?;
@@ -54,6 +48,9 @@ impl Parser {
             name,
             time,
             event,
+            more_events,
+            secured: false,
+            predicates: false,
             table,
             old_row: None,
             new_row: None,
@@ -86,10 +83,9 @@ impl Parser {
             } else if self.eat_words(&["MODE", "DB2SQL"]) {
                 t.db2sql = Some(true);
             } else if self.eat_words(&["NOT", "SECURED"]) {
-            } else if self.is_word("SECURED") {
-                return Err(Self::unsupported(
-                    "SECURED triggers (row and column access control)",
-                ));
+                t.secured = false;
+            } else if self.eat_word("SECURED") {
+                t.secured = true;
             } else if self.eat_words(&["SET", "OPTION"]) {
                 loop {
                     let Tok::Word(k) = self.advance() else {
@@ -113,16 +109,48 @@ impl Parser {
             t.when = Some(self.pl_expr()?);
             self.expect_sym(")")?;
         }
+        if let Some(w) = &mut t.when
+            && let Some(text) = event_predicates(&w.text)
+        {
+            t.predicates = true;
+            w.expr = Self::new(&text, self.naming)?.pl_expr()?.expr;
+        }
         if self.at_end() || self.is_sym(";") {
             return Err(self.expected("the triggered statement"));
         }
         let m = self.mark();
         t.body = Box::new(self.pl_stmt()?);
         t.body_text = self.text_from(m);
+        // INSERTING, UPDATING and DELETING read the event the trigger
+        // buffer gives; the statement keeps them as written.
+        if let Some(text) = event_predicates(&t.body_text) {
+            t.predicates = true;
+            t.body = Box::new(Self::new(&text, self.naming)?.pl_stmt()?);
+        }
         if !self.at_end() && !self.is_sym(";") {
             return Err(self.expected("end of statement"));
         }
         Ok(Statement::CreateTrigger(Box::new(t)))
+    }
+
+    /// `INSERT`, `DELETE` or `UPDATE [OF col, ...]`.
+    fn trigger_event(&mut self) -> Result<TriggerEvent> {
+        if self.eat_word("INSERT") {
+            Ok(TriggerEvent::Insert)
+        } else if self.eat_word("DELETE") {
+            Ok(TriggerEvent::Delete)
+        } else if self.eat_word("UPDATE") {
+            let mut cols = Vec::new();
+            if self.eat_word("OF") {
+                cols.push(self.ident()?);
+                while self.eat_sym(",") {
+                    cols.push(self.ident()?);
+                }
+            }
+            Ok(TriggerEvent::Update(cols))
+        } else {
+            Err(self.expected("INSERT, DELETE or UPDATE"))
+        }
     }
 
     /// `OLD [ROW] [AS] name`, `NEW [ROW] [AS] name`, `OLD TABLE [AS] name`,
@@ -178,5 +206,78 @@ impl Parser {
             return Err(self.expected("OLD, NEW, OLD TABLE or NEW TABLE"));
         }
         Ok(())
+    }
+}
+
+/// The variable a trigger body reads its event from: the trigger
+/// buffer's event, `1` insert, `2` delete, `3` update.
+pub const EVENT_VAR: &str = "QS_TRGEVT";
+
+/// `text` with each `INSERTING`, `UPDATING` and `DELETING` (outside
+/// strings and delimited names, not qualified) as a test of
+/// [`EVENT_VAR`]; `None` when it has none.
+#[must_use]
+pub fn event_predicates(text: &str) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    let mut found = false;
+    let mut chars = text.char_indices().peekable();
+    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '#' | '@' | '$');
+    let mut prev = ' ';
+    while let Some((i, c)) = chars.next() {
+        if c == '\'' || c == '"' {
+            out.push(c);
+            for (_, d) in chars.by_ref() {
+                out.push(d);
+                if d == c {
+                    break;
+                }
+            }
+            prev = c;
+            continue;
+        }
+        if word(c) && !word(prev) {
+            let mut end = i + c.len_utf8();
+            while let Some(&(j, d)) = chars.peek() {
+                if !word(d) {
+                    break;
+                }
+                end = j + d.len_utf8();
+                chars.next();
+            }
+            let w = &text[i..end];
+            let code = match w.to_ascii_uppercase().as_str() {
+                "INSERTING" => Some('1'),
+                "DELETING" => Some('2'),
+                "UPDATING" => Some('3'),
+                _ => None,
+            };
+            match code {
+                Some(k) if prev != '.' => {
+                    found = true;
+                    let _ = write!(out, "({EVENT_VAR} = '{k}')");
+                }
+                _ => out.push_str(w),
+            }
+            prev = w.chars().last().unwrap_or(' ');
+            continue;
+        }
+        out.push(c);
+        prev = c;
+    }
+    found.then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::event_predicates;
+
+    #[test]
+    fn the_event_predicates_read_the_event() {
+        assert_eq!(
+            event_predicates("IF inserting THEN SET N.V = 'UPDATING'; END IF").as_deref(),
+            Some("IF (QS_TRGEVT = '1') THEN SET N.V = 'UPDATING'; END IF")
+        );
+        assert_eq!(event_predicates("SET N.DELETING = 1"), None);
+        assert_eq!(event_predicates("SET X_UPDATING = 1"), None);
     }
 }

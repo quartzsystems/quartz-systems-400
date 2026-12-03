@@ -141,11 +141,21 @@ fn mode(ctx: &mut SqlContext, t: &CreateTrigger) -> Result<bool> {
 
 /// The checks of `REFERENCING` against the event and time.
 fn check_referencing(t: &CreateTrigger, db2sql: bool) -> Result<()> {
-    let event = &t.event;
-    if let (TriggerEvent::Insert, Some(o)) = (event, t.old_row.as_ref().or(t.old_table.as_ref())) {
+    // Of several events, one that has the row is enough (the others see
+    // its columns null).
+    let events = || std::iter::once(&t.event).chain(&t.more_events);
+    let only =
+        |e: &TriggerEvent| events().all(|x| std::mem::discriminant(x) == std::mem::discriminant(e));
+    if let (true, Some(o)) = (
+        only(&TriggerEvent::Insert),
+        t.old_row.as_ref().or(t.old_table.as_ref()),
+    ) {
         return Err(bad_correlation(o, 2));
     }
-    if let (TriggerEvent::Delete, Some(n)) = (event, t.new_row.as_ref().or(t.new_table.as_ref())) {
+    if let (true, Some(n)) = (
+        only(&TriggerEvent::Delete),
+        t.new_row.as_ref().or(t.new_table.as_ref()),
+    ) {
         return Err(bad_correlation(n, 1));
     }
     if let Some(tb) = t.old_table.as_ref().or(t.new_table.as_ref()) {
@@ -190,6 +200,25 @@ fn subject(txn: &mut Txn<'_>, ctx: &SqlContext, t: &CreateTrigger) -> Result<Tab
     }
 }
 
+/// `SECURED` is the security administrator's to give: IBM's
+/// `QIBM_DB_SECADM` usage, which the V7R1M0 function registry lacks, so
+/// `*SECADM` special authority stands for it. A store without profiles
+/// (tools, tests) passes.
+fn check_secured(txn: &mut Txn<'_>, ctx: &SqlContext) -> Result<()> {
+    let user = ctx.user.to_ascii_uppercase();
+    let Ok(p) = sec::auth::principal::Principal::load(txn, ctx.qsys, &user, 0) else {
+        return Ok(());
+    };
+    if p.has(sec::profile::spcaut::SpecialAuth::SECADM) {
+        return Ok(());
+    }
+    Err(SqlError::Coded {
+        code: -552,
+        state: "42502",
+        what: format!("{user} is not authorized to create a SECURED trigger"),
+    })
+}
+
 /// `CREATE [OR REPLACE] TRIGGER`.
 #[allow(clippy::too_many_lines)] // the clauses in order
 pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Result<()> {
@@ -203,6 +232,9 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     super::qtemp::refuse_declared(ctx, info.id, "a trigger")?;
     super::qtemp::unsupported_in_qtemp(&t.name, "a trigger")?;
     db::auth::check(txn, "file.change", info.id)?;
+    if t.secured {
+        check_secured(txn, ctx)?;
+    }
     let before = t.time == TriggerTime::Before;
     refs::check(&t.body, before)?;
     let options = t.options.clone();
@@ -222,13 +254,18 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     if let Some((_, o)) = &old {
         check_program_delete(txn, ctx, o)?;
     }
-    let event = match &t.event {
+    let event_of = |e: &TriggerEvent| match e {
         TriggerEvent::Insert => Event::Insert,
         TriggerEvent::Delete => Event::Delete,
         TriggerEvent::Update(_) => Event::Update,
     };
+    let event = event_of(&t.event);
+    let more: Vec<Event> = t.more_events.iter().map(event_of).collect();
     let mut update_cols = Vec::new();
-    if let TriggerEvent::Update(cols) = &t.event {
+    if let Some(TriggerEvent::Update(cols)) = std::iter::once(&t.event)
+        .chain(&t.more_events)
+        .find(|e| matches!(e, TriggerEvent::Update(_)))
+    {
         for c in cols {
             let (_, f) = info
                 .field(&c.value)
@@ -269,6 +306,7 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
         old_row.as_deref(),
         new_row.as_deref(),
         before,
+        t.predicates,
     );
     sig.naming = ctx.naming;
     sig.commit = commit_option(&options)?;
@@ -408,7 +446,25 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
             .extend(fields.into_iter().map(|f| (lh.name, h.name, f)));
     }
     // The old trigger goes; its program after the new one is made, so the
-    // new one has a name of its own, as on the primary.
+    // new one has a name of its own, as on the primary. A trigger of
+    // several events (before or after) goes whole and is added anew.
+    let several = |file: ObjectId, txn: &mut Txn<'_>| -> Result<bool> {
+        Ok(db::trg::list(txn, file)?
+            .iter()
+            .filter(|x| x.name == name && x.library == lib_name)
+            .count()
+            > 1)
+    };
+    let mut in_place = old.as_ref().is_some_and(|(f, _)| *f == info.id);
+    if in_place && (!more.is_empty() || several(info.id, txn)?) {
+        db::trg::ops::remove(
+            txn,
+            info.id,
+            &Pick::Named(name.clone(), Some(lib_name)),
+            ctx.clock(),
+        )?;
+        in_place = false;
+    }
     if let Some((file, o)) = &old {
         if *file != info.id {
             db::trg::ops::remove(
@@ -424,7 +480,7 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
         name: Some(name.clone()),
         library: Some(lib_name),
         alwrepchg: true,
-        replace: old.as_ref().is_some_and(|(f, _)| *f == info.id),
+        replace: in_place,
         threadsafe: Threadsafe::Yes,
         mt_action: MtAction::Run,
         definer: ctx.user.clone(),
@@ -432,15 +488,44 @@ pub fn create(txn: &mut Txn<'_>, ctx: &mut SqlContext, t: &CreateTrigger) -> Res
     };
     db::trg::ops::add(txn, info.id, &new, ctx.clock())?;
     let mut all = db::trg::list(txn, info.id)?;
-    if let Some(e) = all
-        .iter_mut()
+    // The other events: entries of the same name over the same program,
+    // numbered after the first.
+    if let Some(first) = all
+        .iter()
         .find(|x| x.name == name && x.library == lib_name)
+        .cloned()
+    {
+        for (k, e) in more.iter().enumerate() {
+            if all.len() >= db::trg::MAX_TRIGGERS {
+                break;
+            }
+            let mut x = first.clone();
+            x.event = *e;
+            x.update_condition = if *e == Event::Update {
+                db::trg::UpdateCondition::Always
+            } else {
+                db::trg::UpdateCondition::None
+            };
+            let next = first.issued + 1 + u32::try_from(k).unwrap_or(0);
+            x.number = next;
+            x.issued = next;
+            all.push(x);
+        }
+    }
+    for e in all
+        .iter_mut()
+        .filter(|x| x.name == name && x.library == lib_name)
     {
         e.sql = true;
         e.db2sql = db2sql;
         e.statement = t.statement;
-        e.columns = update_cols;
-        e.def = Some(Box::new(def));
+        e.secured = t.secured;
+        e.columns = if e.event == Event::Update {
+            update_cols.clone()
+        } else {
+            Vec::new()
+        };
+        e.def = Some(Box::new(def.clone()));
     }
     db::trg::store(txn, info.id, &all, ctx.clock())?;
     names::put(
@@ -521,19 +606,24 @@ pub fn label(
     let lib_name = ops::read_header(txn, lib)?.1.name;
     let text = l.text.clone().unwrap_or_default();
     let mut all = db::trg::list(txn, target.id)?;
-    let Some(t) = all
+    // Each entry of the trigger (one per event).
+    let mut any = false;
+    for t in all
         .iter_mut()
-        .find(|t| t.name == name.name.value && t.library == lib_name)
-    else {
+        .filter(|t| t.name == name.name.value && t.library == lib_name)
+    {
+        any = true;
+        if l.is_text {
+            t.def.get_or_insert_with(Box::default).comment = text.chars().take(2000).collect();
+        } else {
+            t.text = text.chars().take(50).collect();
+        }
+    }
+    if !any {
         return Err(SqlError::ObjectNotFound {
             name: name.to_string(),
             kind: "trigger",
         });
-    };
-    if l.is_text {
-        t.def.get_or_insert_with(Box::default).comment = text.chars().take(2000).collect();
-    } else {
-        t.text = text.chars().take(50).collect();
     }
     db::trg::store(txn, target.id, &all, ctx.clock())?;
     Ok(())
