@@ -759,7 +759,26 @@ the statement runs under the activation group's commit definition
 (`*SQLn`), which the first statement starts when neither the group nor
 the job has one, so changes need a journaled table (`-7008`) and
 `COMMIT`/`ROLLBACK` end the cycle; under `*NONE` changes are not under
-commitment control even when the job has it.
+commitment control even when the job has it. When the group ends the
+definition ends with it: committed when the group ended normally (a
+`*NEW` group's program returned without an unhandled exception,
+`RCLACTGRP OPTION(*NORMAL)`), rolled back when not; the default group's
+and the job's definitions never commit by themselves (`b11sql/SQL072`).
+
+**The program's options** (`sql::options::Settings`) go into every
+descriptor: the date and time formats and separators (`*JOB` read from
+the job when the statement runs; pub400's job is `*YMD`, `-` and `:`,
+`b11sql/SQL069`), the decimal point (`OPTION(*COMMA)`, `DECMPT`: the
+precompiler reads numbers with a comma before the text is stored),
+`DFTRDBCOL` and `DYNDFTCOL`, `SQLPATH`, `DECRESULT`, `DECFLTRND`,
+`DYNUSRPRF` and `EXTIND`. The service puts them in force for the
+statement (`sql::options::apply`, set aside while the statement gives
+another job a turn). At run time `qrpgrt` adds what only the job knows:
+the inputs whose indicator is -5 or -7 under `EXTIND(*YES)`, the
+outputs that are character variables (a date or time bound for one is
+text in the program's format) and, for a dynamic statement of a program
+that adopts under `DYNUSRPRF(*USER)`, the program whose owner the
+service sets aside while it runs.
 
 ## Compiler diagnostics (`compdiag`)
 
