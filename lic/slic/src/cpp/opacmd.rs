@@ -877,6 +877,9 @@ fn pmtovr(system: &mut System, parms: &Parms) -> Result<CmdReply, String> {
         "CFGPFRCOL" => super::pfrcmd::override_values(system),
         "CHGSECA" => super::fcncmd::override_values(system),
         "CHGTIMZON" => super::tzcmd::override_values(system, &key),
+        c @ ("CHGSNMPA" | "CHGCOMSNMP" | "CHGUSRSNMP" | "CHGVACSNMP") => {
+            super::snmpcmd::override_values(system, c, &key)
+        }
         "CHGBCKUP" => {
             let v = wm::cmd::Params::parse(&format!("x {key}"));
             match v.upper("BCKUPOPT").as_deref().and_then(Which::parse) {

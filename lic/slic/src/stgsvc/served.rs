@@ -2782,6 +2782,17 @@ impl Service for Served<'_> {
         super::dirsrv::publish::list(self.system, &self.ctx.job, &agent)
     }
 
+    fn snmp_config(
+        &mut self,
+        ask: stg::snmp::SnmpConfigAsk,
+    ) -> Result<stg::snmp::SnmpConfigReply, String> {
+        super::snmp::config(self.system, &self.ctx.job, ask)
+    }
+
+    fn snmp_boots(&mut self) -> Result<u32, String> {
+        super::snmp::boots(self.system, &self.ctx.job)
+    }
+
     fn service_op(&mut self, op: String, args: Vec<String>) -> Result<Vec<String>, String> {
         self.system.current_job = self.ctx.job.number;
         super::svcop::run(self.system, &self.ctx.job, &op, &args)

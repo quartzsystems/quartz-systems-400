@@ -27,6 +27,7 @@ pub mod proto;
 pub mod qsh;
 pub mod qsi;
 pub mod remote;
+pub mod snmp;
 pub mod tcp;
 
 pub use link::{Link, Shared};

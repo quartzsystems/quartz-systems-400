@@ -1,0 +1,29 @@
+     A* Copyright (C), 2026 Quartz Systems. Some rights reserved. This work is
+     A* licensed under the terms of the MIT license which can be found in the
+     A* root directory of this project.
+     A*
+     A* QATOSLOG: the SNMP log model file, DSPJRN *TYPE2 outfile layout
+     A* (docs/SNMP.md). Fields are V7R5M0's (tools/conformance/oracle/snmp/
+     A* layouts.txt); the format name is ours.
+     A          R QTOSLOG
+     A            SNENTL         5S 0
+     A            SNSEQN        10S 0
+     A            SNCODE         1A
+     A            SNENTT         2A
+     A            SNDATE         6A
+     A            SNTIME         6S 0
+     A            SNRES         95A
+     A            SNTYPE         1A
+     A            SNCOMM        20A
+     A            SNIPAD        12A
+     A            SNERST         1A
+     A            SNERIX         4A
+     A            SNTRAP         1A
+     A            SNSPTR         4A
+     A            SNOBDE        75A
+     A            SNFMTA        45A
+     A            SNV3US        32A
+     A            SNSECLV        4A
+     A            SNMSGER        4A
+     A            SNENGLN        4B 0
+     A            SNENGID       32A

@@ -1,0 +1,11 @@
+     A* Copyright (C), 2026 Quartz Systems. Some rights reserved. This work is
+     A* licensed under the terms of the MIT license which can be found in the
+     A* root directory of this project.
+     A*
+     A* QATOSCFG and QATOSCFGBK in QUSRSYS: the SNMP configuration, one
+     A* 300-byte record per piece (docs/SNMP.md section 3.2). Fields are
+     A* IBM's; the format name is ours.
+     A          R QTOSCFG
+     A            SNMPTYPE       1A         CCSID(65535)
+     A            SNMPKEY1     266A         CCSID(65535)
+     A            SNMPDATA      33A         CCSID(65535)

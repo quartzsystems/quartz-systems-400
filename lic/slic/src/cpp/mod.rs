@@ -51,6 +51,7 @@ mod rpg;
 mod savcmd;
 pub(crate) mod savout;
 pub(crate) mod savsys;
+pub(crate) mod snmpcmd;
 mod splcpp;
 mod sqlinfcmd;
 pub(crate) mod stmf;
@@ -129,6 +130,7 @@ fn run_cpp(system: &mut System, name: &str, parms: &Parms, typed: &str) -> CmdRe
             .or_else(|| ifscmd::run(system, name, parms))
             .or_else(|| nfscmd::run(system, name, parms))
             .or_else(|| dircmd::run(system, name, parms))
+            .or_else(|| snmpcmd::run(system, name, parms))
             .or_else(|| stmfcmd::run(system, name, parms))
             .or_else(|| msgfcmd::run(system, name, parms))
             .or_else(|| cstcmd::run(system, name, parms))

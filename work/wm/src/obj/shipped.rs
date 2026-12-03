@@ -219,6 +219,18 @@ fn jobds() -> Vec<(&'static str, &'static str, JobD)> {
                 ..d()
             },
         ),
+        // The SNMP agent's (docs/SNMP.md section 4): its jobs run as
+        // QTCP, which alone may read the configuration (request 1580).
+        (
+            "QSYS",
+            "QTMSNMP",
+            JobD {
+                user: "QTCP".into(),
+                jobq: ("QSYS".into(), "QSYSNOMAX".into()),
+                text: "SNMP agent job description".into(),
+                ..d()
+            },
+        ),
         (
             "QSYS",
             "QSYSSCD",

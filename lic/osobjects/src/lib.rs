@@ -20,6 +20,7 @@ pub mod notices;
 pub mod products;
 pub mod qstrup;
 pub mod qsysinc;
+pub mod snmp;
 pub mod timzon;
 pub mod ui;
 pub mod wscst;
@@ -112,6 +113,10 @@ pub fn create(txn: &mut Txn<'_>, qsys: ObjectId, stamp: &wm::obj::Stamp) -> Resu
     r.made += piece(
         "job accounting model files",
         acg::install_models(txn, qsys, stamp.now),
+    )?;
+    r.made += piece(
+        "SNMP log model files",
+        snmp::install_models(txn, qsys, stamp.now),
     )?;
     r.made += piece(
         "registration facility",

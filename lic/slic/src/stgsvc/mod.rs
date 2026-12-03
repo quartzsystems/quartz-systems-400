@@ -57,6 +57,7 @@ pub(crate) mod qsi;
 pub(crate) mod regfac;
 pub(crate) mod sbs;
 pub(crate) mod security;
+pub(crate) mod snmp;
 pub(crate) mod splcmd;
 pub(crate) mod spool;
 pub(crate) mod sst;
@@ -390,6 +391,7 @@ fn install(system: &mut System) -> Result<usize, String> {
     made += usize::from(crate::svc::neta::ensure(&mut txn, qsys, stamp.now)?);
     made += usize::from(dirconf::ensure_library(&mut txn, qsys, &stamp)?);
     made += tcp::store::install(&mut txn, qsys, &stamp)?;
+    made += osobjects::snmp::install_config(&mut txn, qsys, &stamp)?;
     txn.commit().map_err(|e| e.to_string())?;
     Ok(made)
 }
