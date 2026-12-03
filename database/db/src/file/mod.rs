@@ -724,6 +724,25 @@ pub fn add_dependent(txn: &mut Txn<'_>, base_file: ObjectId, entry: DependentEnt
     write_dependents(txn, &mut desc)
 }
 
+/// The dependents of `file` follow its rebuilt members: each based-on
+/// member `old` becomes `new`.
+pub(crate) fn remap_dependents(
+    txn: &mut Txn<'_>,
+    file: ObjectId,
+    map: &[(ObjectId, ObjectId)],
+) -> Result<()> {
+    let mut desc = describe(txn, file)?;
+    if desc.dependents.is_empty() {
+        return Ok(());
+    }
+    for d in &mut desc.dependents {
+        if let Some((_, new)) = map.iter().find(|(old, _)| *old == d.base_member) {
+            d.base_member = *new;
+        }
+    }
+    write_dependents(txn, &mut desc)
+}
+
 /// Drop the dependents whose logical member is gone (after a restore
 /// brought a physical file back without them). Returns how many.
 pub fn prune_dependents(txn: &mut Txn<'_>, file: ObjectId) -> Result<usize> {

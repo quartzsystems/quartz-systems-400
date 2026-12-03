@@ -373,6 +373,21 @@ pub enum DbError {
         file: String,
     },
 
+    /// A new record format a dependent logical file cannot be re-derived
+    /// over: it uses a field the format drops or changes past what the
+    /// logical field can take.
+    #[error("logical file {dependent} uses field {field} of {file}, which the change {what}")]
+    DependentUses {
+        /// The physical file.
+        file: String,
+        /// The logical file.
+        dependent: String,
+        /// The physical file's field.
+        field: String,
+        /// `drops` or `changes`.
+        what: &'static str,
+    },
+
     /// A long operation ended at one of its pauses ([`crate::Pause`]).
     #[error("the operation was ended before it finished")]
     Ended,
@@ -416,6 +431,7 @@ impl DbError {
             Self::MemberFull { .. }
             | Self::RecordLength { .. }
             | Self::HasDependents { .. }
+            | Self::DependentUses { .. }
             | Self::IdentityExhausted { .. }
             | Self::Closed
             | Self::TriggersDue { .. }

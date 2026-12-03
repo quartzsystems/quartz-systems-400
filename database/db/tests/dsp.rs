@@ -317,28 +317,16 @@ fn changes() {
             .map(|s| ccsid::decode_trimmed(db::record::field_bytes(&f, &s.record)))
             .collect()
     };
-    // A file with dependent logical files refuses a conversion.
-    let deps: Vec<_> = file::describe(&mut t, cust)
-        .unwrap()
-        .dependents
-        .iter()
-        .map(|d| d.lf_file)
-        .collect();
-    assert!(!deps.is_empty());
-    let mut longer = customer_def();
-    longer.format.fields[1].length = 40;
-    longer.format.fields[1].byte_len = 40;
-    longer.format.lay_out();
-    let e = chgpf_srcfile(&mut t, JOB, cust, &longer).unwrap_err();
+    // A field a dependent logical file uses as a key cannot be dropped.
+    let mut dropped = customer_def();
+    dropped.format.fields.remove(1);
+    dropped.format.lay_out();
+    let e = chgpf_srcfile(&mut t, JOB, cust, &dropped).unwrap_err();
     assert!(
-        matches!(e, DbError::Definition { ref what } if what.contains("dependent")),
+        matches!(e, DbError::DependentUses { ref dependent, ref field, what: "drops", .. }
+            if dependent == "CUSSEL" && field == "NAME"),
         "{e}"
     );
-    for lf in deps {
-        if file::describe(&mut t, lf).is_ok() {
-            file::delete_file(&mut t, JOB, lf).unwrap();
-        }
-    }
     let before = names_of(&mut t);
     let mut longer = customer_def();
     longer.format.fields[1].length = 40;
@@ -349,6 +337,33 @@ fn changes() {
     assert_eq!(d.formats[0].format.fields[1].byte_len, 40);
     assert_eq!(d.attr.record_len, 161);
     assert_eq!(names_of(&mut t), before);
+    // The logical file sharing the format follows it: its NAME is 40
+    // long, its path built again over the rebuilt member.
+    let lfd = file::describe(&mut t, sel_lf).unwrap();
+    assert_eq!(
+        lfd.formats[0].format.field(&name("NAME")).unwrap().1.length,
+        40
+    );
+    assert_eq!(lfd.formats[0].key_len, 40);
+    let lm = Member::open_by(&mut t, sel_lf, MemberSpec::First).unwrap();
+    assert!(!lm.attr().path_invalid);
+    assert_eq!(lm.bases[0].member, d.members[0].object);
+    let lkeys: Vec<String> = lm
+        .keys(
+            &mut t,
+            std::ops::Bound::Unbounded,
+            std::ops::Bound::Unbounded,
+            10,
+        )
+        .unwrap()
+        .iter()
+        .map(|k| ccsid::decode_trimmed(&k.key))
+        .collect();
+    assert_eq!(lkeys, ["Carol", "Dave", "Erin", "Gus"]);
+    assert_eq!(
+        file::describe(&mut t, cust).unwrap().dependents[0].base_member,
+        d.members[0].object
+    );
     let mut m = Member::open_by(&mut t, cust, MemberSpec::First).unwrap();
     assert_eq!(m.attr().record_count, 5);
     m.ensure_path(&mut t, &mut |_, _| {}).unwrap();

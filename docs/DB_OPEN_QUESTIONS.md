@@ -308,9 +308,12 @@ member open.
 
 **`CHGPF SRCFILE` with a changed record format.** The data is converted
 through a copy, field by field by name as `CPYF FMTOPT(*MAP *DROP)` maps
-it, new fields taking their defaults; a file with dependent logical
-files refuses the conversion, where the machine re-creates the logical
-files too. Test: `CHGPF SRCFILE` adding a field to a file with an LF.
+it, new fields taking their defaults. Dependent logical files are
+re-derived by field name in the same transaction (`db::chg::deps`): one
+sharing the file's format takes the new format, one with fields of its
+own keeps them; one whose key, select/omit or derived field uses a
+dropped field, or a field whose type class changes, refuses the change.
+Tests: `db::chgdeps`, `db::dsp` (`changes`).
 
 **`DSPDBR` based-on members.** The relations come from each logical
 member's based-on members, so an LF member over a named PF member shows

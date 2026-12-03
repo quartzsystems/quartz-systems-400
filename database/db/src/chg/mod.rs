@@ -5,8 +5,9 @@
 //! `CHGPF` and `CHGLF`: attributes after the fact, and a re-created
 //! physical file format that keeps or converts the data.
 
+pub mod deps;
+
 use dds::PfDefinition;
-use qsname::MemberSpec;
 use store::obj::{JobHandle, LockState, ObjectId, ops};
 use store::txn::Txn;
 
@@ -14,7 +15,7 @@ use crate::error::{DbError, Result};
 use crate::file::MemberEntry;
 use crate::file::{self, FileDesc, FileKind, Maint, Recover, Size, Wait};
 use crate::format::FormatDef;
-use crate::member::{Member, rebuild};
+use crate::member::{self, Member, rebuild};
 use crate::util::Hold;
 use crate::util::cpyf::{FmtOpt, copy_lobs, map};
 
@@ -186,9 +187,12 @@ fn apply_lf(txn: &mut Txn<'_>, file: ObjectId, c: &ChgLf) -> Result<()> {
 
 /// `CHGPF SRCFILE(...)`: the file takes the new DDS. When the record
 /// format kept its level identifier and keys the data stays as it is;
+/// when only the keys changed each member's path is built again;
 /// otherwise every member's records are converted through a copy, field
-/// by field as `CPYF FMTOPT(*MAP *DROP)` maps them. A file with
-/// dependent logical files refuses a conversion.
+/// by field as `CPYF FMTOPT(*MAP *DROP)` maps them, and the dependent
+/// logical files follow the new format ([`deps`]). One that uses a field
+/// the change drops, or changes past what it can take, refuses the
+/// change.
 pub fn chgpf_srcfile(
     txn: &mut Txn<'_>,
     job: JobHandle,
@@ -199,10 +203,10 @@ pub fn chgpf_srcfile(
 }
 
 /// [`chgpf_srcfile`] that pauses between batches of the records it
-/// reads to convert, the file held `*EXCL` throughout. What it writes
-/// (the members cleared, the format replaced, the records written in
-/// the new one) is one step: a part of it committed alone would lose
-/// records.
+/// reads to convert, the file and its dependents held `*EXCL`
+/// throughout. What it writes (the members switched, the format
+/// replaced, the dependents re-derived and their paths built) is one
+/// step: a part of it committed alone would lose records.
 pub fn chgpf_srcfile_paused(
     txn: &mut Txn<'_>,
     job: JobHandle,
@@ -226,30 +230,28 @@ pub fn chgpf_srcfile_paused(
             .keys
             .iter()
             .zip(&old.format.keys)
-            .all(|(a, b)| key_of(a) == key_of(b));
-    let same = new.level_id == old.level_id
-        && same_keys
+            .all(|(a, b)| key_of(a) == key_of(b))
         && new.unique == old.unique
         && new.dup_order == old.dup_order;
-    if !same && !desc.dependents.is_empty() {
-        return Err(DbError::Definition {
-            what: format!(
-                "record format {} changed and {} has dependent logical files; delete them first",
-                new.format.name,
-                desc.name()
-            ),
-        });
-    }
-    let hold = Hold::take(
-        txn,
-        job,
-        &[(file, LockState::Exclusive)],
-        &desc.name().to_string(),
-    )?;
-    let r = if same {
-        file::replace_formats(txn, file, &[new])
+    let same_level = new.level_id == old.level_id;
+    let plans = if same_level {
+        Vec::new()
     } else {
-        convert(txn, job, &desc, old, new, pause)
+        let (plans, uses) = deps::plan(txn, &desc, old, &new)?;
+        if let Some(u) = uses.first() {
+            return Err(deps::refusal(txn, &desc, u));
+        }
+        plans
+    };
+    let mut locks = vec![(file, LockState::Exclusive)];
+    locks.extend(plans.iter().map(|p| (p.file, LockState::Exclusive)));
+    let hold = Hold::take(txn, job, &locks, &desc.name().to_string())?;
+    let r = if same_level && same_keys {
+        file::replace_formats(txn, file, &[new])
+    } else if same_level {
+        rekey(txn, &desc, &new)
+    } else {
+        convert(txn, job, &desc, (old, new), &plans, pause)
     };
     hold.release(txn);
     r?;
@@ -258,7 +260,19 @@ pub fn chgpf_srcfile_paused(
     for e in &desc.members {
         Member::open(txn, &desc, e)?;
     }
-    let _ = MemberSpec::First;
+    Ok(())
+}
+
+/// The format's keys changed, its fields not: each member's path built
+/// again over the records where they are.
+fn rekey(txn: &mut Txn<'_>, desc: &FileDesc, new: &FormatDef) -> Result<()> {
+    file::replace_formats(txn, desc.id, std::slice::from_ref(new))?;
+    let now = file::describe(txn, desc.id)?;
+    for e in &now.members {
+        member::rekey(txn, e.object, new)?;
+        let mut m = Member::open(txn, &now, e)?;
+        m.rebuild_path(txn, &mut |_, _| {})?;
+    }
     Ok(())
 }
 
@@ -271,8 +285,8 @@ fn convert(
     txn: &mut Txn<'_>,
     job: JobHandle,
     desc: &FileDesc,
-    old: &FormatDef,
-    new: FormatDef,
+    (old, new): (&FormatDef, FormatDef),
+    plans: &[deps::Plan],
     pause: crate::Pause<'_>,
 ) -> Result<()> {
     // What a rebuild cut short by a crash left.
@@ -314,12 +328,15 @@ fn convert(
         }
         return Err(err);
     }
-    // The switch.
+    // The switch, the dependents following.
+    let mut map = Vec::with_capacity(shadows.len());
     for (e, s) in desc.members.iter().zip(&shadows) {
         rebuild::finish(txn, job, e.object)?;
         file::set_member_object(txn, desc.id, e.name, *s)?;
+        map.push((e.object, *s));
     }
-    file::replace_formats(txn, desc.id, &[new])
+    file::replace_formats(txn, desc.id, &[new])?;
+    deps::apply(txn, desc.id, plans, &map)
 }
 
 /// One member's records converted into its new member, in batches.

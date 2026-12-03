@@ -344,6 +344,58 @@ pub fn reformat(txn: &mut Txn<'_>, member: ObjectId, format: &FormatDef) -> Resu
     core.save(txn)
 }
 
+/// A physical member whose format's keys changed in place (the records
+/// stay): the old path freed, the new key size kept, the path left
+/// invalid until the caller rebuilds it.
+pub fn rekey(txn: &mut Txn<'_>, member: ObjectId, format: &FormatDef) -> Result<()> {
+    let mut core = Core::load(txn, member)?;
+    core.free_path(txn)?;
+    core.attr.key_len = format.key_len;
+    core.attr.path_invalid = true;
+    core.save(txn)
+}
+
+/// A logical member over rebuilt based-on members (`bases`, one per
+/// format) and re-derived `formats`: the old path freed, its sizes
+/// taken from the formats, the path left invalid until the caller
+/// rebuilds it.
+pub fn relink(
+    txn: &mut Txn<'_>,
+    member: ObjectId,
+    formats: &[FormatDef],
+    bases: &[ObjectId],
+) -> Result<()> {
+    let mut core = Core::load(txn, member)?;
+    core.free_path(txn)?;
+    let first = formats.first().ok_or_else(|| DbError::Corrupt {
+        what: "logical file without formats".into(),
+    })?;
+    core.attr.slot_len = first.slot_len();
+    core.attr.null_map_len = first.null_map_len;
+    core.attr.key_len = formats.iter().map(|f| f.key_len).max().unwrap_or(0);
+    core.attr.base_count = u16::try_from(bases.len()).expect("few");
+    core.attr.path_invalid = true;
+    core.save(txn)?;
+    let mut list = Vec::with_capacity(bases.len() * 16);
+    for b in bases {
+        list.extend_from_slice(&b.to_bytes());
+    }
+    ops::write_attr(txn, core.page, attr::ATTR_LEN, &list)?;
+    Ok(())
+}
+
+impl Core {
+    /// Free the access path's tree, whatever its key size.
+    fn free_path(&mut self, txn: &mut Txn<'_>) -> Result<()> {
+        if let Some(mut p) = self.path() {
+            p.free(txn)?;
+            self.set_root(txn, attr::PATH_ROOT, None)?;
+        }
+        self.attr.path_entries = 0;
+        Ok(())
+    }
+}
+
 /// Delete a member object with everything it holds.
 pub fn destroy(txn: &mut Txn<'_>, job: JobHandle, id: ObjectId) -> Result<()> {
     // An unfinished rebuild's member goes with it.
