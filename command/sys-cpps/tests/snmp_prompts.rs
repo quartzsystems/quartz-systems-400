@@ -439,8 +439,8 @@ fn the_override_values_are_the_commands_keywords() {
     analyze(&mut env, &format!("CHGSNMPA {form}")).unwrap_or_else(|e| panic!("{form}: {e}"));
 }
 
-/// Where they run: the configuration in the service, the trap manager
-/// refused.
+/// Where they run: the configuration in the service, the trap manager's
+/// commands in the job.
 #[test]
 fn where_they_run() {
     use sys_cpps::Site;
@@ -464,7 +464,6 @@ fn where_they_run() {
     }
     for c in ["STRTRPMGR", "ENDTRPMGR"] {
         let e = sys_cpps::entry(c).expect(c);
-        assert_eq!(e.site, Site::Stub, "{c}");
-        assert_eq!(e.stub.as_deref(), Some("CPD9D60"), "{c}");
+        assert_eq!(e.site, Site::Job, "{c}");
     }
 }

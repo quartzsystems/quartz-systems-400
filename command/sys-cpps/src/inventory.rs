@@ -799,6 +799,9 @@ pub const JOB_SITE: &[&str] = &[
     "STRHOSTSVR",
     "ENDHOSTSVR",
     "CHGTELNA",
+    // --- the SNMP trap manager (command/trpmgr.rs)
+    "STRTRPMGR",
+    "ENDTRPMGR",
     // --- SNTP, LPD, LPR and mail out (command/netcmd.rs)
     "CHGNTPA",
     "CHGLPDA",

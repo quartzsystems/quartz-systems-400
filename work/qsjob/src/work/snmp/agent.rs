@@ -5,20 +5,26 @@
 //! `QTMSNMP`: the agent on UDP 161 (IPv6 and IPv4), the subagent
 //! channel's listener, traps. The agent runs on this thread between
 //! looks at the job's end, so the job's link is used only here; what the
-//! agent hands out (a kept `SET`, a log entry) is queued and done here.
+//! agent hands out (a kept `SET`, a log entry, a trap sent) is queued
+//! and done here. The configuration comes from the service (1580),
+//! asked again at most once a second; the engine's boots too (1582).
 
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use ipc::chan::Chan;
-use snmp::agent::log::{AgentLog, AuthFailure, LogEntry};
+use snmp::agent::log::{AgentLog, AuthFailure, LogEntry, LogKind, TrapSent};
+use snmp::agent::model::{self, SystemText};
 use snmp::agent::sub::{self, Hub};
-use snmp::agent::trap::UdpNotifier;
+use snmp::agent::trap::{MessageTrap, Notification, UdpNotifier};
 use snmp::agent::udp::Listener;
 use snmp::agent::{Agent, AgentConfig, Persist, TextAttr};
 use snmp::engine::{Engine, EngineId};
+use snmp::msg::Version;
+use snmp::usm::SecurityLevel;
+use stg::snmp::{SnmpConfigAsk, SnmpConfigReply, SnmpLogEntry, SnmpLogOp, SnmpLogReply};
 use stg::{Client, Shared};
 use wm::ctl::{FromJob, Start};
 
@@ -31,20 +37,29 @@ const PORT: u16 = 161;
 const TURN: Duration = Duration::from_millis(250);
 /// How often TCP/IP's names are read again.
 const NAMES: Duration = Duration::from_secs(30);
+/// How often the configuration and the message traps are asked for.
+const POLL: Duration = Duration::from_secs(1);
 /// There while the agent has run since the IPL: its next start is warm.
 const RAN: &str = "/run/qs400/snmp.ran";
-/// 2020-01-01T00:00:00Z.
-const BOOTS_EPOCH: u64 = 1_577_836_800;
 
 /// What the agent hands the job.
 enum Work {
     Keep(TextAttr, String),
     Request(LogEntry),
     AuthFailure(AuthFailure),
+    Trap(TrapSent),
 }
 
-/// A `SET` of `sysContact` or `sysLocation`, kept by the job.
+/// The agent's hooks, queued for the job.
 struct Queued(Mutex<Sender<Work>>);
+
+impl Queued {
+    fn put(&self, w: Work) {
+        if let Ok(tx) = self.0.lock() {
+            let _ = tx.send(w);
+        }
+    }
+}
 
 impl Persist for Queued {
     fn set_text(&mut self, attr: TextAttr, value: &str) -> Result<(), String> {
@@ -58,79 +73,204 @@ impl Persist for Queued {
 
 impl AgentLog for Queued {
     fn request(&mut self, entry: &LogEntry) {
-        if let Ok(tx) = self.0.lock() {
-            let _ = tx.send(Work::Request(entry.clone()));
-        }
+        self.put(Work::Request(entry.clone()));
     }
 
     fn auth_failure(&mut self, failure: &AuthFailure) {
-        if let Ok(tx) = self.0.lock() {
-            let _ = tx.send(Work::AuthFailure(failure.clone()));
-        }
+        self.put(Work::AuthFailure(failure.clone()));
+    }
+
+    fn trap(&mut self, sent: &TrapSent) {
+        self.put(Work::Trap(sent.clone()));
     }
 }
 
-/// The configuration the agent runs with.
-///
-/// BLOCKED(rel): request 1580 (`snmp_config`, SN-2) answers the whole
-/// configuration; until it is on main the agent runs the shipped one
-/// (community `public`, read only).
-fn config(_link: &Shared) -> AgentConfig {
-    AgentConfig::shipped()
+/// The configuration the service answered.
+struct Loaded {
+    change: u64,
+    engine_id: Vec<u8>,
+    agent: AgentConfig,
 }
 
-/// `snmpEngineBoots`.
-///
-/// BLOCKED(rel): request 1582 (`snmp_boots`, SN-2) counts the boots in
-/// the store; until it is on main they are the seconds since 2020, which
-/// move on at every start while the clock does.
-fn boots(_link: &Shared) -> u32 {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    u32::try_from(now.saturating_sub(BOOTS_EPOCH).max(1)).unwrap_or(i32::MAX.unsigned_abs())
+/// What `SYSD(*SYSGEN)` says.
+fn system_text(link: &Shared) -> SystemText {
+    let r = release::RELEASE;
+    let serial = super::sysval(link, "QSRLNBR");
+    SystemText {
+        sysgen: format!("QS/400 V{}R{}M{} Quartz Systems {serial}", r.v, r.r, r.m)
+            .trim_end()
+            .to_string(),
+        contact: String::new(),
+    }
 }
 
-/// Keep a `SET` of the contact or location as `CHGSNMPA` would.
+/// The configuration, or `None` when it is the one at `since`.
 ///
-/// BLOCKED(rel): SN-2's configuration requests keep it; until they are
-/// on main it is `CHGSNMPA` run as the job's user, and a refusal is
-/// logged (the value stays set in the agent until it ends).
-fn keep(link: &Shared, attr: TextAttr, value: &str) {
-    let kwd = match attr {
-        TextAttr::Contact => "SYSCONTACT",
-        TextAttr::Location => "SYSLOC",
+/// # Errors
+/// The service's refusal.
+pub(super) fn ask(link: &Shared, since: Option<u64>) -> Result<Option<super::Config>, String> {
+    let r = link
+        .borrow_mut()
+        .with(|l| l.snmp_config(SnmpConfigAsk { since }))?;
+    let SnmpConfigReply::Config { config } = r else {
+        return Ok(None);
     };
-    let cmd = format!("CHGSNMPA {kwd}('{}')", value.replace('\'', "''"));
-    let r = link.borrow_mut().with(|l| l.exec(cmd));
-    if r.text.contains("CPF") || r.text.contains("CPD") {
-        eprintln!("qsjob: QTMSNMP: {kwd} not kept: {}", r.text.trim());
+    let cfg = snmp::config::record::decode(&config.records).map_err(|e| e.to_string())?;
+    let keys = config
+        .keys
+        .into_iter()
+        .map(|k| model::UserKeys {
+            user: k.user,
+            auth: k.auth,
+            privacy: k.privacy,
+            master_auth: k.master_auth,
+            master_privacy: k.master_privacy,
+        })
+        .collect();
+    Ok(Some(super::Config {
+        change: config.change,
+        engine_id: config.engine_id,
+        cfg,
+        keys,
+    }))
+}
+
+fn load(link: &Shared, since: Option<u64>) -> Result<Option<Loaded>, String> {
+    let Some(c) = ask(link, since)? else {
+        return Ok(None);
+    };
+    let agent = model::agent_config(&c.cfg, &c.keys, &system_text(link));
+    Ok(Some(Loaded {
+        change: c.change,
+        engine_id: c.engine_id,
+        agent,
+    }))
+}
+
+/// The engine for `id`, its boots counted.
+fn engine(link: &Shared, id: &[u8]) -> Result<Engine, String> {
+    let boots = link.borrow_mut().with(Client::snmp_boots)?;
+    let id = EngineId::new(id.to_vec()).map_err(|e| e.to_string())?;
+    Ok(Engine::new(id, boots))
+}
+
+fn level(l: SecurityLevel) -> &'static str {
+    match l {
+        SecurityLevel::NoAuthNoPriv => "NONE",
+        SecurityLevel::AuthNoPriv => "AUTH",
+        SecurityLevel::AuthPriv => "PRIV",
     }
 }
 
-/// A logged request or a failed authentication.
-///
-/// BLOCKED(rel): request 1583 (`snmp_log`, SN-2) writes them to the
-/// journal `QUSRSYS/QSNMP`; until it is on main they go to the job's
-/// trace.
-fn log(w: &Work) {
+fn log_op(link: &Shared, op: SnmpLogOp) {
+    if let Err(e) = link.borrow_mut().with(|l| l.snmp_log(op)) {
+        eprintln!("qsjob: QTMSNMP: SNMP log: {e}");
+    }
+}
+
+/// A logged request or a failed authentication: the journal, and for
+/// v3 `TCP4018` to `QSYSOPR`.
+fn log(link: &Shared, engine_id: &[u8], w: Work) {
     match w {
-        Work::Request(e) => eprintln!(
-            "qsjob: QTMSNMP: {:?} from {} as {}: status {} index {}, {} objects",
-            e.kind,
-            e.peer,
-            String::from_utf8_lossy(&e.principal),
-            e.status,
-            e.index,
-            e.oids.len()
-        ),
-        Work::AuthFailure(f) => eprintln!(
-            "qsjob: QTMSNMP: authentication failed from {} as {}: {}",
-            f.peer,
-            String::from_utf8_lossy(&f.principal),
-            f.why
-        ),
+        Work::Request(e) => {
+            let v3 = e.version == Version::V3;
+            let name = String::from_utf8_lossy(&e.principal).into_owned();
+            log_op(
+                link,
+                SnmpLogOp::Entry {
+                    entry: SnmpLogEntry {
+                        kind: if e.kind == LogKind::Set { 'S' } else { 'G' },
+                        community: if v3 { String::new() } else { name.clone() },
+                        address: e.peer.ip().to_string(),
+                        error_status: e.status,
+                        error_index: e.index,
+                        generic: -1,
+                        specific: -1,
+                        object: e.oids.first().map(ToString::to_string).unwrap_or_default(),
+                        user: if v3 { name } else { String::new() },
+                        level: e.level.map(level).unwrap_or_default().into(),
+                        msg_error: String::new(),
+                        engine_id: if v3 { engine_id.to_vec() } else { Vec::new() },
+                    },
+                },
+            );
+        }
+        Work::AuthFailure(f) => {
+            let v3 = f.version == Version::V3;
+            let name = String::from_utf8_lossy(&f.principal).into_owned();
+            log_op(
+                link,
+                SnmpLogOp::Entry {
+                    entry: SnmpLogEntry {
+                        kind: 'A',
+                        community: if v3 { String::new() } else { name.clone() },
+                        address: f.peer.ip().to_string(),
+                        generic: -1,
+                        specific: -1,
+                        user: if v3 { name } else { String::new() },
+                        msg_error: if v3 { "DGST" } else { "COMM" }.into(),
+                        ..SnmpLogEntry::default()
+                    },
+                },
+            );
+            if v3 {
+                log_op(
+                    link,
+                    SnmpLogOp::Operator {
+                        msgid: "TCP4018".into(),
+                        values: vec![
+                            "*UNKNOWN".into(),
+                            "*UNKNOWN".into(),
+                            f.peer.ip().to_string(),
+                        ],
+                    },
+                );
+            }
+        }
+        Work::Trap(t) => {
+            log_op(
+                link,
+                SnmpLogOp::Operator {
+                    msgid: "TCP4016".into(),
+                    values: vec![t.name.into()],
+                },
+            );
+            if t.journal {
+                for to in &t.to {
+                    log_op(
+                        link,
+                        SnmpLogOp::Entry {
+                            entry: SnmpLogEntry {
+                                kind: 'T',
+                                address: to.ip().to_string(),
+                                generic: -1,
+                                specific: -1,
+                                object: t.trap_oid.to_string(),
+                                ..SnmpLogEntry::default()
+                            },
+                        },
+                    );
+                }
+            }
+        }
         Work::Keep(..) => {}
+    }
+}
+
+/// Keep a `SET` of the contact or location (1586); the change counter
+/// it made, so the agent does not read its own change back.
+fn keep(link: &Shared, attr: TextAttr, value: &str, change: u64) -> u64 {
+    let (contact, location) = match attr {
+        TextAttr::Contact => (Some(value.to_string()), None),
+        TextAttr::Location => (None, Some(value.to_string())),
+    };
+    match link.borrow_mut().with(|l| l.snmp_keep(contact, location)) {
+        Ok(n) if n == change.wrapping_add(1) => n,
+        Ok(_) => change,
+        Err(e) => {
+            eprintln!("qsjob: QTMSNMP: {attr:?} not kept: {e}");
+            change
+        }
     }
 }
 
@@ -144,14 +284,47 @@ fn cold() -> bool {
     first
 }
 
+/// The operator messages `msgtrap.conf` names since `mark`, as traps.
+fn message_traps(link: &Shared, agent: &mut Agent, mark: &mut Option<u64>) {
+    let after = mark.unwrap_or(u64::MAX);
+    let r = link
+        .borrow_mut()
+        .with(|l| l.snmp_log(SnmpLogOp::Messages { after }));
+    match r {
+        Ok(SnmpLogReply::Messages { next, messages }) => {
+            if mark.is_some() {
+                for m in messages {
+                    agent.notify(&Notification::Message(MessageTrap {
+                        id: m.id,
+                        severity: m.severity,
+                        text: m.text,
+                    }));
+                }
+            }
+            *mark = Some(next);
+        }
+        Ok(SnmpLogReply::Done) => {}
+        Err(e) => eprintln!("qsjob: QTMSNMP: message traps: {e}"),
+    }
+}
+
 /// Run `QTMSNMP`. Never returns.
 pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
-    let cfg = config(link);
-    let serial = super::sysval(link, "QSRLNBR");
-    let engine = Engine::new(EngineId::qs400(&serial), boots(link));
+    let first = match load(link, None) {
+        Ok(Some(l)) => l,
+        Ok(None) => crate::start::end(&mut ctl, "QTMSNMP: no configuration"),
+        Err(e) => crate::start::end(&mut ctl, &format!("QTMSNMP: {e}")),
+    };
+    let mut change = first.change;
+    let mut engine_id = first.engine_id.clone();
+    let eng = match engine(link, &engine_id) {
+        Ok(e) => e,
+        Err(e) => crate::start::end(&mut ctl, &format!("QTMSNMP: {e}")),
+    };
+    let cfg = first.agent;
     let host = NetHost::default();
     host.refresh(link);
-    let mut agent = match Agent::new(cfg.clone(), engine, Box::new(host.clone())) {
+    let mut agent = match Agent::new(cfg.clone(), eng, Box::new(host.clone())) {
         Ok(a) => a,
         Err(e) => crate::start::end(&mut ctl, &format!("QTMSNMP: {e}")),
     };
@@ -180,17 +353,43 @@ pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
             .collect::<Vec<_>>()
             .join(", ")
     );
+    let mut mark = None;
+    message_traps(link, &mut agent, &mut mark);
     agent.started(cold());
     let ender = Ender::new(&ctl, start.number);
     stg::remote::status(link, wm::job::Status::Selw, "");
     let mut named = Instant::now();
+    let mut polled = Instant::now();
+    let mut why = "ENDTCPSVR".to_string();
     loop {
         listener.serve(&mut agent, TURN);
         while let Ok(w) = rx.try_recv() {
             match w {
-                Work::Keep(attr, value) => keep(link, attr, &value),
-                other => log(&other),
+                Work::Keep(attr, value) => change = keep(link, attr, &value, change),
+                other => log(link, &engine_id, other),
             }
+        }
+        if polled.elapsed() >= POLL {
+            polled = Instant::now();
+            match load(link, Some(change)) {
+                Ok(Some(l)) => {
+                    change = l.change;
+                    if l.engine_id != engine_id {
+                        match engine(link, &l.engine_id) {
+                            Ok(e) => agent.state().set_engine(e),
+                            Err(e) => {
+                                why = format!("QTMSNMP: {e}");
+                                break;
+                            }
+                        }
+                        engine_id = l.engine_id;
+                    }
+                    agent.apply(l.agent);
+                }
+                Ok(None) => {}
+                Err(e) => eprintln!("qsjob: QTMSNMP: configuration: {e}"),
+            }
+            message_traps(link, &mut agent, &mut mark);
         }
         if named.elapsed() >= NAMES {
             host.refresh(link);
@@ -202,8 +401,6 @@ pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
     }
     hub.disconnect();
     let _ = std::fs::remove_file(sub::SOCKET);
-    let _ = ctl.send(&FromJob::Ending {
-        reason: "ENDTCPSVR".into(),
-    });
+    let _ = ctl.send(&FromJob::Ending { reason: why });
     std::process::exit(0)
 }

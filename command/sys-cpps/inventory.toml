@@ -888,12 +888,12 @@ note = "a VACM rule; TCP401F; *IOSYSCFG"
 note = "a VACM rule; TCP401F; *IOSYSCFG"
 
 [cmd.STRTRPMGR]
-stub = "CPD9D60"
-note = "V7R1M0 only; CHGSNMPA LCLTRPMGR at V7R5M0"
+site = "job"
+note = "V7R1M0's; QTMSNMPTRP (work/qsjob/src/command/trpmgr.rs); CHGSNMPA LCLTRPMGR at V7R5M0"
 
 [cmd.ENDTRPMGR]
-stub = "CPD9D60"
-note = "V7R1M0 only"
+site = "job"
+note = "V7R1M0's; ends QTMSNMPTRP"
 
 # --- NFS (docs/NFS.md section 8): the export table in the service
 # (lic/slic/src/cpp/nfscmd.rs), the daemons started by the job

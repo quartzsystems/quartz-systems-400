@@ -26,6 +26,7 @@ pub mod rcvjrne;
 pub mod tcp;
 pub mod tcpsvr;
 pub mod telnet;
+pub mod trpmgr;
 pub mod uiapi;
 
 use std::fmt::Write as _;

@@ -4,7 +4,9 @@
 
 //! `*SNMP` (docs/SNMP.md §4): the agent `QTMSNMP` and the subagent
 //! `QSNMPSA`, both in `QSYSWRK` as `QTCP` under job description
-//! `QSYS/QTMSNMP`. `STRTCPSVR` starts both, `ENDTCPSVR` ends both;
+//! `QSYS/QTMSNMP`. `STRTCPSVR` starts both, `ENDTCPSVR` ends both; the
+//! trap manager `QTMSNMPTRP` too when `CHGSNMPA LCLTRPMGR` says to start
+//! it (its entry's `LCLTRPMGR` and `FWDTRP`);
 //! `CHGSNMPA AUTOSTART` is mirrored into the server table's entry, so
 //! `STRTCP` reads it as every server's. IBM answers an agent already
 //! running with `TCP400B` and one not running with `TCP400C`.
@@ -17,6 +19,25 @@ use crate::registry::{self, ServerSpec};
 
 /// The agent's and the subagent's job description.
 pub const JOBD: &str = "QSYS/QTMSNMP";
+/// The trap manager's job.
+pub const TRAP_JOB: &str = "QTMSNMPTRP";
+/// The trap manager's role.
+pub const TRAP_ROLE: &str = "SNMPTRP";
+
+/// The trap manager's start, when the entry's bag starts it.
+#[must_use]
+pub fn trap_job(attrs: &ServerAttrs) -> Option<JobStart> {
+    let yes = |k: &str| attrs.get(k).is_some_and(|v| v.eq_ignore_ascii_case("*YES"));
+    yes("LCLTRPMGR").then(|| JobStart {
+        name: TRAP_JOB.into(),
+        user: "QTCP".into(),
+        subsystem: "QSYSWRK".into(),
+        role: TRAP_ROLE.into(),
+        rqsdta: format!("FWDTRP({})", if yes("FWDTRP") { "*YES" } else { "*NO" }),
+        jobd: JOBD.into(),
+        ..JobStart::default()
+    })
+}
 
 /// `*SNMP`.
 pub struct Snmp;
@@ -62,7 +83,8 @@ impl TcpServer for Snmp {
                 "The SNMP agent is already running.",
             ));
         }
-        for j in self.jobs(req, &attrs)? {
+        let trap = trap_job(&attrs).filter(|_| !env.active(TRAP_JOB));
+        for j in self.jobs(req, &attrs)?.into_iter().chain(trap) {
             env.start_job(&j).map_err(|e| {
                 Refusal::new(
                     msg::NOT_STARTED,
@@ -81,6 +103,9 @@ impl TcpServer for Snmp {
                 msg::SNMP_NOT_ACTIVE,
                 "The SNMP agent is not running or is already ending.",
             ));
+        }
+        if env.active(TRAP_JOB) {
+            let _ = env.end_job(TRAP_JOB, immediate);
         }
         // The subagent first, so the agent does not wait on it.
         for j in spec.jobs.iter().rev() {

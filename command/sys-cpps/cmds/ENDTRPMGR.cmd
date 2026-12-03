@@ -3,6 +3,6 @@
 /* root directory of this project.                                       */
 
 /* ENDTRPMGR: end the SNMP trap manager. V7R1M0's command, gone at   */
-/* V7R5M0; defined here and refused with CPD9D60.                    */
+/* V7R5M0; ends QTMSNMPTRP in the job.                              */
              CMD        PROMPT('End Trap Manager') ALLOW(*ALL) +
                           HLPPNLGRP(QHTOMCMD) HLPID(ENDTRPMGR)

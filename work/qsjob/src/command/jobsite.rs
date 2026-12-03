@@ -111,6 +111,12 @@ pub fn run(job: &mut Job, host: &Host, r: &Resolved, out: &mut Outcome) -> Resul
                 return res;
             }
         }
+        // --- the SNMP trap manager (command/trpmgr.rs)
+        "STRTRPMGR" | "ENDTRPMGR" => {
+            if let Some(res) = super::trpmgr::run(job, host, r) {
+                return res;
+            }
+        }
         // --- the network tools (command/nettools.rs)
         "PING" | "VFYTCPCNN" | "TRACEROUTE" | "TRCTCPRTE" | "NETSTAT" | "WRKTCPSTS" => {
             if let Some(res) = super::nettools::run(job, host, r) {

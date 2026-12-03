@@ -80,6 +80,7 @@ pub fn run() -> ! {
         "NTP" => crate::work::ntp::run(ctl, &link, &start),
         crate::work::snmp::AGENT_ROLE => crate::work::snmp::agent::run(ctl, &link, &start),
         crate::work::snmp::SUBAGENT_ROLE => crate::work::snmp::subagent::run(ctl, &link, &start),
+        crate::work::snmp::TRAP_ROLE => crate::work::snmp::trapmgr::run(ctl, &link, &start),
         "LPD" => crate::work::lpd::run(ctl, &link, &start),
         "FTP" => crate::work::ftp::run(ctl, &link, &start),
         "FTPSESS" => crate::work::ftp::session(ctl, &link, &start),

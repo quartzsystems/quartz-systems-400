@@ -2,14 +2,16 @@
 // licensed under the terms of the MIT license which can be found in the
 // root directory of this project.
 
-//! `STRTCPSVR *SNMP`'s jobs (docs/SNMP.md §4), both in `QSYSWRK` as
-//! `QTCP`: the agent `QTMSNMP` (UDP 161, IPv4 and IPv6) and the
-//! subagent `QSNMPSA` (host resources, entities and QS400-MIB over the
-//! channel `/run/qs400/snmpsa.sock`).
+//! `STRTCPSVR *SNMP`'s jobs (docs/SNMP.md §4), in `QSYSWRK` as `QTCP`:
+//! the agent `QTMSNMP` (UDP 161, IPv4 and IPv6), the subagent
+//! `QSNMPSA` (host resources, entities and QS400-MIB over the channel
+//! `/run/qs400/snmpsa.sock`) and the trap manager `QTMSNMPTRP` (UDP
+//! 162; `STRTRPMGR`, `CHGSNMPA LCLTRPMGR`).
 
 pub mod agent;
 mod host;
 pub mod subagent;
+pub mod trapmgr;
 
 use stg::{Client, Shared};
 
@@ -17,6 +19,20 @@ use stg::{Client, Shared};
 pub const AGENT_ROLE: &str = "SNMP";
 /// `QSNMPSA`'s role.
 pub const SUBAGENT_ROLE: &str = "SNMPSA";
+/// `QTMSNMPTRP`'s role.
+pub const TRAP_ROLE: &str = servers::framework::snmp::TRAP_ROLE;
+
+/// The configuration as the service answers it (1580).
+pub(crate) struct Config {
+    /// The change counter.
+    pub change: u64,
+    /// The engine ID in effect.
+    pub engine_id: Vec<u8>,
+    /// The configuration.
+    pub cfg: snmp::config::Config,
+    /// The users' keys.
+    pub keys: Vec<snmp::agent::model::UserKeys>,
+}
 
 /// A system value's text, trimmed; empty when there is none.
 fn sysval(link: &Shared, name: &str) -> String {
