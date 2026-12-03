@@ -207,6 +207,8 @@ pub struct Member {
     pub identity: Option<crate::sqlinf::seq::SeqAttrs>,
     /// Its cache block's end (`SqlColumn.block_end`).
     pub identity_block: Option<i128>,
+    /// Physical member: its system-time columns and versioning.
+    pub temporal: Option<std::sync::Arc<crate::temporal::Temporal>>,
 }
 
 /// What a new physical member takes from its file.
@@ -433,6 +435,7 @@ impl Member {
             base_read_triggers: false,
             identity: None,
             identity_block: None,
+            temporal: None,
         };
         if file.attr.kind == file::FileKind::Logical {
             let members = m.core.base_members(txn)?;
@@ -459,15 +462,21 @@ impl Member {
             m.csts = crate::cst::Active::load(txn, file)?;
             m.trgs = crate::trg::Active::load(txn, file)?;
             if !file.header.sql.is_none()
-                && let Some((a, be)) = crate::sqlinf::seq::columns(txn, file.id)?
-                    .into_iter()
-                    .find_map(|c| match c.kind {
-                        crate::sqlinf::seq::ColumnKind::Identity(a) => Some((a, c.block_end)),
-                        _ => None,
-                    })
+                && let Some(info) = crate::sqlinf::load(txn, file.id)?
             {
-                m.identity = Some(a);
-                m.identity_block = be;
+                let cols = info
+                    .all(crate::sqlinf::tag::COLUMN)
+                    .map(crate::sqlinf::seq::SqlColumn::decode)
+                    .collect::<Result<Vec<_>>>()?;
+                if let Some((a, be)) = cols.into_iter().find_map(|c| match c.kind {
+                    crate::sqlinf::seq::ColumnKind::Identity(a) => Some((a, c.block_end)),
+                    _ => None,
+                }) {
+                    m.identity = Some(a);
+                    m.identity_block = be;
+                }
+                let fmt = m.format().clone();
+                m.temporal = crate::temporal::Temporal::load(&info, &fmt)?.map(std::sync::Arc::new);
             }
         }
         if m.core.attr.path_invalid && m.file.attr.maint == Maint::Dly {

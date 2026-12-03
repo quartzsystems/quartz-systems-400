@@ -28,6 +28,7 @@ pub mod source;
 pub mod spec;
 pub mod sqlinf;
 pub mod sqlpkg;
+pub mod temporal;
 pub mod trg;
 pub mod util;
 

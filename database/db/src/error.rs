@@ -214,6 +214,22 @@ pub enum DbError {
         file: String,
     },
 
+    /// An update or delete of a versioned table when it or its history
+    /// table is not journaled: `file` the one that is not.
+    #[error("file {file} is not journaled; a versioned table's changes need a journal")]
+    VersioningNeedsJournal {
+        /// File name.
+        file: String,
+    },
+
+    /// A history row would end before it begins: a row another
+    /// transaction changed after this one's system time.
+    #[error("the history row of file {file} would end before it begins")]
+    SystemTimeConflict {
+        /// File name.
+        file: String,
+    },
+
     /// `COMMIT(*YES)` open without commitment control started.
     #[error("commitment control is not active for the job")]
     CommitOpen,
@@ -415,7 +431,10 @@ impl DbError {
             Self::NoLockedRecord { .. } => "CPF501B",
             Self::ShareMismatch { .. } => "CPF4123",
             Self::Copy { .. } => "CPF2817",
-            Self::CommitNeedsJournal { .. } | Self::RuleNeedsJournal { .. } => "CPF4328",
+            Self::CommitNeedsJournal { .. }
+            | Self::RuleNeedsJournal { .. }
+            | Self::VersioningNeedsJournal { .. } => "CPF4328",
+            Self::SystemTimeConflict { .. } => "CPF503B",
             Self::CommitOpen => "CPF4293",
             Self::CommitNotActive => "CPF8350",
             Self::CommitActive => "CPF8351",

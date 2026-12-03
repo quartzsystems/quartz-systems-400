@@ -53,6 +53,9 @@ pub fn layouts() -> Vec<&'static Layout> {
         &crate::sqlpkg::format::STMT_LAYOUT,
         &crate::sqlinf::program::STATEMENT_LAYOUT,
         &crate::sqlinf::comment::COMMENT_LAYOUT,
+        &crate::sqlinf::temporal::TEMPORAL_LAYOUT,
+        &crate::sqlinf::temporal::HISTORY_LAYOUT,
+        &crate::sqlinf::control::CONTROL_LAYOUT,
     ]
     .into_iter()
     .chain(jrn::spec::layouts())

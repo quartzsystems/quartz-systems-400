@@ -92,6 +92,10 @@ pub const TABLE_LEN: usize = 8;
 pub struct TableDef {
     /// `VOLATILE`: its row count changes too much for statistics.
     pub volatile: bool,
+    /// `ACTIVATE ROW ACCESS CONTROL`.
+    pub row_access: bool,
+    /// `ACTIVATE COLUMN ACCESS CONTROL`.
+    pub column_access: bool,
 }
 
 impl TableDef {
@@ -99,7 +103,9 @@ impl TableDef {
     #[must_use]
     pub fn encode(&self) -> Vec<u8> {
         let mut out = vec![0u8; TABLE_LEN];
-        out[0] = u8::from(self.volatile);
+        out[0] = u8::from(self.volatile)
+            | u8::from(self.row_access) << 1
+            | u8::from(self.column_access) << 2;
         out
     }
 
@@ -108,6 +114,8 @@ impl TableDef {
         let head = b.get(..2).ok_or_else(|| bad("table"))?;
         Ok(Self {
             volatile: head[0] & 1 != 0,
+            row_access: head[0] & 2 != 0,
+            column_access: head[0] & 4 != 0,
         })
     }
 }

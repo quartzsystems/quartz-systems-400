@@ -10,11 +10,13 @@
 pub mod body;
 pub mod colstats;
 pub mod comment;
+pub mod control;
 pub mod entry;
 pub mod names;
 pub mod program;
 pub mod routine;
 pub mod seq;
+pub mod temporal;
 pub mod var;
 
 use store::obj::ops::{self, CreateParams};

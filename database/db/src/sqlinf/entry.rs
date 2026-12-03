@@ -142,8 +142,15 @@ pub mod tag {
     pub const COLSTATS: u16 = 17;
     /// A long comment of the object or a column (`COMMENT ON`).
     pub const COMMENT: u16 = 18;
-    /// A table's SQL attributes (`VOLATILE`).
+    /// A table's SQL attributes (`VOLATILE`, row and column access control).
     pub const TABLE: u16 = 19;
+    /// A table's row begin, row end and transaction start ID columns,
+    /// `SYSTEM_TIME` period and history table.
+    pub const TEMPORAL: u16 = 20;
+    /// On a history table: the table whose history it keeps.
+    pub const HISTORY: u16 = 21;
+    /// One row permission or column mask of a table.
+    pub const CONTROL: u16 = 22;
 }
 
 /// One tagged entry.

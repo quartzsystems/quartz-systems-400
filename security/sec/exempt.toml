@@ -19,6 +19,10 @@ fns = ["change_attr", "replace_formats"]
 reason = "creation is checked by the store's create (lib.create-in on the library); describe and dependents are called after the caller's check; prune_dependents only from RSTOBJ/RSTLIB on a file the restore just made, after the hooks allowed it (obj.restore or lib.create-in); add_lf_member_paused is called by add_lf_member and by CRTLF (svc/db/files.rs build_lf_member) and CREATE INDEX/VIEW (sql exec/ddl.rs) right after create_lf, which checked lib.create-in and file.base-on on each based-on file"
 fns = ["create_pf", "create_pf_rcdlen", "create_pf_fields", "create_pf_format", "create_srcpf", "describe", "add_lf_member", "add_dependent", "prune_dependents", "add_lf_member_paused"]
 
+[file."database/db/src/temporal/mod.rs"]
+reason = "history rows are written on behalf of a change of the versioned table, already checked when its path was opened (as IBM asks no authority to the history table for them); SQL reads over a period check both files first (sql exec/temporal/scan.rs rows); sibling only names a file in the table's library"
+fns = ["history_desc", "open_history", "sibling"]
+
 [file."database/db/src/journal/mod.rs"]
 reason = "journal entries written on behalf of an operation already checked"
 fns = ["cycle_entry", "record", "member_event", "member_entry"]

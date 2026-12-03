@@ -724,7 +724,10 @@ The attribute area holds `SqlInfAttr`; the byte space holds
 | 16 `COLTYPE` | one column of a distinct type: the field and its type (a table's or view's) |
 | 17 `COLSTATS` | one column's statistics of one member of a physical file |
 | 18 `COMMENT` | a long comment (`COMMENT ON`) of the object or one of its columns |
-| 19 `TABLE` | a table's SQL attributes (`VOLATILE`) |
+| 19 `TABLE` | a table's SQL attributes (`VOLATILE`, row and column access control) |
+| 20 `TEMPORAL` | a table's system-time columns, `SYSTEM_TIME` period and history table |
+| 21 `HISTORY` | on a history table: the table it keeps the history of |
+| 22 `CONTROL` | one row permission or column mask of a table |
 
 A schema keeps its SQL name only in QSYS's name index (a `*LIB` owns
 no `*SQLINF`). An object keeps a `NAME` entry only when its SQL
@@ -797,8 +800,58 @@ them all off.
 
 | Offset | Size | Field | Notes |
 |---|---|---|---|
-| 0 | 2 | flags | bit 0 `VOLATILE`; the other bits 0, kept by a reader that does not know them |
+| 0 | 2 | flags | bit 0 `VOLATILE`, bit 1 row access control active, bit 2 column access control active; the other bits 0, kept by a reader that does not know them |
 | 2 | 6 | reserved | 0 |
+
+### `SqlTemporal` (64 bytes)
+
+The `TEMPORAL` entry of a table with system-time columns. A column is
+its CP037 system name, blanks for none. The database stamps the three
+columns of every record a change writes and, while versioning is on,
+writes the history rows of updates and deletes (`db::temporal`).
+
+| Offset | Size | Field | Notes |
+|---|---|---|---|
+| 0 | 10 | row_begin | the `ROW BEGIN` column |
+| 10 | 10 | row_end | the `ROW END` column |
+| 20 | 10 | trans_start | the `TRANSACTION START ID` column |
+| 30 | 1 | flags | bit 0 `PERIOD SYSTEM_TIME` defined, bit 1 versioning on, bit 2 `ON DELETE ADD EXTRA ROW`; other bits 0, ignored by a reader |
+| 31 | 1 | reserved | 0 |
+| 32 | 10 | history_library | the history table's library (bit 1), else blanks |
+| 42 | 10 | history_file | the history table, else blanks |
+| 52 | 12 | reserved2 | 0 |
+
+### `SqlHistory` (32 bytes)
+
+The `HISTORY` entry of a history table while versioning is on.
+
+| Offset | Size | Field | Notes |
+|---|---|---|---|
+| 0 | 10 | library | the versioned table's library, CP037 |
+| 10 | 10 | file | the versioned table |
+| 20 | 12 | reserved | 0 |
+
+### `SqlControl` (variable)
+
+The `CONTROL` entry: one row permission (`kind` 1) or column mask (2)
+of the table that holds it. Integers are little-endian; names CP037.
+
+| Offset | Size | Field | Notes |
+|---|---|---|---|
+| 0 | 1 | kind | 1 permission, 2 mask |
+| 1 | 1 | flags | bit 0 `ENABLE`, bit 1 implicit (the default permission row access control makes) |
+| 2 | 10 | column | a mask's column (system name), blanks for a permission |
+| 12 | 10 | schema | the library the permission or mask is in |
+| 22 | 2 | name_len | bytes of its SQL name |
+| 24 | 2 | corr_len | bytes of the table's correlation name, 0 for none |
+| 26 | 2 | reserved | 0 |
+| 28 | 4 | rule_len | bytes of the rule |
+| 32 | 10 | owner | its owner |
+| 42 | 6 | reserved2 | 0 |
+| 48 | 8 | created | Unix seconds |
+| 56 | 8 | altered | Unix seconds, 0 for never |
+| 64 | variable | texts | the name, the correlation name, then the rule (the search condition or the `CASE` expression as written), UTF-8 |
+
 The bodies of the tags SQL completion has defined so far follow; a tag
 not described here is still a draft.
 
@@ -1242,4 +1295,4 @@ Frozen: the `*FILE` attribute and alias payloads, the member and dependents tabl
 
 Changes require a format version bump and a migration: a reader of the old version kept beside the new one, or a conversion run at IPL or on restore, and a row in the release notes. `tools/fmtcheck` holds the frozen definitions (`tools/fmtcheck/formats.toml`) and their hashes (`formats.lock`); `cargo test -p fmtcheck` and `build test` fail when a definition changes and its version does not.
 
-Also frozen at V1R1M0: the `*SQLINF` attribute and entry header, every entry body of §8.1 (tags 1 to 19; tag 19 `TABLE` was added before the release, which no reader of tags 1 to 18 minds), the library SQL name index key (§8.2) and the trigger buffer (§8.3) (`sql-info`); the `*SQLPKG` attribute and statement entries (§9) (`sql-package`). The object header's `sql` link and the `*SQLINF`/`*SQLUDT` types are part of the store format (`docs/STORE_FORMAT.md`), bumped once for this work (object header version 2; V1R0M0's version 1 headers read as objects with no SQL information). Each payload carries its own `VERSION`; a reader skips an entry tag it does not know.
+Also frozen at V1R1M0: the `*SQLINF` attribute and entry header, every entry body of §8.1 (tags 1 to 19; tag 19 `TABLE` was added before the release, which no reader of tags 1 to 18 minds; tags 20 `TEMPORAL`, 21 `HISTORY` and 22 `CONTROL` and the `TABLE` entry's bits 1 and 2 were added after it, which a V1R1M0 reader skips or keeps without a version change), the library SQL name index key (§8.2) and the trigger buffer (§8.3) (`sql-info`); the `*SQLPKG` attribute and statement entries (§9) (`sql-package`). The object header's `sql` link and the `*SQLINF`/`*SQLUDT` types are part of the store format (`docs/STORE_FORMAT.md`), bumped once for this work (object header version 2; V1R0M0's version 1 headers read as objects with no SQL information). Each payload carries its own `VERSION`; a reader skips an entry tag it does not know.

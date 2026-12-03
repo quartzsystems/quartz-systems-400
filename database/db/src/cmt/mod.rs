@@ -97,6 +97,9 @@ pub struct CommitDef {
     owner: u64,
     /// Savepoints set in the cycle, oldest first.
     savepoints: Vec<Savepoint>,
+    /// The system time of the cycle's first change to a table with a row
+    /// begin column (`temporal`).
+    systime: Option<crate::temporal::SysTime>,
 }
 
 /// A savepoint of the open cycle.
@@ -152,6 +155,7 @@ impl CommitDef {
             changes: 0,
             owner: crate::odp::locks::next_owner(),
             savepoints: Vec::new(),
+            systime: None,
         }
     }
 
@@ -283,6 +287,14 @@ impl CommitDef {
         Ok(self.cycle)
     }
 
+    /// The cycle's system time: `first` the first time it is asked for.
+    pub fn system_time(
+        &mut self,
+        first: impl FnOnce() -> crate::temporal::SysTime,
+    ) -> crate::temporal::SysTime {
+        *self.systime.get_or_insert_with(first)
+    }
+
     /// Keep a record lock `who` holds until the cycle ends.
     pub fn hold(&mut self, member: ObjectId, rrn: u64, who: Holder) {
         if !self.holds(member, rrn) {
@@ -291,6 +303,8 @@ impl CommitDef {
     }
 
     fn release_locks(&mut self) {
+        // The next cycle takes a system time of its own.
+        self.systime = None;
         let mut table = self.locks.lock().expect("lock table");
         for (member, rrn, who) in self.held.drain(..) {
             table.unlock(member, rrn, who);

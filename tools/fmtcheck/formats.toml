@@ -101,6 +101,8 @@ files = [
     "database/db/src/sqlinf/program.rs",
     "database/db/src/sqlinf/colstats.rs",
     "database/db/src/sqlinf/comment.rs",
+    "database/db/src/sqlinf/temporal.rs",
+    "database/db/src/sqlinf/control.rs",
     "database/db/src/trg/buffer.rs",
 ]
 

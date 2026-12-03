@@ -13,6 +13,7 @@ pub mod lfwrite;
 pub mod locks;
 pub mod ovrdbf;
 pub mod session;
+pub mod temporal;
 pub mod trigger;
 
 pub use feedback::{IoFeedback, status};
@@ -37,6 +38,7 @@ use crate::path::{self, PathKey};
 use crate::record::Value;
 use crate::trg::fire::{Resume, Row};
 use crate::trg::{Call, Event, Mode};
+use temporal::versioned as s_versioned;
 
 /// How the file is used.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -213,6 +215,8 @@ pub struct Odp {
     open: bool,
     cmt: Option<CommitRef>,
     trg: trigger::TrgState,
+    /// A fixed clock for system times, local seconds (`set_clock`).
+    clock: Option<u64>,
 }
 
 impl Odp {
@@ -368,6 +372,7 @@ impl Odp {
             open: true,
             cmt: None,
             trg: trigger::TrgState::default(),
+            clock: None,
         })
     }
 
@@ -584,6 +589,10 @@ impl Odp {
             .trg
             .before(txn, &mut base, &row, lvl)?
             .unwrap_or((rec, nulls));
+        let (rec, nulls) = match self.stamp_for(txn, &base, false)? {
+            Some(s) => Self::stamped(&s, &rec, &nulls)?,
+            None => (rec, nulls),
+        };
         crate::cst::enforce::before_write(txn, &base, &rec, &nulls)?;
         self.begin_change_on(txn, &mut base)?;
         let rrn = base.write_new(txn, &rec, &nulls)?;
@@ -633,9 +642,21 @@ impl Odp {
             .trg
             .before(txn, &mut base, &row, lvl)?
             .unwrap_or((rec, nulls));
+        let stamp = self.stamp_for(txn, &base, true)?;
+        let (rec, nulls, history) = match &stamp {
+            Some(s) => {
+                let h = Self::history_rows(s, (&old.record, &old.null_map), false)?;
+                let (r, n) = Self::stamped(s, &rec, &nulls)?;
+                (r, n, h)
+            }
+            None => (rec, nulls, Vec::new()),
+        };
         crate::cst::enforce::before_update(txn, &base, rrn, &rec, &nulls)?;
         self.begin_change_on(txn, &mut base)?;
         base.update(txn, rrn, &rec, &nulls)?;
+        if let Some(s) = &stamp {
+            self.write_history(txn, s, &history)?;
+        }
         let row = Row {
             event: Event::Update,
             rrn,
@@ -670,9 +691,22 @@ impl Odp {
             set: None,
         };
         self.trg.before(txn, &mut base, &row, lvl)?;
+        let stamp = self.stamp_for(txn, &base, true)?;
+        let history = match &stamp {
+            Some(s) if s_versioned(s) => {
+                let was = base
+                    .read(txn, rrn)?
+                    .ok_or(DbError::RecordNotFound { rrn })?;
+                Self::history_rows(s, (&was.record, &was.null_map), true)?
+            }
+            _ => Vec::new(),
+        };
         self.begin_change_on(txn, &mut base)?;
         crate::cst::enforce::before_delete(txn, &mut base, rrn, self.cmt.as_ref())?;
         base.delete(txn, rrn)?;
+        if let Some(s) = &stamp {
+            self.write_history(txn, s, &history)?;
+        }
         self.trg.after(txn, &mut base, &row, lvl)
     }
 
@@ -703,6 +737,13 @@ impl Odp {
         };
         let replaced = self.trg.before(txn, &mut self.member, &row, lvl)?;
         let (data, null_map) = replaced
+            .as_ref()
+            .map_or((data, null_map), |(d, n)| (d.as_slice(), n.as_slice()));
+        let stamped = match self.stamp_for(txn, &self.member, false)? {
+            Some(s) => Some(Self::stamped(&s, data, null_map)?),
+            None => None,
+        };
+        let (data, null_map) = stamped
             .as_ref()
             .map_or((data, null_map), |(d, n)| (d.as_slice(), n.as_slice()));
         self.before_row(txn, RowEvent::Insert, None, Some((data, null_map)))?;
@@ -745,9 +786,30 @@ impl Odp {
         let (data, null_map) = replaced
             .as_ref()
             .map_or((data, null_map), |(d, n)| (d.as_slice(), n.as_slice()));
+        let stamp = self.stamp_for(txn, &self.member, true)?;
+        let mut history = Vec::new();
+        let stamped = match &stamp {
+            Some(s) => {
+                if s_versioned(s) {
+                    let was = self
+                        .member
+                        .read(txn, rrn)?
+                        .ok_or(DbError::RecordNotFound { rrn })?;
+                    history = Self::history_rows(s, (&was.record, &was.null_map), false)?;
+                }
+                Some(Self::stamped(s, data, null_map)?)
+            }
+            None => None,
+        };
+        let (data, null_map) = stamped
+            .as_ref()
+            .map_or((data, null_map), |(d, n)| (d.as_slice(), n.as_slice()));
         self.before_row(txn, RowEvent::Update, Some(rrn), Some((data, null_map)))?;
         self.begin_change(txn)?;
         self.member.update(txn, rrn, data, null_map)?;
+        if let Some(s) = &stamp {
+            self.write_history(txn, s, &history)?;
+        }
         let row = Row {
             new: Some((data, null_map)),
             ..row
@@ -769,9 +831,23 @@ impl Odp {
             set: None,
         };
         self.trg.before(txn, &mut self.member, &row, lvl)?;
+        let stamp = self.stamp_for(txn, &self.member, true)?;
+        let history = match &stamp {
+            Some(s) if s_versioned(s) => {
+                let was = self
+                    .member
+                    .read(txn, rrn)?
+                    .ok_or(DbError::RecordNotFound { rrn })?;
+                Self::history_rows(s, (&was.record, &was.null_map), true)?
+            }
+            _ => Vec::new(),
+        };
         self.begin_change(txn)?;
         self.before_row(txn, RowEvent::Delete, Some(rrn), None)?;
         self.member.delete(txn, rrn)?;
+        if let Some(s) = &stamp {
+            self.write_history(txn, s, &history)?;
+        }
         self.trg.after(txn, &mut self.member, &row, lvl)
     }
 
