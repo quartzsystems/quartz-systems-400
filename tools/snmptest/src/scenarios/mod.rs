@@ -177,17 +177,21 @@ pub fn run(c: &Ctx) -> Report {
         if !chosen {
             continue;
         }
-        let outcome = match catch_unwind(AssertUnwindSafe(|| (s.run)(c))) {
-            Ok(Ok(lines)) => Outcome::Ok(lines),
-            Ok(Err(Error::Skip(why))) => Outcome::Skip(why),
-            Ok(Err(e)) => Outcome::Fail(e.to_string()),
-            Err(p) => Outcome::Fail(format!(
-                "panicked: {}",
-                p.downcast_ref::<String>()
-                    .map(String::as_str)
-                    .or_else(|| p.downcast_ref::<&str>().copied())
-                    .unwrap_or("?")
-            )),
+        let outcome = if c.t.skip.iter().any(|n| n == s.name) {
+            Outcome::Skip("left out by --skip".into())
+        } else {
+            match catch_unwind(AssertUnwindSafe(|| (s.run)(c))) {
+                Ok(Ok(lines)) => Outcome::Ok(lines),
+                Ok(Err(Error::Skip(why))) => Outcome::Skip(why),
+                Ok(Err(e)) => Outcome::Fail(e.to_string()),
+                Err(p) => Outcome::Fail(format!(
+                    "panicked: {}",
+                    p.downcast_ref::<String>()
+                        .map(String::as_str)
+                        .or_else(|| p.downcast_ref::<&str>().copied())
+                        .unwrap_or("?")
+                )),
+            }
         };
         rep.push(s.name, outcome);
     }

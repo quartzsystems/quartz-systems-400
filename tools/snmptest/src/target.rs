@@ -32,7 +32,7 @@ options:
   -u NAME         the user of a single request or of the set suite (default the first)
   -l LEVEL        noAuthNoPriv, authNoPriv or authPriv (default the user's)
   --timeout SECS (2)  --retries N (1)
-  --suite read,errors,v3,set,traps,structure (default all)  --only A,B
+  --suite read,errors,v3,set,traps,structure (default all)  --only A,B  --skip A,B
   --no-v1         the agent does not take v1 (v1 checks skip)
   --max-size N (484)    msgMaxSize of the tooBig checks
   --max-reps N (25)     repetitions of bulk walks; -N N -M N a getbulk's non-repeaters
@@ -155,6 +155,8 @@ pub struct Target {
     pub suites: Vec<Suite>,
     /// Only these scenarios.
     pub only: Vec<String>,
+    /// Scenarios left out, each with `skip`.
+    pub skip: Vec<String>,
     /// Whether the agent takes v1.
     pub v1: bool,
     /// `msgMaxSize` of the tooBig checks.
@@ -211,6 +213,7 @@ impl Target {
             retries: 1,
             suites: Suite::ALL.to_vec(),
             only: Vec::new(),
+            skip: Vec::new(),
             v1: true,
             max_size: 484,
             max_reps: 25,
@@ -286,6 +289,7 @@ impl Target {
                         .collect::<Result<_, _>>()?;
                 }
                 "--only" => t.only = val()?.split(',').map(str::to_string).collect(),
+                "--skip" => t.skip = val()?.split(',').map(str::to_string).collect(),
                 "--no-v1" => t.v1 = false,
                 "--max-size" => t.max_size = num(a, &val()?)?,
                 "--max-reps" => t.max_reps = num(a, &val()?)?,

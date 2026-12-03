@@ -60,7 +60,7 @@ snmptest --list                                      every scenario and its suit
   `-l LEVEL` sends below the user's level.
 - `--timeout SECS` (2) per answer, `--retries N` (1).
 - `--suite read,errors,v3,set,traps,structure` (default all), `--only
-  A,B`; `--no-v1` when the agent takes no v1.
+  A,B`, `--skip A,B` (each left out, as `skip`); `--no-v1` when the agent takes no v1.
 - `--max-size N` (484): `msgMaxSize` of the tooBig checks. `--max-reps
   N` (25): repetitions of bulk walks; `-N`, `-M`: a getbulk's
   non-repeaters and max-repetitions.

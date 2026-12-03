@@ -76,6 +76,7 @@ fn config(port: u16, trap_port: u16, users: &[User]) -> String {
          rocommunity public 127.0.0.1\n\
          rwcommunity private 127.0.0.1\n\
          authtrapenable 1\n\
+         sysservices 72\n\
          trap2sink 127.0.0.1:{trap_port} public\n\
          informsink 127.0.0.1:{trap_port} public\n"
     );
@@ -159,10 +160,12 @@ fn suites_against_snmpd() {
     let trap_port = free_port();
     let d = start(&snmpd, trap_port, &users);
     let specs: Vec<String> = users.iter().map(User::spec).collect();
+    // Net-SNMP drops an answer past msgMaxSize ("send response: Too long
+    // in its log) where RFC 3412 wants tooBig: too-big is left out.
     let (code, out) = run(&format!(
         "run --target 127.0.0.1:{} --timeout 2 --write-community private --users {} -u STSHA \
          --suite read,errors,v3,set,traps --trap-port {trap_port} --trap-wait 10 \
-         --expect-traps authenticationFailure,inform",
+         --expect-traps authenticationFailure,inform --skip too-big",
         d.port,
         specs.join(",")
     ));

@@ -563,7 +563,11 @@ request 1584, with `mib::linux`'s memory, processor and uptime readers).
 `modules::SUBAGENT_ROOTS` the subtrees the agent forwards (a `Remote` in
 its tree). `ifDescr` is the line description over the kernel link
 (`ETHLINE`), `*LOOPBACK` for the loopback, else the kernel's name;
-`ifName` is the kernel's name (`eth0`).
+`ifName` is the kernel's name (`eth0`). `ifSpeed` and `ifHighSpeed`
+are the driver's speed, and 0 when the driver does not know it (virtio
+and the loopback): RFC 2863 makes both mandatory, so they are never left
+out. `sysName` is empty when the TCP/IP attributes name no host (the QEMU
+guest's).
 
 | MIB | Objects | Where the data comes from |
 |---|---|---|
@@ -1396,7 +1400,7 @@ and return.
 |---|---|
 | 1 | SN-1 `net/snmp` protocol (BER, PDUs, messages, USM, VACM, engine, client, fuzz targets); SN-2 commands, messages, configuration model and file, service side, CPPs, `CFGTCPSNMP` option 2; SN-3 `tools/snmptest`; SN-4 the MIB modules over `Host` with Linux readers |
 | 2 | SN-5 the agent, the subagent and the jobs, `*SNMP` in the framework, the `Host` from the service; SN-6 traps, the trap manager, logging; SN-7 `QTOMEAPI`, `QTOSSAPI` refused, QSYSINC, QSH tools |
-| 3 | SN-8 Navigator, QAP 14, `QSSECCHK`, `NETSTAT`, KC, help, textaudit; SN-9 QEMU steps from 211, `snmptest` under QEMU, perf, fuzz runs, the acceptance table |
+| 3 | SN-8 Navigator, QAP 14, `QSSECCHK`, `NETSTAT`, KC, help, textaudit; SN-9 QEMU steps 211-218 (§17), `snmptest` under QEMU and against Net-SNMP, the bench (§18), fuzz runs, the acceptance table (§19) |
 
 ## 13. The test manager (`tools/snmptest`)
 
@@ -1431,9 +1435,13 @@ the name in lower case); the step runs them, then `snmptest run --target
 `AUTPCL` and `PVYPCL` values it prints beyond IBM's (`*HMACMD5`,
 `*HMACSHA`, `*HMACSHA256`, `*HMACSHA512`, `*CBCDES`, `*CFBAES`; 7.5 has
 the two SHA-2 values, oracle `cmdd75/ADDUSRSNMP.xml`) are
-`*HMACSHA224`, `*HMACSHA384`, `*CFBAES192` and `*CFBAES256`, to match the
-names QS/400's commands give those protocols (`tools/snmptest/src/usm/`,
-`cl_value`).
+`*HMACSHA224`, `*HMACSHA384`, `*CFBAES192` and `*CFBAES256`
+(`tools/snmptest/src/usm/`, `cl_value`). QS/400's `ADDUSRSNMP` and
+`CHGUSRSNMP` take IBM's values only, so the analyzer refuses those four;
+the agent's USM has the protocols, but no command makes
+a user of them. Of the 31 lines, 13 make a user: `STNOAUTH` and the four
+IBM authentication protocols each with no privacy, `*CBCDES` and
+`*CFBAES`. Step 212 runs those 13.
 
 Against the agent in a process of its own (`cargo run -p snmp --example
 memagent -- 16100 16200`: the fixture's configuration and users over
@@ -1448,6 +1456,16 @@ for those rows that have it: RFC 2863 leaves it out for an interface
 without protocol multiplexing (the sample's loopback). The other trap
 scenarios skip (they need `--expect-traps` and an agent started after
 the listener).
+
+Against the guest (QEMU step 212, §17): the read, errors, v3 and set
+suites all pass as `STSHA` with the 13 users. Against Net-SNMP 5.9.4's
+`snmpd` (`--test interop -- --ignored`, WSL, 2026-12-03) both tests pass:
+the receiver (`snmptrap` v1 and v2c, `snmpinform`) and every scenario of
+the read, errors, v3, set and traps suites with the 31 matrix users, but
+`too-big`, which the test leaves out (`--skip`): `snmpd` drops an answer
+past the request's `msgMaxSize` (its log says `send response: Too
+long`) where RFC 3412 wants `tooBig`. Net-SNMP serves `sysServices` only
+when configured, so the test's configuration says `sysservices 72`.
 
 Run it:
 
@@ -1590,3 +1608,87 @@ Where they differ from Net-SNMP:
 
 Tests: `cargo test -p qsh-utils --test snmp` (every tool against the
 fixture agent on the loopback, traps and informs to a socket).
+
+## 17. The QEMU steps (211-218)
+
+`tools/conformance/src/snmpstep/` (`steps.rs` 211-213, `more.rs` 214,
+215, 217, 218, `admin.rs` 216, `prog.rs` the `QTOMEAPI` program,
+`tool.rs` snmptest on the host), in the disk suite after the directory
+server's steps; 217 runs last of them because it ends the agent. The
+host receives traps on its own UDP 162 (the managers `CHGSNMPA TRPMGR`
+names are `10.0.2.2`, QEMU's host), so the harness must be able to bind
+it: CI's runners lower `net.ipv4.ip_unprivileged_port_start`
+(`.github/actions/qs400-host`); by hand, run the harness under `unshare
+-rn` (with `ip link set lo up`) or lower the same sysctl. The agent's 161
+and the trap manager's 162 are forwarded UDP ports.
+
+| Step | What it checks |
+|---|---|
+| 211 SNMP agent start | `ADDUSRSNMP STINFORM`, `CHGSNMPA` (contact, location, authentication traps, logging, v3, a `*TRAPV1` and an `*INFORMV3` trap manager), `ADDCOMSNMP` of a write community for the host; `STRTCPSVR *SNMP` sends `TCP1A07`; `QTMSNMP` and `QSNMPSA` run as `QTCP`; `sysDescr`, the contact, `hrSystemUptime` once `QSNMPSA` has registered; `coldStart` on the host as a v1 trap and as a v3 inform the host acknowledged |
+| 212 SNMP snmptest | the 13 users `snmptest users` gives that `ADDUSRSNMP` takes (§13); VACM rules: `STSHA` writes everything, `STMD5` is kept out of `hrSWRun`; `snmptest run --suite read,errors,v3,set` as `STSHA` with every user (`--agent-port 161`); an `authenticationFailure` on the host |
+| 213 SNMP set kept | a `SET` of `sysContact` read back, in `QSYSOPR` (`TCP4015`) and in `CHGSNMPA`'s prompt; kept over `ENDTCPSVR` and `STRTCPSVR` (then `warmStart`); the guest's link down and up (`linkUp` on the host) |
+| 214 SNMP traps and trap manager | `msgtrap.conf` naming `CPF9898`, a CL program sending it to `QSYSOPR`, `qs400MessageTrap` on the host; `STRTRPMGR FWDTRP(*NO)` (`QTMSNMPTRP` as `QTCP`) takes a v2c inform (acknowledged) and a v1 trap from the host; `DSPJRN JRN(QUSRSYS/QSNMP) OUTPUT(*OUTFILE) OUTFILFMT(*TYPE1)` gives `R` rows for the host's trap and `T` rows; `ENDTRPMGR` |
+| 215 SNMP QTOMEAPI and QSH tools | an IR program calls `snmpGet` (community), `snmpDiscover_v3`, `snmpGet_v3` (as `STSHA`: `sysDescr.0`'s length) and `snmpFreeAuthCB_v3`, all 0; QSH's `snmpget`, `snmpwalk -v 1`, `snmpbulkwalk -v 3`, `snmpset` of `sysLocation` (read back) and `snmptrap` to the host |
+| 216 SNMP Navigator and QAP | Navigator's seven SNMP pages as `QSECOFR`, a community added through the form answering from the host; QAP 14 refuses `QAPTEST` (`CPF222E`), and as `QSECOFR` gives the status, attributes, communities, users, VACM rules, adds and removes a community |
+| 218 SNMP bench | `snmptest bench` and a GetBulk walk of 1.3.6.1 from the host (§18) |
+| 217 SNMP ports, QSSECCHK and end | `QSYS2.NETSTAT_INFO`: UDP 161 `snmp` and 162 `snmp-trap` bound by `QTCP`; `QSSECCHK`'s `SNMP` lines warn and do not fail, then fail for a `*WRITE` community from `*ANY`; `ENDTCPSVR *SNMP` (`TCP1A0A`), the jobs and ports gone, a second end `TCP400C` |
+
+Runs (2026-12-03, WSL, under `unshare -rn`): 211, 212 and 213 pass in one
+run and 214 to 217 in the next (214 16.9 s, 215 2.3 s, 216 3.6 s, 218
+0.8 s, 217 3.7 s). What they found and was fixed: `ifSpeed` and
+`ifHighSpeed` left out for an interface whose driver gives no speed
+(virtio; now 0, §5); the SNMP jobs' warnings went nowhere (now to the
+serial console, `work/qsjob/src/work/snmp/mod.rs`); `QSNMPSA` said only
+its first connection failure; snmptest's `ip-tcp-udp` looked for the
+forwarded port in the guest's UDP tables (`--agent-port`).
+
+## 18. Performance
+
+From the host through QEMU's user network to the guest (KVM; step
+218, 2026-12-03), `public` at v2c:
+
+| Measure | Result |
+|---|---|
+| 2000 GETs of `sysDescr.0`, one at a time | 0.20 s: 10 081 a second, 0.099 ms each |
+| a GetNext walk of 1.3.6.1 | 1925 objects in 1926 requests, 0.18 s (10 569 objects a second) |
+| a GetBulk walk of 1.3.6.1, 25 repetitions | 1925 objects in 78 requests, 0.02 s (77 208 objects a second) |
+| a GetBulk walk of 1.3.6.1, 50 repetitions | 1925 objects, 0.2 s (`snmptest bulkwalk`, its process start included) |
+
+The subagent's objects (`hrSWRun`, `hrStorage`, ENTITY-MIB, QS400-MIB)
+are in these walks: the storage service's data is read at most once a
+second, so a walk pays for it once.
+
+## 19. Acceptance
+
+Handoff 04's items and where each stands.
+
+| Item | State |
+|---|---|
+| v1, v2c and v3 over UDP 161, IPv4 and IPv6 | built (§2, §4); QEMU 211, 212 |
+| USM with MD5, SHA-1, SHA-224/256/384/512, DES, AES-128/192/256 | built in the agent and `QTOMEAPI` (§2.2); snmptest's matrix against the in-process agent; `ADDUSRSNMP` takes IBM's values only (MD5, SHA-1, SHA-256, SHA-512, DES, AES-128), so 13 users under QEMU 212 |
+| VACM views | built (§2.3, `ADDVACSNMP`); QEMU 212 (a rule that writes, one that excludes) |
+| engine ID from `QSRLNBR`, boots and time persisted, Reports, GetBulk | built (§2.4); snmptest `v3` and `read` suites in 212 |
+| `SET` where IBM allows it | `sysContact`, `sysLocation`, `snmpSetSerialNo`; the rest `notWritable` (§5, `NEEDS-CODY` 4); QEMU 212, 213 |
+| communities (`ADDCOMSNMP`, `CHGCOMSNMP`, `RMVCOMSNMP`, ASCII and EBCDIC, addresses, access, logging) | built (§3); in `QUSRSYS/QATOSCFG`, IBM's file, saved with `QUSRSYS`; QEMU 211, 216 |
+| `CHGSNMPA` with the oracle's parameters | built (§3); QEMU 211, 213 (the prompt) |
+| traps and informs: coldStart, warmStart, authenticationFailure, linkUp, linkDown | built (§6); QEMU 211 (coldStart v1 and v3 inform), 212 (authenticationFailure), 213 (warmStart, linkUp; linkDown cannot reach the host over the link that went down) |
+| `SNDSNMPTRP`, `QSYS2.SEND_SNMP_TRAP` | neither exists on either oracle (`tools/conformance/oracle/snmp/README.md`); not built; QSH's `snmptrap` sends traps |
+| QSYSOPR messages as traps | built (`msgtrap.conf`, §6.3, QS/400's difference); QEMU 214 |
+| the trap manager (`STRTRPMGR`, `ENDTRPMGR`, `LCLTRPMGR`, `QIBM_QZCA_SNMPTRAP`) | built (§6.4; the exit point's layout `NEEDS-CODY` 8); QEMU 214 |
+| MIB-II, IF-MIB, IP-MIB, IP-FORWARD-MIB, TCP-MIB, UDP-MIB, HOST-RESOURCES-MIB, ENTITY-MIB | built (§5, §10) |
+| IBM's enterprise MIBs | CLIENT-MIB and IBM-AS400-RWS-MIB where QS/400 has the data (`NEEDS-CODY` 7); APPN and NV6000 not served (§10) |
+| Quartz's MIB under its own enterprise number | QS400-MIB under the placeholder arc 32473 (`NEEDS-CODY` 3) |
+| MIB files shipped | `QS400-MIB.txt` in `/QIBM/ProdData/OS400/SNMP/MIBS/` and the Knowledge Center (§5) |
+| logging (`LOGSET`, `LOGGET`, `LOGTRP`) to `QUSRSYS/QSNMP`; QSYSOPR on authentication failures | built (§7; the journal's identity `NEEDS-CODY` 2); QEMU 214 (`DSPJRN` to a `QATOSLOG` outfile) |
+| QSH tools | built (§16); QEMU 215 |
+| manager APIs (`QTOMEAPI`) and QSYSINC | built (§14); QEMU 215 |
+| DPI subagents (`QTOSSAPI`) | refused (§15) |
+| `STRTCPSVR`/`ENDTCPSVR *SNMP`, autostart, jobs as IBM's | built (§8); QEMU 211, 213, 217 |
+| `NETSTAT`, `QSYS2.NETSTAT_INFO` | built (§8); QEMU 217 |
+| Navigator, QAP | built (§8); QEMU 216 |
+| `QSSECCHK` | built (§8, docs/SECURITY.md §10); QEMU 217 |
+| `CFGTCPSNMP` and the menus against the oracle | goldens in `tools/conformance/golden/snmp/` (§8) |
+| `tools/snmptest` walking every MIB under QEMU, the v3 matrix, traps | QEMU 212 (read, errors, v3, set), 211-214 (traps); the structure against the primary's walk `NEEDS-CODY` 4 |
+| LibreNMS or Zabbix; a trap collector | `NEEDS-CODY` 5 |
+| fuzz: BER, USM, communities and text | `snmpber`, `snmpmsg`, `snmpusm`, `snmptext` (§2) |
+| Knowledge Center, help audit, text audit | SN-8 (wave 3) |
