@@ -1,0 +1,631 @@
+1{heading} page 1
+-Source type...............RPG
+ Object name...............{lib}/SQL072
+ Source file...............{lib}/QRPGLESRC
+ Member....................*OBJ
+ To source file............QTEMP/QSQLTEMP1
+ Options...................*XREF
+ RPG preprocessor options..*NONE
+ Listing option............*PRINT
+ Target release............V7R5M0
+ INCLUDE file..............*SRCFILE
+ Commit....................*NONE
+ Allow copy of data........*OPTIMIZE
+ Close SQL cursor..........*ENDACTGRP
+ Allow blocking............*ALLREAD
+ Delay PREPARE.............*NO
+ Concurrent access
+   resolution..............*DFT
+ Generation level..........10
+ Printer file..............*LIBL/QSYSPRT
+ Date format...............*JOB
+ Date separator............*JOB
+ Time format...............*HMS
+ Time separator ...........*JOB
+ Replace...................*YES
+ Relational database.......*LOCAL
+ User .....................*CURRENT
+ RDB connect method........*DUW
+ Default collection........*NONE
+ Dynamic default
+   collection..............*NO
+ Package name..............*OBJLIB/*OBJ
+ Path......................*NAMING
+ SQL rules.................*DB2
+ Created object type.......*PGM
+ Debugging view............*NONE
+ Debugging encryption key..*NONE
+ User profile .............*NAMING
+ Dynamic user profile......*USER
+ Sort sequence.............*JOB
+ Language ID...............*JOB
+ IBM SQL flagging..........*NOFLAG
+ ANS flagging..............*NONE
+ Text......................*SRCMBRTXT
+ Source file CCSID.........37
+ Job CCSID.................273
+ Decimal result options:
+   Maximum precision.......31
+   Maximum scale...........31
+   Minimum divide scale....0
+ DECFLOAT rounding mode....*HALFEVEN
+ Compiler options..........*NONE
+0Source member changed on dd-dd-dd  tt:tt:tt
+-
+1{heading} page 2
+0Record  *...+... 1 ...+... 2 ...+... 3 ...+... 4 ...+... 5 ...+... 6 ...+... 7 ...+... 8 ...+... 9 ...+... 0   SEQNBR  Last change
+0    1   **FREE                                                                                                 000100
+     2   //; cmd: CRTSQLRPGI OBJ({lib}/{name}) SRCFILE({lib}/QRPGLESRC) COMMIT(*NONE) OUTPUT(*PRINT)            000200
+     3   //; with: SQL072P                                                                                      000300
+     4   //; with: SQL072Q                                                                                      000400
+     5   //; setup: CRTSQLRPGI OBJ({lib}/SQL072P) SRCFILE({lib}/QRPGLESRC) COMMIT(*CHG) OUTPUT(*NONE)           000500
+     6   //; setup: CRTSQLRPGI OBJ({lib}/SQL072Q) SRCFILE({lib}/QRPGLESRC) COMMIT(*CHG) OUTPUT(*NONE)           000600
+     7   //; cleanup: DLTPGM PGM({lib}/SQL072P)                                                                 000700
+     8   //; cleanup: DLTPGM PGM({lib}/SQL072Q)                                                                 000800
+     9   //; cleanup: ENDJRNPF FILE({lib}/EMPT) JRN({lib}/QSJRN)                                                000900
+    10   //; cleanup: DLTJRN JRN({lib}/QSJRN)                                                                   001000
+    11   //; cleanup: DLTJRNRCV JRNRCV({lib}/QSRCV1) DLTOPT(*IGNINQMSG)                                         001100
+    12   //; sqlfile: EMPT                                                                                      001200
+    13   //; post: CRTJRNRCV JRNRCV({lib}/QSRCV1)                                                               001300
+    14   //; post: CRTJRN JRN({lib}/QSJRN) JRNRCV({lib}/QSRCV1)                                                 001400
+    15   //; post: STRJRNPF FILE({lib}/EMPT) JRN({lib}/QSJRN) IMAGES(*BOTH)                                     001500
+    16   ctl-opt dftactgrp(*no) actgrp(*new);                                                                   001600
+    17   dcl-f QSYSPRT printer(132);                                                                            001700
+    18   dcl-ds line len(132) end-ds;                                                                           001800
+    19   dcl-pr newgrp extpgm('SQL072P');                                                                       001900
+    20     id int(10) const;                                                                                    002000
+    21   end-pr;                                                                                                002100
+    22   dcl-pr named extpgm('SQL072Q');                                                                        002200
+    23     id int(10) const;                                                                                    002300
+    24   end-pr;                                                                                                002400
+    25   dcl-pr qcmdexc extpgm('QCMDEXC');                                                                      002500
+    26     cmd char(100) const;                                                                                 002600
+    27     len packed(15:5) const;                                                                              002700
+    28   end-pr;                                                                                                002800
+    29   dcl-s n int(10);                                                                                       002900
+    30   // The end of an activation group commits its changes when it ends                                     003000
+    31   // normally and rolls them back when it ends abnormally.                                               003100
+    32   newgrp(10);                                                                                            003200
+    33   exec sql select count(*) into :n from EMPT where ID >= 10;                                             003300
+    34   line = 'new ' + %char(sqlcode) + ' ' + %char(n);                                                       003400
+    35   write QSYSPRT line;                                                                                    003500
+    36   named(11);                                                                                             003600
+    37   qcmdexc('RCLACTGRP ACTGRP(QSA072)': 100);                                                              003700
+    38   exec sql select count(*) into :n from EMPT where ID >= 10;                                             003800
+    39   line = 'normal ' + %char(sqlcode) + ' ' + %char(n);                                                    003900
+    40   write QSYSPRT line;                                                                                    004000
+    41   named(12);                                                                                             004100
+    42   qcmdexc('RCLACTGRP ACTGRP(QSA072) OPTION(*ABNORMAL)': 100);                                            004200
+    43   exec sql select count(*) into :n from EMPT where ID >= 10;                                             004300
+    44   line = 'abnormal ' + %char(sqlcode) + ' ' + %char(n);                                                  004400
+    45   write QSYSPRT line;                                                                                    004500
+    46   exec sql delete from EMPT where ID >= 10;                                                              004600
+    47   *inlr = *on;                                                                                           004700
+0                                * * * * *  E N D  O F  S O U R C E  * * * * *
+-
+-
+1{heading} page 3
+0                                               CROSS REFERENCE
+0Data Names                    Define    Reference
+0BONUS                            33       DECIMAL(7,2) COLUMN IN EMPT
+0DEPT                             33       CHARACTER(3) CCSID 37 COLUMN IN EMPT
+0EMPT                             ****     TABLE
+                                           33 38 43 46
+ HIRED                            33       DATE(10) COLUMN IN EMPT
+0ID                               ****     COLUMN
+                                           33 38 43 46
+ ID                               33       INTEGER PRECISION(9,0) COLUMN (NOT NULL) IN EMPT
+0LINE                             18       CHARACTER(132)
+0N                                29       INTEGER PRECISION(9,0)
+                                           33 38 43
+ NAME                             33       VARCHAR(20) CCSID 37 COLUMN (NOT NULL) IN EMPT
+0NAMED                            22
+ NEWGRP                           19
+ QCMDEXC                          25
+ SAL                              33       DECIMAL(9,2) COLUMN IN EMPT
+-No errors found in source
+0   47 Source records processed
+                                * * * * *  E N D  O F  L I S T I N G  * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 1
+0  Command  . . . . . . . . . . . . :   CRTBNDRPG
+     Issued by  . . . . . . . . . . :     {user}
+   Program  . . . . . . . . . . . . :   SQL072
+     Library  . . . . . . . . . . . :     {lib}
+   Text 'description' . . . . . . . :   *SRCMBRTXT
+0  Source Member  . . . . . . . . . :   SQL072
+   Source File  . . . . . . . . . . :   QSQLTEMP1
+     Library  . . . . . . . . . . . :     QTEMP
+     CCSID  . . . . . . . . . . . . :     37
+   Text 'description' . . . . . . . :
+   Last Change  . . . . . . . . . . :   dd-dd-dd  tt:tt:tt
+0  Generation severity level  . . . :   10
+   Default activation group . . . . :   *YES
+   Compiler options . . . . . . . . :   *XREF      *GEN       *NOSECLVL  *SHOWCPY
+                                        *EXPDDS    *EXT       *NOSHOWSKP *NOSRCSTMT
+                                        *DEBUGIO   *UNREF     *NOEVENTF
+   Debugging views  . . . . . . . . :   *STMT
+   Debug encryption key . . . . . . :   *NONE
+   Output . . . . . . . . . . . . . :   *PRINT
+   Optimization level . . . . . . . :   *NONE
+   Source listing indentation . . . :   *NONE
+   Type conversion options  . . . . :   *NONE
+   Sort sequence  . . . . . . . . . :   *JOB
+   Language identifier  . . . . . . :   *JOB
+   Replace program  . . . . . . . . :   *YES
+   User profile . . . . . . . . . . :   *USER
+   Authority  . . . . . . . . . . . :   *LIBCRTAUT
+   Truncate numeric . . . . . . . . :   *YES
+   Fix numeric  . . . . . . . . . . :   *NONE
+   Target release . . . . . . . . . :   V7R5M0
+   Allow null values  . . . . . . . :   *NO
+   Define condition names . . . . . :   *NONE
+   Enable performance collection  . :   *PEP
+   Profiling data . . . . . . . . . :   *NOCOL
+   Licensed Internal Code options . :
+   Generate program interface . . . :   *NO
+   Include directory  . . . . . . . :
+   Preprocessor options . . . . . . :   *NONE
+   Require prototype for export . . :   *NO
+-
+-
+-
+-
+-
+-
+1{heading} page 2
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+0                          S o u r c e   L i s t i n g
+0     1 **FREE                                                                                                               000100
+      2 //; cmd: CRTSQLRPGI OBJ({lib}/{name}) SRCFILE({lib}/QRPGLESRC) COMMIT(*NONE) OUTPUT(*PRINT)                          000200
+      3 //; with: SQL072P                                                                                                    000300
+      4 //; with: SQL072Q                                                                                                    000400
+      5 //; setup: CRTSQLRPGI OBJ({lib}/SQL072P) SRCFILE({lib}/QRPGLESRC) COMMIT(*CHG) OUTPUT(*NONE)                         000500
+      6 //; setup: CRTSQLRPGI OBJ({lib}/SQL072Q) SRCFILE({lib}/QRPGLESRC) COMMIT(*CHG) OUTPUT(*NONE)                         000600
+      7 //; cleanup: DLTPGM PGM({lib}/SQL072P)                                                                               000700
+      8 //; cleanup: DLTPGM PGM({lib}/SQL072Q)                                                                               000800
+      9 //; cleanup: ENDJRNPF FILE({lib}/EMPT) JRN({lib}/QSJRN)                                                              000900
+     10 //; cleanup: DLTJRN JRN({lib}/QSJRN)                                                                                 001000
+     11 //; cleanup: DLTJRNRCV JRNRCV({lib}/QSRCV1) DLTOPT(*IGNINQMSG)                                                       001100
+     12 //; sqlfile: EMPT                                                                                                    001200
+     13 //; post: CRTJRNRCV JRNRCV({lib}/QSRCV1)                                                                             001300
+     14 //; post: CRTJRN JRN({lib}/QSJRN) JRNRCV({lib}/QSRCV1)                                                               001400
+     15 //; post: STRJRNPF FILE({lib}/EMPT) JRN({lib}/QSJRN) IMAGES(*BOTH)                                                   001500
+     16 ctl-opt dftactgrp(*no) actgrp(*new);                                                                                 001600
+         *--------------------------------------------------------------------*
+         * Compiler Options in Effect:                                        *
+         *--------------------------------------------------------------------*
+         *  Text 'description' . . . . . . . :                                *
+0        *  Generation severity level  . . . :   10                           *
+         *  Default activation group . . . . :   *NO                          *
+         *  Compiler options . . . . . . . . :   *XREF      *GEN              *
+         *                                       *NOSECLVL  *SHOWCPY          *
+         *                                       *EXPDDS    *EXT              *
+         *                                       *NOSHOWSKP *NOSRCSTMT        *
+         *                                       *DEBUGIO   *UNREF            *
+         *                                       *NOEVENTF                    *
+         *  Optimization level . . . . . . . :   *NONE                        *
+         *  Source listing indentation . . . :   *NONE                        *
+         *  Type conversion options  . . . . :   *NONE                        *
+         *  Sort sequence  . . . . . . . . . :   *JOB                         *
+         *  Language identifier  . . . . . . :   *JOB                         *
+         *  User profile . . . . . . . . . . :   *USER                        *
+         *  Authority  . . . . . . . . . . . :   *LIBCRTAUT                   *
+         *  Truncate numeric . . . . . . . . :   *YES                         *
+         *  Fix numeric  . . . . . . . . . . :   *NONE                        *
+         *  Allow null values  . . . . . . . :   *NO                          *
+         *  Storage model . . .  . . . . . . :   *SNGLVL                      *
+         *  Binding directory from Command . :   *NONE                        *
+         *  Binding directory from Source  . :   *NONE                        *
+         *  Activation group . . . . . . . . :   *NEW                         *
+         *  Enable performance collection  . :   *PEP                         *
+         *  Profiling data . . . . . . . . . :   *NOCOL                       *
+         *  Generate program interface . . . :   *NO                          *
+         *  Require prototype for export . . :   *NO                          *
+         *--------------------------------------------------------------------*
+-    17 dcl-f QSYSPRT printer(132);                                                                                          001700
+-
+1{heading} page 3
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     18 dcl-ds line len(132) end-ds;                                                                                         001800
+ ======>       aaaa
+ *RNF3530 00 a      001800  Data structure LINE has no valid subfields.
+     19 dcl-pr newgrp extpgm('SQL072P');                                                                                     001900
+     20   id int(10) const;                                                                                                  002000
+     21 end-pr;                                                                                                              002100
+     22 dcl-pr named extpgm('SQL072Q');                                                                                      002200
+     23   id int(10) const;                                                                                                  002300
+     24 end-pr;                                                                                                              002400
+     25 dcl-pr qcmdexc extpgm('QCMDEXC');                                                                                    002500
+     26   cmd char(100) const;                                                                                               002600
+     27   len packed(15:5) const;                                                                                            002700
+     28 end-pr;                                                                                                              002800
+     29 dcl-s n int(10);                                                                                                     002900
+     30 // The end of an activation group commits its changes when it ends                                                   003000
+     31 // normally and rolls them back when it ends abnormally.                                                             003100
+     32        /SET CCSID(*CHAR:*JOBRUNMIX)                                                                                  003100
+     33        // SQL COMMUNICATION AREA                                                //SQL                                003100
+     34        DCL-DS SQLCA;                                                            //SQL                                003100
+     35          SQLCAID CHAR(8) INZ(X'0000000000000000');                              //SQL                                003100
+     36           SQLAID CHAR(8) OVERLAY(SQLCAID);                                      //SQL                                003100
+     37          SQLCABC INT(10);                                                       //SQL                                003100
+     38           SQLABC BINDEC(9) OVERLAY(SQLCABC);                                    //SQL                                003100
+     39          SQLCODE INT(10);                                                       //SQL                                003100
+     40           SQLCOD BINDEC(9) OVERLAY(SQLCODE);                                    //SQL                                003100
+     41          SQLERRML INT(5);                                                       //SQL                                003100
+     42           SQLERL BINDEC(4) OVERLAY(SQLERRML);                                   //SQL                                003100
+     43          SQLERRMC CHAR(70);                                                     //SQL                                003100
+     44           SQLERM CHAR(70) OVERLAY(SQLERRMC);                                    //SQL                                003100
+     45          SQLERRP CHAR(8);                                                       //SQL                                003100
+     46           SQLERP CHAR(8) OVERLAY(SQLERRP);                                      //SQL                                003100
+     47          SQLERR CHAR(24);                                                       //SQL                                003100
+     48           SQLER1 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                003100
+     49           SQLER2 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                003100
+     50           SQLER3 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                003100
+     51           SQLER4 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                003100
+     52           SQLER5 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                003100
+     53           SQLER6 BINDEC(9) OVERLAY(SQLERR:*NEXT);                               //SQL                                003100
+     54           SQLERRD INT(10) DIM(6) OVERLAY(SQLERR);                               //SQL                                003100
+     55          SQLWRN CHAR(11);                                                       //SQL                                003100
+     56           SQLWN0 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     57           SQLWN1 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     58           SQLWN2 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     59           SQLWN3 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     60           SQLWN4 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     61           SQLWN5 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     62           SQLWN6 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     63           SQLWN7 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     64           SQLWN8 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     65           SQLWN9 CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     66           SQLWNA CHAR(1) OVERLAY(SQLWRN:*NEXT);                                 //SQL                                003100
+     67           SQLWARN CHAR(1) DIM(11) OVERLAY(SQLWRN);                              //SQL                                003100
+     68          SQLSTATE CHAR(5);                                                      //SQL                                003100
+     69           SQLSTT CHAR(5) OVERLAY(SQLSTATE);                                     //SQL                                003100
+     70        END-DS SQLCA;                                                            //SQL                                003100
+     71        DCL-PR SQLROUTE_CALL EXTPGM(SQLROUTE);                                   //SQL                                003100
+1{heading} page 4
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+     72          CA LIKEDS(SQLCA);                                                      //SQL                                003100
+     73          *N BINDEC(4) OPTIONS(*NOPASS);                                         //SQL                                003100
+     74          *N CHAR(1) OPTIONS(*NOPASS);                                           //SQL                                003100
+     75        END-PR SQLROUTE_CALL;                                                    //SQL                                003100
+     76        DCL-PR SQLOPEN_CALL EXTPGM(SQLOPEN);                                     //SQL                                003100
+     77          CA LIKEDS(SQLCA);                                                      //SQL                                003100
+     78          *N BINDEC(4);                                                          //SQL                                003100
+     79        END-PR SQLOPEN_CALL;                                                     //SQL                                003100
+     80        DCL-PR SQLCLSE_CALL EXTPGM(SQLCLSE);                                     //SQL                                003100
+     81          CA LIKEDS(SQLCA);                                                      //SQL                                003100
+     82          *N BINDEC(4);                                                          //SQL                                003100
+     83        END-PR SQLCLSE_CALL;                                                     //SQL                                003100
+     84        DCL-PR SQLCMIT_CALL EXTPGM(SQLCMIT);                                     //SQL                                003100
+     85          CA LIKEDS(SQLCA);                                                      //SQL                                003100
+     86          *N BINDEC(4);                                                          //SQL                                003100
+     87        END-PR SQLCMIT_CALL;                                                     //SQL                                003100
+     88        /RESTORE CCSID(*CHAR)                                                                                         003100
+     89        DCL-C SQLROUTE CONST('QSYS/QSQROUTE');                                   //SQL                                003100
+     90        DCL-C SQLOPEN CONST('QSYS/QSQROUTE');                                    //SQL                                003100
+     91        DCL-C SQLCLSE CONST('QSYS/QSQLCLSE');                                    //SQL                                003100
+     92        DCL-C SQLCMIT CONST('QSYS/QSQLCMIT');                                    //SQL                                003100
+     93        DCL-C SQFRD CONST(2);                                                    //SQL                                003100
+     94        DCL-C SQFCRT CONST(8);                                                   //SQL                                003100
+     95        DCL-C SQFOVR CONST(16);                                                  //SQL                                003100
+     96        DCL-C SQFAPP CONST(32);                                                  //SQL                                003100
+     97 **END-FREE                                                                                                           003300
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+     98 D                 DS                                                       SELECT                                    003300
+     99 D  SQL_00000              1      2B 0 INZ(128)                             length of header                          003300
+    100 D  SQL_00001              3      4B 0 INZ(1)                               statement number                          003300
+    101 D  SQL_00002              5      8U 0 INZ(0)                               invocation mark                           003300
+    102 D  SQL_00003              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              003300
+    103 D  SQL_00004             10    128A   CCSID(*JOBRUNMIX)                    end of header                             003300
+    104 D  SQL_00005            129    132I 0                                      N                                         003300
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    105 **FREE                                                                                                               003300
+    106 **END-FREE                                                                                                           003800
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    107 D                 DS                                                       SELECT                                    003800
+    108 D  SQL_00006              1      2B 0 INZ(128)                             length of header                          003800
+    109 D  SQL_00007              3      4B 0 INZ(2)                               statement number                          003800
+    110 D  SQL_00008              5      8U 0 INZ(0)                               invocation mark                           003800
+    111 D  SQL_00009              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              003800
+    112 D  SQL_00010             10    128A   CCSID(*JOBRUNMIX)                    end of header                             003800
+    113 D  SQL_00011            129    132I 0                                      N                                         003800
+-
+1{heading} page 5
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    114 **FREE                                                                                                               003800
+    115 **END-FREE                                                                                                           004300
+-Line   <---------------------- Source Specifications ----------------------------><---- Comments ----> Do  Page  Change Src Seq
+ Number ....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10 Num Line  Date   Id  Number
+    116 D                 DS                                                       SELECT                                    004300
+    117 D  SQL_00012              1      2B 0 INZ(128)                             length of header                          004300
+    118 D  SQL_00013              3      4B 0 INZ(3)                               statement number                          004300
+    119 D  SQL_00014              5      8U 0 INZ(0)                               invocation mark                           004300
+    120 D  SQL_00015              9      9A   INZ('0') CCSID(*JOBRUNMIX)           data is okay                              004300
+    121 D  SQL_00016             10    128A   CCSID(*JOBRUNMIX)                    end of header                             004300
+    122 D  SQL_00017            129    132I 0                                      N                                         004300
+-Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    123 **FREE                                                                                                               004300
+ *RNF2318 00     17 001700  Overflow indicator *INOA is assigned to PRINTER file
+                            QSYSPRT.
+-   124 newgrp(10);                                                                                                          003200
+    125 //*exec sql select count(*) into :n from EMPT where ID >= 10;                                                        003300
+    126           SQLER6 = -4;                                                          //SQL 1                              003300
+    127           SQLROUTE_CALL(                                                        //SQL                                003300
+    128                SQLCA                                                            //SQL                                003300
+    129              : SQL_00000                                                        //SQL                                003300
+    130           );                                                                    //SQL                                003300
+    131           IF SQL_00003 = '1';                                                   //SQL                B01             003300
+    132           EVAL N = SQL_00005;                                                   //SQL                 01             003300
+    133           ENDIF;                                                                //SQL                E01             003300
+    134 line = 'new ' + %char(sqlcode) + ' ' + %char(n);                                                                     003400
+    135 write QSYSPRT line;                                                                                                  003500
+    136 named(11);                                                                                                           003600
+    137 qcmdexc('RCLACTGRP ACTGRP(QSA072)': 100);                                                                            003700
+    138 //*exec sql select count(*) into :n from EMPT where ID >= 10;                                                        003800
+    139           SQLER6 = -4;                                                          //SQL 2                              003800
+    140           SQLROUTE_CALL(                                                        //SQL                                003800
+    141                SQLCA                                                            //SQL                                003800
+    142              : SQL_00006                                                        //SQL                                003800
+    143           );                                                                    //SQL                                003800
+    144           IF SQL_00009 = '1';                                                   //SQL                B01             003800
+    145           EVAL N = SQL_00011;                                                   //SQL                 01             003800
+    146           ENDIF;                                                                //SQL                E01             003800
+    147 line = 'normal ' + %char(sqlcode) + ' ' + %char(n);                                                                  003900
+    148 write QSYSPRT line;                                                                                                  004000
+    149 named(12);                                                                                                           004100
+    150 qcmdexc('RCLACTGRP ACTGRP(QSA072) OPTION(*ABNORMAL)': 100);                                                          004200
+    151 //*exec sql select count(*) into :n from EMPT where ID >= 10;                                                        004300
+    152           SQLER6 = -4;                                                          //SQL 3                              004300
+    153           SQLROUTE_CALL(                                                        //SQL                                004300
+    154                SQLCA                                                            //SQL                                004300
+    155              : SQL_00012                                                        //SQL                                004300
+    156           );                                                                    //SQL                                004300
+    157           IF SQL_00015 = '1';                                                   //SQL                B01             004300
+1{heading} page 6
+0Line   <---------------------- Source Specifications ----------------------------------------------------->  Do  Change Src Seq
+ Number ....+....1....+....2....+....3....+....4....+....5....+....6....+....7....+....8....+....9....+...10  Num Date   Id  Number
+    158           EVAL N = SQL_00017;                                                   //SQL                 01             004300
+    159           ENDIF;                                                                //SQL                E01             004300
+    160 line = 'abnormal ' + %char(sqlcode) + ' ' + %char(n);                                                                004400
+    161 write QSYSPRT line;                                                                                                  004500
+    162 //*exec sql delete from EMPT where ID >= 10;                                                                         004600
+    163           SQLER6 = 4;                                                           //SQL                                004600
+    164           SQLROUTE_CALL(                                                        //SQL                                004600
+    165                SQLCA                                                            //SQL                                004600
+    166           );                                                                    //SQL                                004600
+    167 *inlr = *on;                                                                                                         004700
+0       * * * * *   E N D   O F   S O U R C E   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 7
+0          A d d i t i o n a l   D i a g n o s t i c   M e s s a g e s
+0 Msg id  Sv Number Seq     Message text
+0 * * * * *   E N D   O F   A D D I T I O N A L   D I A G N O S T I C   M E S S A G E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 8
+0                          C r o s s   R e f e r e n c e
+0      File and Record References:
+0         File              Device             References (D=Defined)
+            Record
+          QSYSPRT           PRINTER                17D    135     148     161
+0      Global Field References:
+0         Field             Attributes         References (D=Defined M=Modified)
+          *INLR             N(1)                  167M
+          LINE              DS(132)                18D    134M    135     147M
+                                                  148     160M    161
+          N                 I(10,0)                29D    132M    134     145M
+                                                  147     158M    160
+          NAMED             PROTOTYPE              22D    136M    149M
+          NEWGRP            PROTOTYPE              19D    124M
+          QCMDEXC           PROTOTYPE              25D    137M    150M
+ *RNF7031 SQFAPP            CONST                  96D
+ *RNF7031 SQFCRT            CONST                  94D
+ *RNF7031 SQFOVR            CONST                  95D
+ *RNF7031 SQFRD             CONST                  93D
+          SQL_00000         B(4,0)                 99D    129
+ *RNF7031 SQL_00001         B(4,0)                100D
+ *RNF7031 SQL_00002         U(10,0)               101D
+          SQL_00003         A(1)                  102D    131
+ *RNF7031 SQL_00004         A(119)                103D
+          SQL_00005         I(10,0)               104D    132
+          SQL_00006         B(4,0)                108D    142
+ *RNF7031 SQL_00007         B(4,0)                109D
+ *RNF7031 SQL_00008         U(10,0)               110D
+          SQL_00009         A(1)                  111D    144
+ *RNF7031 SQL_00010         A(119)                112D
+          SQL_00011         I(10,0)               113D    145
+          SQL_00012         B(4,0)                117D    155
+ *RNF7031 SQL_00013         B(4,0)                118D
+ *RNF7031 SQL_00014         U(10,0)               119D
+          SQL_00015         A(1)                  120D    157
+ *RNF7031 SQL_00016         A(119)                121D
+          SQL_00017         I(10,0)               122D    158
+ *RNF7031 SQLABC            B(9,0)                 38D
+ *RNF7031 SQLAID            A(8)                   36D
+          SQLCA             DS(136)                34D     72      77      81
+                                                   85     128     141     154
+                                                  165
+          SQLCABC           I(10,0)                37D     38
+          SQLCAID           A(8)                   35D     36
+          SQLCLSE           CONST                  80      91D
+ *RNF7031 SQLCLSE_CALL      PROTOTYPE              80D
+          SQLCMIT           CONST                  84      92D
+ *RNF7031 SQLCMIT_CALL      PROTOTYPE              84D
+ *RNF7031 SQLCOD            B(9,0)                 40D
+          SQLCODE           I(10,0)                39D     40     134     147
+                                                  160
+ *RNF7031 SQLERL            B(4,0)                 42D
+ *RNF7031 SQLERM            A(70)                  44D
+ *RNF7031 SQLERP            A(8)                   46D
+1{heading} page 9
+0         SQLERR            A(24)                  47D     48      49      50
+                                                   51      52      53      54
+ *RNF7031 SQLERRD(6)        I(10,0)                54D
+          SQLERRMC          A(70)                  43D     44
+          SQLERRML          I(5,0)                 41D     42
+          SQLERRP           A(8)                   45D     46
+ *RNF7031 SQLER1            B(9,0)                 48D
+ *RNF7031 SQLER2            B(9,0)                 49D
+ *RNF7031 SQLER3            B(9,0)                 50D
+ *RNF7031 SQLER4            B(9,0)                 51D
+ *RNF7031 SQLER5            B(9,0)                 52D
+          SQLER6            B(9,0)                 53D    126M    139M    152M
+                                                  163M
+          SQLOPEN           CONST                  76      90D
+ *RNF7031 SQLOPEN_CALL      PROTOTYPE              76D
+          SQLROUTE          CONST                  71      89D
+          SQLROUTE_CALL     PROTOTYPE              71D    127M    140M    153M
+                                                  164M
+          SQLSTATE          A(5)                   68D     69
+ *RNF7031 SQLSTT            A(5)                   69D
+ *RNF7031 SQLWARN(11)       A(1)                   67D
+ *RNF7031 SQLWNA            A(1)                   66D
+ *RNF7031 SQLWN0            A(1)                   56D
+ *RNF7031 SQLWN1            A(1)                   57D
+ *RNF7031 SQLWN2            A(1)                   58D
+ *RNF7031 SQLWN3            A(1)                   59D
+ *RNF7031 SQLWN4            A(1)                   60D
+ *RNF7031 SQLWN5            A(1)                   61D
+ *RNF7031 SQLWN6            A(1)                   62D
+ *RNF7031 SQLWN7            A(1)                   63D
+ *RNF7031 SQLWN8            A(1)                   64D
+ *RNF7031 SQLWN9            A(1)                   65D
+          SQLWRN            A(11)                  55D     56      57      58
+                                                   59      60      61      62
+                                                   63      64      65      66
+                                                   67
+0      Indicator References:
+0         Indicator                            References (D=Defined M=Modified)
+          LR                                      167M
+0       * * * * *   E N D   O F   C R O S S   R E F E R E N C E   * * * * *
+-
+-
+-
+-
+-
+1{heading} page 10
+0                      E x t e r n a l   R e f e r e n c e s
+0      Statically bound procedures:
+          Procedure                            References
+          No references in the source.
+0      Imported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0      Exported fields:
+          Field             Attributes         Defined
+          No references in the source.
+0   * * * * *   E N D   O F   E X T E R N A L   R E F E R E N C E S   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 11
+0                          M e s s a g e   S u m m a r y
+0 Msg id  Sv Number Message text
+ *RNF2318 00      1 No overflow indicator is specified; indicator assigned and
+                    automatic skip to 06 generated.
+ *RNF3530 00      1 Data structure has no valid subfields.
+ *RNF7031 00     41 The name or indicator is not referenced.
+0       * * * * *   E N D   O F   M E S S A G E   S U M M A R Y   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+1{heading} page 12
+0                            F i n a l   S u m m a r y
+0  Message Totals:
+0    Information  (00) . . . . . . . :       43
+     Warning      (10) . . . . . . . :        0
+     Error        (20) . . . . . . . :        0
+     Severe Error (30+)  . . . . . . :        0
+     ---------------------------------  -------
+     Total . . . . . . . . . . . . . :       43
+-  Source Totals:
+0    Records . . . . . . . . . . . . :      167
+     Specifications  . . . . . . . . :      137
+     Data records  . . . . . . . . . :        0
+     Comments  . . . . . . . . . . . :       21
+0         * * * * *   E N D   O F   F I N A L   S U M M A R Y   * * * * *
+ Program SQL072 placed in library {lib}. 00 highest severity. Created on dd-dd-dd at tt:tt:tt.
+           * * * * *   E N D   O F   C O M P I L A T I O N   * * * * *
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-

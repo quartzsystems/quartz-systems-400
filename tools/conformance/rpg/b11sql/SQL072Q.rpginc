@@ -1,0 +1,8 @@
+**FREE
+ctl-opt dftactgrp(*no) actgrp('QSA072');
+dcl-pi *n;
+  id int(10) const;
+end-pi;
+// A change left uncommitted in a named activation group.
+exec sql insert into EMPT (ID, NAME) values (:id, 'Named');
+*inlr = *on;

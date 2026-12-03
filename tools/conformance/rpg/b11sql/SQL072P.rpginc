@@ -1,0 +1,8 @@
+**FREE
+ctl-opt dftactgrp(*no) actgrp(*new);
+dcl-pi *n;
+  id int(10) const;
+end-pi;
+// A change left uncommitted when the program returns.
+exec sql insert into EMPT (ID, NAME) values (:id, 'New');
+*inlr = *on;

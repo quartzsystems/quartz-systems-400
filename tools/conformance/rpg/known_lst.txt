@@ -120,3 +120,6 @@ SQL064 listing: IBM leaves the SELECT INTO with an indicator array element out o
 SQL065 listing: the cross-reference gives a LOB column its buffer's type (CHARACTER(32)), not its SQL type (BLOB(2048)): the external description carries no SQL type yet
 DSP024 *IN03 is set only by the display file's CA03 and never used: IBM's cross-reference marks it RNF7031, ours does not tell an indicator a display file sets from one a calculation sets
 SQL067 BEGIN/END DECLARE SECTION in RPG: SQL0084 on pub400, accepted and ignored here (kept so by decision)
+SQL068 listing: the generated date and time fields take the job's format where IBM's take DATFMT and TIMFMT (as SQL061)
+SQL073 listing: IBM numbers SET OPTION's statements and puts an input's indicator after its variable in the generated structure
+SQL071 listing: the cross-reference looks up unqualified tables in the library list, not in DFTRDBCOL's schema
