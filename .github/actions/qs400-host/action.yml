@@ -30,6 +30,12 @@ runs:
         sudo udevadm trigger --name-match=kvm
         ls -l /dev/kvm
 
+    - name: Low ports for the harness
+      shell: bash
+      run: |
+        # The SNMP steps (211-218) receive traps on the host's UDP 162.
+        sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
+
     - name: Packages
       shell: bash
       run: |

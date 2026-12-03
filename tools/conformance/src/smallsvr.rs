@@ -88,7 +88,7 @@ fn lpr(port: u16, queue: &str) -> Result<String, String> {
 
 /// Forward a fresh host UDP port to the guest's `guest` port.
 #[cfg(unix)]
-fn forward_udp(suite: &Suite, guest: u16) -> Result<u16, String> {
+pub(crate) fn forward_udp(suite: &Suite, guest: u16) -> Result<u16, String> {
     let port = std::net::UdpSocket::bind("127.0.0.1:0")
         .and_then(|l| l.local_addr())
         .map(|a| a.port())
@@ -104,7 +104,7 @@ fn forward_udp(suite: &Suite, guest: u16) -> Result<u16, String> {
 }
 
 #[cfg(not(unix))]
-fn forward_udp(_: &Suite, _: u16) -> Result<u16, String> {
+pub(crate) fn forward_udp(_: &Suite, _: u16) -> Result<u16, String> {
     Err("QMP needs a Unix host".into())
 }
 

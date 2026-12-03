@@ -94,6 +94,7 @@ mod servers;
 mod service;
 mod slowreq;
 mod smallsvr;
+mod snmpstep;
 pub mod soak;
 pub mod sql;
 mod sqlqemu;

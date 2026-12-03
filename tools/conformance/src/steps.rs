@@ -129,6 +129,8 @@ pub struct Suite {
     pub(crate) nfs: std::cell::RefCell<crate::nfsstep::State>,
     /// What the directory server steps set up (`dirsrvstep`).
     pub(crate) dir: std::cell::RefCell<crate::dirsrvstep::State>,
+    /// What the SNMP steps set up (`snmpstep`).
+    pub(crate) snmp: std::cell::RefCell<crate::snmpstep::State>,
 }
 
 // The steps share one signature so `step` can take them as fn pointers.
@@ -208,6 +210,7 @@ impl Suite {
             tn_port: std::cell::Cell::new(None),
             nfs: std::cell::RefCell::default(),
             dir: std::cell::RefCell::default(),
+            snmp: std::cell::RefCell::default(),
         })
     }
 
@@ -777,6 +780,19 @@ impl Suite {
             Self::dir_admin_pages,
         )?);
         reports.push(self.step(&mut s, "194 directory server bench", Self::dir_bench)?);
+        reports.push(self.step(&mut s, "211 SNMP agent start", Self::snmp_start)?);
+        reports.push(self.step(&mut s, "212 SNMP snmptest", Self::snmp_snmptest)?);
+        reports.push(self.step(&mut s, "213 SNMP set kept", Self::snmp_set_kept)?);
+        reports.push(self.step(&mut s, "214 SNMP traps and trap manager", Self::snmp_traps)?);
+        reports.push(self.step(
+            &mut s,
+            "215 SNMP QTOMEAPI and QSH tools",
+            Self::snmp_guest_tools,
+        )?);
+        reports.push(self.step(&mut s, "216 SNMP Navigator and QAP", Self::snmp_admin_pages)?);
+        reports.push(self.step(&mut s, "218 SNMP bench", Self::snmp_bench)?);
+        // Last: it ends the agent.
+        reports.push(self.step(&mut s, "217 SNMP ports, QSSECCHK and end", Self::snmp_end)?);
         reports.push(self.step(&mut s, "108 job accounting", Self::job_accounting)?);
         reports.push(self.step(&mut s, "200 slow storage request", Self::slow_request)?);
         reports.push(self.step(&mut s, "140 storage thresholds", Self::storage_limits)?);

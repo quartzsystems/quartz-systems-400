@@ -45,6 +45,9 @@
 //! Step 199 (with Navigator's pages, `dirsrvstep`), the `Dirsrv` service
 //! as `QSECOFR` and `QAPTEST`: see `dirsrv.rs`.
 //!
+//! Step 216 (with Navigator's pages, `snmpstep`), the `Snmp` service as
+//! `QSECOFR` and `QAPTEST`: see `snmp.rs`.
+//!
 //! Step 93, the `Messages` service and the spool watches as `QAPTEST`
 //! and `QAPTEST2`: see `messages.rs`.
 //!
@@ -58,6 +61,7 @@ mod dirsrv;
 mod ifs;
 mod manage;
 mod messages;
+mod snmp;
 mod sql;
 
 use std::time::{Duration, Instant};
@@ -475,6 +479,26 @@ impl Suite {
         let mut sec = srv.open()?;
         sec.sign_on("QSECOFR", crate::phase5::SECOFR_PASSWORD)?;
         let r = dirsrv::run(&mut a, &mut sec).map_err(|e| format!("DIRSRV: {e}"));
+        let _ = a.call(Op::SignOff, &());
+        let _ = sec.call(Op::SignOff, &());
+        expect(s, "ENDTCPSVR SERVER(*QAP)", &["TCP1A0A"])?;
+        r.map_err(|e| with_history(s, &e))
+    }
+
+    /// Step 216's QAP half: `snmp.rs`, against the agent step 211 set up.
+    pub(crate) fn qap_snmp(&self, s: &mut Session) -> Result<String, String> {
+        let mut srv = setup(self, s)?;
+        let mut a = srv.open()?;
+        a.sign_on(USER, PASSWORD)?;
+        let mut sec = srv.open()?;
+        sec.sign_on("QSECOFR", crate::phase5::SECOFR_PASSWORD)?;
+        let r = snmp::run(
+            &mut a,
+            &mut sec,
+            crate::snmpstep::CONTACT,
+            crate::snmpstep::INFORM_USER,
+        )
+        .map_err(|e| format!("SNMP: {e}"));
         let _ = a.call(Op::SignOff, &());
         let _ = sec.call(Op::SignOff, &());
         expect(s, "ENDTCPSVR SERVER(*QAP)", &["TCP1A0A"])?;
