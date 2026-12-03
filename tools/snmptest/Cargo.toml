@@ -1,0 +1,52 @@
+# Outside the workspace (the root Cargo.toml's `exclude`), with its own
+# Cargo.lock: the manager's wire code comes from crates by other authors than
+# the agent, and nothing of `net/snmp` (or any workspace crate) reaches it.
+# `cargo run -p build -- deny` checks this graph.
+[package]
+name = "snmptest"
+description = "An SNMP test manager for QS/400's agent, written apart from the agent, and its scenarios"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.98"
+publish = false
+
+[[bin]]
+name = "snmptest"
+path = "src/main.rs"
+
+[dependencies]
+# BER and the SNMP message types (MIT/Apache-2.0, the rasn authors): v1, v2c,
+# v3 messages, the PDUs, the SMI values, the USM parameters.
+rasn = "=0.30.0"
+rasn-snmp = "=0.30.0"
+rasn-smi = "=0.30.0"
+# RustCrypto (MIT/Apache-2.0): the USM's hashes, HMACs and ciphers. CBC and
+# CFB are written by hand over the block ciphers (src/usm/privacy.rs).
+md-5 = "=0.11.0"
+sha1 = "=0.11.0"
+sha2 = "=0.11.0"
+hmac = "=0.13.0"
+des = "=0.9.0"
+aes = "=0.9.3"
+thiserror = "=2.0.21"
+
+# The workspace's lints, repeated (an excluded crate cannot inherit them).
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+many_single_char_names = "allow"
+similar_names = "allow"
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+implicit_hasher = "allow"
+type_complexity = "allow"
