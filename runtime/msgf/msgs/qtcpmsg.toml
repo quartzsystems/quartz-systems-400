@@ -1118,3 +1118,451 @@ sev = 40
 text = "The TELNET client failed. Reason &1."
 help = "The client could not go on with the connection; the reason says why."
 vars = ["*BIN 4"]
+
+# --- SNMP (docs/SNMP.md): the agent, the configuration commands, the trap
+# manager and the manager APIs. IDs, severities and substitution layouts
+# are the primary's (tools/conformance/oracle/snmp/messages.txt); every
+# text is ours. TCP1500, TCP54A4 and TCP6538 were read beside them; what
+# IBM sends them for was not recorded, so their texts say what QS/400
+# sends them for.
+
+[[msg]]
+id = "TCP4001"
+sev = 40
+text = "The SNMP configuration could not be read or written."
+help = "QUSRSYS/QATOSCFG, the file the SNMP configuration is kept in, could not be used, or its records are damaged. Nothing was changed. The messages before this one say why; restore QUSRSYS/QATOSCFG from QATOSCFGBK or a save if it is damaged."
+vars = []
+
+[[msg]]
+id = "TCP4002"
+sev = 30
+text = "Internet address &3 is not valid."
+help = "A manager's or trap manager's address is an IPv4 address in dotted form (192.0.2.1) or an IPv6 address (2001:db8::1). Host names are not taken."
+vars = ["*CHAR 4", "*CHAR 15", "*CHAR 45"]
+
+[[msg]]
+id = "TCP4003"
+sev = 20
+text = "A community name is required."
+help = "Type the community's name. It is up to 255 characters; case matters."
+vars = []
+
+[[msg]]
+id = "TCP4004"
+sev = 30
+text = "Community name &2 is not valid."
+help = "A community name is 1 to 255 characters the system's character set holds. With ASCIICOM(*YES) every character must be printable ASCII, since the name is compared as its ASCII bytes."
+vars = ["*CHAR 4", "*CHAR 257"]
+
+[[msg]]
+id = "TCP4005"
+sev = 30
+text = "System contact &2 is not valid."
+help = "The agent answers the contact as a display string: up to 255 printable ASCII characters."
+vars = ["*CHAR 4", "*CHAR 255"]
+
+[[msg]]
+id = "TCP4006"
+sev = 30
+text = "System location &2 is not valid."
+help = "The agent answers the location as a display string: up to 255 printable ASCII characters."
+vars = ["*CHAR 4", "*CHAR 255"]
+
+[[msg]]
+id = "TCP4007"
+sev = 30
+text = "Address mask &3 is not valid."
+help = "A mask is an address of the same family as the address it goes with (255.255.255.0 for IPv4, ffff:ffff:ffff:ffff:: for IPv6) or a prefix length: 0 to 32 for IPv4, 0 to 128 for IPv6."
+vars = ["*CHAR 4", "*CHAR 15", "*CHAR 45"]
+
+[[msg]]
+id = "TCP4008"
+sev = 30
+text = "Community &1 already exists."
+help = "A community with this name and this ASCIICOM value is defined. Change it with CHGCOMSNMP, or remove it with RMVCOMSNMP first."
+vars = ["*CHAR 257", "*CHAR 4", "*CHAR 4", "*CHAR 4"]
+
+[[msg]]
+id = "TCP4009"
+sev = 30
+text = "Community &1 does not exist."
+help = "No community has this name with this ASCIICOM value. Case matters in the name. Option 2 of CFGTCPSNMP lists the communities."
+vars = ["*CHAR 257", "*CHAR 4"]
+
+[[msg]]
+id = "TCP400B"
+sev = 30
+text = "The SNMP agent is already active."
+help = "STRTCPSVR SERVER(*SNMP) was run while the agent's jobs were running. Nothing was started; a configuration change reaches the running agent by itself."
+vars = []
+
+[[msg]]
+id = "TCP400C"
+sev = 30
+text = "The SNMP agent is not active or is ending."
+help = "ENDTCPSVR SERVER(*SNMP) was run while the agent's jobs were not running, or while they were already ending."
+vars = []
+
+[[msg]]
+id = "TCP400D"
+sev = 0
+text = "(No communities defined)"
+help = "The SNMP configuration has no community. Add one with option 1 or with ADDCOMSNMP."
+vars = []
+
+[[msg]]
+id = "TCP400E"
+sev = 30
+text = "Address &3 is listed more than once."
+help = "Each manager address and mask is given once."
+vars = ["*CHAR 4", "*CHAR 15", "*CHAR 45"]
+
+[[msg]]
+id = "TCP400F"
+sev = 50
+text = "SNMP user &1 may not reach object &2."
+help = "The VACM rules (ADDVACSNMP, CHGVACSNMP) leave the object out of the user's view for the request it made. The agent answered without the object."
+vars = ["*CHAR 34", "*CHAR 128"]
+
+[[msg]]
+id = "TCP4010"
+sev = 50
+text = "The SNMP agent failed in &1: &2."
+help = "The agent could not go on with a request or with its own work; the function and the reason are given. Report it with the job log if it repeats."
+vars = ["*CHAR 11", "*CHAR 80"]
+
+[[msg]]
+id = "TCP4011"
+sev = 50
+text = "The SNMP agent ended because of an error."
+help = "The agent's job ended without ENDTCPSVR. The job log of QTMSNMP says why. Start it again with STRTCPSVR SERVER(*SNMP)."
+vars = []
+
+[[msg]]
+id = "TCP4012"
+sev = 20
+text = "The SNMP agent could not receive a request."
+help = "A request on UDP port 161 could not be read. The agent goes on with the next one."
+vars = []
+
+[[msg]]
+id = "TCP4013"
+sev = 20
+text = "The SNMP agent could not send a response."
+help = "An answer could not be sent to the manager that asked. The manager may ask again."
+vars = []
+
+[[msg]]
+id = "TCP4014"
+sev = 50
+text = "The SNMP agent could not get the TCP/IP configuration."
+help = "The agent needs the TCP/IP configuration to answer the interface and address tables. Check that TCP/IP is active."
+vars = []
+
+[[msg]]
+id = "TCP4015"
+sev = 0
+text = "MIB object &1 (&2) was set from &3 to &4."
+help = "A manager set the object with an SNMP set request. LOGSET(*YES) also writes an entry to the SNMP log."
+vars = ["*CHAR 100", "*CHAR 200", "*CHAR 300", "*CHAR 300"]
+
+[[msg]]
+id = "TCP4016"
+sev = 0
+text = "SNMP trap &1 was sent."
+help = "The agent sent a trap to the trap managers CHGSNMPA TRPMGR names."
+vars = ["*CHAR 22"]
+
+[[msg]]
+id = "TCP4017"
+sev = 20
+text = "The SNMP agent's address was set to its default."
+help = "The address the agent was to use is not on an active interface, so it answers on every interface."
+vars = ["*CHAR 4"]
+
+[[msg]]
+id = "TCP4018"
+sev = 50
+text = "SNMPv3 authentication failed for a request from &3."
+help = "A request came with a user the agent does not know, a key that does not check, or a time outside the window. The protocols the request named are given. With SNDAUTTRP(*YES) the agent also sends an authenticationFailure trap."
+vars = ["*CHAR 15", "*CHAR 15", "*CHAR 45"]
+
+[[msg]]
+id = "TCP4019"
+sev = 30
+text = "Default subagent timeout &1 is more than the maximum &2."
+help = "DFTTIMEOUT may not be more than MAXTIMEOUT. Raise MAXTIMEOUT or lower DFTTIMEOUT."
+vars = ["*BIN 2", "*BIN 2"]
+
+[[msg]]
+id = "TCP401A"
+sev = 30
+text = "An authentication password is required for user &1."
+help = "The user has an authentication protocol, so AUTPWD is required: a password of at least 8 characters, or with KEYTYPE(*LOCALIZED) the localized key in hexadecimal. CHGUSRSNMP needs it again when AUTPCL changes."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP401B"
+sev = 30
+text = "A privacy password is required for user &1."
+help = "The user has a privacy protocol, so PVYPWD is required: a password of at least 8 characters, or with KEYTYPE(*LOCALIZED) the localized key in hexadecimal. CHGUSRSNMP needs it again when AUTPCL or PVYPCL changes."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP401C"
+sev = 30
+text = "User &1 cannot have privacy without authentication."
+help = "SNMPv3 encrypts only messages that are also authenticated. Give an authentication protocol, or PVYPCL(*NONE)."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP401D"
+sev = 0
+text = "User &1 has the same authentication and privacy password."
+help = "The user was kept. Two different passwords are safer: one key known does not give the other."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP401E"
+sev = 40
+text = "The SNMP engine boots count is at its maximum."
+help = "The count reached 2147483647, after which SNMPv3 timeliness cannot be kept, so the agent does not start. Set a new engine identifier with CHGSNMPA SNMPENGID, or the count with SNMPENGB, and give the users' keys again."
+vars = []
+
+[[msg]]
+id = "TCP401F"
+sev = 0
+text = "The SNMP configuration was changed."
+help = "The change is kept in QUSRSYS/QATOSCFG. A running agent takes it within a second."
+vars = []
+
+[[msg]]
+id = "TCP4020"
+sev = 0
+text = "(No SNMPv3 users defined)"
+help = "The SNMP configuration has no SNMPv3 user. Add one with ADDUSRSNMP."
+vars = []
+
+[[msg]]
+id = "TCP4021"
+sev = 20
+text = "A user name is required."
+help = "Type the SNMPv3 user's name: 1 to 32 printable ASCII characters without blanks. Case matters."
+vars = []
+
+[[msg]]
+id = "TCP4022"
+sev = 30
+text = "Trap manager &3 is listed more than once."
+help = "Each trap manager's address, mask and community or user is given once."
+vars = ["*CHAR 4", "*CHAR 15", "*CHAR 45"]
+
+[[msg]]
+id = "TCP4023"
+sev = 30
+text = "SNMPv3 user &1 does not exist."
+help = "No user has this name. Case matters."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP4024"
+sev = 10
+text = "SNMPv3 user &1 added."
+help = "The user is kept in the SNMP configuration, its keys sealed; the passwords are not kept."
+vars = ["*CHAR 34"]
+
+[[msg]]
+id = "TCP4025"
+sev = 10
+text = "SNMPv3 user &1 changed."
+help = "The change is kept in the SNMP configuration. A running agent takes it within a second."
+vars = ["*CHAR 34"]
+
+[[msg]]
+id = "TCP4026"
+sev = 10
+text = "SNMPv3 user &1 removed."
+help = "The user is no longer in the SNMP configuration; requests made as it are refused."
+vars = ["*CHAR 34"]
+
+[[msg]]
+id = "TCP4027"
+sev = 40
+text = "SNMPv3 user &1 not added."
+help = "The messages before this one say why. Nothing was kept."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP4028"
+sev = 40
+text = "SNMPv3 user &1 not changed."
+help = "The messages before this one say why. The user is as it was."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP4029"
+sev = 40
+text = "SNMPv3 user &1 not removed."
+help = "The messages before this one say why. The user is as it was."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP402A"
+sev = 30
+text = "User &1 has no authentication protocol: no authentication password is taken."
+help = "With AUTPCL(*NONE) leave AUTPWD out."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP402B"
+sev = 30
+text = "User &1 has no privacy protocol: no privacy password is taken."
+help = "With PVYPCL(*NONE) leave PVYPWD out."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP402C"
+sev = 30
+text = "SNMPv3 user &1 already exists."
+help = "Change it with CHGUSRSNMP, or remove it with RMVUSRSNMP first."
+vars = ["*CHAR 32"]
+
+[[msg]]
+id = "TCP402D"
+sev = 30
+text = "The value of &1 is not valid. Reason &2."
+help = "Reasons: 0001, not 10 to 64 hexadecimal digits; 0002, a user name longer than 32 characters or not printable ASCII without blanks; 0003, a localized key not hexadecimal of its protocol's length; 0004, a password shorter than 8 characters; 0005, an object identifier not valid; 0006, the VACM rule exists already; 0007, no such VACM rule; 0008, a value listed twice, or too many values; 0009, no SNMPv3 user of that name, or a user a trap manager still names; 0011, text that is not printable ASCII."
+vars = ["*CHAR 10", "*CHAR 4"]
+
+[[msg]]
+id = "TCP4030"
+sev = 30
+text = "The subagent connection could not be opened. Return code &1."
+help = "The agent and its subagent talk over a local connection; it could not be made. The subagent's data is not answered until it is."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "TCP4031"
+sev = 20
+text = "The subagent connection could not be used. Return code &1."
+help = "A request or an answer between the agent and its subagent was lost. The manager gets no answer for it and may ask again."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "TCP4032"
+sev = 10
+text = "The subagent connection could not be closed. Return code &1."
+help = "The connection is dropped when the job ends."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "TCP4033"
+sev = 20
+text = "The SNMP agent could not end cleanly. Return code &1."
+help = "The agent's job ended, but not all it held was let go in order."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "TCP4034"
+sev = 50
+text = "The SNMP agent failed: codes &1, &2, &3."
+help = "An internal error ended the agent. Report it with the job log of QTMSNMP."
+vars = ["*BIN 2", "*BIN 2", "*BIN 2"]
+
+[[msg]]
+id = "TCP4040"
+sev = 20
+text = "Subagent &1 could not be started. Return code &2."
+help = "The agent goes on without it; the objects the subagent answers are not answered."
+vars = ["*CHAR 4", "*BIN 4"]
+
+[[msg]]
+id = "TCP4041"
+sev = 20
+text = "Subagent &1 in job &3/&2 could not be reached. Return code &5."
+help = "The subagent did not answer within MAXTIMEOUT. The manager's request got an error for its objects."
+vars = ["*CHAR 4", "*CHAR 10", "*CHAR 10", "*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "TCP4051"
+sev = 0
+text = "Community &1 added."
+help = "The community is kept in the SNMP configuration. A running agent takes it within a second."
+vars = ["*CHAR 257", "*CHAR 4", "*BIN 2", "*CHAR 1"]
+
+[[msg]]
+id = "TCP4052"
+sev = 0
+text = "Community &1 changed."
+help = "The change is kept in the SNMP configuration. A running agent takes it within a second."
+vars = ["*CHAR 257", "*CHAR 4", "*BIN 2", "*CHAR 1"]
+
+[[msg]]
+id = "TCP4053"
+sev = 0
+text = "Community &1 removed."
+help = "Requests that name the community are refused from now on."
+vars = ["*CHAR 257", "*CHAR 4", "*BIN 2", "*CHAR 1"]
+
+[[msg]]
+id = "TCP4070"
+sev = 0
+text = "SNMP log journal"
+help = "The text of journal QUSRSYS/QSNMP, which the agent creates when it writes its first log entry."
+vars = []
+
+[[msg]]
+id = "TCP4071"
+sev = 0
+text = "SNMP log journal receiver"
+help = "The text of the receivers of journal QUSRSYS/QSNMP."
+vars = []
+
+[[msg]]
+id = "TCP1500"
+sev = 0
+text = "SNMP request sent."
+help = "The SNMP manager APIs sent the request to the agent named."
+vars = []
+
+[[msg]]
+id = "TCP54A4"
+sev = 30
+text = "SNMP object &1 is not valid."
+help = "The object identifier is not in dotted form, or has more than 128 arcs."
+vars = ["*CHAR 20"]
+
+[[msg]]
+id = "TCP6538"
+sev = 0
+text = "SNMP request answered."
+help = "The agent answered the SNMP manager APIs' request."
+vars = []
+
+[[msg]]
+id = "TCP8478"
+sev = 20
+text = "An SNMP manager API parameter is not valid: parameter &1, value &2."
+help = "The call was not made. Check the parameter against the API's description."
+vars = ["*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "TCP8479"
+sev = 20
+text = "An SNMP manager API failed: return code &1, reason &2."
+help = "The request could not be made or its answer could not be read."
+vars = ["*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "TCP847C"
+sev = 20
+text = "The SNMP agent did not answer. Return code &1."
+help = "No answer came within the time given. Check the agent's address, that it is running, and the community or user."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "TCP847D"
+sev = 20
+text = "The SNMP agent answered with an error. Return code &1."
+help = "The agent refused the request: an object it does not have, a value it does not take, or access the community or user does not give."
+vars = ["*BIN 4"]
