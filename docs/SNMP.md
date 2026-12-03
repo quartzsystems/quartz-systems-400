@@ -386,11 +386,11 @@ not used; 11 `SYSD` is not printable ASCII.
 | No. | Request | What |
 |---|---|---|
 | 1580 | `snmp_config` | the whole configuration the agent runs with, the keys unsealed and localized (and before localization when made from passwords), `*CNTINF` made the contact information's text: only to jobs `QTMSNMP` and `QTMSNMPTRP` running as `QTCP` (others `CPF2189`); with the change counter |
-| 1581 | `snmp_change` | reserved: one change from Navigator or QAP (wave 3) |
+| 1581 | `snmp_change` | reserved, unused: Navigator's and QAP's changes are 1585's `Run` |
 | 1582 | `snmp_boots` | count the engine boots (`SNMPENGB` plus one, kept) and answer the new value: only to `QTMSNMP` as `QTCP`; at 2147483647 it is refused with `TCP401E` |
 | 1583 | `snmp_log` | the log (§7): an entry journaled, `TCP4015`/`TCP4016`/`TCP4018` sent to `QSYSOPR`, the operator messages `msgtrap.conf` names since a mark (§6): only to `QTMSNMP` and `QTMSNMPTRP` as `QTCP` |
 | 1584 | `snmp_host` | the subagent's data: storage, devices, processors, jobs, products, ASPs, SRCs, PTF level (`work/stg/src/snmp_host.rs`, the service's `stgsvc/snmp/host.rs`; only to `QSNMPSA` as `QTCP`) |
-| 1585 | `snmp_admin` | reserved: Navigator's and QAP's reads and changes (wave 3) |
+| 1585 | `snmp_admin` | Navigator's and QAP's reads and changes as the job's user (`work/stg/src/snmpadmin.rs`, the service's `stgsvc/snmp/admin.rs`; §8): `Read` the configuration without keys and the jobs, `Run` a configuration command, `Start` and `End` the agent or the trap manager; `*IOSYSCFG` (`CPF222E`) |
 | 1586 | `snmp_keep` | a `SET` of `sysContact` or `sysLocation` kept as `CHGSNMPA` keeps it (printable ASCII, at most 255, else `TCP4005`), `TCP4015` to `QSYSOPR`; the new change counter: only to `QTMSNMP` as `QTCP` |
 | 1587 | `snmp_mgr` | what `QTOMEAPI` asks (`work/stg/src/snmp_mgr.rs`, the service's `stgsvc/snmpmgr.rs`): `ALWSNMPV3`'s value, and a user's keys localized to the engine ID given (5 to 32 bytes), or that the user is unknown, has `*LOCALIZED` keys, or cannot be opened; to any job (§14) |
 
@@ -718,13 +718,49 @@ name, code and type are from IBM's documentation (`NEEDS-CODY` 2).
   options 1, 2, 4, 5 and F6), the `CMDSNMP`, `CMDCOM`, `CMDTRP` menus, as
   the goldens in `tools/conformance/golden/snmp/`.
 - `NETSTAT` option 3 and `QSYS2.NETSTAT_INFO` show the agent's UDP 161
-  and the trap manager's 162 with the job.
-- Navigator: TCP/IP Servers, SNMP: attributes, communities, users, VACM
-  rules, trap managers, start and end. QAP version 14 (draft): service
-  15 `Snmp` with the same reads and changes.
-- `QSSECCHK`: the `public` community, a community with `OBJACC(*WRITE)`
-  from `*ANY`, v1/v2c allowed while v3 users exist, a user without
-  privacy, `SNDAUTTRP(*NO)`.
+  and the trap manager's 162 with the job: both read the kernel's
+  sockets with their owners (`net/nettools`), and the service names
+  ports 161 and 162 `snmp` and `snmp-trap` from the services table, so
+  nothing of SNMP's own was needed (`net/nettools/src/netstat.rs`'s
+  test `the_snmp_agents_ports_show_with_their_jobs`).
+- The administration interface (request 1585 `snmp_admin`):
+  `snmp::admin::SnmpAdmin` (`read`, `change`, `start`, `end` as a
+  user), `MemAdmin` over a configuration in memory for tests and the
+  fixtures, and `stg::snmpadmin::Remote` over the link. A change crosses
+  as the command (`snmp::admin::Command`: the verb, its keywords, the
+  passwords in fields of their own that its `Debug` hides) and the
+  service runs it through the analyzer to its processing program
+  (`cpp/snmpcmd.rs`), so the checks, messages and `*IOSYSCFG` are the
+  command's; where the escape says only that the command failed
+  (`TCP4027` to `TCP4029`), the diagnostic before it is the refusal.
+  Reads strip every user's keys before the records cross. A start
+  submits `STRTCPSVR SERVER(*SNMP)` or `STRTRPMGR` as the user (job
+  `QTMSNMPSTR`, `QGPL/QDFTJOBD`, job queue `QSYSNOMAX`), after
+  `TCP400B`/`TCP1A08` when it runs already; an end ends `QTMSNMPTRP`,
+  `QSNMPSA` and `QTMSNMP` controlled, after `TCP400C`/`TCP1A09` when
+  nothing runs.
+- Navigator (`net/navigator/src/routes/snmp/`, docs/NAVIGATOR.md):
+  Network, SNMP, tabs Status (the jobs with Start and End, the trap
+  manager's start with `FWDTRP`, the engine), Attributes, Communities,
+  Users, VACM rules and Trap managers (the list and the local trap
+  manager, each change `CHGSNMPA` with the whole list). Passwords are
+  asked for, never shown; left blank on a change they are `*SAME`. The
+  fixture's agent is `MemAdmin` (`fixture/snmp.rs`); the pages' goldens
+  are `tests/golden/nav/snmp-*.html`.
+- QAP version 14 (draft): service 15 `Snmp`, operations 1
+  `GetSnmpStatus` to 17 `EndSnmp` (docs/QAP.md), over the same
+  interface on the connection's secondary thread, with the exit point
+  `QS400_QAP_MGMT` (server `*QAPSNMP`).
+- `QSSECCHK` (area `SNMP`, docs/SECURITY.md §10): a community with
+  `OBJACC(*WRITE)` from `*ANY` fails; the `public` community, v1/v2c
+  allowed while v3 users exist, each user without privacy and
+  `SNDAUTTRP(*NO)` warn; a configuration the service cannot read warns.
+  Only what a running agent would act on counts: a community with its
+  own `*WRITE`, or `*SNMPATR` while `OBJACC(*WRITE)`.
+- Not in Navigator or QAP, so only `CHGSNMPA` changes them: `BLKSIZE`,
+  `ADLINF` and `ALWDUPID` (kept as they are by every change from
+  either), localized keys (`KEYTYPE(*LOCALIZED)`: both give passwords
+  only).
 - Audit: IBM's SNMP commands write no audit entry of their own, and
   neither do QS/400's; a change shows in `*CMD` auditing and in
   `QATOSCFG`'s object auditing.
