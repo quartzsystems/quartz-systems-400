@@ -29,6 +29,7 @@ mod routine;
 mod savepoint;
 mod temp;
 mod trigger;
+#[cfg(feature = "lower")]
 pub(crate) use trigger::EVENT_VAR;
 mod types;
 mod xml;

@@ -486,6 +486,10 @@ Generated from the tables above; the rows are the authority.
 - `RDBCNNMTH(*RUW)`: refused SQL0084 (accepted and ignored before)
 - Three-part object names (`rdb.schema.table`), column names of four parts, `CREATE ALIAS` over a remote table: refused SQL0104 naming the whole reference; `schema.table.column` and `schema.table.*` are supported where `FROM` exposes the table under that name (no correlation name)
 - `REFRESH TABLE`: refused SQL0084
+- `ALTER TABLE ... ADD VERSIONING`: a history table in another schema refused SQL0084: BLOCKED(rel), a table and its history table are kept in one library
+- Row permissions and column masks: a permission or mask in another schema than its table refused SQL0084: BLOCKED(rel), kept with the table; a user-defined function in a rule refused SQL0084: BLOCKED(rel), routines keep no `SECURED` attribute; `SECURED` on a function or trigger needs `*SECADM` and changes nothing else (masks are applied as rows are read, before any function or trigger sees them); `ACTIVATE NOT LOGGED INITIALLY` refused SQL0084
+- QS/400's readings for temporal tables: rows there when system-time columns are added take `0001-01-01-00.00.00` and `9999-12-30-00.00.00`; a change made outside commitment control takes its own time row by row; a conflict between a row's begin and the time now is SQ20528 (57062); `SET OPTION SYSTIME = *NO` in an SQL routine refused SQL0084
+- QS/400's reading for masks: a mask replaces a column's values as the table is read, after the predicates applied there (which see the stored values); joins, grouping and predicates applied later see the masked values, where IBM masks only the final result
 - `CREATE TABLE/VIEW/INDEX/ALIAS` in QTEMP: supported; sequences and variables in QTEMP SQL0707; types, routines and triggers there refused SQL0084; a permanent view over a QTEMP table SQL7008
 
 ### 3. Queries
@@ -499,6 +503,7 @@ Generated from the tables above; the rows are the authority.
 - `ARRAY_EXISTS`, `XMLEXISTS`: refused SQL0084
 - `USE AND KEEP ... LOCKS`, `WAIT FOR OUTCOME`, `USE CURRENTLY COMMITTED`: refused SQL0084
 - `UPDATE ... FROM`: refused SQL0199, as pub400
+- `FOR SYSTEM_TIME` after a view name: refused SQL0084: BLOCKED(rel), a period applies to a table read directly (a view may hold one, and is read-only)
 
 ### 4. DDL details
 
@@ -517,7 +522,6 @@ Generated from the tables above; the rows are the authority.
 ### 5. Functions
 
 - `ENCRYPT_AES`, `ENCRYPT_RC2`, `ENCRYPT_TDES`, `DECRYPT_*`, `GETHINT`: refused SQL0084: IBM's encrypted layout is unpublished, so nothing made here could be read there
-- `VERIFY_GROUP_FOR_USER`: refused SQL0084
 
 ### 7. Data types
 
@@ -547,12 +551,12 @@ Generated from the tables above; the rows are the authority.
 - `DNS_LOOKUP`: partial: the system resolver; `DOMAIN_SERVER` refused SQL0084
 - `DATA_QUEUE_INFO`, `DATA_QUEUE_ENTRIES`, `SEND_DATA_QUEUE`, `RECEIVE_DATA_QUEUE`, `CLEAR_DATA_QUEUE`, `DATA_AREA_INFO`: partial: size, allocation, force and reclaim columns, the time an entry arrived and the sender's current user null; `ASYNCHRONOUS => 'YES'` SQL0443; `*LDA`, `*GDA`, `*PDA` SQL0443
 - `SYSTOOLS.CHANGE_USER_PROFILE`: partial: preview or run; special-authority actions other than `*SAME` refused SQL0084
-- `GENERATE_SQL`, `GENERATE_SQL_OBJECTS`: partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options refused SQL0084; no member written in QTEMP
+- `GENERATE_SQL`, `GENERATE_SQL_OBJECTS`: partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options, and a table with system-time columns (BLOCKED(rel)), refused SQL0084; no member written in QTEMP
 - `OVERRIDE_QAQQINI`: partial: tuning options kept as no-ops; options that change results or messages refused SQL0084 unless `*DEFAULT`
 - `SET_SERVER_SBS_ROUTING`, `SET_PASE_SHELL_INFO` (SSH always starts QSH; no per-user shell is kept), `SYSTOOLS.LPRINTF`, `SYSTOOLS.GENERATE_SPREADSHEET`: refused SQL0084
 - `STRSQL`: saved sessions (SQL6102, SQL6335, SQL7971), F13 options 1 to 4 (session attributes reshaping as pub400's, printer file, remove entries, save to a source file), SELECT output to display, printer (`QPQUPRFIL` report) and file, display formats (edited numbers, every date and time format, `*COMMA`), F19/F20 at pub400's column widths, F4 then F12: partial: output to a file supports options 1, 2, 4, 5; OUTMBR other than `*FILE`/`*FIRST` and OUTOPT(3) refused SQL0084; run at a real TN5250 session in QEMU steps 130 and 138
 - `CONNECT`, `SET CONNECTION`, `RELEASE`, `DISCONNECT` in STRSQL: supported through the DRDA client; other statements go to the current remote server; a query there refused SQL0084 (BLOCKED(rel): no column descriptions come back)
-- `RUNSQLSTM`, `RUNSQL`: partial: options checked (non-default `USRPRF`, `DYNUSRPRF`, `SAAFLAG`, `FLAGSTD` and values QS/400 cannot honour refused SQL0084; `ALWCPYDTA`, `ALWBLK`, `DLYPRP`, `SYSTIME`, `TGTRLS` without effect); a SELECT in RUNSQLSTM or RUNSQL refused SQL0084 (severity 30), as pub400; not yet run end to end
+- `RUNSQLSTM`, `RUNSQL`: partial: options checked (non-default `USRPRF`, `DYNUSRPRF`, `SAAFLAG`, `FLAGSTD` and values QS/400 cannot honour refused SQL0084; `ALWCPYDTA`, `ALWBLK`, `DLYPRP`, `TGTRLS` without effect); a SELECT in RUNSQLSTM or RUNSQL refused SQL0084 (severity 30), as pub400; not yet run end to end
 - `CRTSQLRPGI` options: settings it does not apply refused SQL0084 (`RPGPPOPT`, `CONACC`, `DECFLTRND`, `SQLCURRULE`, `DECRESULT`, `SRTSEQ`, `DFTRDBCOL`, `DYNDFTCOL`, `SQLPATH`, `COMPILEOPT`, `DYNUSRPRF`, `SAAFLAG`, `FLAGSTD`), accepted and ignored before
 - DRDA server (JDBC, ACS): partial: `EXCSQLSET`, `CALL` with result sets and output values (`SQLDTARD`), bind into packages; LOB locators refused SQL0084
 - Other `SYSIBM` views (`_S` forms, `ROUTINES`, `PARAMETERS`, ...): not present: SQL0204
@@ -577,7 +581,7 @@ Generated from the tables above; the rows are the authority.
 Every marker left in the tree, generated from it.
 
 <!-- inventory:begin: generated by `cargo run -p kcbuild -- notes --update`; do not edit -->
-189 markers in the tree.
+204 markers in the tree.
 
 | Marker | Where | Reason |
 |---|---|---|
@@ -586,10 +590,12 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/dbmon/write.rs` | records are written with INSERT, which |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/objects2.rs` | variables record no |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/objects2.rs` | ( |
+| `BLOCKED(rel)` | `database/sql/src/exec/catalog/periods.rs` | computed views have no LOB columns. |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/admin.rs` | adding or removing one special authority needs |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/admin.rs` | a statement runs in the storage service, which |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/gensql/format.rs` | the standards, obfuscation, temporal, additional |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/gensql/mod.rs` | routines, triggers, types, variables, schemas, |
+| `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/gensql/objects.rs` | system-time columns and periods are not generated. |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/jobs.rs` | no table of ended jobs). |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/procs.rs` | PRINT => 'PRINT' writes a spooled file of the |
 | `BLOCKED(rel)` | `database/sql/src/exec/catalog/services/qaqqini.rs` | these options change results or messages |
@@ -602,6 +608,8 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/locator.rs` | locator host variables (`SQL TYPE IS CLOB_LOCATOR`), |
 | `BLOCKED(rel)` | `database/sql/src/exec/mod.rs` | statements run where no trigger program can |
 | `BLOCKED(rel)` | `database/sql/src/exec/qtemp.rs` | routines, types and triggers in QTEMP need their |
+| `BLOCKED(rel)` | `database/sql/src/exec/rcac/mod.rs` | routines keep no SECURED attribute" |
+| `BLOCKED(rel)` | `database/sql/src/exec/rcac/mod.rs` | kept with the table".into(), |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs` | the primary reads a join's inner table by the join's |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs` | a context with no job (the service console, the |
 | `BLOCKED(rel)` | `database/sql/src/exec/reads.rs` | a join or multi-format logical file's rows are |
@@ -616,6 +624,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/routine/extfunc.rs` | a scan holding the store open cannot give it back. |
 | `BLOCKED(rel)` | `database/sql/src/exec/schema.rs` | IBM's SYSCHKCST, SYSCSTDEP, |
 | `BLOCKED(rel)` | `database/sql/src/exec/table.rs` | IBM keeps the views and indexes over a replaced |
+| `BLOCKED(rel)` | `database/sql/src/exec/temporal/alter.rs` | history tables beside their table only".into(), |
 | `BLOCKED(rel)` | `database/sql/src/exec/trigger/instead.rs` | a data change table reference over a view whose |
 | `BLOCKED(rel)` | `database/sql/src/exec/trigger/instead.rs` | a positioned change of a view through its |
 | `BLOCKED(rel)` | `database/sql/src/exec/trigger/mod.rs` | a view's LOB values in an INSTEAD OF |
@@ -626,6 +635,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `database/sql/src/exec/view.rs` | IBM keeps views over a replaced view when |
 | `BLOCKED(rel)` | `database/sql/src/exec/view.rs` | a view that is not a logical file is read only, so |
 | `BLOCKED(rel)` | `database/sql/src/exec/view.rs` | an expression column has no type until the |
+| `BLOCKED(rel)` | `database/sql/src/exec/view.rs` | a period over a view's tables" |
 | `BLOCKED(rel)` | `database/sql/src/options.rs` | the job's connections follow the distributed unit |
 | `BLOCKED(rel)` | `database/sql/src/parse/ddl.rs` | derived keys need key expressions in the |
 | `BLOCKED(rel)` | `database/sql/src/parse/json.rs` | XQuery beyond XMLTABLE's paths (XMLQUERY, |
@@ -672,16 +682,20 @@ Every marker left in the tree, generated from it.
 | `NEEDS-CODY` | `docs/SECURITY.md` | with directory auditing on for a test instance on the |
 | `NEEDS-CODY` | `docs/SNMP.md` | 11. |
 | `NEEDS-CODY` | `docs/SQL.md` | `sql::objects` |
+| `BLOCKED(rel)` | `docs/SQL.md` | a pair crosses libraries in save and restore) \| pub400 \| `sql --test temporal` |
+| `BLOCKED(rel)` | `docs/SQL.md` | pub400 \| `sql --test rcac` |
 | `BLOCKED(rel)` | `docs/SQL.md` | none \| |
 | `BLOCKED(rel)` | `docs/SQL.md` | primary \| `sqlpl/ARRAYS` |
 | `BLOCKED(rel)` | `docs/SQL.md` | primary \| |
 | `BLOCKED(rel)` | `docs/SQL.md` | primary \| `trigger/TRGSTMT`, `trigger/TRGINST`, `trigger/TRGINSTS`, `sql::trigger` |
 | `BLOCKED(rel)` | `docs/SQL.md` | the store keeps no column authorities) \| primary \| `ddl/SHOPGRT1` |
+| `BLOCKED(rel)` | `docs/SQL.md` | pub400 \| `sql --test temporal` |
 | `BLOCKED(rel)` | `docs/SQL.md` | `ORDER` kept, without effect on one system \| primary \| `integrity/IDENTITY` |
 | `BLOCKED(rel)` | `docs/SQL.md` | queries have no hidden-column flag yet (IBM accepts it) \| pub400 \| `integrity/AUDITCOL` |
 | `BLOCKED(rel)` | `docs/SQL.md` | access paths hold no key expressions \| primary \| `ddl/INDEXEXT` |
 | `BLOCKED(rel)` | `docs/SQL.md` | the engine's locator table exists; the statements come with dynamic and embedded SQL \| none \| |
 | `BLOCKED(rel)` | `docs/SQL.md` | the store keeps no column authorities \| pub400 \| `sql::objects` |
+| `BLOCKED(rel)` | `docs/SQL.md` | refused SQL0084; no member written in QTEMP \| pub400 \| `services/GENSQL` |
 | `BLOCKED(rel)` | `docs/SQL.md` | no column descriptions come back) \| none \| |
 | `BLOCKED(rel)` | `docs/SQL.md` | pub400 \| `rpgc::prtsqlinf` |
 | `BLOCKED(rel)` | `docs/SQL.md` | External table functions; `GENERAL` style external functions; `DBINFO`; external functions during an in-place scan or from the service console: refused SQL0084: |
@@ -689,11 +703,16 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `docs/SQL.md` | Distinct types as SQL PL variables or parameters, sequence types: refused SQL0084: |
 | `BLOCKED(rel)` | `docs/SQL.md` | `FOR EACH STATEMENT`, `REFERENCING OLD TABLE/NEW TABLE`, `INSTEAD OF` on views: partial: a statement trigger is called once its statement has changed every row, with no record, and also when it change |
 | `BLOCKED(rel)` | `docs/SQL.md` | the store keeps no column authorities) |
+| `BLOCKED(rel)` | `docs/SQL.md` | a table and its history table are kept in one library |
+| `BLOCKED(rel)` | `docs/SQL.md` | kept with the table; a user-defined function in a rule refused SQL0084: |
+| `BLOCKED(rel)` | `docs/SQL.md` | routines keep no `SECURED` attribute; `SECURED` on a function or trigger needs `*SECADM` and changes nothing else (masks are applied as rows are read, before any function or trigger sees them); `ACTIV |
+| `BLOCKED(rel)` | `docs/SQL.md` | a period applies to a table read directly (a view may hold one, and is read-only) |
 | `BLOCKED(rel)` | `docs/SQL.md` | `ORDER` kept, without effect on one system |
 | `BLOCKED(rel)` | `docs/SQL.md` | queries have no hidden-column flag yet (IBM accepts it) |
 | `BLOCKED(rel)` | `docs/SQL.md` | access paths hold no key expressions |
 | `BLOCKED(rel)` | `docs/SQL.md` | the engine's locator table exists; the statements come with dynamic and embedded SQL |
 | `BLOCKED(rel)` | `docs/SQL.md` | the store keeps no column authorities |
+| `BLOCKED(rel)` | `docs/SQL.md` | refused SQL0084; no member written in QTEMP |
 | `BLOCKED(rel)` | `docs/SQL.md` | no column descriptions come back) |
 | `BLOCKED(rel)` | `docs/SQL.md` | `PRTSQLINF` of `*PGM`/`*SRVPGM`: supported for programs `CRTSQLRPGI` makes from now on, laid out as pub400's; of `*SQLPKG` and `*JOB` refused SQL9011 ( |
 | `NEEDS-CODY` | `docs/SQL.md` | JTOpen `DatabaseMetaData` diff clean; ACS Run SQL Scripts checklist signed off \| `DatabaseMetaData`: met, QEMU step 132 agrees with the primary's `metadata.out` line for line; ACS checklist: |
