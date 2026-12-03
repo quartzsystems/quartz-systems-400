@@ -2520,6 +2520,7 @@ dependencies = [
  "netsvrcfg",
  "qsweb",
  "release",
+ "snmp",
  "spool",
 ]
 
@@ -3014,6 +3015,7 @@ dependencies = [
  "qap-proto",
  "qdecimal",
  "sec",
+ "snmp",
  "spool",
  "tracing",
 ]

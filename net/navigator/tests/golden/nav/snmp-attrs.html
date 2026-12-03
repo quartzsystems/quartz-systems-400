@@ -1,0 +1,67 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>SNMP attributes - Navigator for QS/400</title>
+<link rel="stylesheet" type="text/css" href="/qs400/shared/qs400.css" />
+<script type="text/javascript" src="/qs400/shared/qsnav.js" defer="defer"></script>
+</head>
+<body>
+<table class="frame" cellspacing="0" cellpadding="0">
+<tr><td class="hdr" colspan="2">
+  <table width="100%" cellspacing="0" cellpadding="0"><tr>
+    <td class="wordmark">Navigator for QS/400</td>
+    <td class="hdrright">System: <b>QSHQ400</b> &nbsp;&nbsp; User: <b>QSECOFR</b> &nbsp;&nbsp;
+      <a href="/qs400/navigator/signoff">Sign off</a> &nbsp;&nbsp; <a href="/qs400/navigator/help/snmpattrs" target="_blank">Help</a></td>
+  </tr></table>
+</td></tr>
+<tr>
+<td class="nav" valign="top">
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=System&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>System</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Work%20management&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>Work management</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Messages&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>Messages</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Users%20and%20groups&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>Users and groups</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?close=Network&#38;back=/qs400/navigator/snmp/attrs">[-]</a> <b>Network</b></div>
+<div class="navitem"><a href="/qs400/navigator/tcp">TCP/IP configuration</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/ifc">Interfaces</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/rte">Routes</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/servers">Servers</a></div>
+<div class="navitem"><a href="/qs400/navigator/netsvr">NetServer</a></div>
+<div class="navitem"><a href="/qs400/navigator/nfs">NFS</a></div>
+<div class="navitem"><a href="/qs400/navigator/dirsrv">Directory server</a></div>
+<div class="navitem"><a href="/qs400/navigator/snmp" class="navcur">SNMP</a></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Database&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>Database</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Security&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>Security</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Software&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>Software</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Performance&#38;back=/qs400/navigator/snmp/attrs">[+]</a> <b>Performance</b></div>
+</td>
+<td class="content" valign="top">
+<div class="crumb">Navigator &#62; Network &#62; SNMP &#62; Attributes</div>
+<h1>SNMP attributes</h1>
+
+<div class="tabs"><a href="/qs400/navigator/snmp">Status</a> | <b>Attributes</b> | <a href="/qs400/navigator/snmp/com">Communities</a> | <a href="/qs400/navigator/snmp/usr">Users</a> | <a href="/qs400/navigator/snmp/vacm">VACM rules</a> | <a href="/qs400/navigator/snmp/trap">Trap managers</a></div><form method="post"><input type="hidden" name="csrf" value="CSRF"><table class="props" cellspacing="0">
+<tr class="subrow"><td colspan="2">System</td></tr>
+<tr><th>System description</th><td><input type="text" name="sysd" value="*SYSGEN" size="50"> <span class="small grey">*SYSGEN: made by the system; *NONE</span></td></tr>
+<tr><th>Contact</th><td><input type="text" name="contact" value="Network team, extension 4410" size="50"> <span class="small grey">*CNTINF: the contact information; *NONE</span></td></tr>
+<tr><th>Location</th><td><input type="text" name="location" value="Building 2, machine room" size="50"> <span class="small grey">*CNTINF: the contact information; *NONE</span></td></tr>
+<tr class="subrow"><td colspan="2">Agent</td></tr>
+<tr><th>Start with TCP/IP</th><td><select name="autostart"><option>*NO</option><option selected>*YES</option></select> <span class="small grey">with STRTCP and STRTCPSVR SERVER(*AUTOSTART)</span></td></tr>
+<tr><th>SNMP versions</th><td><select name="v3"><option>*NO</option><option selected>*YES</option><option>*V3ONLY</option><option>*V3AGENT</option></select> <span class="small grey">*NO: v1 and v2c; *YES: v3 as well; *V3ONLY</span></td></tr>
+<tr><th>Object access</th><td><select name="objacc"><option>*READ</option><option>*WRITE</option><option>*NONE</option></select> <span class="small grey">for communities with access *SNMPATR</span></td></tr>
+<tr><th>Send authentication traps</th><td><select name="auttrp"><option>*NO</option><option selected>*YES</option></select></td></tr>
+<tr><th>Engine ID</th><td><input type="text" name="engid" value="*SYSGEN" size="66"> <span class="small grey">hexadecimal, 5 to 32 bytes; *SYSGEN</span></td></tr>
+<tr class="subrow"><td colspan="2">Logging</td></tr>
+<tr><th>Log set requests</th><td><select name="logset"><option>*NO</option><option>*YES</option></select></td></tr>
+<tr><th>Log get requests</th><td><select name="logget"><option>*NO</option><option>*YES</option></select></td></tr>
+<tr><th>Log traps</th><td><select name="logtrp"><option>*NO</option><option>*YES</option></select></td></tr>
+<tr class="subrow"><td colspan="2">Times (seconds)</td></tr>
+<tr><th>Default time-out</th><td><input type="text" name="dfttimeout" value="5" size="5"></td></tr>
+<tr><th>Maximum time-out</th><td><input type="text" name="maxtimeout" value="60" size="5"></td></tr>
+<tr><th>Statistics interval</th><td><input type="text" name="stcitv" value="30" size="5"></td></tr>
+</table><div class="buttons"><input type="submit" name="apply" value="Apply"><input type="submit" name="ok" value="OK"><input type="submit" name="cancel" value="Cancel"></div></form>
+</td>
+</tr>
+<tr><td class="footer" colspan="2">QS/400 V1R2M0 · Quartz Systems</td></tr>
+</table>
+</body>
+</html>

@@ -250,6 +250,15 @@ pub fn proto(url: &str) -> Option<String> {
         ["dirsrv", "inst", _, "schema", "add"] => "dirsrv-schema-add".into(),
         ["dirsrv", "inst", _, "schema", _, _] => "dirsrv-schema-def".into(),
         ["dirsrv", "inst", _, page] => format!("dirsrv-{page}"),
+        // SNMP: approved pages of its own (tests/snmp.rs).
+        ["snmp", ..] if segs.last() == Some(&"confirm") => {
+            return Some("shared/confirm.html".into());
+        }
+        ["snmp"] => "snmp".into(),
+        ["snmp", tab] => format!("snmp-{tab}"),
+        ["snmp", tab, "add"] => format!("snmp-{tab}-add"),
+        ["snmp", "trap", "local"] => "snmp-trap-local".into(),
+        ["snmp", tab, _] => format!("snmp-{tab}-props"),
         ["netsvr", "sessions"] => "netsvr-sessions".into(),
         ["netsvr", "sessions", _] => "netsvr-session".into(),
         ["netsvr", "disabled"] => "netsvr-disabled".into(),
@@ -293,7 +302,7 @@ pub fn assert_golden(served: &str, file: &str, fix: &[(&str, &str)]) {
 /// [`assert_golden`] over golden text `g` already read (and cut) from
 /// `file`.
 pub fn assert_golden_text(served: &str, mut g: String, file: &str, fix: &[(&str, &str)]) {
-    // The Network group's NetServer, NFS and Directory server items,
+    // The Network group's NetServer, NFS, Directory server and SNMP items,
     // which the prototype predates.
     for cur in ["", " class=\"navcur\""] {
         let servers =
@@ -301,7 +310,8 @@ pub fn assert_golden_text(served: &str, mut g: String, file: &str, fix: &[(&str,
         g = g.replace(
             &servers,
             &format!(
-                "{servers}\n<div class=\"navitem\"><a href=\"netsvr.html\">NetServer</a></div>\n<div class=\"navitem\"><a href=\"nfs.html\">NFS</a></div>\n<div class=\"navitem\"><a href=\"dirsrv.html\">Directory server</a></div>"
+                "{servers}\n<div class=\"navitem\"><a href=\"netsvr.html\">NetServer</a></div>\n<div class=\"navitem\"><a href=\"nfs.html\">NFS</a></div>\n<div class=\"navitem\"><a href=\"dirsrv.html\">Directory server</a></div>
+<div class=\"navitem\"><a href=\"snmp.html\">SNMP</a></div>"
             ),
         );
     }

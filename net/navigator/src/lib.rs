@@ -79,6 +79,7 @@ pub const NAV: &[NavGroup] = &[
             ("NetServer", "/netsvr"),
             ("NFS", "/nfs"),
             ("Directory server", "/dirsrv"),
+            ("SNMP", "/snmp"),
         ],
     },
     NavGroup {

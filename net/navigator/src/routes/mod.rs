@@ -21,6 +21,7 @@ pub mod perf;
 pub mod sec;
 pub mod shared;
 pub mod signon;
+pub mod snmp;
 pub mod sw;
 pub mod users;
 pub mod work;
@@ -294,6 +295,7 @@ pub fn dispatch(nav: &Navigator, req: &Request, peer: &Peer) -> Response {
         ["netsvr", ..] => netsvr::route(&rq, &segs),
         ["nfs", ..] => nfs::route(&rq, &segs),
         ["dirsrv", ..] => dirsrv::route(&rq, &segs),
+        ["snmp", ..] => snmp::route(&rq, &segs),
         ["db" | "sql", ..] => db::route(&rq, &segs),
         ["audit", ..] => sec::route(&rq, &segs),
         ["licpgm" | "ptf" | "fixes", ..] => sw::route(&rq, &segs),

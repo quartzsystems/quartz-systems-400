@@ -341,6 +341,44 @@ its next start).
   over `LiveDir`, each call the storage service's `dir_admin` (1568)
   on the job's thread as the signed-on profile (docs/DIRSRV.md §4).
 
+## SNMP
+
+`env::snmp` is the SNMP agent's administration interface,
+`snmp::admin::SnmpAdmin` (docs/SNMP.md §8, request 1585 `snmp_admin`),
+called as the user: a read is the configuration without keys and the
+jobs; a change is the command (`CHGSNMPA`, `ADD/CHG/RMVCOMSNMP`,
+`ADD/CHG/RMVUSRSNMP`, `ADD/CHG/RMVVACSNMP`) run through the analyzer,
+so its checks, `*IOSYSCFG` and messages are the command's; a start
+submits `STRTCPSVR SERVER(*SNMP)` or `STRTRPMGR`, an end ends the jobs.
+Navigator checks `*IOSYSCFG` before a change, with the Not authorized
+page and its `AF` entry; a `CPF222E` from the interface gives the same
+page.
+
+- Network > SNMP, six tabs: `/snmp` (Status: `QTMSNMP`, `QSNMPSA` and
+  `QTMSNMPTRP` with their jobs, the engine ID and boots; Start and End
+  of the agent and of the trap manager through
+  `/snmp/agent/confirm?op=start|end` and `/snmp/trpmgr/confirm?op=...`, the
+  trap manager's start with `FWDTRP`), `/snmp/attrs` (`CHGSNMPA`'s
+  values but `TRPMGR`, `LCLTRPMGR`, `BLKSIZE`, `ADLINF`, `ALWDUPID`),
+  `/snmp/com`, `/snmp/usr`, `/snmp/vacm` (lists with Add, Properties by
+  index and Remove through `/<n>/confirm`) and `/snmp/trap` (the
+  `TRPMGR` entries, each change `CHGSNMPA` with the whole list;
+  `/snmp/trap/local` the local trap manager).
+- Passwords are asked for, never shown; left blank on a change they
+  are `*SAME`. Localized keys, `BLKSIZE`, `ADLINF` and `ALWDUPID` are
+  the commands' alone and kept as they are.
+- The fixture (`fixture/snmp.rs`) is `MemAdmin` over a sample
+  configuration: `public` and `netops`, users `monitor` and `probe`,
+  the rule `READSYS`, a trap manager, the agent's two jobs running.
+- The pages have no prototype: their approved renderings are
+  `tests/golden/nav/snmp*.html`; `tests/snmp.rs` drives every action.
+  The tree's Network group gains SNMP after Directory server (the
+  NetServer, NFS and Directory server approved pages were rewritten for
+  that line alone).
+- Live (`work/qsjob/src/work/httpnav/snmp.rs`): `stg::snmpadmin::Remote`
+  over `LiveSnmp`, each call the storage service's `snmp_admin` (1585)
+  on the job's thread as the signed-on profile.
+
 ## The live server
 
 Navigator is licensed program `QS00NAV` `*BASE` (docs/LICPGM.md),
@@ -374,6 +412,7 @@ escape (the diagnostic before `CPF0006`) the message.
 | NetServer | `netsvr_api` (the `QZLS*` APIs as the user, `work/qsjob/src/work/nsadmin.rs`), `netsvr` `List` (the session table), `netsvr_disabled_users`, `active_jobs` (`QZLSSERVER` in `QSERVER`) |
 | NFS | `nfs` `Exports` (the export table, each entry read with `nfs::exports::file`), `nfs` `Daemons` (the daemon registry), `IfsClient::mounts` (the mount table); every change the command through the analyzer as the user (`Link::run`) |
 | Directory server | `stg::diradmin::Remote` over `LiveDir`: the storage service's `dir_admin` (1568) as the user |
+| SNMP | `stg::snmpadmin::Remote` over `LiveSnmp`: the storage service's `snmp_admin` (1585) as the user |
 | Perf | `panel2_data SYSACT` (`WRKSYSACT`), `SYSSTS RESET(*YES)`'s pools, `DSKSTS RESET(*YES)` |
 | Db | queries over the `QSYS2` catalog views through the interactive SQL session (`isql_start` `*SQL`/`*NONE`, `isql_run`): `SYSSCHEMAS`, `SYSTABLES`, `SYSTABLESTAT`, `SYSCOLUMNS`, `SYSCST` + `SYSKEYCST`, `SYSINDEXES` + `SYSKEYS`, `SYSVIEWDEP`; creation times from `object`. Run SQL: `isql_start` with the naming and isolation, `SET SCHEMA`, `isql_run` (the row cap), `isql_end` commits; messages from `QSQLMSG` as Enter SQL Statements words them. No `SYSTRIGGERS`/`SYSROUTINES` (no triggers, procedures), no `QSQGNDDL` (Generate SQL answers `SQL0084`), no Explain (`SQL0084`) |
 | Security | `DSPAUDJRNE ... OUTPUT(*)` through `exec`, as its 5250 display runs it (whole UTC days, cut to the filter's seconds), `secaud_panel` (`DSPSECAUD`), the receiver's creation (`object *JRNRCV`) as its attach time |
@@ -478,7 +517,7 @@ of the golden page:
 | `nav/spooled-view.html` | `< Previous` on page 1 grey text; Next, View as PDF, Download text links `#` → the view's routes; the Hold, Release, Delete buttons → links like the list's | the links went nowhere; the buttons sat in the page's GET form, so Delete would have run by a bare GET without its confirmation |
 | `nav/tcpip.html` | `13 started` → `14 started` | the Servers page lists fourteen started |
 | `nav/tcpip-interfaces.html`, `nav/servers.html` | the two buttons get names `add`/`start` and `refresh` | two nameless buttons in one form cannot be told apart |
-| `nav/tcpip.html`, `nav/tcpip-interfaces.html`, `nav/tcpip-routes.html`, `nav/servers.html` | the tree's Network group gains NetServer, NFS and Directory server after Servers (`tests/common` applies it to every page) | they came after the prototype |
+| `nav/tcpip.html`, `nav/tcpip-interfaces.html`, `nav/tcpip-routes.html`, `nav/servers.html` | the tree's Network group gains NetServer, NFS, Directory server and SNMP after Servers (`tests/common` applies it to every page) | they came after the prototype |
 | `nav/run-sql.html` | `SQL0100`'s text → the message file's (`No row was found for FETCH.`); Download as CSV `#` → `?csv=1` | the prototype quoted another vendor's message text; the link went nowhere |
 | `nav/table-columns.html` | Generate SQL (DDL) `#` → `/ddl` | the link went nowhere |
 | `nav/table-data.html` | the list is the table's first 25 rows, all 12 columns; `12 rows returned` → `412 rows returned`; CSV `#` → `?csv=1` | the prototype pasted Run SQL's 8-column, 12-row result under `SELECT *` of a 412-row table paged 25 at a time |
@@ -507,3 +546,4 @@ The handoff's build order, one commit each; `tests/behavior.rs`'s
 | 31 | NetServer | done (approved pages; live) |
 | 32 | NFS | done (approved pages; live) |
 | 33 | Directory server | done (approved pages; live once `dir_admin` is answered, `BLOCKED(rel)`) |
+| 34 | SNMP | done (approved pages; live) |

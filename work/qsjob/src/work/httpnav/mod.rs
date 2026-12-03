@@ -23,6 +23,7 @@ mod nfs;
 mod parse;
 mod perf;
 mod sec;
+mod snmp;
 mod sw;
 mod system;
 mod users;
@@ -144,6 +145,7 @@ pub fn run(ctl: Chan, link: &Shared, start: &Start) -> ! {
         })),
         db: Arc::new(db::LiveDb { link: l.clone() }),
         sec: Arc::new(sec::LiveSecurity { link: l.clone() }),
+        snmp: Arc::new(stg::snmpadmin::Remote(snmp::LiveSnmp { link: l.clone() })),
         sw: Arc::new(sw::LiveSoftware::new(l.clone())),
         perf: Arc::new(perf::LivePerf { link: l.clone() }),
     };

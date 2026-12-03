@@ -16,6 +16,7 @@ pub mod netsvr;
 pub mod nfs;
 pub mod perf;
 pub mod sec;
+pub mod snmp;
 pub mod sw;
 pub mod users;
 pub mod work;
@@ -263,6 +264,8 @@ pub struct Env {
     pub db: Arc<dyn db::Db>,
     /// The audit journal.
     pub sec: Arc<dyn sec::Security>,
+    /// The SNMP agent.
+    pub snmp: Arc<dyn snmp::SnmpAdmin + Send + Sync>,
     /// Licensed programs and PTFs.
     pub sw: Arc<dyn sw::Software>,
     /// Performance.

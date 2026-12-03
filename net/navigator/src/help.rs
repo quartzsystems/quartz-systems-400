@@ -333,6 +333,39 @@ pub const TOPICS: &[Topic] = &[
         title: "Directory publishing",
         body: "<p>The publishing agents copy this system's information into a directory: the users agent each user profile as an <span class=\"mono\">inetOrgPerson</span> entry, the printers agent each printer with an output queue. Each publishes below its <b>parent DN</b> on the <b>directory server</b> named, binding as the <b>bind DN</b>; blank is this system's default instance. The agents run as jobs <span class=\"mono\">QGLDPUBE</span> and <span class=\"mono\">QGLDPUBA</span> in <span class=\"mono\">QSYSWRK</span>. Changing them needs special authorities <span class=\"mono\">*ALLOBJ</span> and <span class=\"mono\">*IOSYSCFG</span>.</p>",
     },
+    // SNMP.
+    Topic {
+        key: "snmp",
+        title: "SNMP",
+        body: "<p>The SNMP agent answers network managers on UDP port 161: job <span class=\"mono\">QTMSNMP</span> with the subagent <span class=\"mono\">QSNMPSA</span>, which serves the system's own MIBs, in subsystem <span class=\"mono\">QSYSWRK</span> under user <span class=\"mono\">QTCP</span>. The trap manager, job <span class=\"mono\">QTMSNMPTRP</span>, receives traps and informs on UDP port 162. The engine ID names this agent to SNMPv3 managers; the engine boots count its starts.</p>\n\
+<h2>Start and End</h2>\n<p><b>Start</b> for the agent runs <span class=\"mono\">STRTCPSVR SERVER(*SNMP)</span>, and for the trap manager <span class=\"mono\">STRTRPMGR</span>; <b>End</b> runs <span class=\"mono\">ENDTCPSVR SERVER(*SNMP)</span> or <span class=\"mono\">ENDTRPMGR</span>. Ending the agent ends the trap manager too. All need special authority <span class=\"mono\">*IOSYSCFG</span>, as does every page of SNMP. A running agent reads each change of its configuration at once.</p>",
+    },
+    Topic {
+        key: "snmpattrs",
+        title: "SNMP attributes",
+        body: "<p>The agent's attributes, as <span class=\"mono\">CHGSNMPA</span> sets them. The <b>system description</b>, <b>contact</b> and <b>location</b> are what managers read in the system group; <span class=\"mono\">*CNTINF</span> takes them from the contact information. <b>SNMP versions</b> says which messages the agent answers: <span class=\"mono\">*NO</span> SNMPv1 and SNMPv2c with communities, <span class=\"mono\">*YES</span> SNMPv3 users as well, <span class=\"mono\">*V3ONLY</span> users only. <b>Object access</b> is what a community set to <span class=\"mono\">*SNMPATR</span> allows. With <b>Send authentication traps</b>, a request with a wrong community or user sends a trap to the trap managers.</p>\n\
+<h2>Logging and times</h2>\n<p>The logs put set and get requests and the traps sent in the journal <span class=\"mono\">QSNMP</span>. A manager's time-out is capped by the <b>maximum time-out</b>; the <b>statistics interval</b> is how often the system's counters are taken again.</p>",
+    },
+    Topic {
+        key: "snmpcom",
+        title: "SNMP communities",
+        body: "<p>SNMPv1 and SNMPv2c managers name a community in each request. A community answers only the <b>managers</b> listed (an address and a mask each; none: any manager) and allows its <b>object access</b>: read, write or none, or the attributes' own with <span class=\"mono\">*SNMPATR</span>. The shipped community <span class=\"mono\">public</span> reads from anywhere; remove it, or limit it, on a system others can reach. A community that writes should name its managers. The name is kept as typed; <b>Translate to ASCII</b> is how managers send it. Adding, changing and removing run <span class=\"mono\">ADDCOMSNMP</span>, <span class=\"mono\">CHGCOMSNMP</span> and <span class=\"mono\">RMVCOMSNMP</span>.</p>",
+    },
+    Topic {
+        key: "snmpusr",
+        title: "SNMPv3 users",
+        body: "<p>SNMPv3 managers sign each request as a user. The <b>authentication protocol</b> proves the request came from the user and was not changed; the <b>privacy protocol</b> encrypts it. Both keys are made from the passwords given here and this agent's engine ID, and are kept sealed by the system; they are never shown. Leave a password blank on a change to keep its key. What a user may read, write or be sent is in the VACM rules. Adding, changing and removing run <span class=\"mono\">ADDUSRSNMP</span>, <span class=\"mono\">CHGUSRSNMP</span> and <span class=\"mono\">RMVUSRSNMP</span>; SNMPv3 users are answered only when the attributes allow SNMPv3.</p>",
+    },
+    Topic {
+        key: "snmpvacm",
+        title: "SNMP VACM rules",
+        body: "<p>The view-based access control rules say what SNMPv3 users may see. A rule <b>includes</b> or <b>excludes</b> the <b>objects</b> (object identifiers and the subtrees under them, or names for the common groups: <span class=\"mono\">*SYSTEM</span>, <span class=\"mono\">*IFCTBL</span>, <span class=\"mono\">*IP</span>, <span class=\"mono\">*TCP</span>, <span class=\"mono\">*UDP</span>, <span class=\"mono\">*HOSTRSC</span> and others) for its <b>users</b>, in its <b>views</b>: read for gets, write for sets, notify for the traps a user is sent. A user no rule names sees nothing. The rules run <span class=\"mono\">ADDVACSNMP</span>, <span class=\"mono\">CHGVACSNMP</span> and <span class=\"mono\">RMVVACSNMP</span>.</p>",
+    },
+    Topic {
+        key: "snmptrap",
+        title: "SNMP trap managers",
+        body: "<p>The managers the agent sends its traps to: an address and a mask, and either a community for SNMPv1 traps or an SNMPv3 user for SNMPv3 traps and informs (an inform is sent again until the manager answers). The <b>trap manager on this system</b> receives traps sent here: it can start with the agent, forward what it receives to the managers listed, receive SNMPv3 traps as a user and take informs at an address. Every change here is <span class=\"mono\">CHGSNMPA</span> with the whole list.</p>",
+    },
     // Performance.
     Topic {
         key: "perfsys",
