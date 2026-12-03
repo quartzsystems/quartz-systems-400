@@ -12,6 +12,7 @@ release = { path = "../../lic/release", version = "0.1.0" }
 ccsid = { path = "../../storage/ccsid", version = "0.1.0" }
 ldap = { path = "../../net/ldap", version = "0.1.0" }
 tls = { path = "../../net/tls", version = "0.1.0" }
+snmp = { path = "../../net/snmp", version = "0.1.0" }
 thiserror.workspace = true
 
 [dev-dependencies]

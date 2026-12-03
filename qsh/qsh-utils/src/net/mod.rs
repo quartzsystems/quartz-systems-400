@@ -3,7 +3,7 @@
 // root directory of this project.
 
 //! Network utilities: `hostname`, `nslookup`, `host`, `dig`, `rexec` and the
-//! LDAP tools ([`ldap`]).
+//! LDAP tools ([`ldap`]) and the SNMP tools ([`snmp`]).
 
 pub mod dig;
 pub mod dns;
@@ -12,3 +12,4 @@ pub mod hostname;
 pub mod ldap;
 pub mod nslookup;
 pub mod rexec;
+pub mod snmp;

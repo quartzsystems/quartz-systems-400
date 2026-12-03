@@ -3084,6 +3084,7 @@ dependencies = [
  "ldap",
  "qsh",
  "release",
+ "snmp",
  "thiserror 2.0.21",
  "tls",
 ]

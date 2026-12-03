@@ -17,7 +17,8 @@
 //! - [`archive`]: `pax tar compress uncompress zcat ajar`.
 //! - [`net`]: `hostname nslookup host dig rexec` and `ldapsearch ldapadd
 //!   ldapmodify ldapdelete ldapmodrdn ldapchangepwd ldapexop ldapcompare
-//!   ldapdiff`.
+//!   ldapdiff` and `snmpget snmpgetnext snmpwalk snmpbulkwalk snmpset
+//!   snmptrap`.
 //! - [`ibmi`]: `system db2 liblist sysval datarea dataq catsplf
 //!   getjobid attr setccsid Rfile ipcs ipcrm clrtmp logger`.
 //! - [`regex`]: the POSIX basic and extended regular expressions behind
@@ -142,6 +143,12 @@ pub const UTILITIES: &[Entry] = &[
     ("sed", text::sed::run),
     ("setccsid", ibmi::attr::run_setccsid),
     ("sleep", proc::sleep::run),
+    ("snmpbulkwalk", net::snmp::walk::run_bulk),
+    ("snmpget", net::snmp::get::run_get),
+    ("snmpgetnext", net::snmp::get::run_next),
+    ("snmpset", net::snmp::set::run),
+    ("snmptrap", net::snmp::trap::run),
+    ("snmpwalk", net::snmp::walk::run_walk),
     ("sort", text::sort::run),
     ("split", text::split::run),
     ("system", ibmi::system::run),
