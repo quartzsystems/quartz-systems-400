@@ -207,7 +207,7 @@ hash = "9b51cd78feb9d8294c8784bd1fa4d4c6944a863d2abe6db10a5219206af38c19"
 [format.store]
 frozen_at = "V1R1M0"
 version = "2/2/2/2"
-hash = "79352d88fbeeaaee33bd2e7d0e4142d173d8b1231d9b2b78bdb9f6ea001413e3"
+hash = "bae32ff03ca64cdd076233f5887570107a1067bac1163b863cf58db4a898f23f"
 
 [format.ui-objects]
 frozen_at = "V1R1M0"
