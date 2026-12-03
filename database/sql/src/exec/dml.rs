@@ -468,8 +468,7 @@ pub fn update(
         txn,
         ctx,
         params,
-        &u.table,
-        u.alias.as_ref(),
+        (&u.table, u.alias.as_ref(), u.skip_locked),
         &u.where_clause,
         Some(&u.set),
     )
@@ -478,13 +477,14 @@ pub fn update(
 /// `UPDATE` (with `set`) or `DELETE`: the rows that match, then each
 /// changed through the path. A condition with a subquery is decided as
 /// of the statement's start: its subqueries' answers are kept while the
-/// rows are read ([`super::answers`]), before anything is written.
+/// rows are read ([`super::answers`]), before anything is written. Under
+/// `SKIP LOCKED DATA` (`skip`) a row another job holds locked when it is
+/// reached is left alone rather than waited for.
 fn change(
     txn: &mut Txn<'_>,
     ctx: &mut SqlContext,
     params: &[Value],
-    table: &crate::ast::ObjectName,
-    alias: Option<&crate::ast::Ident>,
+    (table, alias, skip): (&crate::ast::ObjectName, Option<&crate::ast::Ident>, bool),
     w: &Where,
     set: Option<&[Assignment]>,
 ) -> Result<u64> {
@@ -545,7 +545,9 @@ fn change(
         o.set_columns(cols);
     }
     ctx.hold_open();
+    let saved = std::mem::replace(&mut ctx.skip_locked, skip);
     let result = change_rows(txn, ctx, params, &t, &schema, rows, &mut o, set, cond);
+    ctx.skip_locked = saved;
     ctx.release_open();
     let result = result.and_then(|n| ctx.statement_triggers(txn, &mut o, event).map(|()| n));
     o.close(txn);
@@ -576,8 +578,7 @@ pub fn delete(
         txn,
         ctx,
         params,
-        &d.table,
-        d.alias.as_ref(),
+        (&d.table, d.alias.as_ref(), d.skip_locked),
         &d.where_clause,
         None,
     )
@@ -719,6 +720,8 @@ fn chain_waiting(
     let start = std::time::Instant::now();
     loop {
         match o.chain(txn, &KeyArg::Rrn(rrn), true) {
+            // Locked since it was read: `SKIP LOCKED DATA` leaves it.
+            Err(db::DbError::RecordLocked { .. }) if ctx.skip_locked => return Ok(None),
             Err(e @ db::DbError::RecordLocked { .. }) => {
                 if limit.is_some_and(|l| start.elapsed() >= l) || !ctx.wait_turn(txn)? {
                     return Err(e.into());

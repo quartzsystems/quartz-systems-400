@@ -316,6 +316,8 @@ pub struct Update {
     pub where_clause: Where,
     /// Isolation.
     pub isolation: Option<Isolation>,
+    /// `SKIP LOCKED DATA`: rows another job holds locked are left alone.
+    pub skip_locked: bool,
 }
 
 /// `DELETE`.
@@ -329,6 +331,8 @@ pub struct Delete {
     pub where_clause: Where,
     /// Isolation.
     pub isolation: Option<Isolation>,
+    /// `SKIP LOCKED DATA`: rows another job holds locked are left alone.
+    pub skip_locked: bool,
 }
 
 /// One `WHEN` of a `MERGE`.

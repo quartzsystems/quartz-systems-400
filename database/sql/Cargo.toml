@@ -116,6 +116,10 @@ name = "messages"
 required-features = ["lower"]
 
 [[test]]
+name = "locking"
+required-features = ["lower"]
+
+[[test]]
 name = "objects"
 required-features = ["lower"]
 

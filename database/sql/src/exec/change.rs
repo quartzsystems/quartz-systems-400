@@ -94,6 +94,7 @@ pub(crate) fn truncate(
         alias: None,
         where_clause: Where::All,
         isolation: None,
+        skip_locked: false,
     };
     // No row to delete is the warning SQL0100.
     let n = dml::delete(txn, ctx, params, &d)?;

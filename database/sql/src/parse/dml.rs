@@ -71,6 +71,7 @@ impl Parser {
             set,
             where_clause,
             isolation,
+            skip_locked: std::mem::take(&mut self.skip_locked),
         }))
     }
 
@@ -120,6 +121,7 @@ impl Parser {
             alias,
             where_clause,
             isolation,
+            skip_locked: std::mem::take(&mut self.skip_locked),
         }))
     }
 
