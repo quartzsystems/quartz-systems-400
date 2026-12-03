@@ -286,6 +286,13 @@ pub enum Statement {
     Revoke(Grant),
     /// `TRUNCATE [TABLE]`.
     Truncate(Truncate),
+    /// `LOCK TABLE name IN SHARE|EXCLUSIVE MODE [ALLOW READ]`.
+    LockTable {
+        /// The table.
+        table: ObjectName,
+        /// The mode.
+        mode: LockMode,
+    },
     /// `SET` of a settable special register (`CURRENT DEGREE`, ...).
     SetRegister {
         /// The register's canonical name.
@@ -309,6 +316,17 @@ pub enum Statement {
     CreateTrigger(Box<CreateTrigger>),
     /// `DROP TRIGGER`.
     DropTrigger(ObjectName),
+}
+
+/// The mode of `LOCK TABLE`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LockMode {
+    /// `IN SHARE MODE`: `*SHRNUP`.
+    Share,
+    /// `IN EXCLUSIVE MODE ALLOW READ`: `*EXCLRD`.
+    ExclusiveAllowRead,
+    /// `IN EXCLUSIVE MODE`: `*EXCL`.
+    Exclusive,
 }
 
 /// `TRUNCATE`.

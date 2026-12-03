@@ -1,0 +1,44 @@
+-- captured from primary
+> CREATE TABLE {lib}.LKT (A INTEGER)
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE VIEW {lib}.LKV AS SELECT A FROM {lib}.LKT
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE INDEX {lib}.LKI ON {lib}.LKT (A)
+sqlcode 0 sqlstate 00000 msgid -
+> LOCK TABLE {lib}.LKT IN SHARE MODE
+sqlcode 0 sqlstate 00000 msgid -
+> LOCK TABLE {lib}.LKT IN EXCLUSIVE MODE
+sqlcode 0 sqlstate 00000 msgid -
+> LOCK TABLE {lib}.LKT IN EXCLUSIVE MODE ALLOW READ
+sqlcode 0 sqlstate 00000 msgid -
+> LOCK TABLE {lib}.LKT IN SHARE MODE ALLOW READ
+sqlcode -104 sqlstate 42601 msgid SQL0104
+> LOCK TABLE {lib}.LKT IN SHARE
+sqlcode -104 sqlstate 42601 msgid SQL0104
+> LOCK TABLE {lib}.LKT
+sqlcode -104 sqlstate 42601 msgid SQL0104
+> LOCK TABLE {lib}.LKV IN SHARE MODE
+sqlcode -156 sqlstate 42809 msgid SQL0156
+> LOCK TABLE {lib}.LKI IN SHARE MODE
+sqlcode -156 sqlstate 42809 msgid SQL0156
+> LOCK TABLE {lib}.NOSUCH IN SHARE MODE
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> LOCK TABLE QSYS2.SYSTABLES IN SHARE MODE
+sqlcode -156 sqlstate 42809 msgid SQL0156
+> LOCK TABLE {lib}.LKT IN EXCLUSIVE MODE
+sqlcode 0 sqlstate 00000 msgid -
+> INSERT INTO {lib}.LKT VALUES 1
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT A FROM {lib}.LKT
+sqlcode 0 sqlstate 00000 msgid -
+# A INTEGER
+| 1 |
+> COMMIT
+sqlcode 0 sqlstate 00000 msgid -
+> DROP INDEX {lib}.LKI
+sqlcode 0 sqlstate 00000 msgid -
+> DROP VIEW {lib}.LKV
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.LKT
+sqlcode 0 sqlstate 00000 msgid -

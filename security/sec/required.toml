@@ -228,6 +228,10 @@ ibm = "open for delete: *OBJOPR and *DLT"
 need = ["*OBJOPR"]
 ibm = "DSPFD, DSPFFD, DSPDBR: *OBJOPR"
 
+[op."file.lock"]
+need = ["*OBJOPR"]
+ibm = "LOCK TABLE: *OBJOPR to the table (and USAGE on its schema, *EXECUTE to the library, which every name resolution checks)"
+
 [op."file.base-on"]
 need = ["*OBJOPR"]
 ibm = "CRTLF: *OBJOPR to each based-on file"

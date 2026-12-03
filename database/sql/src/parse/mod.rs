@@ -826,7 +826,28 @@ impl Parser {
             "RELEASE" if self.is_word_at(1, "TO") || self.is_word_at(1, "SAVEPOINT") => {
                 self.release_savepoint()
             }
-            "LOCK" | "PREPARE" | "EXECUTE" | "DESCRIBE" | "CONNECT" | "DISCONNECT" | "RELEASE"
+            "LOCK" => {
+                self.advance();
+                self.expect_word("TABLE")?;
+                let table = self.object_name()?;
+                self.expect_word("IN")?;
+                let mode = if self.eat_word("SHARE") {
+                    crate::ast::LockMode::Share
+                } else {
+                    self.expect_word("EXCLUSIVE")?;
+                    crate::ast::LockMode::Exclusive
+                };
+                self.expect_word("MODE")?;
+                let mode = if mode == crate::ast::LockMode::Exclusive
+                    && self.eat_words(&["ALLOW", "READ"])
+                {
+                    crate::ast::LockMode::ExclusiveAllowRead
+                } else {
+                    mode
+                };
+                Ok(Statement::LockTable { table, mode })
+            }
+            "PREPARE" | "EXECUTE" | "DESCRIBE" | "CONNECT" | "DISCONNECT" | "RELEASE"
             | "REFRESH" => Err(Self::unsupported(&format!("{w} statement"))),
             _ => Err(self.expected("a statement")),
         }

@@ -37,6 +37,7 @@ mod join;
 pub mod json;
 pub mod label;
 pub mod locator;
+mod locktbl;
 pub mod mem;
 pub mod names;
 mod olap;
@@ -238,6 +239,8 @@ pub struct SqlContext {
     pub(crate) captured: Option<Vec<change::Captured>>,
     /// The query being run has `SKIP LOCKED DATA`.
     pub(crate) skip_locked: bool,
+    /// The locks `LOCK TABLE` took in this unit of work.
+    pub(crate) table_locks: Vec<(ObjectId, store::obj::lock::LockState)>,
     /// Special registers and built-in global variables.
     pub registers: registers::Registers,
     /// Routines: whether the requester runs the calls `CALL` plans,
@@ -366,6 +369,7 @@ impl SqlContext {
             ctes: Vec::new(),
             captured: None,
             skip_locked: false,
+            table_locks: Vec::new(),
             registers: registers::Registers::default(),
             routine: routine::State::default(),
             loose_savepoints: Vec::new(),
@@ -1226,6 +1230,7 @@ impl Prepared {
                 ctx.unit_ended();
                 if !hold {
                     cursor::end_of_unit(ctx);
+                    ctx.release_table_locks(txn);
                 }
                 Ok(Outcome::Done)
             }
@@ -1237,8 +1242,12 @@ impl Prepared {
                 ctx.unit_ended();
                 if !hold {
                     cursor::end_of_unit(ctx);
+                    ctx.release_table_locks(txn);
                 }
                 Ok(Outcome::Done)
+            }
+            Statement::LockTable { table, mode } => {
+                locktbl::lock(txn, ctx, table, *mode).map(|()| Outcome::Done)
             }
             Statement::Savepoint(sp) => savepoint::run(txn, ctx, sp),
             Statement::DeclareCursor(d) => Ok(cursor::declare(ctx, d)),
@@ -1434,6 +1443,7 @@ pub fn statement_name(s: &Statement) -> &'static str {
         Statement::Grant(_) => "GRANT",
         Statement::Revoke(_) => "REVOKE",
         Statement::Truncate(_) => "TRUNCATE",
+        Statement::LockTable { .. } => "LOCK TABLE",
         Statement::SetRegister { .. } | Statement::SetVariables { .. } => "SET",
         Statement::CreateRoutine(r) if r.kind == crate::ast::RoutineKind::Procedure => {
             "CREATE PROCEDURE"

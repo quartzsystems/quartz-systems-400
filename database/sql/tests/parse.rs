@@ -427,7 +427,6 @@ fn errors() {
     );
     for (text, what) in [
         ("CREATE TABLE t (c XML)", "XML"),
-        ("LOCK TABLE t IN SHARE MODE", "LOCK"),
         ("SET OPTION COMMIT = *CHG", "SET OPTION"),
         ("DECLARE c CURSOR FOR s1", "prepared statement"),
     ] {
