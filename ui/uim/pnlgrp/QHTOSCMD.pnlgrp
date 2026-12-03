@@ -6,9 +6,857 @@
 .* definitions and command/sys-cpps/help/; do not edit.
 :PNLGRP.
 :COPYR.(C) Copyright Quartz Systems 2026.
+:HELP NAME=ADDCOMSNMP.Add Community for SNMP (ADDCOMSNMP)
+:P.Use the Add Community for SNMP (ADDCOMSNMP) command to add a
+community to the SNMP agent's configuration&colon. a name SNMPv1 and
+SNMPv2c managers send with their requests, the managers that may use it
+and what they may do. You need *IOSYSCFG special authority.
+:EHELP.
+:HELP NAME='ADDCOMSNMP/COM'.Community name (COM)
+:P.The community's name, 1 to 255 characters; case matters. Type it in
+quotes to keep lowercase letters.
+:P.A value is required.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDCOMSNMP/ASCIICOM'.Translate community name (ASCIICOM)
+:P.Whether the name is compared as ASCII, as managers send it. *NO
+compares it as typed, in EBCDIC.
+:PARML.
+:PT.:PK DEF.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDCOMSNMP/INTNETADR'.Manager internet address (INTNETADR)
+:P.The managers that may use the community, up to 300&colon. each an
+IPv4 or IPv6 address with a mask (an address or a prefix length).
+:P.Up to 300 values can be given.
+:PARML.
+:PT.:PK DEF.*ANY:EPK.
+:PD.Any manager may use the community.
+:EPARML.
+:P.The value has 2 parts, given in order&colon.
+:H4.Part 1&colon. Manager internet address
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:H4.Part 2&colon. Manager internet address mask
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDCOMSNMP/OBJACC'.Object access (OBJACC)
+:P.The access the community has to the MIB objects&colon. read them,
+read and set them, or none.
+:PARML.
+:PT.:PK DEF.*SNMPATR:EPK.
+:PD.The OBJACC value of the SNMP attributes (CHGSNMPA).
+:PT.:PK.*READ:EPK.
+:PD.Read authority.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.Also accepted&colon. *WRITE.
+:EHELP.
+:HELP NAME='ADDCOMSNMP/LOGSET'.Log set requests (LOGSET)
+:P.Whether set requests with the community are written to the SNMP log.
+:PARML.
+:PT.:PK DEF.*SNMPATR:EPK.
+:PD.The LOGSET value of the SNMP attributes (CHGSNMPA).
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDCOMSNMP/LOGGET'.Log get requests (LOGGET)
+:P.Whether get and get-next requests with the community are written to
+the SNMP log.
+:PARML.
+:PT.:PK DEF.*SNMPATR:EPK.
+:PD.The LOGGET value of the SNMP attributes (CHGSNMPA).
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME=ADDUSRSNMP.Add User for SNMP (ADDUSRSNMP)
+:P.Use the Add User for SNMP (ADDUSRSNMP) command to add an SNMPv3 user
+to the SNMP agent's configuration, with how its requests are
+authenticated and encrypted. The keys made from the passwords are kept
+sealed; the passwords are not kept. You need *IOSYSCFG special
+authority.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/USRNAME'.User name (USRNAME)
+:P.The user's name, 1 to 32 printable ASCII characters without blanks;
+case matters.
+:P.A value is required.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 32 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/AUTPCL'.Authentication protocol (AUTPCL)
+:P.How the user's messages are authenticated&colon. HMAC with SHA-1,
+SHA-256, SHA-512 or MD5, or not at all.
+:PARML.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.Also accepted&colon. *HMACSHA, *HMACSHA256, *HMACSHA512, *HMACMD5.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/AUTPWD'.Authentication password (AUTPWD)
+:P.The authentication password, at least 8 characters; with
+KEYTYPE(*LOCALIZED) the localized key in hexadecimal. Required unless
+AUTPCL(*NONE).
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/PVYPCL'.Privacy protocol (PVYPCL)
+:P.How the user's messages are encrypted&colon. AES in CFB mode, DES in
+CBC mode, or not at all. Encryption needs authentication.
+:PARML.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.Also accepted&colon. *CFBAES, *CBCDES.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/PVYPWD'.Privacy password (PVYPWD)
+:P.The privacy password, at least 8 characters; with KEYTYPE(*LOCALIZED)
+the localized key in hexadecimal. Required unless PVYPCL(*NONE).
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/KEYTYPE'.Key type (KEYTYPE)
+:P.Whether AUTPWD and PVYPWD are passwords (*NONLOCALIZED), from which
+the keys are made for this agent's engine identifier, or keys already
+made for it (*LOCALIZED).
+:P.Also accepted&colon. *LOCALIZED, *NONLOCALIZED.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/STGTYPE'.Storage type (STGTYPE)
+:P.How the user is kept, as the SNMP user table shows it&colon.
+changeable by SNMP (*NONVOLATILE), not removable by SNMP (*PERMANENT) or
+not changeable by SNMP (*READONLY). The user is kept in QUSRSYS/QATOSCFG
+in every case.
+:P.Also accepted&colon. *NONVOLATILE, *PERMANENT, *READONLY.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/LOGSET'.Log set requests (LOGSET)
+:P.Whether set requests from the user are written to the SNMP log.
+:PARML.
+:PT.:PK DEF.*SNMPATR:EPK.
+:PD.The LOGSET value of the SNMP attributes (CHGSNMPA).
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDUSRSNMP/LOGGET'.Log get requests (LOGGET)
+:P.Whether get and get-next requests from the user are written to the
+SNMP log.
+:PARML.
+:PT.:PK DEF.*SNMPATR:EPK.
+:PD.The LOGGET value of the SNMP attributes (CHGSNMPA).
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME=ADDVACSNMP.Add VACM for SNMP (ADDVACSNMP)
+:P.Use the Add VACM for SNMP (ADDVACSNMP) command to add a view-based
+access control rule&colon. which MIB objects some SNMPv3 users may read,
+set or be notified about. A user no rule names has the access OBJACC of
+the SNMP attributes gives. You need *IOSYSCFG special authority.
+:EHELP.
+:HELP NAME='ADDVACSNMP/RULNAME'.Rule name (RULNAME)
+:P.The rule's name.
+:P.A value is required.
+:PARML.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDVACSNMP/ACCTYPE'.Access type (ACCTYPE)
+:P.Whether the rule gives the objects (*INCLUDE) or takes them away
+(*EXCLUDE).
+:PARML.
+:PT.:PK DEF.*INCLUDE:EPK.
+:PD.Included.
+:PT.:PK.*EXCLUDE:EPK.
+:PD.No authority&colon. the object cannot be used.
+:EPARML.
+:EHELP.
+:HELP NAME='ADDVACSNMP/VIEWTYPE'.View type (VIEWTYPE)
+:P.The access the rule is about&colon. reading, setting, notifications,
+or all three.
+:P.Up to 2 values can be given.
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.All of them.
+:PT.:PK.*READ:EPK.
+:PD.Read authority.
+:PT.:PK.*NOTIFY:EPK.
+:PD.The user is notified that a message arrived.
+:EPARML.
+:P.Also accepted&colon. *WRITE.
+:EHELP.
+:HELP NAME='ADDVACSNMP/OBJID'.Object identifiers (OBJID)
+:P.The objects, up to 10&colon. an object identifier in dotted form,
+which takes in the objects under it, or a special value naming a group
+of MIB-II and host resources objects.
+:P.Up to 10 values can be given.
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.Every object.
+:PT.:PK.*ICMP:EPK.
+:PD.ICMP.
+:PT.:PK.*IP:EPK.
+:PD.TCP/IP.
+:PT.:PK.*SYSTEM:EPK.
+:PD.The system.
+:PT.:PK.*TCP:EPK.
+:PD.TCP.
+:PT.:PK.*UDP:EPK.
+:PD.UDP.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 64 characters.
+:EPARML.
+:P.Also accepted&colon. *HOSTHDW, *HOSTRSC, *HOSTSFW, *HOSTSYS, *IFCTBL.
+:EHELP.
+:HELP NAME='ADDVACSNMP/USRNAME'.User names (USRNAME)
+:P.The SNMPv3 users the rule is for, up to 32; case matters.
+:P.Up to 32 values can be given.
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.Every SNMPv3 user.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 32 characters.
+:EPARML.
+:EHELP.
 :HELP NAME=CFGTCPSNMP.Configure TCP/IP SNMP (CFGTCPSNMP)
 :P.The Configure TCP/IP SNMP (CFGTCPSNMP) command works with the SNMP
 menu.
 :P.The command has no parameters.
+:EHELP.
+:HELP NAME=CHGCOMSNMP.Change Community for SNMP (CHGCOMSNMP)
+:P.Use the Change Community for SNMP (CHGCOMSNMP) command to change a
+community of the SNMP agent's configuration. The prompt shows the
+community's values. You need *IOSYSCFG special authority.
+:EHELP.
+:HELP NAME='CHGCOMSNMP/COM'.Community name (COM)
+:P.The community to change, as it was added; case matters.
+:P.A value is required.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGCOMSNMP/ASCIICOM'.Translate community name (ASCIICOM)
+:P.Whether the community was added with ASCIICOM(*YES) or
+ASCIICOM(*NO)&colon. the two are different communities.
+:PARML.
+:PT.:PK DEF.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGCOMSNMP/INTNETADR'.Manager internet address (INTNETADR)
+:P.An internet address in dotted decimal form (IPv4) or in colon form
+(IPv6).
+:P.Up to 300 values can be given.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*ANY:EPK.
+:PD.Any value matches.
+:EPARML.
+:P.The value has 2 parts, given in order&colon.
+:H4.Part 1&colon. Manager internet address
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:H4.Part 2&colon. Manager internet address mask
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGCOMSNMP/OBJACC'.Object access (OBJACC)
+:P.The object access for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*READ:EPK.
+:PD.Read authority.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.Also accepted&colon. *SNMPATR, *WRITE.
+:EHELP.
+:HELP NAME='CHGCOMSNMP/LOGSET'.Log set requests (LOGSET)
+:P.The log set requests for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:P.Also accepted&colon. *SNMPATR.
+:EHELP.
+:HELP NAME='CHGCOMSNMP/LOGGET'.Log get requests (LOGGET)
+:P.The log get requests for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:P.Also accepted&colon. *SNMPATR.
+:EHELP.
+:HELP NAME=CHGSNMPA.Change SNMP Attributes (CHGSNMPA)
+:P.Use the Change SNMP Attributes (CHGSNMPA) command to change how the
+SNMP agent describes the system, whom it answers and sends traps to,
+what it logs and whether it takes SNMPv3. The values are kept in
+QUSRSYS/QATOSCFG; a running agent takes a change within a second. You
+need *IOSYSCFG special authority.
+:EHELP.
+:HELP NAME='CHGSNMPA/SYSD'.System description (SYSD)
+:P.The text the agent answers for sysDescr&colon. up to 255 printable
+characters.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:PT.:PK.*SYSGEN:EPK.
+:PD.Text the system makes from its model, release and serial number.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/SYSCONTACT'.System contact (SYSCONTACT)
+:P.The person to contact about the system, answered for
+sysContact&colon. up to 255 printable characters.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:PT.:PK.*CNTINF:EPK.
+:PD.The contact name kept by the Work with Contact Information
+(WRKCNTINF) command.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/SYSLOC'.System location (SYSLOC)
+:P.Where the system is, answered for sysLocation&colon. up to 255
+printable characters.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:PT.:PK.*CNTINF:EPK.
+:PD.The mailing address kept by the Work with Contact Information
+(WRKCNTINF) command.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/SNDAUTTRP'.Send authentication traps (SNDAUTTRP)
+:P.Whether the agent sends an authenticationFailure trap to the trap
+managers when a request names a community or user it does not accept.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/AUTOSTART'.Automatic start (AUTOSTART)
+:P.Whether the agent starts when TCP/IP is started (STRTCP) and with
+STRTCPSVR SERVER(*AUTOSTART).
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/OBJACC'.Object access (OBJACC)
+:P.The access a community or user with no access of its own has to the
+MIB objects&colon. read them, read and set them, or none.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*READ:EPK.
+:PD.Read authority.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.Also accepted&colon. *WRITE.
+:EHELP.
+:HELP NAME='CHGSNMPA/LOGSET'.Log set requests (LOGSET)
+:P.Whether set requests are written to the SNMP log for a community or
+user that does not say otherwise.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/LOGGET'.Log get requests (LOGGET)
+:P.Whether get and get-next requests are written to the SNMP log for a
+community or user that does not say otherwise.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/LOGTRP'.Log traps (LOGTRP)
+:P.Whether the traps the agent sends are written to the SNMP log.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/TRPMGR'.Trap managers (TRPMGR)
+:P.The managers the agent sends its traps to, up to 300&colon. each an
+address and mask, the community or SNMPv3 user the trap is sent as,
+whether a community name is translated to ASCII, and the kind of message
+(*TRAPV1 an SNMPv1 trap, *TRAPV3 an SNMPv3 trap, *INFORMV3 an SNMPv3
+inform the manager acknowledges).
+:P.Up to 300 values can be given.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*NONE:EPK.
+:PD.No traps are sent.
+:EPARML.
+:P.The value has 5 parts, given in order&colon.
+:H4.Part 1&colon. Manager internet address
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:H4.Part 2&colon. Manager internet address mask
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:H4.Part 3&colon. Community or user name
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:H4.Part 4&colon. Translate community name
+:PARML.
+:PT.:PK DEF.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:H4.Part 5&colon. Message type
+:P.Also accepted&colon. *TRAPV1, *TRAPV3, *INFORMV3.
+:EHELP.
+:HELP NAME='CHGSNMPA/LCLTRPMGR'.Local trap manager (LCLTRPMGR)
+:P.The local trap manager&colon. whether it starts with the agent,
+whether the traps it receives are forwarded to the trap managers, the
+SNMPv3 user it receives as and the address informs are sent from.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:EPARML.
+:P.The value has 4 parts, given in order&colon.
+:H4.Part 1&colon. Start local trap manager
+:PARML.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK DEF.*NO:EPK.
+:PD.No.
+:EPARML.
+:H4.Part 2&colon. Forward traps
+:PARML.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK DEF.*NO:EPK.
+:PD.No.
+:EPARML.
+:H4.Part 3&colon. User name
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 32 characters.
+:EPARML.
+:H4.Part 4&colon. Inform IP address
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/ALWSNMPV3'.Allow SNMPv3 support (ALWSNMPV3)
+:P.Which versions of SNMP the agent takes&colon. *NO SNMPv1 and SNMPv2c,
+*YES those and SNMPv3, *V3ONLY SNMPv3 alone, *V3AGENT SNMPv3 alone, for
+the agent's own objects only (not those of subagents).
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:P.Also accepted&colon. *V3ONLY, *V3AGENT.
+:EHELP.
+:HELP NAME='CHGSNMPA/DFTTIMEOUT'.Default sub-agent timeout (DFTTIMEOUT)
+:P.How many seconds the agent waits for a subagent's answer when the
+subagent did not say, from 1 to 3600; not more than MAXTIMEOUT.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*DFT:EPK.
+:PD.The default value.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 3600.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/MAXTIMEOUT'.Maximum sub-agent timeout (MAXTIMEOUT)
+:P.The most seconds the agent waits for a subagent's answer, from 1 to
+3600.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*DFT:EPK.
+:PD.The default value.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 3600.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/SNMPENGID'.SNMP engine identifier (SNMPENGID)
+:P.The agent's SNMPv3 engine identifier&colon. 10 to 64 hexadecimal
+digits. Changing it makes every user's localized keys useless; give the
+users their passwords again.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*SYSGEN:EPK.
+:PD.An identifier the system makes from its address.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/SNMPENGB'.SNMP engine boots (SNMPENGB)
+:P.How many times the SNMPv3 engine has started, from 0 to 2147483647.
+The agent adds one each time it starts.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*DFT:EPK.
+:PD.The default value.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 0 to 2147483647.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/BLKSIZE'.Block size (BLKSIZE)
+:P.The block sizes the agent reports for storage pools and disk units in
+the host resources tables.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:EPARML.
+:P.The value has 2 parts, given in order&colon.
+:H4.Part 1&colon. Storage pool
+:PARML.
+:PT.:PK.*DFT:EPK.
+:PD.The default value.
+:EPARML.
+:P.Also accepted&colon. 4K, 8K, 16K, 32K, 64K, 128K, 256K, 512K, 1M.
+:P.The value must be 4096, 8192, 16384, 32768, 65536, 131072, 262144,
+524288, 1048576.
+:H4.Part 2&colon. Disk unit
+:PARML.
+:PT.:PK.*DFT:EPK.
+:PD.The default value.
+:EPARML.
+:P.The value must be 1024, 2048, 4096, 8192, 16384, 32768.
+:EHELP.
+:HELP NAME='CHGSNMPA/ADLINF'.Additional information (ADLINF)
+:P.Additional information the agent puts in the host resources
+tables&colon. the auxiliary storage pool number of a disk unit, the
+system description of the processor, or both.
+:P.Up to 2 values can be given.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*DFT:EPK.
+:PD.The default value.
+:EPARML.
+:P.Also accepted&colon. *ASPNBR, *SYSD.
+:EHELP.
+:HELP NAME='CHGSNMPA/STCTIMITV'.Statistics time interval (STCTIMITV)
+:P.How many seconds the statistics the agent answers may be old, from 10
+to 3600.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*DFT:EPK.
+:PD.The default value.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 10 to 3600.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGSNMPA/ALWDUPID'.Allow duplicate identifiers (ALWDUPID)
+:P.Whether two subagents may register the same object identifier.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME=CHGUSRSNMP.Change User for SNMP (CHGUSRSNMP)
+:P.Use the Change User for SNMP (CHGUSRSNMP) command to change an SNMPv3
+user of the SNMP agent's configuration. The passwords show as *SAME,
+since they are not kept; a new authentication protocol needs its
+password again. You need *IOSYSCFG special authority.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/USRNAME'.User name (USRNAME)
+:P.The user to change; case matters.
+:P.A value is required.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 32 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/AUTPCL'.Authentication protocol (AUTPCL)
+:P.The authentication protocol for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.Also accepted&colon. *HMACSHA, *HMACSHA256, *HMACSHA512, *HMACMD5.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/AUTPWD'.Authentication password (AUTPWD)
+:P.The authentication password for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/PVYPCL'.Privacy protocol (PVYPCL)
+:P.The privacy protocol for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.Also accepted&colon. *CBCDES, *CFBAES.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/PVYPWD'.Privacy password (PVYPWD)
+:P.The privacy password for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/STGTYPE'.Storage type (STGTYPE)
+:P.The storage type for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:EPARML.
+:P.Also accepted&colon. *NONVOLATILE, *PERMANENT, *READONLY.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/LOGSET'.Log set requests (LOGSET)
+:P.The log set requests for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:P.Also accepted&colon. *SNMPATR.
+:EHELP.
+:HELP NAME='CHGUSRSNMP/LOGGET'.Log get requests (LOGGET)
+:P.The log get requests for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:P.Also accepted&colon. *SNMPATR.
+:EHELP.
+:HELP NAME=CHGVACSNMP.Change VACM for SNMP (CHGVACSNMP)
+:P.Use the Change VACM for SNMP (CHGVACSNMP) command to change a
+view-based access control rule. The prompt shows the rule's values. You
+need *IOSYSCFG special authority.
+:EHELP.
+:HELP NAME='CHGVACSNMP/RULNAME'.Rule name (RULNAME)
+:P.The rule to change.
+:P.A value is required.
+:PARML.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGVACSNMP/ACCTYPE'.Access type (ACCTYPE)
+:P.The access type for this command.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*INCLUDE:EPK.
+:PD.Included.
+:PT.:PK.*EXCLUDE:EPK.
+:PD.No authority&colon. the object cannot be used.
+:EPARML.
+:EHELP.
+:HELP NAME='CHGVACSNMP/VIEWTYPE'.View type (VIEWTYPE)
+:P.The view type for this command.
+:P.Up to 2 values can be given.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PK.*READ:EPK.
+:PD.Read authority.
+:PT.:PK.*NOTIFY:EPK.
+:PD.The user is notified that a message arrived.
+:EPARML.
+:P.Also accepted&colon. *WRITE.
+:EHELP.
+:HELP NAME='CHGVACSNMP/OBJID'.Object identifiers (OBJID)
+:P.The object identifiers for this command.
+:P.Up to 10 values can be given.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PK.*ICMP:EPK.
+:PD.ICMP.
+:PT.:PK.*IP:EPK.
+:PD.TCP/IP.
+:PT.:PK.*SYSTEM:EPK.
+:PD.The system.
+:PT.:PK.*TCP:EPK.
+:PD.TCP.
+:PT.:PK.*UDP:EPK.
+:PD.UDP.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 64 characters.
+:EPARML.
+:P.Also accepted&colon. *HOSTHDW, *HOSTRSC, *HOSTSFW, *HOSTSYS, *IFCTBL.
+:EHELP.
+:HELP NAME='CHGVACSNMP/USRNAME'.User names (USRNAME)
+:P.The user names for this command.
+:P.Up to 32 values can be given.
+:PARML.
+:PT.:PK DEF.*SAME:EPK.
+:PD.The value does not change.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 32 characters.
+:EPARML.
+:EHELP.
+:HELP NAME=RMVCOMSNMP.Remove Community for SNMP (RMVCOMSNMP)
+:P.Use the Remove Community for SNMP (RMVCOMSNMP) command to remove a
+community from the SNMP agent's configuration. You need *IOSYSCFG
+special authority.
+:EHELP.
+:HELP NAME='RMVCOMSNMP/COM'.Community name (COM)
+:P.The community to remove, as it was added; case matters.
+:P.A value is required.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='RMVCOMSNMP/ASCIICOM'.Translate community name (ASCIICOM)
+:P.Whether the community was added with ASCIICOM(*YES) or ASCIICOM(*NO).
+:PARML.
+:PT.:PK DEF.*YES:EPK.
+:PD.Yes.
+:PT.:PK.*NO:EPK.
+:PD.No.
+:EPARML.
+:EHELP.
+:HELP NAME=RMVUSRSNMP.Remove User for SNMP (RMVUSRSNMP)
+:P.Use the Remove User for SNMP (RMVUSRSNMP) command to remove an SNMPv3
+user from the SNMP agent's configuration. A user a trap manager or the
+local trap manager names cannot be removed. You need *IOSYSCFG special
+authority.
+:EHELP.
+:HELP NAME='RMVUSRSNMP/USRNAME'.User name (USRNAME)
+:P.The user to remove; case matters.
+:P.A value is required.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 32 characters.
+:EPARML.
+:EHELP.
+:HELP NAME=RMVVACSNMP.Remove VACM for SNMP (RMVVACSNMP)
+:P.Use the Remove VACM for SNMP (RMVVACSNMP) command to remove a
+view-based access control rule. You need *IOSYSCFG special authority.
+:EHELP.
+:HELP NAME='RMVVACSNMP/RULNAME'.Rule name (RULNAME)
+:P.The rule to remove.
+:P.A value is required.
+:PARML.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
 :EHELP.
 :EPNLGRP.

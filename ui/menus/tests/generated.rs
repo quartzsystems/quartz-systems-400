@@ -402,7 +402,40 @@ const CASES: &[Case] = &[
         misplaced: &[],
         exact_prefix: 6,
     },
+    // SNMP: V7R5M0's CMDSNMP (pub400) ends with the related TCP/IP
+    // menu; CMDCOM and CMDTRP (V7R1M0, gone at V7R5M0) are CLOSED.
+    Case {
+        menu: "CMDSNMP",
+        files: &["snmp/menu-cmdsnmp-75.txt"],
+        ibm_only: &["CMDTCP"],
+        misplaced: &[],
+        exact_prefix: 8,
+    },
+    Case {
+        menu: "CMDCOM",
+        files: &["snmp/menu-cmdcom.txt"],
+        ibm_only: &[],
+        misplaced: &[],
+        exact_prefix: 2,
+    },
+    Case {
+        menu: "CMDTRP",
+        files: &["snmp/menu-cmdtrp.txt"],
+        ibm_only: &[],
+        misplaced: &[],
+        exact_prefix: 2,
+    },
 ];
+
+/// A CLOSED menu lists its members and nothing else.
+#[test]
+fn closed_menus_are_exact() {
+    for (menu, names) in menus::generate::member::CLOSED {
+        let mine: BTreeSet<String> = ours(generated(), menu).into_keys().collect();
+        let want: BTreeSet<String> = names.iter().map(|n| (*n).to_string()).collect();
+        assert_eq!(mine, want, "{menu}");
+    }
+}
 
 #[test]
 fn numbering_follows_the_goldens() {

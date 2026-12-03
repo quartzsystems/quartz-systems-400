@@ -35,7 +35,7 @@ pub enum Contact {
     Text(String),
 }
 
-/// `ALWSNMP v3`.
+/// `ALWSNMPV3`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum V3Mode {
     /// `*NO`: SNMP v1 and v2c only.
@@ -212,7 +212,7 @@ pub struct Attributes {
     pub trap_managers: Vec<TrapManager>,
     /// `LCLTRPMGR`.
     pub local_trap_manager: LocalTrapManager,
-    /// `ALWSNMP v3`.
+    /// `ALWSNMPV3`.
     pub v3: V3Mode,
     /// `DFTTIMEOUT`, seconds.
     pub default_timeout: u16,
@@ -421,7 +421,7 @@ impl Attributes {
         );
         let _ = write!(
             s,
-            " ALWSNMP v3({}) DFTTIMEOUT({}) MAXTIMEOUT({})",
+            " ALWSNMPV3({}) DFTTIMEOUT({}) MAXTIMEOUT({})",
             self.v3.keyword(),
             self.default_timeout,
             self.max_timeout
@@ -479,7 +479,7 @@ mod tests {
             "LOGTRP(*NO)",
             "TRPMGR(*NONE)",
             "LCLTRPMGR(*NO *NO *NONE *NONE)",
-            "ALWSNMP v3(*NO)",
+            "ALWSNMPV3(*NO)",
             "DFTTIMEOUT(5)",
             "MAXTIMEOUT(60)",
             "SNMPENGB(0)",

@@ -179,6 +179,9 @@ fn kind_of(code: &str) -> Kind {
 }
 
 fn is_member(classifier: &Classifier, menu: &str, kind: &Kind, name: &str) -> bool {
+    if let Some((_, names)) = member::CLOSED.iter().find(|(m, _)| *m == menu) {
+        return names.contains(&name);
+    }
     let curated = member::CURATED
         .iter()
         .any(|(m, names)| *m == menu && names.contains(&name));

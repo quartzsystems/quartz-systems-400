@@ -232,6 +232,17 @@ pub const DIRECT: &[&str] = &[
     "RMVPFCST",
     // --- the directory server (lic/slic/src/cpp/dircmd.rs)
     "CHGDIRSVRA",
+    // --- SNMP's configuration (lic/slic/src/cpp/snmpcmd.rs)
+    "ADDCOMSNMP",
+    "ADDUSRSNMP",
+    "ADDVACSNMP",
+    "CHGCOMSNMP",
+    "CHGSNMPA",
+    "CHGUSRSNMP",
+    "CHGVACSNMP",
+    "RMVCOMSNMP",
+    "RMVUSRSNMP",
+    "RMVVACSNMP",
     // --- NFS (lic/slic/src/cpp/nfscmd.rs)
     "CHGNFSEXP",
     "DSPMFSINF",

@@ -854,6 +854,47 @@ comp = "GLD0123"
 comp_data = ["INSTANCE"]
 note = "the administrator DN and password, or the update DN's password, of an instance; *ALLOBJ and *IOSYSCFG"
 
+# --- SNMP (docs/SNMP.md section 3): the agent's configuration in
+# QUSRSYS/QATOSCFG through net/snmp::config (lic/slic/src/cpp/snmpcmd.rs);
+# the trap manager commands are V7R1M0's, gone at V7R5M0, and refused
+[cmd.CHGSNMPA]
+note = "the agent's attributes; TCP401F; *IOSYSCFG"
+
+[cmd.ADDCOMSNMP]
+note = "a community; TCP4051; *IOSYSCFG"
+
+[cmd.CHGCOMSNMP]
+note = "a community; TCP4052; *IOSYSCFG"
+
+[cmd.RMVCOMSNMP]
+note = "a community; TCP4053; *IOSYSCFG"
+
+[cmd.ADDUSRSNMP]
+note = "an SNMPv3 user, its keys sealed; TCP4024; *IOSYSCFG"
+
+[cmd.CHGUSRSNMP]
+note = "an SNMPv3 user; TCP4025; *IOSYSCFG"
+
+[cmd.RMVUSRSNMP]
+note = "an SNMPv3 user; TCP4026; *IOSYSCFG"
+
+[cmd.ADDVACSNMP]
+note = "a VACM rule; TCP401F; *IOSYSCFG"
+
+[cmd.CHGVACSNMP]
+note = "a VACM rule; TCP401F; *IOSYSCFG"
+
+[cmd.RMVVACSNMP]
+note = "a VACM rule; TCP401F; *IOSYSCFG"
+
+[cmd.STRTRPMGR]
+stub = "CPD9D60"
+note = "V7R1M0 only; CHGSNMPA LCLTRPMGR at V7R5M0"
+
+[cmd.ENDTRPMGR]
+stub = "CPD9D60"
+note = "V7R1M0 only"
+
 # --- NFS (docs/NFS.md section 8): the export table in the service
 # (lic/slic/src/cpp/nfscmd.rs), the daemons started by the job
 # (work/qsjob/src/command/nfs.rs), DSPMFSINF a panel at a display

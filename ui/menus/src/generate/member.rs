@@ -60,6 +60,15 @@ pub const EXTRA_TOKENS: &[&str] = &[
     "PAGS", "OVL", "SRCPF", "DKTF", "MXDF", "IMPF", "STMF", "TYP", "INT", "ABN", "CPYD", "PFU",
 ];
 
+/// Menus IBM lists by hand that the token rule would fill with more:
+/// their members exactly (tools/conformance/golden/snmp/menu-cmd*.txt).
+pub const CLOSED: &[(&str, &[&str])] = &[
+    // Not RMVCOMSNMP nor COMMIT.
+    ("CMDCOM", &["ADDCOMSNMP", "CHGCOMSNMP"]),
+    // Not PRTCPTRPT.
+    ("CMDTRP", &["ENDTRPMGR", "STRTRPMGR"]),
+];
+
 /// Members no token rule finds: the command-definition statements and
 /// the CL control statements, by menu.
 pub const CURATED: &[(&str, &[&str])] = &[

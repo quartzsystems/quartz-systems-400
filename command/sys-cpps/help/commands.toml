@@ -269,3 +269,102 @@ about = "Use the Work with QSI Consoles (WRKQSICSL) command to show the system's
 about = "Use the Change TCP/IP Server (CHGTCPSVR) command to change a server added with the Add TCP/IP Server (ADDTCPSVR) command, or whether a server the system supplies starts with TCP/IP when it has no command of its own to change that, such as NetServer (*NETSVR)."
 SVRSPCVAL = "The special value of the server to change: one added with ADDTCPSVR, or *NETSVR, *HOSTSVR or *SSHD. For those three only AUTOSTART may change; every other parameter must be *SAME."
 AUTOSTART = "Whether the server starts when TCP/IP is started (STRTCP) and with STRTCPSVR SERVER(*AUTOSTART)."
+# --- SNMP (docs/SNMP.md): the agent's configuration in QUSRSYS/QATOSCFG
+
+[CHGSNMPA]
+about = "Use the Change SNMP Attributes (CHGSNMPA) command to change how the SNMP agent describes the system, whom it answers and sends traps to, what it logs and whether it takes SNMPv3. The values are kept in QUSRSYS/QATOSCFG; a running agent takes a change within a second. You need *IOSYSCFG special authority."
+SYSD = "The text the agent answers for sysDescr: up to 255 printable characters."
+"SYSD.*SYSGEN" = "Text the system makes from its model, release and serial number."
+SYSCONTACT = "The person to contact about the system, answered for sysContact: up to 255 printable characters."
+"SYSCONTACT.*CNTINF" = "The contact name kept by the Work with Contact Information (WRKCNTINF) command."
+SYSLOC = "Where the system is, answered for sysLocation: up to 255 printable characters."
+"SYSLOC.*CNTINF" = "The mailing address kept by the Work with Contact Information (WRKCNTINF) command."
+SNDAUTTRP = "Whether the agent sends an authenticationFailure trap to the trap managers when a request names a community or user it does not accept."
+AUTOSTART = "Whether the agent starts when TCP/IP is started (STRTCP) and with STRTCPSVR SERVER(*AUTOSTART)."
+OBJACC = "The access a community or user with no access of its own has to the MIB objects: read them, read and set them, or none."
+LOGSET = "Whether set requests are written to the SNMP log for a community or user that does not say otherwise."
+LOGGET = "Whether get and get-next requests are written to the SNMP log for a community or user that does not say otherwise."
+LOGTRP = "Whether the traps the agent sends are written to the SNMP log."
+TRPMGR = "The managers the agent sends its traps to, up to 300: each an address and mask, the community or SNMPv3 user the trap is sent as, whether a community name is translated to ASCII, and the kind of message (*TRAPV1 an SNMPv1 trap, *TRAPV3 an SNMPv3 trap, *INFORMV3 an SNMPv3 inform the manager acknowledges)."
+"TRPMGR.*NONE" = "No traps are sent."
+LCLTRPMGR = "The local trap manager: whether it starts with the agent, whether the traps it receives are forwarded to the trap managers, the SNMPv3 user it receives as and the address informs are sent from."
+ALWSNMPV3 = "Which versions of SNMP the agent takes: *NO SNMPv1 and SNMPv2c, *YES those and SNMPv3, *V3ONLY SNMPv3 alone, *V3AGENT SNMPv3 alone, for the agent's own objects only (not those of subagents)."
+DFTTIMEOUT = "How many seconds the agent waits for a subagent's answer when the subagent did not say, from 1 to 3600; not more than MAXTIMEOUT."
+MAXTIMEOUT = "The most seconds the agent waits for a subagent's answer, from 1 to 3600."
+SNMPENGID = "The agent's SNMPv3 engine identifier: 10 to 64 hexadecimal digits. Changing it makes every user's localized keys useless; give the users their passwords again."
+"SNMPENGID.*SYSGEN" = "An identifier the system makes from its address."
+SNMPENGB = "How many times the SNMPv3 engine has started, from 0 to 2147483647. The agent adds one each time it starts."
+BLKSIZE = "The block sizes the agent reports for storage pools and disk units in the host resources tables."
+ADLINF = "Additional information the agent puts in the host resources tables: the auxiliary storage pool number of a disk unit, the system description of the processor, or both."
+STCTIMITV = "How many seconds the statistics the agent answers may be old, from 10 to 3600."
+ALWDUPID = "Whether two subagents may register the same object identifier."
+
+[ADDCOMSNMP]
+about = "Use the Add Community for SNMP (ADDCOMSNMP) command to add a community to the SNMP agent's configuration: a name SNMPv1 and SNMPv2c managers send with their requests, the managers that may use it and what they may do. You need *IOSYSCFG special authority."
+COM = "The community's name, 1 to 255 characters; case matters. Type it in quotes to keep lowercase letters."
+ASCIICOM = "Whether the name is compared as ASCII, as managers send it. *NO compares it as typed, in EBCDIC."
+INTNETADR = "The managers that may use the community, up to 300: each an IPv4 or IPv6 address with a mask (an address or a prefix length)."
+"INTNETADR.*ANY" = "Any manager may use the community."
+OBJACC = "The access the community has to the MIB objects: read them, read and set them, or none."
+"OBJACC.*SNMPATR" = "The OBJACC value of the SNMP attributes (CHGSNMPA)."
+LOGSET = "Whether set requests with the community are written to the SNMP log."
+"LOGSET.*SNMPATR" = "The LOGSET value of the SNMP attributes (CHGSNMPA)."
+LOGGET = "Whether get and get-next requests with the community are written to the SNMP log."
+"LOGGET.*SNMPATR" = "The LOGGET value of the SNMP attributes (CHGSNMPA)."
+
+[CHGCOMSNMP]
+about = "Use the Change Community for SNMP (CHGCOMSNMP) command to change a community of the SNMP agent's configuration. The prompt shows the community's values. You need *IOSYSCFG special authority."
+COM = "The community to change, as it was added; case matters."
+ASCIICOM = "Whether the community was added with ASCIICOM(*YES) or ASCIICOM(*NO): the two are different communities."
+
+[RMVCOMSNMP]
+about = "Use the Remove Community for SNMP (RMVCOMSNMP) command to remove a community from the SNMP agent's configuration. You need *IOSYSCFG special authority."
+COM = "The community to remove, as it was added; case matters."
+ASCIICOM = "Whether the community was added with ASCIICOM(*YES) or ASCIICOM(*NO)."
+
+[ADDUSRSNMP]
+about = "Use the Add User for SNMP (ADDUSRSNMP) command to add an SNMPv3 user to the SNMP agent's configuration, with how its requests are authenticated and encrypted. The keys made from the passwords are kept sealed; the passwords are not kept. You need *IOSYSCFG special authority."
+USRNAME = "The user's name, 1 to 32 printable ASCII characters without blanks; case matters."
+AUTPCL = "How the user's messages are authenticated: HMAC with SHA-1, SHA-256, SHA-512 or MD5, or not at all."
+AUTPWD = "The authentication password, at least 8 characters; with KEYTYPE(*LOCALIZED) the localized key in hexadecimal. Required unless AUTPCL(*NONE)."
+PVYPCL = "How the user's messages are encrypted: AES in CFB mode, DES in CBC mode, or not at all. Encryption needs authentication."
+PVYPWD = "The privacy password, at least 8 characters; with KEYTYPE(*LOCALIZED) the localized key in hexadecimal. Required unless PVYPCL(*NONE)."
+KEYTYPE = "Whether AUTPWD and PVYPWD are passwords (*NONLOCALIZED), from which the keys are made for this agent's engine identifier, or keys already made for it (*LOCALIZED)."
+STGTYPE = "How the user is kept, as the SNMP user table shows it: changeable by SNMP (*NONVOLATILE), not removable by SNMP (*PERMANENT) or not changeable by SNMP (*READONLY). The user is kept in QUSRSYS/QATOSCFG in every case."
+LOGSET = "Whether set requests from the user are written to the SNMP log."
+"LOGSET.*SNMPATR" = "The LOGSET value of the SNMP attributes (CHGSNMPA)."
+LOGGET = "Whether get and get-next requests from the user are written to the SNMP log."
+"LOGGET.*SNMPATR" = "The LOGGET value of the SNMP attributes (CHGSNMPA)."
+
+[CHGUSRSNMP]
+about = "Use the Change User for SNMP (CHGUSRSNMP) command to change an SNMPv3 user of the SNMP agent's configuration. The passwords show as *SAME, since they are not kept; a new authentication protocol needs its password again. You need *IOSYSCFG special authority."
+USRNAME = "The user to change; case matters."
+
+[RMVUSRSNMP]
+about = "Use the Remove User for SNMP (RMVUSRSNMP) command to remove an SNMPv3 user from the SNMP agent's configuration. A user a trap manager or the local trap manager names cannot be removed. You need *IOSYSCFG special authority."
+USRNAME = "The user to remove; case matters."
+
+[ADDVACSNMP]
+about = "Use the Add VACM for SNMP (ADDVACSNMP) command to add a view-based access control rule: which MIB objects some SNMPv3 users may read, set or be notified about. A user no rule names has the access OBJACC of the SNMP attributes gives. You need *IOSYSCFG special authority."
+RULNAME = "The rule's name."
+ACCTYPE = "Whether the rule gives the objects (*INCLUDE) or takes them away (*EXCLUDE)."
+VIEWTYPE = "The access the rule is about: reading, setting, notifications, or all three."
+OBJID = "The objects, up to 10: an object identifier in dotted form, which takes in the objects under it, or a special value naming a group of MIB-II and host resources objects."
+"OBJID.*ALL" = "Every object."
+USRNAME = "The SNMPv3 users the rule is for, up to 32; case matters."
+"USRNAME.*ALL" = "Every SNMPv3 user."
+
+[CHGVACSNMP]
+about = "Use the Change VACM for SNMP (CHGVACSNMP) command to change a view-based access control rule. The prompt shows the rule's values. You need *IOSYSCFG special authority."
+RULNAME = "The rule to change."
+
+[RMVVACSNMP]
+about = "Use the Remove VACM for SNMP (RMVVACSNMP) command to remove a view-based access control rule. You need *IOSYSCFG special authority."
+RULNAME = "The rule to remove."
+
+[STRTRPMGR]
+about = "The Start Trap Manager (STRTRPMGR) command of earlier releases started the SNMP trap manager. This release does not have it: the command ends with a message saying so. The local trap manager is part of the SNMP attributes (CHGSNMPA LCLTRPMGR)."
+FWDTRP = "Whether the traps received were forwarded to the trap managers."
+
+[ENDTRPMGR]
+about = "The End Trap Manager (ENDTRPMGR) command of earlier releases ended the SNMP trap manager. This release does not have it: the command ends with a message saying so."
