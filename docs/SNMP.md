@@ -29,37 +29,164 @@ settled on the oracles.
 
 ## 2. Protocol (`net/snmp`)
 
+The crate's protocol core is neutral: nothing of QS/400 in it but
+`oid::QUARTZ_PEN`. It is pure Rust over RustCrypto (`md-5`, `sha1`,
+`sha2`, `hmac`, `des`, `aes`; one generation, digest 0.11 and cipher
+0.5); the CBC and CFB modes are written in `usm/privacy.rs`.
+
+### 2.1 Versions, BER, PDUs, messages
+
 - SNMPv1 (RFC 1157), v2c (RFC 1901, 3416) and v3 (RFC 3412, 3414,
-  3415) over UDP 161, IPv4 and IPv6. No TCP transport.
-- PDUs: Get, GetNext, GetBulk, Set, Response, v1 Trap, SNMPv2-Trap,
-  Inform, Report. A message larger than `CHGSNMPA BLKSIZE` (7.5; 484 is
-  the floor RFC 3417 sets) answers `tooBig` (v1) or is cut as RFC 3416
-  §4.2.3 says for GetBulk.
-- USM: authentication `usmHMACMD5AuthProtocol`,
-  `usmHMACSHAAuthProtocol` (RFC 3414) and `usmHMAC128SHA224`,
-  `192SHA256`, `256SHA384`, `384SHA512` (RFC 7860); privacy
-  `usmDESPrivProtocol` (RFC 3414) and `usmAesCfb128Protocol` (RFC 3826),
-  and AES-192 and AES-256 in CFB with the key extension of
-  draft-blumenthal-aes-usm-04 (what Net-SNMP calls `AES192`/`AES256`).
-  Keys from passwords by RFC 3414 §A.2 (1 MiB of the repeated password),
-  localized to the engine ID. The timeliness window is 150 seconds.
-  IBM's commands name only `*HMACMD5`, `*HMACSHA`, `*CBCDES` and
-  `*CFBAES`; the other protocols are QS/400's additions (§5).
-- VACM (RFC 3415): groups, access entries by security model and level,
-  views of included and excluded subtrees with masks;
-  `isAccessAllowed`'s answers and the counters it moves.
-- Engine ID (RFC 3411 §5): `80 00 xx xx 04` and the text
-  `QS400-` followed by `QSRLNBR`, under Quartz's enterprise number (§9);
-  `CHGSNMPA SNMPENGID` sets another. Engine boots are kept with the
-  configuration and counted at each start of the agent; at 2147483647
-  the agent stops with `TCP401E`, as RFC 3414 §2.2.2 says.
+  3415) over UDP, IPv4 and IPv6. No TCP transport.
+- BER (`ber/`, X.690 as RFC 3417 §8 restricts it): single-byte tags,
+  definite lengths in at most four bytes (a length in more bytes than it
+  needs is read, as RFC 3417 allows; never written), integers and
+  sub-identifiers in their fewest bytes, `INTEGER` 32-bit signed,
+  `Counter32`/`Gauge32`/`TimeTicks` 32-bit unsigned, `Counter64` 64-bit,
+  `IpAddress` exactly 4 bytes, OIDs of 2 to 128 arcs below 2^32, nesting
+  at most 8 deep. Indefinite lengths, lengths past the buffer, multi-byte
+  tags and trailing bytes are refused. Writing is canonical, so what is
+  read and written again is byte for byte what a digest covered.
+- The largest message read or built is 65507 bytes (a UDP payload over
+  IPv4); `msgMaxSize` may not be below 484.
+- PDUs (`pdu.rs`): Get, GetNext, GetBulk (non-repeaters and
+  max-repetitions in the error fields; negative counts read as 0), Set,
+  Response, v1 Trap (enterprise, agent address, generic and specific
+  trap, time stamp), SNMPv2-Trap, Inform, Report. `error-status` 0 to 18,
+  and the v2-to-v1 mapping of RFC 3584 §4.4 (`ErrorStatus::to_v1`). A
+  v1 message with a v2 PDU, `Counter64` or an exception, and a v2c or v3
+  message with a v1 trap, are parse errors.
+- Messages (`msg/`): v1 and v2c with the community; v3 with
+  `msgGlobalData`, USM's parameters and the scoped PDU in the clear or
+  encrypted. A failure names the counter it moves (`MsgError::counter`):
+  bad BER `snmpInASNParseErrs`; a version other than 0, 1 or 3
+  `snmpInBadVersions`; a negative `msgID`, `msgMaxSize` below 484,
+  `msgFlags` not one byte, privacy without authentication, or the
+  privacy flag and the data's form disagreeing `snmpInvalidMsgs`; a
+  security model other than USM (3) `snmpUnknownSecurityModels`.
+- A message larger than `CHGSNMPA BLKSIZE` (7.5; 484 is the floor RFC
+  3417 sets) answers `tooBig` (v1) or is cut as RFC 3416 §4.2.3 says for
+  GetBulk (the agent's part).
+
+### 2.2 USM
+
+- Authentication: `usmHMACMD5AuthProtocol`, `usmHMACSHAAuthProtocol`
+  (RFC 3414; 12-byte MACs) and `usmHMAC128SHA224AuthProtocol`,
+  `usmHMAC192SHA256AuthProtocol`, `usmHMAC256SHA384AuthProtocol`,
+  `usmHMAC384SHA512AuthProtocol` (RFC 7860; 16, 24, 32 and 48 bytes).
+  The HMAC covers the whole message as received with the
+  authentication parameters zeroed in place, and is compared in
+  constant time.
+- Privacy: `usmDESPrivProtocol` (RFC 3414 §8: the key's first 8 bytes,
+  the pre-IV its next 8, the salt the sender's boots and a 32-bit
+  counter, the plaintext padded to 8 bytes), `usmAesCfb128Protocol`
+  (RFC 3826: the IV the authoritative engine's boots and time and a
+  64-bit salt), and AES-192 and AES-256 in the same CFB-128 under
+  `1.3.6.1.4.1.14832.1.3` and `.1.4`. Their keys are the localized
+  privacy key extended as draft-blumenthal-aes-usm-04 §3.1.2.1 says
+  (`K = K | H(K)` until long enough, then cut), the scheme Net-SNMP's
+  `AES192`/`AES256` use. The Cisco (Reeder draft, `AES192C`/`AES256C`)
+  extension and 3DES-EDE are not implemented; a user cannot be given
+  them. The salts' counters start from the clock and the process's
+  random hash keys.
+- Keys: `Ku` from 1 MiB of the repeated password (RFC 3414 §A.2, with
+  each protocol's hash as RFC 7860 says), localized as
+  `H(Ku | engineID | Ku)`; the privacy key comes from its password
+  through the authentication hash. An empty password is refused;
+  `usm::key::MIN_PASSWORD` (8) is RFC 3414 §11.2's minimum for the
+  commands to apply with IBM's messages. Users are built from passwords,
+  from `Ku` (`*NONLOCALIZED`) or from localized keys (`*LOCALIZED`).
+- Processing in (`usm::process_incoming`, RFC 3414 §3.2), in order:
+  parameters (bad BER: `snmpInASNParseErrs`, dropped), the engine ID
+  (`unknownEngineIDs`; an agent knows only its own), the user
+  (`unknownUserNames`), the level against the user's keys
+  (`unsupportedSecLevels`), the digest (`wrongDigests`, also for a digest
+  of the wrong length), the time (`notInTimeWindows`: other boots, boots
+  at 2147483647, or more than 150 seconds from the local time; a manager
+  keeps each remote engine's clock as step 7b says, `usm::TimeCache`),
+  decryption (`decryptionErrors`: a salt not 8 bytes, DES data not whole
+  blocks). The caller gets an `Incoming` (answered with
+  `Incoming::respond` at the same level, user and context) or an
+  `InError`: a `MsgError` to count and drop, or a `UsmFailure` whose
+  `report` builds the Report with the incremented counter
+  (`usmStats.n.0`) when the request was reportable: authenticated
+  (authNoPriv) for `notInTimeWindow`, without security otherwise, the
+  local engine's ID, boots and time in it.
+- Processing out (`usm::secure`): any PDU as a user at a level, the
+  authoritative engine given (the local one for responses, traps and
+  reports; the peer's for requests and informs).
+- IBM's 7.5 commands name `AUTPCL(*HMACSHA *HMACSHA256 *HMACSHA512
+  *HMACMD5 *NONE)` and `PVYPCL(*CFBAES *CBCDES *NONE)` (7.1:
+  `*HMACSHA *HMACMD5`, `*CBCDES`); `*CFBAES` is AES-128. SHA-224,
+  SHA-384, AES-192 and AES-256 are QS/400's additions.
+
+### 2.3 VACM
+
+- `vacm::Vacm`: the context table (QS/400 has the default context `""`
+  only), security-to-group, access entries (group, context prefix exact
+  or prefix, security model or `any`, the lowest level served, the read,
+  write and notify view names) and the view tree families (subtree, mask,
+  included or excluded). `is_access_allowed` answers as RFC 3415 §3.2
+  (`noSuchContext`, `noGroupName`, `noAccessEntry`, `noSuchView`,
+  `notInView`, `otherError`), choosing among access entries by the
+  RFC's preferences (the model exactly, the context exactly, the longest
+  prefix, the highest level); in a view the longest matching subtree
+  decides. `view_for` gives a request's view once; `in_view` checks each
+  binding.
+- From IBM's model (`vacm::ibm::IbmModel`, filled by the configuration):
+  a community is a security name under v1 and v2c; `OBJACC(*READ)` reads
+  and notifies the whole tree, `*WRITE` writes it too, `*NONE` puts it
+  in no group. A v3 user reads and notifies the whole tree and writes
+  nothing until `ADDVACSNMP` rules name it (`USRNAME`, or `*ALL`): for
+  each view type a rule's `VIEWTYPE` covers (`*ALL` is read, write and
+  notify), a user named by an `*INCLUDE` rule sees only what the include
+  rules give it; with `*EXCLUDE` rules alone it keeps its default less
+  what they name. `OBJID` is `*ALL` (`1.3`), a dotted OID, or a special
+  value: `*SYSTEM` system (`mib-2.1`), `*IFCTBL` interfaces (`mib-2.2`),
+  `*IP`, `*ICMP`, `*TCP`, `*UDP` (`mib-2.4` to `.7`), `*HOSTSYS`
+  `hrSystem`, `*HOSTRSC` `hrStorage`, `*HOSTHDW` `hrDevice`, `*HOSTSFW`
+  `hrSWRun`, `hrSWRunPerf` and `hrSWInstalled`. IBM documents the
+  special values' names only; the subtrees are QS/400's reading.
+
+### 2.4 Engine
+
+- Engine IDs (`engine::EngineId`, RFC 3411 §5): 5 to 32 bytes, not all
+  zeros or all `ff`; formats 1 (IPv4), 3 (MAC), 4 (text) and 5 (octets)
+  under an enterprise number. QS/400's default is format 4 under
+  Quartz's number (§9): `80 00 7e d9 04` and the text `QS400-` followed
+  by `QSRLNBR`, cut at 32 bytes. `CHGSNMPA SNMPENGID` sets another as
+  hexadecimal pairs (`EngineId::parse_hex`: an optional `0x`, `:`, `-` or
+  blanks between pairs).
+- Boots are kept with the configuration and counted at each start of
+  the agent (`engine::next_boots`); a count that would reach 2147483647
+  is refused, and the agent stops with `TCP401E`, as RFC 3414 §2.2.2
+  says. The engine's time is seconds since the start; after 2^31-1
+  seconds it starts from 0 and boots counts one more.
+
+### 2.5 Communities and the client
+
 - Communities: up to 256 bytes. `ASCIICOM(*YES)` (the default)
   compares the community as ASCII bytes of the name typed; `*NO` as the
   CCSID 37 bytes (IBM's translate choice).
-- The manager client (`client.rs`): one request with retries and a
-  timeout, v3 discovery (engine ID, boots and time from the Report),
-  walks with GetNext or GetBulk. The QSH tools, `QTOMEAPI` and the trap
-  sender use it. `tools/snmptest` does not.
+- The manager client (`client/`): blocking, over `std::net` UDP (IPv4
+  and IPv6), one peer. Get, GetNext, GetBulk, Set and Inform with a
+  timeout and retries (Net-SNMP's defaults, 1 second and 5); v1 and v2c
+  by community; v3 as a user at any level with keys from passwords,
+  `Ku` or localized keys. The first v3 request discovers the engine
+  (an empty Get, the Report's ID, boots and time); a `notInTimeWindow`
+  Report resynchronizes the clock and an `unknownEngineID` one
+  rediscovers, once per request; other Reports come back as errors.
+  Walks with GetNext or GetBulk stop at the subtree's end, at
+  `endOfMibView` or at v1's `noSuchName`, and refuse answers that do not
+  increase. Traps: v1, v2c and v3 (sent from `Options::local_engine`,
+  which is authoritative for a trap). The QSH tools, `QTOMEAPI` and the
+  trap sender use it. `tools/snmptest` does not. Its tests run it end to
+  end against a small responder built on the crate's codecs on
+  127.0.0.1 and `::1`.
+- Fuzz targets (`fuzzing.rs`, registered in `tools/fuzz`): `snmpber`,
+  `snmpmsg` (every version, re-encoded and compared), `snmpusm` (inbound
+  processing as agent and manager with one user, and the Reports) and
+  `snmptext` (OIDs, `OBJID` values, engine IDs in hex).
 
 ## 3. Configuration
 
