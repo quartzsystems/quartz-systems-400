@@ -282,7 +282,7 @@ pub const POOL_BLOCKS: &[u32] = &[
 pub const DISK_BLOCKS: &[u32] = &[1024, 2048, 4096, 8192, 16384, 32768];
 
 /// A quoted CL string.
-pub(super) fn quote(s: &str) -> String {
+pub(crate) fn quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 

@@ -6,8 +6,8 @@
 //! agent runs with (`snmp_config`, 1580), the engine's boots
 //! (`snmp_boots`, 1582), the log, operator messages and message traps
 //! (`snmp_log`, 1583) and a kept `SET` (`snmp_keep`, 1586), to jobs
-//! `QTMSNMP` and `QTMSNMPTRP` running as `QTCP`. 1581 and 1585 are
-//! reserved (`snmp_change`, `snmp_admin`).
+//! `QTMSNMP` and `QTMSNMPTRP` running as `QTCP`. 1581 is reserved
+//! (`snmp_change`); 1585 `snmp_admin` is [`crate::snmpadmin`].
 
 use ipc::{wire_enum, wire_struct};
 

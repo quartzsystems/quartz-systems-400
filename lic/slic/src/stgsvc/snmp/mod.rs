@@ -7,8 +7,10 @@
 //! `QATOSCFGBK` written first, the users' keys sealed ([`keys`]); and
 //! the agent's requests, `snmp_config` (1580), `snmp_boots` (1582),
 //! `snmp_log` (1583, [`log`]) and `snmp_keep` (1586), answered to jobs
-//! `QTMSNMP` and `QTMSNMPTRP` running as `QTCP` only.
+//! `QTMSNMP` and `QTMSNMPTRP` running as `QTCP` only; Navigator's and
+//! QAP's `snmp_admin` (1585, [`admin`]), as the job's user.
 
+pub(crate) mod admin;
 pub(crate) mod host;
 pub(crate) mod keys;
 pub(crate) mod log;

@@ -16,6 +16,7 @@
 //! - [`agent`]: message processing, dispatch, the subagent channel, traps.
 //! - [`trapmgr`]: the local trap manager's receiver.
 //! - [`config`]: the configuration model and `QATOSCFG`'s records.
+//! - [`admin`]: the administration interface Navigator and QAP use.
 //! - [`fuzzing`]: the entry points of the fuzz targets.
 
 #![deny(missing_docs)]
@@ -28,6 +29,7 @@
     clippy::doc_markdown
 )]
 
+pub mod admin;
 pub mod agent;
 pub mod ber;
 pub mod client;

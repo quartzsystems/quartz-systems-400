@@ -1081,7 +1081,7 @@ ipc::rpc! {
     /// Every object agent `agent` publishes, and the cursor of the list.
     1572 => fn dirpub_list / DirpubList (agent: String) -> Result<crate::dirpub::PubListing, String>;
     // --- SNMP (1580-1599; crate::snmp, stgsvc/snmp/, docs/SNMP.md 3.5).
-    // Reserved: 1581 snmp_change, 1585 snmp_admin.
+    // Reserved: 1581 snmp_change.
     /// The configuration the agent runs with, its users' keys unsealed
     /// and localized, or `Unchanged`: only to job `QTMSNMP` as `QTCP`.
     1580 => fn snmp_config / SnmpConfig (ask: crate::snmp::SnmpConfigAsk) -> Result<crate::snmp::SnmpConfigReply, String>;
@@ -1102,6 +1102,10 @@ ipc::rpc! {
     /// versions allowed and a user's keys localized to an agent's
     /// engine; to any job, as IBM's `QTOMEAPI` reads the users.
     1587 => fn snmp_mgr / SnmpMgr (ask: crate::snmp_mgr::SnmpMgrAsk) -> Result<crate::snmp_mgr::SnmpMgrReply, String>;
+    /// Navigator's and QAP's reads and changes of the SNMP configuration
+    /// and starts and ends of its jobs (`crate::snmpadmin`), as the job's
+    /// current user with the commands' authority and messages.
+    1585 => fn snmp_admin / SnmpAdmin (op: crate::snmpadmin::SnmpAdminOp) -> crate::snmpadmin::SnmpAdminReply;
     // --- the QSI server (1600-1609, docs/QSID.md section 12)
     /// One QSI operation (`crate::qsi`): the identity, the pins and the
     /// pairing password, the system a console asks about.

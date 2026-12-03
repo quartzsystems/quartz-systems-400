@@ -2835,6 +2835,11 @@ impl Service for Served<'_> {
         super::snmp::keep_text(self.system, &self.ctx.job, contact, location)
     }
 
+    fn snmp_admin(&mut self, op: stg::snmpadmin::SnmpAdminOp) -> stg::snmpadmin::SnmpAdminReply {
+        self.system.current_job = self.ctx.job.number;
+        super::snmp::admin::request(self.system, op)
+    }
+
     fn service_op(&mut self, op: String, args: Vec<String>) -> Result<Vec<String>, String> {
         self.system.current_job = self.ctx.job.number;
         super::svcop::run(self.system, &self.ctx.job, &op, &args)
