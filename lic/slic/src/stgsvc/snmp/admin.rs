@@ -58,8 +58,9 @@ fn note(m: &CmdMsg) -> Note {
 fn plain(id: &str, values: &[&str]) -> Note {
     let data = crate::cpp::snmpcmd::message_data(id, values);
     let data = if data.is_empty() && !values.is_empty() {
-        // A message `snmpcmd` does not lay out: one 10-byte value.
-        format!("{:<10}", values[0]).into_bytes()
+        // A message `snmpcmd` does not lay out: one 10-byte value, in
+        // EBCDIC as every message's data.
+        ifscmd::Msg::new(id).chars(values[0], 10).data
     } else {
         data
     };
