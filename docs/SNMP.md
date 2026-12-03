@@ -328,7 +328,9 @@ are given again, as RFC 3414 says of localized keys. `CHGUSRSNMP` that
 changes `AUTPCL` needs the passwords again (`TCP401A`, `TCP401B`): a key
 belongs to its hash. The key derivation is SN-1's USM
 (`snmp::usm`); until it is on main the service's call stands behind a
-trait (`stgsvc/snmp/keys.rs`, `BLOCKED(rel)`).
+trait (`stgsvc/snmp/keys.rs`, `KeyMaker`, `BLOCKED(rel)`), and a
+password (`KEYTYPE(*NONLOCALIZED)`) is refused with `TCP402D` reason 12
+on `KEYTYPE` before `TCP4027`/`TCP4028`; `*LOCALIZED` keys are taken.
 
 ### 3.4 What the commands check, and their messages
 
@@ -369,7 +371,8 @@ its protocol's length; 4 a password is shorter than 8; 5 an object
 identifier is not valid; 6 the VACM rule exists already; 7 no such VACM
 rule; 8 a value is listed twice or too many are; 9 `LCLTRPMGR`'s or a
 `*TRAPV3`/`*INFORMV3` trap manager's user is not a v3 user; 10 not used;
-11 `SYSD` is not printable ASCII; 12 not used.
+11 `SYSD` is not printable ASCII; 12 `KEYTYPE(*NONLOCALIZED)` cannot be
+taken yet (§3.3).
 
 `RMVUSRSNMP` of a user `TRPMGR` or `LCLTRPMGR` names is refused
 (`TCP4029` after `TCP402D` reason 9).
@@ -392,6 +395,36 @@ same request with the counter it holds (`SnmpConfigAsk::since`), is
 answered `Unchanged`. The agent asks at most once a second, so a change
 takes effect within a second, without a restart, as IBM's does for a
 community; a change of `SNMPENGID` restarts the engine's boots.
+
+### 3.6 As built (wave 1)
+
+- Objects: `QUSRSYS/QATOSCFG` and `QATOSCFGBK` (record format
+  `QTOSCFG`), the data queue `QUSRSYS/QSNMPSAQ` (FIFO, 1024-byte
+  entries), made by the storage service when missing
+  (`osobjects::snmp::install_config` from `stgsvc::install`), so the
+  first IPL and a system upgraded from V1R1M0 alike get them with the
+  shipped configuration; the model files `QSYS/QATOSLOG` (format
+  `QTOSLOG`) and `QATOSLO4` (`QTOSLO4`) with QS00SS1's objects
+  (`osobjects::create`); the job description `QSYS/QTMSNMP` (user
+  `QTCP`, job queue `QSYS/QSYSNOMAX`). The three format names are
+  QS/400's (neither oracle was asked for them). IBM's change data area
+  `QTMSCCHG` is not made: the change counter (tag 16) does its work.
+- The service: `lic/slic/src/stgsvc/snmp/` (load with the copy as
+  fallback, save, the engine ID, 1580 and 1582, `CFGTCPSNMP`'s panel
+  data); the commands `lic/slic/src/cpp/snmpcmd.rs`; the prompt
+  overrides of `CHGSNMPA`, `CHGCOMSNMP`, `CHGUSRSNMP`, `CHGVACSNMP` in
+  `QSPMTOVR` (`cpp/opacmd.rs`). `SNMPENGID(*SYSGEN)` is `80007ED9`, `04`
+  and the system name (RFC 3411 text format under `QUARTZ_PEN`).
+- `CFGTCPSNMP` option 2 is the panel group `QTOSCOM` (`WRKCOM`, golden
+  `cfgtcpsnmp-2-communities`); option 5 (`DSPCOM`) has no capture and
+  is laid out as the other TCP/IP displays; F6 answers `CPD9B84` as the
+  other TCP/IP lists do.
+- Gaps of the general prompter and compiler, not SNMP's own: no
+  `TYPE(*HEX)` in definitions (`TRPMGR`'s message type is `*CHAR 2`);
+  the F11 keyword view lays a value out after its keyword where IBM puts
+  it before; a prompt override value shows `>`; a `MAX(2)` list shows
+  "+ for more values" where IBM shows both entries; generated command
+  menus have no "related command menus" rows (`CMDSNMP`'s `CMDTCP`).
 
 ## 4. Jobs
 
