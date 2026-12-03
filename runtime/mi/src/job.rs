@@ -205,6 +205,9 @@ pub struct Job {
     pub data: Option<Box<dyn crate::io::DataSource>>,
     /// Where embedded SQL statements run; none until a job sets it.
     pub sql: Option<Box<dyn sql::embed::Embedded>>,
+    /// Whole stream files for `doc=file` and SQL file references; none
+    /// until the job's IFS is configured.
+    pub stmf: Option<Box<dyn crate::io::stmf::StreamFiles>>,
     /// Who makes an external function's call a statement asks for in
     /// its middle (the RPG runtime's, as it installs).
     pub function_calls: Option<FunctionCaller>,
@@ -312,6 +315,7 @@ impl Job {
             display: None,
             data: None,
             sql: None,
+            stmf: None,
             function_calls: None,
             files: HashMap::new(),
             file_handles: Vec::new(),

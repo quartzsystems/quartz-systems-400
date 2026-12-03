@@ -26,6 +26,7 @@ mod path;
 mod qlg;
 mod qp0l;
 mod refs;
+mod stmf;
 
 pub use attr::DATA as ATTR_DATA;
 pub(crate) use file::fcntl_ifs;
@@ -122,6 +123,7 @@ fn key(j: &Job) -> usize {
 pub fn configure(j: &mut Job, client: Rc<dyn IfsClient>, ccsid: u16) {
     close_files(j);
     j.fds.set_ifs_ops(Box::new(Ops(client.clone())));
+    j.stmf = Some(Box::new(stmf::ClientFiles(client.clone())));
     let st = IfsState {
         client,
         ccsid: if ccsid == 0 || ccsid == 65535 {

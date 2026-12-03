@@ -13,6 +13,7 @@ pub mod display;
 pub mod infds;
 pub mod oa;
 pub mod spool;
+pub mod stmf;
 pub mod store;
 pub mod trigger;
 mod wire;
