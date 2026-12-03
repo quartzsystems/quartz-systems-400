@@ -216,6 +216,11 @@ pub(super) fn rows(
             continue;
         };
         let m = meta.get(&d.id).cloned().unwrap_or_default();
+        // An SQL index has no columns of its own here (the primary lists
+        // none, `tools/conformance/sql/oracle/probes/alter/a1.out`).
+        if m.kind == Some(db::sqlinf::Kind::Index) {
+            continue;
+        }
         let kind = type_of(Some(&m), d);
         let view = kind == "V";
         let by_sql = m.kind.is_some();

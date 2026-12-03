@@ -423,8 +423,7 @@ pub fn create_table_def(
     // Keys are constraints; the primary key is also the table's own
     // access path, as on the primary (DSPFD: keyed), so a program can
     // read it by key. The path allows duplicates: the constraint checks
-    // the key. BLOCKED(rel): DROP PRIMARY KEY leaves the path keyed and
-    // ALTER TABLE ADD PRIMARY KEY does not make it so.
+    // the key. `ALTER TABLE` drops and adds the path with the key.
     let mut lines = Vec::new();
     lines.push(dds("R", &rcdfmt.to_string(), "", "", "", ""));
     for (c, n) in cols.iter().zip(&col_names) {
@@ -583,14 +582,9 @@ pub(super) fn compile_table(lines: &[String]) -> Result<dds::PfDefinition> {
     })
 }
 
-/// A column's field, compiled on its own.
+/// A column's field, compiled on its own; a column of a distinct type
+/// has it resolved to its source type first (`udt::column::resolve`).
 pub(super) fn field_of(c: &ColumnDef) -> Result<dds::FieldDef> {
-    if c.type_spec.udt.is_some() {
-        // BLOCKED(rel): ALTER TABLE keeps no COLTYPE entries yet.
-        return Err(SqlError::Unsupported {
-            what: "ALTER TABLE with a column of a distinct type".into(),
-        });
-    }
     let mut lines = vec![dds("R", "ALTERED", "", "", "", "")];
     lines.extend(column_lines(c)?);
     let def = compile_table(&lines)?;

@@ -4,8 +4,13 @@
 
 //! `ALTER TABLE`. Its actions run in IBM's order: constraints dropped
 //! first, then the record format changed (the records copied into a new
-//! member beside the old one, `db::chg`), then constraints added, so a
-//! constraint over a column the statement adds can be added with it.
+//! member beside the old one, `db::chg`; the indexes, views and logical
+//! files over the table follow it, [`deps`]), then constraints added, so
+//! a constraint over a column the statement adds can be added with it.
+//! The primary key is the table's keyed access path: dropping it leaves
+//! the table in arrival sequence, adding one keys it.
+
+mod deps;
 
 use db::cst::Kind;
 use db::file::{self, FileKind};
@@ -36,6 +41,7 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
     let id = table.id;
     // The ALTER privilege, before anything changes.
     db::auth::check(txn, "file.change", id)?;
+    let pk_before = primary_key(txn, id)?;
     // 1. Constraints dropped, by the statement or with the columns it drops.
     for act in &stmt.actions {
         match act {
@@ -81,6 +87,13 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
     let mut restart: Option<i128> = None;
     // An identity column added: the rows there are numbered, in RRN order.
     let mut number: Option<Name> = None;
+    let mut dropped: Vec<deps::Dropped> = Vec::new();
+    // The columns of a distinct type (`COLTYPE`), as the statement leaves them.
+    let typed_before: Vec<(Name, String)> = super::udt::column::of(txn, id)?
+        .iter()
+        .map(|c| (c.field, super::udt::column::qualified(c)))
+        .collect();
+    let mut typed = typed_before.clone();
     let find = |rf: &dds::RecordFormat, name: &Ident| -> Result<usize> {
         let n = super::cst::field_name(rf, name)?;
         Ok(rf.field(&n).expect("found").0)
@@ -89,7 +102,12 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
         match act {
             AlterAction::AddColumn(c) => {
                 super::column::check_generated(c)?;
+                let resolved = super::udt::column::resolve(std::slice::from_ref(c))?;
+                let c = &resolved[0];
                 let f = field_of(c)?;
+                if let Some(u) = &c.type_spec.udt {
+                    typed.push((f.name, u.clone()));
+                }
                 if rf.field(&f.name).is_some()
                     || rf
                         .fields
@@ -125,7 +143,7 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
                 rf.fields.push(f);
                 touched = true;
             }
-            AlterAction::DropColumn { name, .. } => {
+            AlterAction::DropColumn { name, cascade } => {
                 let i = find(&rf, name)?;
                 if rf.fields.len() == 1 {
                     return Err(err(
@@ -136,6 +154,12 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
                 }
                 let gone = rf.fields.remove(i);
                 cols.retain(|c| c.field != gone.name);
+                typed.retain(|t| t.0 != gone.name);
+                dropped.push(deps::Dropped {
+                    field: gone.name,
+                    sql: gone.alias.clone().unwrap_or_else(|| gone.name.to_string()),
+                    cascade: *cascade,
+                });
                 touched = true;
             }
             AlterAction::SetDataType(name, ts) => {
@@ -151,10 +175,15 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
                         ),
                     });
                 }
+                let ts = super::udt::typing::resolve(ts)?;
+                typed.retain(|t| t.0 != old.name);
+                if let Some(u) = &ts.udt {
+                    typed.push((old.name, u.clone()));
+                }
                 let c = ColumnDef {
                     name: name.clone(),
                     system_name: None,
-                    type_spec: ts.clone(),
+                    type_spec: ts.clone().into_owned(),
                     not_null: !old.allow_null,
                     default: None,
                     identity: None,
@@ -321,10 +350,32 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
             _ => {}
         }
     }
+    // The keyed path of a primary key the statement dropped goes.
+    if pk_before.is_some()
+        && primary_key(txn, id)?.is_none()
+        && Some(rf.keys.iter().map(|k| k.name).collect()) == pk_before
+    {
+        rf.keys.clear();
+        touched = true;
+    }
     if touched {
+        // Keys follow their fields by name.
+        let fields = rf.fields.clone();
+        rf.keys.retain(|k| fields.iter().any(|f| f.name == k.name));
+        for k in &mut rf.keys {
+            k.field = fields.iter().position(|f| f.name == k.name).expect("kept");
+        }
+        let mut laid = rf.clone();
+        laid.lay_out();
+        let new = db::FormatDef::new(laid, table.format.unique, table.format.dup_order)?;
+        deps::settle(txn, ctx, &table, &new, &dropped)?;
         reformat(txn, ctx, &table, rf)?;
+        deps::refresh(txn, ctx, id)?;
     }
     seq::store_columns(txn, id, &cols, ctx.clock())?;
+    if typed != typed_before {
+        super::udt::column::replace(txn, id, &typed, ctx.clock())?;
+    }
     if let Some(r) = restart {
         super::column::set_counter(txn, id, r)?;
     }
@@ -342,6 +393,41 @@ pub fn alter_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, stmt: &AlterTable) -
                 }
             }
             _ => {}
+        }
+    }
+    // A primary key added keys the table's path, as `CREATE TABLE` does.
+    if pk_before.is_none()
+        && let Some(pk) = primary_key(txn, id)?
+    {
+        let now = file::describe(txn, id)?;
+        let fmt = &now.formats[0].format;
+        if fmt.keys.is_empty()
+            && pk.iter().all(|n| {
+                fmt.field(n)
+                    .is_some_and(|(_, f)| !f.allow_null && !f.data_type.is_lob())
+            })
+        {
+            let mut rf = fmt.clone();
+            rf.keys = pk
+                .iter()
+                .map(|n| {
+                    let (i, f) = rf.field(n).expect("checked");
+                    dds::KeyField {
+                        name: *n,
+                        field: i,
+                        descend: false,
+                        transform: dds::KeyTransform::default_for(f.data_type),
+                        noaltseq: false,
+                        line: 0,
+                    }
+                })
+                .collect();
+            let info = TableInfo {
+                desc: now.clone(),
+                format: now.formats[0].clone(),
+                ..table.clone()
+            };
+            reformat(txn, ctx, &info, rf)?;
         }
     }
     // 4. `VOLATILE` and `NOT VOLATILE`, the last one given.
@@ -383,6 +469,14 @@ fn number_rows(txn: &mut Txn<'_>, id: store::obj::ObjectId, field: Name) -> Resu
     Ok(())
 }
 
+/// The primary key's fields, when the table has one.
+fn primary_key(txn: &mut Txn<'_>, id: store::obj::ObjectId) -> Result<Option<Vec<Name>>> {
+    Ok(db::cst::list(txn, id)?
+        .into_iter()
+        .find(|c| c.kind == Kind::PrimaryKey)
+        .map(|c| c.columns))
+}
+
 fn is_key_column(txn: &mut Txn<'_>, id: store::obj::ObjectId, col: Name) -> Result<bool> {
     Ok(db::cst::list(txn, id)?
         .iter()
@@ -390,7 +484,8 @@ fn is_key_column(txn: &mut Txn<'_>, id: store::obj::ObjectId, col: Name) -> Resu
 }
 
 /// The table takes format `rf`: the records converted when the level
-/// changed (`CHGPF SRCFILE`'s rebuild beside the member), else the
+/// changed (`CHGPF SRCFILE`'s rebuild beside the member, the dependent
+/// files following), the path rebuilt when only the keys did, else the
 /// format replaced.
 fn reformat(
     txn: &mut Txn<'_>,
@@ -411,14 +506,7 @@ fn reformat(
     };
     let job = ctx.job;
     match db::chg::chgpf_srcfile_paused(txn, job, table.id, &def, &mut |t| ctx.pause(t)) {
-        Err(db::DbError::Definition { what }) if what.contains("dependent logical files") => {
-            Err(SqlError::Unsupported {
-                what: format!(
-                    "an ALTER TABLE that changes the columns of {}, which has indexes or views over it; BLOCKED(rel): dependent files are not rebuilt",
-                    table.desc.name()
-                ),
-            })
-        }
+        Err(e @ db::DbError::DependentUses { .. }) => Err(err(-478, "42893", e.to_string())),
         r => Ok(r?),
     }
 }

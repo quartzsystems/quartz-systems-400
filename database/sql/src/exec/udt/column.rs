@@ -64,6 +64,26 @@ pub fn record(
     Ok(())
 }
 
+/// `file`'s columns of a distinct type are now `typed`, none when empty
+/// (`ALTER TABLE` added, dropped or changed some).
+pub fn replace(
+    txn: &mut Txn<'_>,
+    file: ObjectId,
+    typed: &[(Name, String)],
+    now: u64,
+) -> Result<()> {
+    if typed.is_empty() {
+        if let Some(mut info) = sqlinf::load(txn, file)?
+            && info.first(tag::COLTYPE).is_some()
+        {
+            info.remove(tag::COLTYPE);
+            sqlinf::save(txn, file, &info, now)?;
+        }
+        return Ok(());
+    }
+    record(txn, file, typed, Kind::Table, now)
+}
+
 /// The fields of a format that are of a distinct type, for [`record`].
 #[must_use]
 pub fn typed(fields: &[FieldDef]) -> Vec<(Name, String)> {

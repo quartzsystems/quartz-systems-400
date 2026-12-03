@@ -297,6 +297,62 @@ fn shell(
     Ok((id, sql_names, typed))
 }
 
+/// A view that runs its query takes the types its query gives now (the
+/// tables it reads were altered); its columns keep their names. One whose
+/// query no longer runs refuses the change that broke it.
+pub fn refresh(txn: &mut Txn<'_>, ctx: &mut SqlContext, id: ObjectId) -> Result<()> {
+    let Some((def, deps)) = query_view(txn, id) else {
+        return Ok(());
+    };
+    let naming = if def.sys_naming {
+        Naming::Sys
+    } else {
+        Naming::Sql
+    };
+    let crate::ast::Statement::Select(mut query) = crate::parse::parse(&def.query, naming)? else {
+        return Ok(());
+    };
+    qualify(txn, ctx, &mut query.body, &deps);
+    let who = names::sql_name(txn, id);
+    let broken = |e: SqlError| SqlError::Integrity {
+        sqlcode: -478,
+        sqlstate: "42893",
+        what: format!("view {who} cannot be kept: {e}"),
+    };
+    let (cols, _) =
+        super::query::columns_and_rows_planned(txn, ctx, &[], &query).map_err(broken)?;
+    let desc = file::describe(txn, id)?;
+    let old = &desc.formats[0].format;
+    if cols.len() != old.fields.len() {
+        return Err(broken(SqlError::Unsupported {
+            what: "its query gives another number of columns".into(),
+        }));
+    }
+    let mut rf = old.clone();
+    for (f, c) in rf.fields.iter_mut().zip(&cols) {
+        let Some(mut g) = c.field.clone() else {
+            // An expression column keeps what it had.
+            continue;
+        };
+        g.allow_null = c.nullable;
+        g.identity = None;
+        g.usage = None;
+        g.reference = None;
+        g.line = 0;
+        g.name = f.name;
+        g.alias.clone_from(&f.alias);
+        g.text.clone_from(&f.text);
+        g.colhdg.clone_from(&f.colhdg);
+        *f = g;
+    }
+    rf.lay_out();
+    let fd = db::format::FormatDef::new(rf, None, None)?;
+    if fd != desc.formats[0] {
+        file::replace_formats(txn, id, &[fd])?;
+    }
+    Ok(())
+}
+
 /// Every table, view and alias the query reads in its `FROM` lists, by
 /// library and system name.
 fn dependencies(txn: &mut Txn<'_>, ctx: &SqlContext, q: &Query) -> Result<Vec<Dependency>> {

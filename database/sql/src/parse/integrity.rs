@@ -410,7 +410,7 @@ impl Parser {
     /// One `ALTER COLUMN` change, the column read.
     fn alter_column(&mut self, col: Ident) -> Result<AlterAction> {
         if self.eat_words(&["SET", "DATA", "TYPE"]) {
-            return Ok(AlterAction::SetDataType(col, self.type_spec()?));
+            return Ok(AlterAction::SetDataType(col, self.type_spec_or_udt()?));
         }
         if self.eat_words(&["SET", "NOT", "NULL"]) {
             return Ok(AlterAction::SetNotNull(col, true));
