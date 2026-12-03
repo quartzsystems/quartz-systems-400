@@ -64,8 +64,7 @@ stands.
 | `COMMIT`, `ROLLBACK` | supported | primary | |
 | `SET SCHEMA`, `SET PATH`, `SET CURRENT ...`, `SET TRANSACTION` | supported (§6) | pub400 | `query/REGISTERS` |
 | `EXPLAIN` (a Quartz statement; pub400 answers SQL0104) | partial: a query's plan text with `QQRID`, `QQRCOD`, `QVC13` per line; ACS Visual Explain (`QSYS.QQQDBVE`, undocumented) not provided | none | `sql::planner` |
-| `CREATE SEQUENCE` (long and delimited names with generated system names; `START WITH` below `MINVALUE` accepted, as the primary), `ALTER SEQUENCE`, `DROP SEQUENCE`, `NEXT VALUE FOR`, `PREVIOUS VALUE FOR` | supported, IBM's cache blocks matched; `ALTER SEQUENCE AS` refused SQL0084; a failed statement gives back the value it used, where IBM keeps it used | primary | `integrity/SEQUENCE`, `ddl/SHOPSEQ1`, `ddl/SHOPSEQ2` |
-| `GRANT` on sequences | refused SQL0084 | none | |
+| `CREATE SEQUENCE` (long and delimited names with generated system names; `START WITH` below `MINVALUE` accepted, as the primary), `ALTER SEQUENCE`, `DROP SEQUENCE`, `NEXT VALUE FOR`, `PREVIOUS VALUE FOR` | supported, IBM's cache blocks matched; `ALTER SEQUENCE AS` refused SQL0084; a value a failed statement drew stays used, as IBM | primary | `integrity/SEQUENCE`, `integrity/IDENTGAP`, `ddl/SHOPSEQ1`, `ddl/SHOPSEQ2` |
 | `CREATE [OR REPLACE] PROCEDURE` with an SQL body, compiled through QIR to a `*PGM` | supported | primary | `sqlpl/*` |
 | `BEGIN ATOMIC`, `UNDO` handlers (procedures, functions, AFTER triggers; in BEFORE triggers UNDO acts as EXIT) | supported on savepoints; also under `COMMIT(*NONE)` through the routine's own commit definition; SQL0775, SQL0780 | primary | `sqlpl/ATOMIC`, `sqlpl/ATOMIC2` |
 | `CREATE PROCEDURE ... EXTERNAL` (RPGLE, CL; `PARAMETER STYLE SQL`, `GENERAL`, `GENERAL WITH NULLS`) | supported, also before the program exists (SQL7909); service program procedures up to 64 parameters in the call; `LANGUAGE C/COBOL/PLI/JAVA`, `DB2GENERAL`, `JAVA`, `DB2SQL` refused SQL0084 | primary | `sqlpl/EXTERN`, `qrpgrt::sqlpl` |
@@ -105,8 +104,9 @@ stands.
 | `BEGIN ATOMIC` in a trigger body | supported | none | `qrpgrt::sqltrg` |
 | `GRANT`/`REVOKE` `USAGE`/`ALTER`/`ALL` on types, `READ`/`WRITE`/`ALTER`/`ALL` on variables | supported, mapped to the authorities the primary shows | primary | `objects2/GRANTUDT` |
 | `GRANT`, `REVOKE` on tables and views (`WITH GRANT OPTION`, SQL0569, SQL0557, SQL7027) | supported, mapped to object authorities as the primary does | primary | `ddl/GRANT` |
-| `GRANT`, `REVOKE` on schemas, routines, sequences, variables, types; column privileges | refused SQL0084 | none | `sql::objects` |
-| `LOCK TABLE` | refused SQL0084 | primary | |
+| `GRANT`, `REVOKE` on procedures and functions (by name, signature or `SPECIFIC`), packages, sequences and schemas (`WITH GRANT OPTION`, +569) | supported, mapped to object authorities as the primary: `EXECUTE` *OBJOPR *EXECUTE, a sequence's `USAGE` *CHANGE, `ALTER` *OBJALTER; schemas as 7.5 (`USAGE` *OBJOPR *READ *EXECUTE, `CREATEIN` adds *ADD; 7.1 has no schema privileges, SQL0104); `XSROBJECT` refused SQL0084 (no such objects) | primary, IBM's 7.5 documentation | `ddl/GRANTRTN`, `sql::objects` |
+| Column privileges (`GRANT UPDATE (col)`, `REFERENCES (col)`) | refused SQL0084 (BLOCKED(rel): the store keeps no column authorities) | primary | `ddl/SHOPGRT1` |
+| `LOCK TABLE ... IN SHARE MODE`, `IN EXCLUSIVE MODE [ALLOW READ]` | partial: over the file's object lock (*SHRNUP, *EXCLRD, *EXCL), SQL0913 when another job holds it, SQL0156 on a view, index or catalog view; held until the job's next `COMMIT` or `ROLLBACK` without `HOLD`, also under autocommit, as the primary; IBM's release at the end of a `COMMIT(*NONE)` program's activation group is not done (held to the job's end) | primary | `integrity/LOCKTBL`, `sql::locking` |
 | `PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE`, `DESCRIBE`, cursor statements, `WHENEVER`, `INCLUDE`, locator statements given to a dynamic interface (JDBC, STRSQL, RUNSQLSTM, `PREPARE` text) | refused as IBM refuses them: SQL0104, SQL0084, SQL0312 for host variables, SQL0199 | primary | `dyn/NOPREP` |
 | SQLDA from `DESCRIBE OUTPUT/INPUT/TABLE` and `PREPARE INTO` (`USING NAMES/SYSTEM NAMES/LABELS/ANY/BOTH/ALL`, LOB extended entries, +237) | supported byte for byte, except the job CCSID and a reserved area IBM leaves unset | pub400 | `rpg/b11sql/SQL056`, `SQL057` |
 | `ASSOCIATE LOCATORS`, `ALLOCATE CURSOR`, `DESCRIBE PROCEDURE`, `DESCRIBE CURSOR` in programs, `SQLTYPE(RESULT_SET_LOCATOR)` | supported: the locators IBM gives (the procedure's number plus 65536 a set, the same on a second call), the `SQLPR` descriptor, an allocated cursor closed and allocated again; SQL0480, SQL0204, SQL0494, SQL0387, SQL0499, SQL0423; estimated rows are the rows the set holds, where IBM gives the optimizer's estimate | pub400 | `rpg/b11sql/SQL076` |
@@ -120,7 +120,7 @@ stands.
 | `RDBCNNMTH(*RUW)` | refused SQL0084 (accepted and ignored before) | none | `drdar` |
 | Three-part object names (`rdb.schema.table`), column names of four parts, `CREATE ALIAS` over a remote table | refused SQL0104 naming the whole reference; `schema.table.column` and `schema.table.*` are supported where `FROM` exposes the table under that name (no correlation name) | none | `sql::parse` |
 | `SAVEPOINT [UNIQUE] ON ROLLBACK RETAIN CURSORS [ON ROLLBACK RETAIN LOCKS]`, `RELEASE [TO] SAVEPOINT`, `ROLLBACK TO SAVEPOINT` (SQL0880, 0881, 0882) | supported; without commitment control a savepoint is named and undoes nothing, as on the primary | primary | `sqlpl/SAVEPT` |
-| `TRUNCATE` (all options) | supported; SQL0100 on an empty table; `RESTART IDENTITY` on an identity table refused SQL0084 (BLOCKED(rel), joins identity state) | pub400 | `query/CHANGES` |
+| `TRUNCATE` (all options) | supported; SQL0100 on an empty table; `RESTART IDENTITY` restarts at the column's original `START WITH`, as pub400 | pub400 | `query/CHANGES`, `query/TRUNCID`, `query/TRUNCID2` |
 | `REFRESH TABLE` | refused SQL0084 | primary | |
 | `DECLARE GLOBAL TEMPORARY TABLE` (columns, `LIKE`, `AS ... WITH [NO] DATA`, `ON COMMIT DELETE/PRESERVE ROWS`, `NOT LOGGED [ON ROLLBACK ...]`, `WITH REPLACE`, `RCDFMT`) | supported in the job's SQL QTEMP (a temporary root library in ASP 1, dropped when the job ends); logged tables journaled to `QTEMP/QSQJRN`; rows cleared at SQL `COMMIT`/`ROLLBACK` only, not a CL or RPG commit; SQL0079, SQL0526, SQL0199 as IBM | pub400, primary | `ddl/DGTT`, `ddl/DGTTOPT`, `ddl/DGTTCLS`, `sql::qtemp` |
 | `CREATE TABLE/VIEW/INDEX/ALIAS` in QTEMP | supported; sequences and variables in QTEMP SQL0707; types, routines and triggers there refused SQL0084; a permanent view over a QTEMP table SQL7008 | primary | `ddl/QTEMPOBJ` |
@@ -152,7 +152,7 @@ stands.
 | `CASE`, `CAST`, `IS NULL` | supported | primary | |
 | Date and time arithmetic: date - date, time - time, timestamp - timestamp, durations `DECIMAL(8,0)`, `(6,0)`, `(14+s,s)`, labeled durations, `TIMESTAMP(p)` to 12 | supported; date + integer SQL0182, a unit on the wrong type SQL0187, `WEEKS` SQL0104 (pub400 has none) | pub400 | `query/DATEARITH` |
 | Isolation clauses `WITH NC/UR/CS/RS/RR` | supported | primary | |
-| `SKIP LOCKED DATA` on queries | supported; on other statements refused SQL0084 | pub400 | |
+| `SKIP LOCKED DATA` on queries and searched `UPDATE` and `DELETE` | supported | pub400, primary | `integrity/IDENTGAP`, `sql::locking` |
 | `USE AND KEEP ... LOCKS`, `WAIT FOR OUTCOME`, `USE CURRENTLY COMMITTED` | refused SQL0084 | pub400 | |
 | `FOR UPDATE OF`, `FOR READ ONLY` | supported | pub400 | `query/LIMITS` |
 | `OPTIMIZE FOR n ROWS`, `ALL ROWS` | supported: a row goal for join and index choice; `0 ROWS` SQL0405, as pub400 | pub400 | `perf/OPTFOR` |
@@ -320,6 +320,7 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | `HTTP_GET/POST/PUT/PATCH/DELETE`, `_BLOB` and `_VERBOSE` forms | supported over `net/httpc` with TLS; a call holds the statement until it answers (at most 300 s) | none | `sql::services`, `httpc` |
 | Live-state services outside a query or execute (e.g. the service console's `sql` mode) | SQL0443: they read the system only on a statement's fiber | none | |
 | `MESSAGE_FILE_DATA`, `SECURITY_INFO` | partial: creation and level columns, pending levels and service-tools lock columns null | pub400 (shape) | `sql::services` |
+| `DATA_QUEUE_INFO` (view and table function), `DATA_QUEUE_ENTRIES`, `SEND_DATA_QUEUE` (and `_UTF8`, `_BINARY`), `RECEIVE_DATA_QUEUE`, `CLEAR_DATA_QUEUE`, `DATA_AREA_INFO` (view and table function) | partial: over the store's queues and areas with pub400's errors (SQL0443 `42704` and `22023`, SQL0462 under `IGNORE_ERRORS`); keyed queues in key order; `WAIT_TIME` waits while other jobs run (-1 as long as it takes); size, allocation, force and reclaim columns, the time an entry arrived and the sender's current user null (a queue keeps none of them); `ASYNCHRONOUS => 'YES'` SQL0443 `22023` (only a DDM queue sends so, and QS/400 has none); `*LDA`, `*GDA`, `*PDA` SQL0443 `38501` (the job's areas are not in the store); IBM has no `CHANGE_DATA_AREA` service (`CHGDTAARA` through `QCMDEXC`) | pub400 | `sql::services` (`oracle/probes/services/dq1`), `services/DTAQCOLS` |
 | `DISPLAY_JOURNAL` | partial: `GENERATE_SYSLOG`, `EOF_DELAY` refused SQL0443; thread, remote and syslog columns null | pub400 (shape) | `sql::services` |
 | `SYSTOOLS.AUDIT_JOURNAL_xx` (47 entry types) | partial: common columns and about 20 entry-specific columns; the rest null | pub400 (shape) | `sql::services` |
 | `FUNCTION_INFO`, `FUNCTION_USAGE`, `LICENSE_INFO`, `SYSLIMTBL`, `SYSLIMITS`, `ELECTRONIC_SERVICE_AGENT_INFO`, `ASP_VARY_INFO`, `SERVER_SBS_ROUTING` | supported, no rows: QS/400 has none of these | pub400 (shape) | `sql::services` |
@@ -440,8 +441,7 @@ Generated from the tables above; the rows are the authority.
 - `ALTER TABLE ... ADD/DROP PARTITION`, materialized query tables: refused SQL0084
 - `RENAME TABLE/INDEX` (`TO SYSTEM NAME`, `FOR SYSTEM NAME`): supported; refused SQL0084 for an object other views read
 - `EXPLAIN` (a Quartz statement; pub400 answers SQL0104): partial: a query's plan text with `QQRID`, `QQRCOD`, `QVC13` per line; ACS Visual Explain (`QSYS.QQQDBVE`, undocumented) not provided
-- `CREATE SEQUENCE` (long and delimited names with generated system names; `START WITH` below `MINVALUE` accepted, as the primary), `ALTER SEQUENCE`, `DROP SEQUENCE`, `NEXT VALUE FOR`, `PREVIOUS VALUE FOR`: supported, IBM's cache blocks matched; `ALTER SEQUENCE AS` refused SQL0084; a failed statement gives back the value it used, where IBM keeps it used
-- `GRANT` on sequences: refused SQL0084
+- `CREATE SEQUENCE` (long and delimited names with generated system names; `START WITH` below `MINVALUE` accepted, as the primary), `ALTER SEQUENCE`, `DROP SEQUENCE`, `NEXT VALUE FOR`, `PREVIOUS VALUE FOR`: supported, IBM's cache blocks matched; `ALTER SEQUENCE AS` refused SQL0084; a value a failed statement drew stays used, as IBM
 - `CREATE PROCEDURE ... EXTERNAL` (RPGLE, CL; `PARAMETER STYLE SQL`, `GENERAL`, `GENERAL WITH NULLS`): supported, also before the program exists (SQL7909); service program procedures up to 64 parameters in the call; `LANGUAGE C/COBOL/PLI/JAVA`, `DB2GENERAL`, `JAVA`, `DB2SQL` refused SQL0084
 - `DESCRIBE` in routines, `EXECUTE ... INTO`, cursors and handlers in functions, `AS LOCATOR`, `AUTONOMOUS`: refused SQL0084
 - `CALL` from QAP: partial: the first result set only; OUT/INOUT refused SQL0084
@@ -452,14 +452,14 @@ Generated from the tables above; the rows are the authority.
 - Distinct types as SQL PL variables or parameters, sequence types: refused SQL0084: BLOCKED(rel)
 - Several events (`INSERT OR UPDATE OR DELETE`), the predicates `INSERTING`, `UPDATING`, `DELETING`; `SECURED`, `NOT SECURED`: partial: one program; a trigger entry and a `SYSTRIGGERS` row per event in the V7R1M0 catalog shape (V7R5M0's `EVENTINSERT`, `EVENTUPDATE`, `EVENTDELETE`, `SECURE` columns not given); an event given twice SQL0104; the predicates outside a trigger SQL0109 as pub400; `SECURED` kept in the trigger's entry, needs `*SECADM` where IBM asks `QIBM_DB_SECADM` (not in V7R1M0's function registry), SQL0552, and has no effect without row and column access control
 - `FOR EACH STATEMENT`, `REFERENCING OLD TABLE/NEW TABLE`, `INSTEAD OF` on views: partial: a statement trigger is called once its statement has changed every row, with no record, and also when it changed none (`CPYF` calls it once); `MODE DB2SQL` after triggers go trigger by trigger in `ACTION_ORDER`, each over all its rows before the next; transition tables are files in the job's `QTEMP` named from the trigger's program (`QT`, seven characters, `O` or `N`), filled before each call, the body compiled against them; a view's `INSTEAD OF` trigger takes its `INSERT`, `UPDATE` or `DELETE`: the rows are found first, then the trigger is called for each row, or once for a statement trigger, the view's base untouched and the count the rows named; `SYSTABLES` and `SYSVIEWS` call a view insertable, updatable or deletable when a trigger makes that change; SQL0155, SQL0212, SQL0607, SQL0628, SQL0696, SQL0697, SQ20178, SQ20179 and SQL0160 as the primary; transition tables of a table with LOB columns, `INSTEAD OF` triggers on a view with LOB columns, and `MERGE` into, `WHERE CURRENT OF` on and a data change table reference to a view with `INSTEAD OF` triggers refused SQL0084: BLOCKED(rel)
-- `GRANT`, `REVOKE` on schemas, routines, sequences, variables, types; column privileges: refused SQL0084
-- `LOCK TABLE`: refused SQL0084
+- `GRANT`, `REVOKE` on procedures and functions (by name, signature or `SPECIFIC`), packages, sequences and schemas (`WITH GRANT OPTION`, +569): `XSROBJECT` refused SQL0084 (no such objects)
+- Column privileges (`GRANT UPDATE (col)`, `REFERENCES (col)`): refused SQL0084 (BLOCKED(rel): the store keeps no column authorities)
+- `LOCK TABLE ... IN SHARE MODE`, `IN EXCLUSIVE MODE [ALLOW READ]`: partial: IBM's release at the end of a `COMMIT(*NONE)` program's activation group is not done (held to the job's end)
 - `PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE`, `DESCRIBE`, cursor statements, `WHENEVER`, `INCLUDE`, locator statements given to a dynamic interface (JDBC, STRSQL, RUNSQLSTM, `PREPARE` text): refused as IBM refuses them: SQL0104, SQL0084, SQL0312 for host variables, SQL0199
 - `SET OPTION` (every program option, SQL5066 order): supported; values QS/400 cannot honour refused SQL0084
 - `CONNECT TO [USER ... USING ...]`, `CONNECT RESET`, `SET CONNECTION`, `RELEASE`, `DISCONNECT` (DRDA client, DUW): partial: programs' embedded SQL and the job-side requesters; queries, cursors, immediate statements and `PREPARE`/`EXECUTE` run remotely; remote input values, scrolling `FETCH`, `DESCRIBE`, `GET DIAGNOSTICS` refused SQL0084; SQL0842, 0843, 0752, 0950, 30080, 30082
 - `RDBCNNMTH(*RUW)`: refused SQL0084 (accepted and ignored before)
 - Three-part object names (`rdb.schema.table`), column names of four parts, `CREATE ALIAS` over a remote table: refused SQL0104 naming the whole reference; `schema.table.column` and `schema.table.*` are supported where `FROM` exposes the table under that name (no correlation name)
-- `TRUNCATE` (all options): supported; SQL0100 on an empty table; `RESTART IDENTITY` on an identity table refused SQL0084 (BLOCKED(rel), joins identity state)
 - `REFRESH TABLE`: refused SQL0084
 - `CREATE TABLE/VIEW/INDEX/ALIAS` in QTEMP: supported; sequences and variables in QTEMP SQL0707; types, routines and triggers there refused SQL0084; a permanent view over a QTEMP table SQL7008
 
@@ -472,7 +472,6 @@ Generated from the tables above; the rows are the authority.
 - OLAP: `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `PERCENT_RANK`, `CUME_DIST`, `LAG`/`LEAD` with `RESPECT/IGNORE NULLS`, `FIRST_VALUE`/`LAST_VALUE`/`NTH_VALUE`, `RATIO_TO_REPORT`, aggregates `OVER` with `ROWS` and `RANGE` frames: supported; `NTH_VALUE ... FROM LAST` refused SQL0084
 - `LIKE_REGEX`: refused SQL0104, as pub400
 - `ARRAY_EXISTS`, `XMLEXISTS`: refused SQL0084
-- `SKIP LOCKED DATA` on queries: supported; on other statements refused SQL0084
 - `USE AND KEEP ... LOCKS`, `WAIT FOR OUTCOME`, `USE CURRENTLY COMMITTED`: refused SQL0084
 - `UPDATE ... FROM`: refused SQL0199, as pub400
 
@@ -521,6 +520,7 @@ Generated from the tables above; the rows are the authority.
 - `DISPLAY_JOURNAL`: partial: `GENERATE_SYSLOG`, `EOF_DELAY` refused SQL0443; thread, remote and syslog columns null
 - `OBJECT_LOCK_INFO`, `MEMORY_POOL_INFO`, `MEMORY_POOL`, `SYSTEM_ACTIVITY_INFO`, `ASP_INFO`, `SYSDISKSTAT`, `HARDWARE_RESOURCE_INFO`, `MEDIA_LIBRARY_INFO`, `COLLECTION_SERVICES_INFO`, `EXIT_POINT_INFO`, `EXIT_PROGRAM_INFO`, `ENVIRONMENT_VARIABLE_INFO`, `GROUP_PTF_INFO`, `SYSTOOLS.GROUP_PTF_DETAILS`, `TCPIP_INFO`, `IFS_OBJECT_PRIVILEGES`, `IFS_OBJECT_LOCK_INFO`: partial: columns QS/400 keeps no value for are null (listed per service in `services/`); `RESET_STATISTICS => 'YES'` refused SQL0443; job-level environment variables not shown
 - `DNS_LOOKUP`: partial: the system resolver; `DOMAIN_SERVER` refused SQL0084
+- `DATA_QUEUE_INFO`, `DATA_QUEUE_ENTRIES`, `SEND_DATA_QUEUE`, `RECEIVE_DATA_QUEUE`, `CLEAR_DATA_QUEUE`, `DATA_AREA_INFO`: partial: size, allocation, force and reclaim columns, the time an entry arrived and the sender's current user null; `ASYNCHRONOUS => 'YES'` SQL0443; `*LDA`, `*GDA`, `*PDA` SQL0443
 - `SYSTOOLS.CHANGE_USER_PROFILE`: partial: preview or run; special-authority actions other than `*SAME` refused SQL0084
 - `GENERATE_SQL`, `GENERATE_SQL_OBJECTS`: partial: tables, views, indexes, sequences, aliases with constraints, labels, grants and the drop, replace, unformatted, unqualified and system-name forms, laid out as pub400; other object types and options refused SQL0084; no member written in QTEMP
 - `OVERRIDE_QAQQINI`: partial: tuning options kept as no-ops; options that change results or messages refused SQL0084 unless `*DEFAULT`

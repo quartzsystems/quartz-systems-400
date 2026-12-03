@@ -1,6 +1,6 @@
 # Cases known to differ from their oracle capture: area/NAME, one per line.
 # A new difference fails the kit; remove a line when the case agrees.
-ddl/GRANT   # engine: GRANT USAGE ON SCHEMA refused SQL0084 where 7.1 says SQL0104
+ddl/GRANT   # oracle (release): 7.1 has no schema privileges (GRANT USAGE ON SCHEMA SQL0104); QS/400 follows 7.5 and grants
 types/CASTSTR   # engine: no 01004 truncation warning; CAST(TIMESTAMP AS TIME) style casts SQL0171 on the primary; CAST(... FOR BIT DATA) result described as character; an extra SQL0420 warning; a predicate as a value (SQL0104 on 7.1); a hex constant into VARBINARY (SQL0301); an extra row
 types/DECFLT2   # engine: CAST('abc' AS INTEGER) in WHERE SQL0420 here, SQL0802 22023 there; no 01004; HEX of CCSID-tagged strings; CHAR of a float's length
 types/FLOATFMT  # engine: the primary makes CHAR(4.9E-324) a CHAR(42)
@@ -19,6 +19,7 @@ sqlpl/CATALOG   # engine: PARM_SIGNATURE is LONG VARCHAR FOR BIT DATA at IBM (QS
 sqlpl/EXTERN   # engine: LANGUAGE JAVA procedures refused SQL0084
 sqlpl/FUNCS   # engine: PARM_SIGNATURE is LONG VARCHAR FOR BIT DATA at IBM (QS/400 has no LONG VARCHAR)
 services/SVCCOLS   # engine: QS/400's catalogs list only the services it runs, the routines in SYSROUTINES and SYSPARMS and not the views (sql tests/service_shapes.rs holds the shapes to it)
+services/DTAQCOLS   # engine: as services/SVCCOLS, the views are not in SYSTABLES and SYSCOLUMNS (sql tests/service_shapes.rs holds the shapes to it)
 services/SVCVALS   # oracle: pub400's own jobs, users and values; the value forms are settled in sql tests/services.rs
 sysibm/SQLMETA   # oracle: DTD identifiers are the system's own counter
 sysibm/SYSIBMLS   # engine: QSYS2.SYSTABLES and SYSROUTINES do not list the computed SYSIBM views and the SYSIBM routines
@@ -29,11 +30,11 @@ sqlpl/ARRAYS   # engine: array parameters and array arguments in CALL refused SQ
 sqlpl/ARRAYERR   # engine: the primary cannot see a one-column UNNEST correlation's column (SQL0206), QS/400 can
 sqlpl/PLTYPES   # engine: HEX of CCSID-tagged strings; a character DEFAULT for a VARGRAPHIC variable is SQL0408 there, converted here; 1E400 into DECFLOAT(16) is SQL0304 there, SQL0302 here
 trigger/DLTFTRG   # kit: the in-memory store runs no commands (QSYS.QCMDEXC is SQL0204 there); DLTF's dropping of SQL trigger programs runs in the service (svc/db/files.rs)
+ddl/GRANTRTN   # kit: the in-memory store runs no commands (DSPOBJAUT through QSYS.QCMDEXC); the authorities are checked in sql::objects grant_on_routines_sequences_and_schemas_as_ibm
 objects2/GRANTUDT   # kit: the in-memory store runs no commands (DSPOBJAUT through QSYS.QCMDEXC); the authorities are checked in sql::objects grant_on_types_and_variables_as_the_primary
 objects2/TYPES3   # a distinct type compared with a quantified subquery's column of another type is not refused (SQL0401 there; BLOCKED(rel) in udt::typing::check)
 ddl/QTEMPCL   # the kit's in-memory store runs no commands (QCMDEXC); one QTEMP for CL and SQL is tested in sql tests/qtemp_job.rs and in the service
 perf/DECORR   # a scalar subquery's result column described VARCHAR(32767) here (its type is not inferred); the primary describes a statement it fails at fetch (SQL0811) before the error
-ddl/SHOPCUS1   # engine: a failed INSERT gives its identity value back here, IBM keeps it used
 ddl/SHOPEMP1   # oracle: ALTER TABLE DROP COLUMN of a table with rows waits on an inquiry the JDBC job cancels (SQL0952)
 ddl/SHOPVIEW1   # engine: a view with expression columns is updatable (IS_UPDATABLE Y) at IBM, read only here
 ddl/SHOPGRT1   # engine: column privileges (GRANT UPDATE (col)) refused SQL0084
@@ -42,11 +43,11 @@ ddl/SHOPTMP1   # oracle (release): 7.1 gives no SQL7905 for a logged declared te
 ddl/SHOPAUD2   # engine: CHANGED_BY = USER in a select list described nullable here, NOT NULL there (predicates as values, as types/BOOL1)
 query/SETOPS   # engine: EXCEPT and INTERSECT with ORDER BY refused SQL0084; a select-list count mismatch SQL0117 here, SQL0421 there; UNION of INTEGER and VARCHAR converts (SQL0420 warning) here, SQL0802 there; INTERSECT ALL SQL0084 here, SQL0104 on 7.1; ORDER BY a result name of a union SQL0206 here, SQL0208 there
 query/ISOLATE   # oracle: WITH RS on a query warns SQL0595 (escalated) on the primary; DELETE ... WITH CHG of a table not journaled SQL7008 there
-query/LOCKS   # engine: SKIP LOCKED DATA on UPDATE and DELETE, USE AND KEEP ... LOCKS, WAIT FOR OUTCOME, USE CURRENTLY COMMITTED and LOCK TABLE refused SQL0084 (pub400 runs them; WAIT FOR OUTCOME is SQL0104 there)
+query/LOCKS   # engine: USE AND KEEP ... LOCKS, WAIT FOR OUTCOME and USE CURRENTLY COMMITTED refused SQL0084 (pub400 runs them; USE AND KEEP UPDATE LOCKS after WITH RR is SQL0104 there)
 query/NOFUNCS   # engine: RAND() comparisons described nullable here; an aggregate in WHERE SQL0120 here, SQL0112 (nested aggregate) first there; SYSDUMMY1.IBMREQD CHAR(1) NOT NULL here, VARCHAR(1) on pub400
 query/SECFUNCS   # engine (by choice): ENCRYPT_RC2, ENCRYPT_TDES, DECRYPT_CHAR, GETHINT and VERIFY_GROUP_FOR_USER refused SQL0084 (IBM's encrypted layout is unpublished)
 types/XMLREF   # engine: XMLAGG and an XML column refused SQL0084 (pub400 runs them); XMLEXISTS, XMLQUERY and ARRAY_EXISTS outside a routine are SQL0199 on pub400, SQL0084 here
-ddl/REFUSED1   # engine (refusals): NOT ENFORCED SQL0084 (SQL0199 on 7.1); NOT DEFERRABLE accepted here (SQL0104 on 7.1); ENABLE QUERY OPTIMIZATION SQL0084 (7.1 takes it, SQ20367); expression index keys SQL0084 (7.1 makes them); GRANT on a sequence SQL0084 (7.1 grants); GRANT on a routine SQL0084 before the name is looked up (SQL0204 there); REFRESH TABLE SQL0084 (SQL0159 there); three-part names SQL0104 (SQL0950 there; 7.1 makes the remote alias); VOLATILE and PAGESIZE accepted without effect, as 7.1
+ddl/REFUSED1   # engine (refusals): NOT ENFORCED SQL0084 (SQL0199 on 7.1); NOT DEFERRABLE accepted here (SQL0104 on 7.1); ENABLE QUERY OPTIMIZATION SQL0084 (7.1 takes it, SQ20367); expression index keys SQL0084 (7.1 makes them); REFRESH TABLE SQL0084 (SQL0159 there); three-part names SQL0104 (SQL0950 there; 7.1 makes the remote alias); VOLATILE and PAGESIZE accepted without effect, as 7.1
 sqlpl/REFUSED2   # engine (refusals): AUTONOMOUS SQL0084 (SQL0199 on 7.1); cursors in an SQL function SQL0084 (7.1 runs them); EXECUTE ... INTO SQL0084 (SQL0104 on 7.1)
 query/REFUSED3   # engine (refusals): NTH_VALUE ... FROM LAST, CYCLE ... USING, SQL/JSON path filters and item methods SQL0084 (pub400 runs them); a RIGHT lateral join SQL0084 (SQL5001 there); PASSING SQL0084 (SQL0199 there)
 ddl/SHOPCAL1   # engine: DAYNAME's result described NOT NULL here, nullable there
