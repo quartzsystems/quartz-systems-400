@@ -874,6 +874,45 @@ fn setup_job(job: &mut Job) {
     }
 }
 
+/// The case's programs, then those the store holds in `QGPL` (an SQL
+/// procedure the member creates as it runs).
+struct KitSource {
+    mem: MemSource,
+    store: Option<(Rc<RefCell<store::Store>>, store::obj::ObjectId)>,
+}
+
+impl mi::act::ObjectSource for KitSource {
+    fn program(
+        &mut self,
+        name: &str,
+        lib: &str,
+        kind: PgmKind,
+    ) -> Option<(std::sync::Arc<ile::ProgramObject>, String)> {
+        if let Some(hit) = self.mem.program(name, lib, kind) {
+            return Some(hit);
+        }
+        let (st, l) = self.store.as_ref()?;
+        let mut st = st.try_borrow_mut().ok()?;
+        let mut txn = st.begin().ok()?;
+        let ty = if kind == PgmKind::Pgm {
+            store::obj::types::PGM
+        } else {
+            store::obj::types::SRVPGM
+        };
+        let id = store::obj::library::Library::load(&mut txn, *l)
+            .ok()?
+            .lookup(&mut txn, ty, qsname::Name::parse(name).ok()?)
+            .ok()??;
+        let p = ile::store::load_program(&mut txn, id).ok()?;
+        txn.abort();
+        Some((std::sync::Arc::new(p), files::LIB.into()))
+    }
+
+    fn refusal(&mut self) -> Option<mi::Cond> {
+        self.mem.refusal()
+    }
+}
+
 /// Call a program with the case's service programs at hand, and note
 /// how it ended and what it printed.
 #[allow(clippy::too_many_lines)] // the job's setup, step by step
@@ -890,7 +929,10 @@ fn call_into(
         for s in objs.srvpgms.values().chain(objs.programs.values()) {
             src.add("QGPL", s.clone());
         }
-        let mut job = Job::boxed(Box::new(src));
+        let mut job = Job::boxed(Box::new(KitSource {
+            mem: src,
+            store: db.map(|d| (Rc::clone(&d.store), d.lib)),
+        }));
         job.usrspcs.set_source(Box::new(MemUserSpaces::default()));
         job.data = Some(Box::new(data_areas(case)));
         // STRCMTCTL in the setup: the job's commitment definition.

@@ -504,6 +504,9 @@ impl Conn {
             Op::Describe => refused("DESCRIBE of a statement for a remote server"),
             Op::Diag => refused("GET DIAGNOSTICS after a statement a remote server ran"),
             Op::Package => refused("SQL package requests for a remote server"),
+            Op::Associate | Op::Allocate => {
+                refused("result set locators of a procedure a remote server ran")
+            }
         }
     }
 }

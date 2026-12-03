@@ -778,6 +778,21 @@ precision, `COUNT`), markers from what they are compared with or
 assigned to, null-capable; a statement that is not a query has no
 entries.
 
+**A procedure's result sets.** `ASSOCIATE [RESULT SET] LOCATOR(S)
+(:r, ...) WITH PROCEDURE p` (`Op::Associate`; the locators are its
+outputs, `SQLTYPE(RESULT_SET_LOCATOR)` an `INT(20)`), `ALLOCATE c
+CURSOR FOR RESULT SET :r` (`Op::Allocate`; `c` is then a cursor the
+precompiler knows, as one declared) and `DESCRIBE PROCEDURE p INTO :da`
+(`DESCRIBE` with the form `PROCEDURE`) read the sets the last `CALL` of
+`p` left; `DESCRIBE CURSOR c INTO :da` describes an allocated cursor.
+`sql::embed` keeps each procedure's last call for the job: locators as
+IBM numbers them (`tools/conformance/rpg/b11sql/SQL076`), `SQL0480` for
+a procedure not called, `SQL0204` for none of the name. `DESCRIBE
+PROCEDURE`'s SQLDA is `SQLPR`: per set the locator in the first 8 bytes
+of `SQLDATA`, the rows in the first 4 of `SQLIND`, the procedure's
+cursor in `SQLNAME` with `SQLNAMELEN` 18 (`write_proc_da` in
+`qrpgrt/src/sql.rs`).
+
 **Cursors' lifetime.** A statement's scope at run time is
 `group:module`, the activation group's number and the module. When a
 group ends (a `*NEW` group's program returns, `RCLACTGRP`) `mi::Job`

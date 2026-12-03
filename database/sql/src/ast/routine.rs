@@ -572,4 +572,18 @@ pub enum PlKind {
     ExecImm(PlExpr),
     /// `SET RESULT SETS`: the cursors whose result sets return.
     SetResultSets(Vec<Ident>),
+    /// `ASSOCIATE [RESULT SET] LOCATOR[S] (v, ...) WITH PROCEDURE p`.
+    Associate {
+        /// The locator variables.
+        targets: Vec<Ident>,
+        /// The procedure called.
+        procedure: ObjectName,
+    },
+    /// `ALLOCATE c CURSOR FOR RESULT SET v`.
+    Allocate {
+        /// The cursor it makes.
+        cursor: Ident,
+        /// The locator variable.
+        locator: Ident,
+    },
 }

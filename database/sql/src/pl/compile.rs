@@ -755,6 +755,47 @@ impl Gen<'_> {
                 };
                 self.run_desc(&d, &[k], &[])?;
             }
+            PlKind::Associate { targets, procedure } => {
+                let ks: Vec<usize> = targets
+                    .iter()
+                    .map(|t| self.var(&t.value))
+                    .collect::<Result<_>>()?;
+                let d = Desc {
+                    op: Op::Associate,
+                    text: procedure.to_string(),
+                    orient: ks.len().to_string(),
+                    ..self.desc()
+                };
+                self.run_desc(&d, &[], &ks)?;
+            }
+            PlKind::Allocate { cursor, locator } => {
+                if self.cursor(&cursor.value).is_ok() {
+                    return Err(SqlError::Coded {
+                        code: -502,
+                        state: "24502",
+                        what: format!("cursor {} is already declared", cursor.value),
+                    });
+                }
+                let k = self.var(&locator.value)?;
+                let d = Desc {
+                    op: Op::Allocate,
+                    name: cursor.value.clone(),
+                    ..self.desc()
+                };
+                self.run_desc(&d, &[k], &[])?;
+                // Known from here on, as a declared cursor; it reads the
+                // set, so it is not opened.
+                let decl = PlCursor {
+                    name: cursor.clone(),
+                    hold: false,
+                    scroll: false,
+                    returns: None,
+                    query: CursorSource::Statement(cursor.clone()),
+                };
+                if let Some(f) = self.frames.last_mut() {
+                    f.cursors.insert(cursor.value.clone(), Cur { decl });
+                }
+            }
             PlKind::SetResultSets(cs) => {
                 let names: Vec<String> = cs.iter().map(|c| format!("CURSOR {}", c.value)).collect();
                 let text = if names.is_empty() {

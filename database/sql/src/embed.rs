@@ -33,6 +33,8 @@ mod options;
 
 pub use options::is_dynamic;
 mod package;
+mod results;
+pub use results::same_procedure;
 
 /// What a statement does at run time.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -58,7 +60,9 @@ pub enum Op {
     Diag,
     /// `DESCRIBE [INPUT] name INTO :sqlda`: one row per entry (type,
     /// length, name); `orient` is `INPUT` for the markers, `CURSOR` for
-    /// the open cursor `name`'s columns (a `CALL`'s `RS#n`).
+    /// the open cursor `name`'s columns (a `CALL`'s `RS#n`), `PROCEDURE`
+    /// for the result sets of the procedure the text (or the first
+    /// input) names: one row each (locator, cursor, rows).
     Describe,
     /// The end of a scope (`CLOSQLCSR(*ENDMOD)`) or, for a scope that
     /// ends in `:`, of every scope of an activation group: its cursors
@@ -80,6 +84,13 @@ pub enum Op {
     /// its SQLCODE, SQLSTATE and row count as the inputs; the database
     /// monitor records it, nothing runs.
     Routed,
+    /// `ASSOCIATE LOCATORS ... WITH PROCEDURE`: the text is the
+    /// procedure (or the first input), `orient` the number of locators;
+    /// the reply's one row holds them.
+    Associate,
+    /// `ALLOCATE name CURSOR FOR RESULT SET`: the first input is the
+    /// locator.
+    Allocate,
 }
 
 impl Op {
@@ -101,6 +112,8 @@ impl Op {
             Self::Called => 'K',
             Self::Package => 'G',
             Self::Routed => 'W',
+            Self::Associate => 'A',
+            Self::Allocate => 'L',
         }
     }
 
@@ -122,6 +135,8 @@ impl Op {
             'K' => Self::Called,
             'G' => Self::Package,
             'W' => Self::Routed,
+            'A' => Self::Associate,
+            'L' => Self::Allocate,
             _ => return None,
         })
     }
@@ -504,6 +519,10 @@ pub struct Session {
     stacked: Sqlca,
     /// The last statement's kind, as `GET DIAGNOSTICS` `COMMAND_FUNCTION` gives it.
     last_cmd: String,
+    /// Each procedure called, numbered from 1: its locators' base.
+    procs: HashMap<String, i64>,
+    /// The result sets of the last call of each procedure.
+    calls: Vec<results::Call>,
 }
 
 /// An SQLCA with a code and state of its own.
@@ -590,6 +609,8 @@ impl Session {
             last: Sqlca::default(),
             stacked: Sqlca::default(),
             last_cmd: String::new(),
+            procs: HashMap::new(),
+            calls: Vec::new(),
         }
     }
 
@@ -670,7 +691,13 @@ impl Session {
         let lcklvl = level?;
         if matches!(
             req.desc.op,
-            Op::End | Op::Nothing | Op::Diag | Op::Deallocate | Op::Package
+            Op::End
+                | Op::Nothing
+                | Op::Diag
+                | Op::Deallocate
+                | Op::Package
+                | Op::Associate
+                | Op::Allocate
         ) {
             return None;
         }
@@ -706,6 +733,8 @@ impl Session {
             Op::Package => self.package(req),
             Op::Diag => self.diagnostics(&d.text),
             Op::Describe => self.describe(req),
+            Op::Associate => self.associate(req),
+            Op::Allocate => self.allocate(req),
             Op::Query => self.with_txn(&req.scope, |txn, ctx, _| {
                 let p = match prepare(&d.text, naming) {
                     Ok(p) => p,
@@ -875,6 +904,13 @@ impl Session {
     fn describe(&mut self, req: &Request) -> Reply {
         let d = &req.desc;
         let form = d.orient.split_whitespace().next().unwrap_or("");
+        if form == "PROCEDURE" {
+            return self.with_call(req, |c, scopes| Reply {
+                sqlca: Sqlca::default(),
+                rows: results::describe(c, scopes),
+                call: None,
+            });
+        }
         if form == "CURSOR" {
             // The columns of an open cursor: a procedure's result set.
             return match self
@@ -1000,6 +1036,24 @@ impl Session {
             sets.truncate(c.max.into());
             sqlca = code(464, "0100E");
         }
+        let base = {
+            let n = i64::try_from(self.procs.len()).unwrap_or(0);
+            *self.procs.entry(c.routine.clone()).or_insert(n + 1)
+        };
+        let new: Vec<(String, String)> = sets
+            .iter()
+            .enumerate()
+            .map(|(i, (n, _))| (format!("RS#{}", i + 1), n.clone()))
+            .collect();
+        self.scopes.entry(req.scope.clone()).or_default();
+        results::returned(
+            &mut self.calls,
+            &mut self.scopes,
+            &req.scope,
+            &c.routine,
+            &new,
+            base,
+        );
         let target = self.scopes.entry(req.scope.clone()).or_default();
         target.cursors.retain(|n, _| !n.starts_with("RS#"));
         let mut rows = Vec::new();
@@ -1054,6 +1108,93 @@ impl Session {
         })
     }
 
+    /// The procedure a statement names: its text, or the first input.
+    fn procedure_name(req: &Request) -> String {
+        match req.inputs.first() {
+            Some(v) if req.desc.text.trim().is_empty() => v.as_text().trim().to_string(),
+            _ => req.desc.text.trim().to_string(),
+        }
+    }
+
+    /// `f` over the last call of the procedure the statement names,
+    /// whichever scope made it: `SQL0480` when it was not called,
+    /// `SQL0204` when there is no procedure of the name.
+    fn with_call(
+        &mut self,
+        req: &Request,
+        f: impl FnOnce(&results::Call, &HashMap<String, Scope>) -> Reply,
+    ) -> Reply {
+        let name = Self::procedure_name(req);
+        let naming = req.desc.naming();
+        let mut resolved = None;
+        let r = self.with_txn(&req.scope, |txn, ctx, _| {
+            ctx.naming = naming;
+            // A routine's statement gives the name as `schema.name`.
+            let other = match naming {
+                Naming::Sql => Naming::Sys,
+                Naming::Sys => Naming::Sql,
+            };
+            let object = match crate::parse::parse_object_name(&name, naming)
+                .or_else(|e| crate::parse::parse_object_name(&name, other).map_err(|_| e))
+            {
+                Ok(n) => n,
+                Err(e) => return Reply::of(Sqlca::from_error(&e)),
+            };
+            resolved = crate::exec::routine::find::named(txn, ctx, &object, 1)
+                .ok()
+                .and_then(|found| {
+                    found
+                        .first()
+                        .map(|f| format!("{}.{}", f.schema, f.routine.def.name))
+                });
+            Reply::default()
+        });
+        if r.sqlca.is_error() {
+            return r;
+        }
+        match results::find(&self.calls, resolved.as_deref(), &name) {
+            Some(c) => f(c, &self.scopes),
+            None if resolved.is_some() => {
+                let mut ca = code(-480, "51030");
+                ca.sqlerrmc = format!("procedure {name} has not been called");
+                Reply::of(ca)
+            }
+            None => Reply::of(Sqlca::from_error(&SqlError::ObjectNotFound {
+                name: name.clone(),
+                kind: "procedure",
+            })),
+        }
+    }
+
+    /// `ASSOCIATE LOCATORS`: `orient` locators of the procedure's sets.
+    fn associate(&mut self, req: &Request) -> Reply {
+        let count = req.desc.orient.trim().parse::<usize>().unwrap_or(1);
+        self.with_call(req, |c, _| {
+            let (sqlca, row) = results::associate(c, count);
+            Reply {
+                sqlca,
+                rows: vec![row],
+                call: None,
+            }
+        })
+    }
+
+    /// `ALLOCATE CURSOR`: the set of the locator (the first input) takes
+    /// the cursor's name in the statement's scope.
+    fn allocate(&mut self, req: &Request) -> Reply {
+        let locator = req
+            .inputs
+            .first()
+            .and_then(|v| v.as_i64().ok())
+            .unwrap_or(0);
+        Reply::of(results::allocate(
+            &mut self.calls,
+            &mut self.scopes,
+            &req.scope,
+            &req.desc.name,
+            locator,
+        ))
+    }
     /// A prepared statement goes: -514 when the scope has none of
     /// that name.
     fn deallocate(&mut self, scope: &str, name: &str) -> Reply {
@@ -1258,7 +1399,14 @@ impl Session {
             Op::Fetch => ("FE", format!("FETCH {}", d.name), &[], false),
             Op::Close => ("CL", format!("CLOSE {}", d.name), &[], false),
             Op::Describe => ("DE", format!("DESCRIBE {}", d.name), &[], false),
-            Op::Diag | Op::End | Op::Nothing | Op::Deallocate | Op::Called | Op::Package => {
+            Op::Diag
+            | Op::End
+            | Op::Nothing
+            | Op::Deallocate
+            | Op::Called
+            | Op::Package
+            | Op::Associate
+            | Op::Allocate => {
                 self.ctx.dbmon.trace = None;
                 return;
             }
@@ -1548,6 +1696,8 @@ fn command_function(d: &Desc) -> String {
         Op::Describe => "DESCRIBE".into(),
         Op::Deallocate => "DEALLOCATE".into(),
         Op::Called => "CALL".into(),
+        Op::Associate => "ASSOCIATE LOCATORS".into(),
+        Op::Allocate => "ALLOCATE CURSOR".into(),
         Op::Diag | Op::End | Op::Nothing | Op::Package | Op::Routed => String::new(),
     }
 }

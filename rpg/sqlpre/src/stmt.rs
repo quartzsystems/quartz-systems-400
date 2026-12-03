@@ -343,6 +343,8 @@ impl State<'_> {
                 None
             }
             "DESCRIBE" => Some(self.describe(&cx)),
+            "ASSOCIATE" => Some(self.associate(&cx)),
+            "ALLOCATE" if cx.word(2) == "CURSOR" => Some(self.allocate(&cx)),
             "INSERT" => Some(self.insert(&cx)),
             "FREE" | "HOLD" if w1 == "LOCATOR" => Some(self.locator(&cx, &w0)),
             "BEGIN" => {
@@ -809,11 +811,24 @@ impl State<'_> {
                 };
                 i += 1;
             }
-            // BLOCKED(rel): a procedure's result sets (ALLOCATE CURSOR,
-            // ASSOCIATE LOCATORS) wait for CALL.
-            w @ ("CURSOR" | "PROCEDURE") => {
-                self.diag(cx.tok_line(i), "SQL0084", 30, vec![format!("DESCRIBE {w}")]);
-                return s;
+            // The columns of an allocated cursor.
+            "CURSOR" => {
+                form = "CURSOR";
+                i += 1;
+            }
+            // The result sets of a procedure called: its name (or a host
+            // variable holding it) is the text.
+            "PROCEDURE" => {
+                form = "PROCEDURE";
+                i += 1;
+                let Some(into) = find_top(&cx.toks, i, |t| t.is("INTO")) else {
+                    self.bad(cx, cx.toks.len());
+                    return s;
+                };
+                if !self.procedure(cx, i, into, &mut s) {
+                    return s;
+                }
+                i = into - 1;
             }
             "TABLE" => {
                 form = "TABLE";
@@ -829,7 +844,12 @@ impl State<'_> {
             }
             _ => {}
         }
-        if form != "TABLE" {
+        if form == "CURSOR" {
+            s.desc.name = cx.word(i).to_string();
+            if !self.cursors.contains_key(&s.desc.name) {
+                self.diag(cx.tok_line(i), "SQL0504", 30, vec![s.desc.name.clone()]);
+            }
+        } else if !matches!(form, "TABLE" | "PROCEDURE") {
             s.desc.name = cx.word(i).to_string();
         }
         if cx.word(i + 1) != "INTO" {
@@ -990,6 +1010,100 @@ impl State<'_> {
         s.desc.text = flat(&text);
         s.desc.rows = true;
         s.rows = Some(count);
+        s
+    }
+
+    /// The procedure named from token `from` to `to`: a host variable
+    /// (the input) or a name, qualified or not (the text). `false` after
+    /// a syntax error.
+    fn procedure(&mut self, cx: &Cx<'_>, from: usize, to: usize, s: &mut Stmt) -> bool {
+        if from >= to {
+            self.bad(cx, from);
+            return false;
+        }
+        if let Some(h) = host_at(&cx.toks, from) {
+            let r = cx.host_ref(&h);
+            self.check_hosts(cx.src.scope, std::slice::from_ref(&r));
+            s.inputs.push(r);
+            if h.next != to {
+                self.bad(cx, h.next);
+                return false;
+            }
+            return true;
+        }
+        let text = cx.src.text[cx.toks[from].start..cx.toks[to - 1].end].trim();
+        if text.chars().any(char::is_whitespace) || to - from > 3 {
+            self.bad(cx, from + 1);
+            return false;
+        }
+        s.desc.text = text.to_ascii_uppercase();
+        true
+    }
+
+    /// `ASSOCIATE [RESULT SET] LOCATOR[S] (:a, ...) WITH PROCEDURE p`:
+    /// the locators are the outputs, their count the orientation.
+    fn associate(&mut self, cx: &Cx<'_>) -> Stmt {
+        let mut s = self.base(cx, "ASSOCIATE", Op::Associate);
+        let n = cx.toks.len();
+        let mut i = 1;
+        if cx.word(i) == "RESULT" {
+            if cx.word(i + 1) != "SET" {
+                self.bad(cx, i + 1);
+                return s;
+            }
+            i += 2;
+        }
+        if !matches!(cx.word(i), "LOCATOR" | "LOCATORS") {
+            self.bad(cx, i);
+            return s;
+        }
+        i += 1;
+        if !cx.toks.get(i).is_some_and(|t| t.sym('(')) {
+            self.bad(cx, i);
+            return s;
+        }
+        let Some(close) = (i + 1..n).find(|&k| cx.toks[k].sym(')')) else {
+            self.bad(cx, n);
+            return s;
+        };
+        let hosts = self.host_into(cx, i + 1, close);
+        if hosts.is_empty() {
+            self.bad(cx, i + 1);
+            return s;
+        }
+        s.outputs = hosts.iter().map(|h| cx.host_ref(h)).collect();
+        let outs = s.outputs.clone();
+        self.check_hosts(cx.src.scope, &outs);
+        if cx.word(close + 1) != "WITH" || cx.word(close + 2) != "PROCEDURE" {
+            self.bad(cx, close + 1);
+            return s;
+        }
+        self.procedure(cx, close + 3, n, &mut s);
+        s.desc.orient = s.outputs.len().to_string();
+        s
+    }
+
+    /// `ALLOCATE c CURSOR FOR RESULT SET :locator`: the cursor is known
+    /// from here on, as one declared.
+    fn allocate(&mut self, cx: &Cx<'_>) -> Stmt {
+        let mut s = self.base(cx, "ALLOCATE", Op::Allocate);
+        let name = cx.word(1).to_string();
+        s.desc.name.clone_from(&name);
+        if [3, 4, 5].map(|k| cx.word(k)) != ["FOR", "RESULT", "SET"] {
+            self.bad(cx, 3);
+            return s;
+        }
+        let Some(h) = host_at(&cx.toks, 6) else {
+            self.bad(cx, 6);
+            return s;
+        };
+        if h.next < cx.toks.len() {
+            self.bad(cx, h.next);
+        }
+        s.inputs.push(cx.host_ref(&h));
+        let ins = s.inputs.clone();
+        self.check_hosts(cx.src.scope, &ins);
+        self.cursors.entry(name).or_default();
         s
     }
 

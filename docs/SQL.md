@@ -74,7 +74,8 @@ stands.
 | `GET STACKED DIAGNOSTICS` (one stacked area) | supported | primary | `sqlpl/STACKED` |
 | SQL PL variables of `GRAPHIC`/`VARGRAPHIC`/`DBCLOB`, `BINARY`/`VARBINARY`/`BLOB`, `DECFLOAT`, `BOOLEAN` | supported | pub400 | `sqlpl/PLTYPES`, `sqlpl/PLBOOL` |
 | Parameter `DEFAULT`, `CALL p(name => v)`, `DEFAULT` as an argument (SQL0469, SQ20483) | supported | pub400 | `sqlpl/PARMDFT` |
-| `ALLOCATE`/`ASSOCIATE`/`DESCRIBE` in routines, `EXECUTE ... INTO`, cursors and handlers in functions, `AS LOCATOR`, `AUTONOMOUS` | refused SQL0084 | primary | |
+| `RESULT_SET_LOCATOR VARYING` variables, `ASSOCIATE [RESULT SET] LOCATOR(S)`, `ALLOCATE ... CURSOR FOR RESULT SET` in routines | supported: a procedure reads the sets of a procedure it (or another routine of the job) called; SQL0480, SQL0494, SQL0387, SQL0499, SQL0423 | primary | `sqlpl/RSLOC` |
+| `DESCRIBE` in routines, `EXECUTE ... INTO`, cursors and handlers in functions, `AS LOCATOR`, `AUTONOMOUS` | refused SQL0084 | primary | |
 | Cursors `WITH RETURN [TO CALLER \| TO CLIENT]`, `DYNAMIC RESULT SETS` (SQL0464), `SET RESULT SETS CURSOR` | supported | primary | `sqlpl/RESULT1`, `sqlpl/DYNSQL` |
 | `CALL` from embedded SQL and SQL routines; unqualified through the path or library list | supported | primary | `sqlpl/NESTED` |
 | `CALL` from the database host server (JTOpen, ACS): OUT/INOUT values, result sets one after another, parameter modes and names | supported | primary | `hostserver::call`, replay `database-callproc` |
@@ -107,7 +108,7 @@ stands.
 | `LOCK TABLE` | refused SQL0084 | primary | |
 | `PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE`, `DESCRIBE`, cursor statements, `WHENEVER`, `INCLUDE`, locator statements given to a dynamic interface (JDBC, STRSQL, RUNSQLSTM, `PREPARE` text) | refused as IBM refuses them: SQL0104, SQL0084, SQL0312 for host variables, SQL0199 | primary | `dyn/NOPREP` |
 | SQLDA from `DESCRIBE OUTPUT/INPUT/TABLE` and `PREPARE INTO` (`USING NAMES/SYSTEM NAMES/LABELS/ANY/BOTH/ALL`, LOB extended entries, +237) | supported byte for byte, except the job CCSID and a reserved area IBM leaves unset | pub400 | `rpg/b11sql/SQL056`, `SQL057` |
-| `DESCRIBE CURSOR`, `DESCRIBE PROCEDURE`, `ALLOCATE/ASSOCIATE LOCATORS` in programs | refused SQL0084 (requesters describe `RS#n` cursors internally) | none | |
+| `ASSOCIATE LOCATORS`, `ALLOCATE CURSOR`, `DESCRIBE PROCEDURE`, `DESCRIBE CURSOR` in programs, `SQLTYPE(RESULT_SET_LOCATOR)` | supported: the locators IBM gives (the procedure's number plus 65536 a set, the same on a second call), the `SQLPR` descriptor, an allocated cursor closed and allocated again; SQL0480, SQL0204, SQL0494, SQL0387, SQL0499, SQL0423; estimated rows are the rows the set holds, where IBM gives the optimizer's estimate | pub400 | `rpg/b11sql/SQL076` |
 | Scrollable cursors (`SCROLL`, every orientation, SQL0231), `WITH HOLD`, `INSENSITIVE`, `ASENSITIVE` | supported | pub400 | `rpg/b11sql/SQL058` |
 | `SENSITIVE` cursors | partial: a plain single-table query, read again at each fetch; others SQL0243; JDBC `TYPE_SCROLL_SENSITIVE` is treated as insensitive | pub400 | `sql::embed` |
 | `SET OPTION` (every program option, SQL5066 order) | supported; the values §9 lists under `CRTSQLRPGI` refused SQL0084 | pub400 | `rpg/b11sql/SQL061`, `SQL062` |
@@ -441,7 +442,7 @@ Generated from the tables above; the rows are the authority.
 - `CREATE SEQUENCE` (long and delimited names with generated system names; `START WITH` below `MINVALUE` accepted, as the primary), `ALTER SEQUENCE`, `DROP SEQUENCE`, `NEXT VALUE FOR`, `PREVIOUS VALUE FOR`: supported, IBM's cache blocks matched; `ALTER SEQUENCE AS` refused SQL0084; a failed statement gives back the value it used, where IBM keeps it used
 - `GRANT` on sequences: refused SQL0084
 - `CREATE PROCEDURE ... EXTERNAL` (RPGLE, CL; `PARAMETER STYLE SQL`, `GENERAL`, `GENERAL WITH NULLS`): supported, also before the program exists (SQL7909); service program procedures up to 64 parameters in the call; `LANGUAGE C/COBOL/PLI/JAVA`, `DB2GENERAL`, `JAVA`, `DB2SQL` refused SQL0084
-- `ALLOCATE`/`ASSOCIATE`/`DESCRIBE` in routines, `EXECUTE ... INTO`, cursors and handlers in functions, `AS LOCATOR`, `AUTONOMOUS`: refused SQL0084
+- `DESCRIBE` in routines, `EXECUTE ... INTO`, cursors and handlers in functions, `AS LOCATOR`, `AUTONOMOUS`: refused SQL0084
 - `CALL` from QAP: partial: the first result set only; OUT/INOUT refused SQL0084
 - `CALL` and trigger-firing changes from `RUNSQL`, `RUNSQLSTM`: supported from a job's command line and programs; from the service console and QAP still refused SQL0084
 - Dynamic compound statement (`BEGIN [NOT] ATOMIC ... END` on its own; `NOT ATOMIC` by default, as pub400: a change made before the error stays, under autocommit and commitment control alike, `tools/conformance/sql/oracle/probes/sqlpl/at1.out`) from STRSQL, `RUNSQL`, `RUNSQLSTM`, `EXECUTE IMMEDIATE`, `PREPARE`/`EXECUTE`, QAP, `QSQCLI` and the host servers: compiled to `QTEMP/QCMPDnnnnn` and called as an SQL procedure with no parameters, under the caller's commitment control; a program that returned is deleted at the next one: partial: from the service console refused SQL0084 (as `CALL`); a label before `BEGIN` refused SQL0104, as pub400; static embedded `EXEC SQL BEGIN` refused by the precompiler as IBM's (SQL0199, SQL0104); SQL0775, SQL0780 as in routines
@@ -452,7 +453,6 @@ Generated from the tables above; the rows are the authority.
 - `GRANT`, `REVOKE` on schemas, routines, sequences, variables, types; column privileges: refused SQL0084
 - `LOCK TABLE`: refused SQL0084
 - `PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE`, `DESCRIBE`, cursor statements, `WHENEVER`, `INCLUDE`, locator statements given to a dynamic interface (JDBC, STRSQL, RUNSQLSTM, `PREPARE` text): refused as IBM refuses them: SQL0104, SQL0084, SQL0312 for host variables, SQL0199
-- `DESCRIBE CURSOR`, `DESCRIBE PROCEDURE`, `ALLOCATE/ASSOCIATE LOCATORS` in programs: refused SQL0084 (requesters describe `RS#n` cursors internally)
 - `SET OPTION` (every program option, SQL5066 order): supported; values QS/400 cannot honour refused SQL0084
 - `CONNECT TO [USER ... USING ...]`, `CONNECT RESET`, `SET CONNECTION`, `RELEASE`, `DISCONNECT` (DRDA client, DUW): partial: programs' embedded SQL and the job-side requesters; queries, cursors, immediate statements and `PREPARE`/`EXECUTE` run remotely; remote input values, scrolling `FETCH`, `DESCRIBE`, `GET DIAGNOSTICS` refused SQL0084; SQL0842, 0843, 0752, 0950, 30080, 30082
 - `RDBCNNMTH(*RUW)`: refused SQL0084 (accepted and ignored before)
@@ -609,9 +609,6 @@ rel/rel-9 (2026-11-07): 42316635829, 42316642611 and 42316646039 at 4317fdd6; 42
 
 ### Open items
 
-- Embedded SQL cannot read a procedure's result sets: `ASSOCIATE LOCATORS` and `ALLOCATE
-  CURSOR` are not supported yet (BLOCKED(rel) in `rpg/sqlpre/src/stmt.rs`); JDBC and the CLI read
-  them.
 - SQL routine parameters and variables `FOR BIT DATA` or with a CCSID other than 37 are refused
   SQL0084 (the primary takes them; `callout` leaves that type out).
 - The database server keeps LOB locators only for its own catalog results (`SQLSTATISTICS`'

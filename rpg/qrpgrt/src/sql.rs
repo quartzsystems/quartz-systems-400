@@ -566,6 +566,35 @@ fn write_da(da: u64, rows: &[Vec<Value>], using: &str) -> Option<(i32, &'static 
     None
 }
 
+/// Fill an SQLDA from a `DESCRIBE PROCEDURE`'s rows (locator, cursor,
+/// rows) as IBM does (`tools/conformance/rpg/b11sql/SQL076`): `SQLPR` in
+/// the header, then per set no type or length, the locator in the first
+/// 8 bytes of SQLDATA, the estimated rows in the first 4 of SQLIND and
+/// the procedure's cursor as the name (SQLNAMELEN 18, a cursor name's
+/// longest). The entries only when SQLN holds every set.
+fn write_proc_da(da: u64, rows: &[Vec<Value>]) {
+    let sqln = usize::try_from(be16(da + 12)).unwrap_or(0);
+    let head = bytes(da, DA_HEAD);
+    head[..8].copy_from_slice(&ebcdic("SQLPR   "));
+    let bc = u32::try_from(DA_HEAD + DA_VAR * sqln).unwrap_or(0);
+    head[8..12].copy_from_slice(&bc.to_be_bytes());
+    head[14..16].copy_from_slice(&i16::try_from(rows.len()).unwrap_or(i16::MAX).to_be_bytes());
+    if sqln < rows.len() {
+        return;
+    }
+    for (k, r) in rows.iter().enumerate() {
+        let v = bytes(da + (DA_HEAD + k * DA_VAR) as u64, DA_VAR);
+        v[..48].fill(0);
+        v[16..24].copy_from_slice(&row_num(r, 0).to_be_bytes());
+        let est = u32::try_from(row_num(r, 2)).unwrap_or(u32::MAX);
+        v[32..36].copy_from_slice(&est.to_be_bytes());
+        let mut e = ebcdic(&row_text(r, 1));
+        e.resize(30, BLANK);
+        v[48..50].copy_from_slice(&18u16.to_be_bytes());
+        v[50..80].copy_from_slice(&e);
+    }
+}
+
 /// What assigning a value found.
 enum Put {
     /// Written as it is.
@@ -889,6 +918,7 @@ pub extern "sysv64" fn sql_run(
         .nth(1)
         .unwrap_or("NAMES")
         .to_string();
+    let procedure = desc.op == sql::embed::Op::Describe && desc.orient.starts_with("PROCEDURE");
     let blocked = desc.op == sql::embed::Op::Exec && desc.rows && !pending.rows_in.is_empty();
     let mut req = Request {
         scope: format!("{}:{scope}", job.act.current),
@@ -930,7 +960,11 @@ pub extern "sysv64" fn sql_run(
     }
     let mut sqlca = reply.sqlca;
     if let Some(da) = pending.da {
-        if !sqlca.is_error()
+        if procedure {
+            if !sqlca.is_error() {
+                write_proc_da(da, &reply.rows);
+            }
+        } else if !sqlca.is_error()
             && let Some((code, state)) = write_da(da, &reply.rows, &using)
         {
             sqlca.sqlcode = code;

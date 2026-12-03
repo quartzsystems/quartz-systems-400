@@ -226,6 +226,82 @@ fn a_procedure_changes_a_table() {
 }
 
 #[test]
+fn a_procedure_reads_anothers_result_sets() {
+    // tools/conformance/sql/cases/sqlpl/RSLOC, as the primary ran it.
+    let mut e = env();
+    e.ok("CREATE TABLE QSTEST.RSL_T (K INTEGER, V VARCHAR(10))");
+    e.ok("INSERT INTO QSTEST.RSL_T VALUES (1, 'one'), (2, 'two'), (3, 'three')");
+    e.ok("CREATE TABLE QSTEST.RSL_R (WHO VARCHAR(10), N INTEGER, T VARCHAR(60))");
+    e.ok(
+        "CREATE PROCEDURE QSTEST.RSL_P (IN N INTEGER) LANGUAGE SQL DYNAMIC RESULT SETS 2
+         BEGIN
+           DECLARE C1 CURSOR WITH RETURN FOR SELECT K, V FROM QSTEST.RSL_T ORDER BY K;
+           DECLARE C2 CURSOR WITH RETURN FOR SELECT V FROM QSTEST.RSL_T WHERE K > N ORDER BY K DESC;
+           OPEN C1;
+           OPEN C2;
+         END",
+    );
+    e.ok("CREATE PROCEDURE QSTEST.RSL_USE (IN N INTEGER) LANGUAGE SQL
+         BEGIN
+           DECLARE L1 RESULT_SET_LOCATOR VARYING;
+           DECLARE L2 RESULT_SET_LOCATOR VARYING;
+           DECLARE V_K INTEGER;
+           DECLARE V_V VARCHAR(10);
+           DECLARE V_SUM INTEGER DEFAULT 0;
+           DECLARE V_CODES VARCHAR(60) DEFAULT '';
+           DECLARE AT_END INTEGER DEFAULT 0;
+           DECLARE SQLCODE INTEGER DEFAULT 0;
+           DECLARE CONTINUE HANDLER FOR NOT FOUND SET AT_END = 1;
+           CALL QSTEST.RSL_P(N);
+           SET V_CODES = TRIM(CHAR(SQLCODE));
+           ASSOCIATE RESULT SET LOCATOR (L1) WITH PROCEDURE QSTEST.RSL_P;
+           SET V_CODES = V_CODES CONCAT ' ' CONCAT TRIM(CHAR(SQLCODE));
+           ASSOCIATE RESULT SET LOCATORS (L1, L2) WITH PROCEDURE QSTEST.RSL_P;
+           SET V_CODES = V_CODES CONCAT ' ' CONCAT TRIM(CHAR(SQLCODE));
+           ALLOCATE C1 CURSOR FOR RESULT SET L1;
+           ALLOCATE C2 CURSOR FOR RESULT SET L2;
+           FETCH C1 INTO V_K, V_V;
+           WHILE AT_END = 0 DO
+             SET V_SUM = V_SUM + V_K;
+             INSERT INTO QSTEST.RSL_R VALUES ('C1', V_K, V_V);
+             FETCH C1 INTO V_K, V_V;
+           END WHILE;
+           CLOSE C1;
+           SET AT_END = 0;
+           FETCH C2 INTO V_V;
+           WHILE AT_END = 0 DO
+             INSERT INTO QSTEST.RSL_R VALUES ('C2', N, V_V);
+             FETCH C2 INTO V_V;
+           END WHILE;
+           CLOSE C2;
+           INSERT INTO QSTEST.RSL_R VALUES ('USE', V_SUM, V_CODES);
+         END");
+    e.ok("CALL QSTEST.RSL_USE(1)");
+    e.ok("CALL QSTEST.RSL_USE(2)");
+    let got: Vec<String> = e
+        .rows("SELECT WHO, N, T FROM QSTEST.RSL_R ORDER BY WHO, N, T")
+        .iter()
+        .map(|r| r.iter().map(text).collect::<Vec<_>>().join(","))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            "C1,1,one",
+            "C1,1,one",
+            "C1,2,two",
+            "C1,2,two",
+            "C1,3,three",
+            "C1,3,three",
+            "C2,1,three",
+            "C2,1,two",
+            "C2,2,three",
+            "USE,6,466 494 0",
+            "USE,6,466 494 0",
+        ]
+    );
+}
+
+#[test]
 fn control_flow_and_out_parameters() {
     let mut e = env();
     e.ok(

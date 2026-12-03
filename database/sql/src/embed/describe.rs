@@ -839,6 +839,10 @@ pub fn cursor_rows(columns: &[crate::exec::ColumnDesc]) -> Vec<Vec<Value>> {
                 Err(_) => Col::new(448, 32_740, true),
             };
             col.null = c.nullable;
+            // A cursor keeps no column's origin: a named column is taken
+            // as a table's (SQLRES byte 13), a numbered one as an
+            // expression's.
+            col.column = !c.name.is_empty() && !c.name.bytes().all(|b| b.is_ascii_digit());
             Entry::expr(col, c.name.clone())
         })
         .collect();

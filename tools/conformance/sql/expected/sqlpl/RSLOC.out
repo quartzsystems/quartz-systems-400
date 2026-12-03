@@ -1,0 +1,48 @@
+-- captured from primary
+> CREATE TABLE {lib}.RSL_T (K INTEGER, V VARCHAR(10))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.RSL_T VALUES (1, 'one'), (2, 'two'), (3, 'three')
+sqlcode 0 sqlstate 00000 msgid - count 3
+> CREATE TABLE {lib}.RSL_R (WHO VARCHAR(10), N INTEGER, T VARCHAR(60))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE PROCEDURE {lib}.RSL_P (IN N INTEGER) LANGUAGE SQL DYNAMIC RESULT 
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE PROCEDURE {lib}.RSL_USE (IN N INTEGER) LANGUAGE SQL
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE PROCEDURE {lib}.RSL_ERR () LANGUAGE SQL
+sqlcode 0 sqlstate 00000 msgid -
+> CALL {lib}.RSL_USE(1)
+sqlcode 0 sqlstate 00000 msgid -
+> CALL {lib}.RSL_USE(2)
+sqlcode 0 sqlstate 00000 msgid -
+> CALL {lib}.RSL_ERR
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT WHO, N, T FROM {lib}.RSL_R ORDER BY WHO, N, T
+sqlcode 0 sqlstate 00000 msgid -
+# WHO VARCHAR(10)
+# N INTEGER
+# T VARCHAR(60)
+| 'C1' | 1 | 'one' |
+| 'C1' | 1 | 'one' |
+| 'C1' | 2 | 'two' |
+| 'C1' | 2 | 'two' |
+| 'C1' | 3 | 'three' |
+| 'C1' | 3 | 'three' |
+| 'C2' | 1 | 'three' |
+| 'C2' | 1 | 'two' |
+| 'C2' | 2 | 'three' |
+| 'ERR' | 1 | 'associated' |
+| 'USE' | 6 | '466 494 0' |
+| 'USE' | 6 | '466 494 0' |
+> DROP PROCEDURE {lib}.RSL_ERR
+sqlcode 0 sqlstate 00000 msgid -
+> DROP PROCEDURE {lib}.RSL_USE
+sqlcode 0 sqlstate 00000 msgid -
+> DROP PROCEDURE {lib}.RSL_P
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.RSL_R
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.RSL_T
+sqlcode 0 sqlstate 00000 msgid -

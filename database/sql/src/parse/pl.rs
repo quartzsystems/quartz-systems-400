@@ -226,10 +226,37 @@ impl Parser {
                     self.expected("a statement: declarations come first in a compound statement")
                 );
             }
-            "ALLOCATE" | "ASSOCIATE" | "DESCRIBE" => {
-                return Err(Self::unsupported(&format!(
-                    "{w} in a routine: result set locators and descriptors"
-                )));
+            "ASSOCIATE" => {
+                self.advance();
+                if self.eat_word("RESULT") {
+                    self.expect_word("SET")?;
+                }
+                if !self.eat_word("LOCATORS") {
+                    self.expect_word("LOCATOR")?;
+                }
+                self.expect_sym("(")?;
+                let mut targets = vec![self.ident()?];
+                while self.eat_sym(",") {
+                    targets.push(self.ident()?);
+                }
+                self.expect_sym(")")?;
+                self.expect_words(&["WITH", "PROCEDURE"])?;
+                PlKind::Associate {
+                    targets,
+                    procedure: self.object_name()?,
+                }
+            }
+            "ALLOCATE" => {
+                self.advance();
+                let cursor = self.ident()?;
+                self.expect_words(&["CURSOR", "FOR", "RESULT", "SET"])?;
+                PlKind::Allocate {
+                    cursor,
+                    locator: self.ident()?,
+                }
+            }
+            "DESCRIBE" => {
+                return Err(Self::unsupported("DESCRIBE in a routine: SQL descriptors"));
             }
             "PIPE" => return Err(Self::unsupported("PIPE: pipelined table functions")),
             _ => PlKind::Sql(self.pl_sql()?),
@@ -497,6 +524,23 @@ impl Parser {
         {
             let cur = self.cursor_decl(names.remove(0))?;
             c.cursors.push(cur);
+            return Ok(());
+        }
+        // A result set locator holds a whole number.
+        if self.eat_word("RESULT_SET_LOCATOR") {
+            self.expect_word("VARYING")?;
+            c.vars.push(PlVar {
+                names,
+                ty: crate::ast::TypeSpec {
+                    data_type: crate::ast::DataType::BigInt,
+                    ccsid: None,
+                    bit_data: false,
+                    udt: None,
+                },
+                array: None,
+                default: None,
+                constant: false,
+            });
             return Ok(());
         }
         // A type of the database's: an array type (a distinct type is

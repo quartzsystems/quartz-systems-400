@@ -127,3 +127,4 @@ DTF001 listing: IBM's cross-reference lists the *XML_ event constants (CONST) it
 DTF002 listing: IBM's cross-reference lists the *XML_ event constants (CONST) it references; ours does not
 SQL074 listing: the external description of a BLOB column in a file reference case reads CHARACTER(32) CCSID 37 where IBM gives BLOB(1000)
 SQL075 listing: the precompiler keeps a file reference variable's declaration as written where IBM comments it out (//*) and declares the structure
+SQL076 listing: the cross-reference takes ASSOCIATE's and ALLOCATE's words and names for columns, where IBM lists the locators and cursors

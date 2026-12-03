@@ -653,6 +653,105 @@ fn a_called_procedures_result_set_describes_as_a_cursor() {
 }
 
 #[test]
+fn result_sets_are_read_through_locators() {
+    let mut s = session();
+    let x = |s: &mut Session, scope: &str, d: Desc, ins: Vec<Value>| run(s, scope, d, ins);
+    let r = x(
+        &mut s,
+        "1:P",
+        op(
+            Op::Exec,
+            "",
+            "CREATE PROCEDURE QSTEST.RSQ () EXTERNAL NAME QSTEST/RSQPGM PARAMETER STYLE GENERAL",
+        ),
+        vec![],
+    );
+    // SQL7909: the program is not there yet.
+    assert!(!r.sqlca.is_error(), "{:?}", r.sqlca);
+    let assoc = |s: &mut Session, scope: &str, n: usize, p: &str| {
+        let d = Desc {
+            orient: n.to_string(),
+            ..op(Op::Associate, "", p)
+        };
+        let r = run(s, scope, d, vec![]);
+        let locs: Vec<i64> = r
+            .rows
+            .first()
+            .map(|row| row.iter().map(|v| v.as_i64().unwrap()).collect())
+            .unwrap_or_default();
+        (r.sqlca.sqlcode, locs)
+    };
+    // Not called yet; no such procedure.
+    assert_eq!(assoc(&mut s, "1:P", 1, "QSTEST.RSQ").0, -480);
+    assert_eq!(assoc(&mut s, "1:P", 1, "QSTEST.NOSUCH").0, -204);
+    let seq = sql::exec::cursor::current_seq();
+    for (c, q) in [
+        ("C1", "SELECT ID FROM T ORDER BY ID"),
+        ("C2", "SELECT NAME FROM T ORDER BY ID DESC"),
+    ] {
+        let mut d = op(Op::Open, c, q);
+        d.returns = Some(sql::ast::ReturnTo::Caller);
+        assert_eq!(x(&mut s, "9:RSQ", d, vec![]).sqlca.sqlcode, 0);
+    }
+    let called = sql::exec::routine::Called {
+        seq,
+        max: 2,
+        sqlstate: "00000".into(),
+        routine: "QSTEST.RSQ".into(),
+        ..Default::default()
+    };
+    let r = x(&mut s, "1:P", op(Op::Called, "", ""), called.inputs());
+    assert_eq!((r.sqlca.sqlcode, r.rows.len()), (466, 2), "{:?}", r.sqlca);
+    // Fewer locators than sets, then more; the same set, the same locator.
+    let (code, one) = assoc(&mut s, "1:P", 1, "RSQ");
+    assert_eq!((code, one.len()), (494, 1));
+    let (code, three) = assoc(&mut s, "1:P", 3, "QSTEST/RSQ");
+    assert_eq!(code, 387);
+    assert_eq!(
+        (three[0], three[1] - three[0], three[2]),
+        (one[0], 65536, 0)
+    );
+    // Another scope of the job sees the call too.
+    assert_eq!(assoc(&mut s, "2:Q", 2, "QSTEST.RSQ").0, 0);
+    // DESCRIBE PROCEDURE: the locators and the procedure's cursors.
+    let d = Desc {
+        orient: "PROCEDURE NAMES".into(),
+        ..op(Op::Describe, "", "QSTEST.RSQ")
+    };
+    let r = x(&mut s, "1:P", d, vec![]);
+    let got: Vec<(i64, String)> = r
+        .rows
+        .iter()
+        .map(|row| (row[0].as_i64().unwrap(), row[1].as_text()))
+        .collect();
+    assert_eq!(got, [(three[0], "C1".into()), (three[1], "C2".into())]);
+    // ALLOCATE: the set reads as the program's cursor.
+    let alloc = |s: &mut Session, c: &str, loc: i64| {
+        run(s, "1:P", op(Op::Allocate, c, ""), vec![Value::int(loc)])
+            .sqlca
+            .sqlcode
+    };
+    assert_eq!(alloc(&mut s, "A1", three[0]), 0);
+    assert_eq!(alloc(&mut s, "A9", three[0]), -499);
+    assert_eq!(alloc(&mut s, "A8", 999_999), -423);
+    let mut f = op(Op::Fetch, "A1", "");
+    f.rows = true;
+    let r = x(&mut s, "1:P", f, vec![Value::int(10)]);
+    assert_eq!(r.rows.len(), 2);
+    let mut d = op(Op::Describe, "A1", "");
+    d.orient = "CURSOR".into();
+    assert_eq!(x(&mut s, "1:P", d, vec![]).sqlca.sqlcode, 0);
+    // Closed, the set may be allocated again.
+    assert_eq!(
+        x(&mut s, "1:P", op(Op::Close, "A1", ""), vec![])
+            .sqlca
+            .sqlcode,
+        0
+    );
+    assert_eq!(alloc(&mut s, "A2", three[0]), 0);
+}
+
+#[test]
 fn a_calls_markers_describe_with_their_parameters_modes() {
     let mut s = session();
     let r = run(
