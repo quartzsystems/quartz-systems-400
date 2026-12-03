@@ -16,6 +16,7 @@ mod jtopen;
 mod qtemp;
 mod runsql;
 mod session;
+mod stmttrg;
 mod strsql;
 mod trigger;
 #[cfg(unix)]

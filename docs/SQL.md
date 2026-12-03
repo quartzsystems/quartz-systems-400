@@ -604,7 +604,7 @@ The SQL completion's acceptance list, as it stands at the end of the work
 ### QEMU
 
 The SQL steps run in `build test`'s disk suite (`tools/conformance/src/steps.rs`): 130 to 135,
-137, 138 and 136 in the main session (136 ends with an IPL, so it runs last of them), 139 after
+137, 138, 219 and 136 in the main session (136 ends with an IPL, so it runs last of them), 139 after
 it in two guests of its own. With `--only`, name 54 and 56 too. Results from GitHub runs of
 rel/rel-9 (2026-11-07): 42316635829, 42316642611 and 42316646039 at 4317fdd6; 42323304005 and
 42323333123 at 6417acbc.
@@ -613,7 +613,7 @@ rel/rel-9 (2026-11-07): 42316635829, 42316642611 and 42316646039 at 4317fdd6; 42
 |---|---|
 | 130 STRSQL | Pass: 48 rows made, Display Data paged to its end with F20 and F19, F13 option 1 sets `*ISO`, F4 on INSERT, CONNECT TO LOOP and back, the session saved and resumed with SQL6102 |
 | 131 RUNSQL and RUNSQLSTM | Pass: a source member's procedure and trigger made, the listing spooled, RUNSQL CALL and INSERT fire the trigger, RUNSQL SELECT refused SQL0084 and SQL9010 |
-| 132 JTOpen | Pass: `jdbc`, `callproc` and `sqlpkg` agree with the primary's outcomes, `metadata` (every `DatabaseMetaData` result set) and `callout` (`OUT` parameters of 12 types and an `INOUT VARCHAR` from an SQL procedure in a server job) agree line for line |
+| 132 JTOpen | Pass: `jdbc`, `callproc` and `sqlpkg` agree with the primary's outcomes, `metadata` (every `DatabaseMetaData` result set) and `callout` (`OUT` parameters of 12 types and an `INOUT VARCHAR` from an SQL procedure in a server job) and `lob` (`CLOB`, `BLOB` and `DBCLOB` columns through locators, read whole, in pieces and paged, a locator after its cursor closed) agree line for line; run again 2026-12-03 under WSL (Windows JDK 21, JTOpen 20.0.7): jdbc 14, metadata 25, callproc 4, callout 4, sqlpkg 15, lob 12 ok |
 | 133 CLI server mode | Pass: CLI001 compiled and called, its 36 printed lines are pub400's; `QSQSRVR` prestart jobs wait in `QSYSWRK` (PJ, PSRW) and one serves a held connection (CNDW) |
 | 134 DRDA client | Pass: an embedded-SQL program connects to LOOP, reads 3 rows there, resets; the monitor file holds the CONNECTs and the query run at LOOP |
 | 135 RPG triggers | Pass: an RPG write fires the SQL before trigger and an RPG after-trigger program |
@@ -621,14 +621,12 @@ rel/rel-9 (2026-11-07): 42316635829, 42316642611 and 42316646039 at 4317fdd6; 42
 | 138 STRSQL session across sign-on | Pass: saved with option 1, signed off; the next sign-on's STRSQL shows the statements again with SQL6102 |
 | 136 QTEMP | Pass: QTEMP shared by CL, RUNSQL and STRSQL in one job, dropped at sign-off |
 | 139 DRDA between two guests | Pass: guest B (a copy of the disk, its own network) connects to guest A's DDM server through the host, inserts a row there and counts it; A holds the row |
+| 219 Statement triggers | Pass (2026-12-03, WSL): RUNSQL in a TN5250 job fires `AFTER INSERT` and `AFTER UPDATE` statement triggers that read `NEW TABLE` and `OLD TABLE` (log rows `INS 2 30 -1`, `UPD 2 32 30`, `INS 1 50 -1`) and a view's `INSTEAD OF INSERT` trigger (5 stored as 50); a file the session made in its `QTEMP` before is still read after (`tools/conformance/src/sqlqemu/stmttrg.rs`) |
 
 ### Open items
 
 - SQL routine parameters and variables `FOR BIT DATA` or with a CCSID other than 37 are refused
   SQL0084 (the primary takes them; `callout` leaves that type out).
-- The database server keeps LOB locators only for its own catalog results (`SQLSTATISTICS`'
-  `COLUMN_NAME`); a LOB column of a table and `WRITE_LOB` are refused SQL0084 (BLOCKED(rel) in
-  `net/hostserver/src/database/mod.rs`).
 - JDBC `getUDTs`, `getProcedureColumns` and `getFunctionColumns` answer the primary's columns
   but no rows (BLOCKED(rel) in `net/hostserver/src/database/catalog.rs`).
 - STRSQL's query at a remote server is refused SQL0084: the requester brings no column
