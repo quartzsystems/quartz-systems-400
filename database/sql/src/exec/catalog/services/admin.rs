@@ -137,46 +137,68 @@ pub fn lprintf(_txn: &mut Txn<'_>, _ctx: &mut SqlContext, _args: &Args) -> Resul
     ))
 }
 
-/// `OVERRIDE_TABLE(TABLE_SCHEMA, TABLE_NAME, BLOCK_SIZE)`: the table
-/// must exist and the size be `*DEFAULT`, `*BUF32KB` ... or a number of
-/// bytes; QS/400 reads records unblocked, so it changes nothing else.
+/// `OVERRIDE_TABLE(TABLE_SCHEMA, TABLE_NAME, BLOCK_SIZE)`: a job-scoped
+/// `OVRDBF SEQONLY(*YES n)` of the table, `n` the records a buffer of
+/// `*BUF32KB` to `*BUF256KB` holds or the number given; `*DEFAULT` or 0
+/// deletes it. Any other size is `SQL0443` (`38501`) and a table not
+/// found `SQL0438` (`42704`), as IBM's procedure signals them.
 pub fn override_table(txn: &mut Txn<'_>, ctx: &mut SqlContext, args: &Args) -> Result<Vec<Value>> {
     let schema = args.word("TABLE_SCHEMA").unwrap_or_default();
     let table = args.word("TABLE_NAME").unwrap_or_default();
     let size = args.word("BLOCK_SIZE").unwrap_or_default();
-    let valid = matches!(
-        size.as_str(),
-        "*DEFAULT"
-            | "*BUF32KB"
-            | "*BUF64KB"
-            | "*BUF128KB"
-            | "*BUF256KB"
-            | "*BUF512KB"
-            | "*BUF1MB"
-            | "*BUF2MB"
-            | "*BUF4MB"
-            | "*BUF8MB"
-            | "*BUF16MB"
-    ) || size.parse::<u64>().is_ok_and(|n| n > 0);
-    if !valid {
-        return Err(SqlError::Coded {
-            code: -171,
-            state: "42815",
-            what: format!("BLOCK_SIZE {size}"),
-        });
-    }
+    let bad = || SqlError::Coded {
+        code: -443,
+        state: "38501",
+        what: format!("OVERRIDE_TABLE BLOCK_SIZE {size}"),
+    };
+    let bytes = match size.as_str() {
+        "*BUF32KB" => Some(32 * 1024),
+        "*BUF64KB" => Some(64 * 1024),
+        "*BUF128KB" => Some(128 * 1024),
+        "*BUF256KB" => Some(256 * 1024),
+        _ => None,
+    };
+    let records = match (bytes, size.as_str()) {
+        (Some(_), _) => None,
+        (_, "*DEFAULT") => Some(0),
+        _ => Some(size.parse::<u32>().map_err(|_| bad())?),
+    };
+    let mut reclen = 0u32;
     let found = super::objects::libraries(txn, ctx, &schema)?
         .into_iter()
-        .any(|l| {
+        .find_map(|l| {
             ops::list(txn, l, Some(types::FILE))
-                .is_ok_and(|v| v.iter().any(|(k, _)| k.name.to_string() == table))
+                .ok()?
+                .into_iter()
+                .find(|(k, _)| k.name.to_string() == table)
+                .map(|(_, id)| id)
         });
-    if !found {
+    let Some(id) = found else {
         return Err(SqlError::Coded {
-            code: -204,
+            code: -438,
             state: "42704",
-            what: format!("{schema}.{table} *FILE"),
+            what: format!("OVERRIDE_TABLE {schema}.{table}"),
         });
+    };
+    if let Ok(desc) = db::file::describe(txn, id)
+        && let Some(f) = desc.formats.first()
+    {
+        reclen = f.format.record_len;
     }
+    let name = qsname::Name::parse(&table).map_err(|_| bad())?;
+    let n = match (records, bytes) {
+        (Some(0), _) => {
+            ctx.session.dltovr(Some(name));
+            return Ok(Vec::new());
+        }
+        (Some(n), _) => n,
+        (None, Some(b)) => (b / reclen.max(1)).max(1),
+        (None, None) => return Err(bad()),
+    };
+    ctx.session.ovrdbf(
+        db::odp::ovrdbf::Override::new(name)
+            .seqonly(n)
+            .scope("*JOB"),
+    );
     Ok(Vec::new())
 }

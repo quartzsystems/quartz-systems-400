@@ -1962,17 +1962,35 @@ fn change_user_profile_and_refused_procedures() {
     );
     let (ca, _) = db.run("CREATE TABLE QSTEST.OT (A INT)");
     assert!(!ca.is_error(), "{}", ca.line());
+    // A job-scoped SEQONLY override: records a buffer holds, or a count.
+    let ot = || qsname::Name::parse("OT").expect("name");
     assert_eq!(
-        db.code("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'OT', '*BUF256KB')"),
+        db.code("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'OT', '*BUF32KB')"),
+        0
+    );
+    let o = db.ctx.session.override_for(ot()).expect("override");
+    assert_eq!((o.seqonly, o.scope.as_str()), (Some(8192), "*JOB"));
+    assert_eq!(
+        db.code("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'OT', 1000)"),
         0
     );
     assert_eq!(
-        db.code("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'OT', 'LOTS')"),
-        -171
+        db.ctx.session.override_for(ot()).and_then(|o| o.seqonly),
+        Some(1000)
     );
+    // 0 and *DEFAULT take it away.
+    assert_eq!(db.code("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'OT', 0)"), 0);
+    assert!(db.ctx.session.override_for(ot()).is_none());
+    for bad in ["'LOTS'", "'*BUF512KB'", "'*BUF1MB'", "-5"] {
+        assert_eq!(
+            db.code(&format!("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'OT', {bad})")),
+            -443,
+            "{bad}"
+        );
+    }
     assert_eq!(
-        db.code("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'NOPE', '*DEFAULT')"),
-        -204
+        db.code("CALL QSYS2.OVERRIDE_TABLE('QSTEST', 'NOPE', '*BUF64KB')"),
+        -438
     );
 }
 
