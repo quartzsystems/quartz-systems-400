@@ -166,7 +166,12 @@ pub fn authorize_change(txn: &mut Txn<'_>, file: ObjectId) -> Result<()> {
 /// Add a trigger; its name. The program's existence is the caller's to
 /// check (`CPF9811`), and the authority ([`authorize_add`]).
 pub fn add(txn: &mut Txn<'_>, file: ObjectId, new: &NewTrg, now: u64) -> Result<String> {
-    let desc = physical(txn, file, op::ADD)?;
+    // SQL's INSTEAD OF triggers are a view's.
+    let desc = if new.time == Time::InsteadOf {
+        file::describe(txn, file)?
+    } else {
+        physical(txn, file, op::ADD)?
+    };
     let mut trgs = list(txn, file)?;
     let library = new.library.unwrap_or(desc.library_name);
     let name = match &new.name {
@@ -248,7 +253,27 @@ impl Pick {
 /// Remove the triggers `pick` names; their names. A name not on the file,
 /// or a time and event with none, is refused.
 pub fn remove(txn: &mut Txn<'_>, file: ObjectId, pick: &Pick, now: u64) -> Result<Vec<String>> {
-    let desc = physical(txn, file, op::REMOVE)?;
+    remove_from(txn, file, pick, now, false)
+}
+
+/// [`remove`] for SQL's `DROP TRIGGER`, which also removes a view's
+/// `INSTEAD OF` triggers (`RMVPFTRG` refuses a view, `CPF3210`).
+pub fn remove_sql(txn: &mut Txn<'_>, file: ObjectId, pick: &Pick, now: u64) -> Result<Vec<String>> {
+    remove_from(txn, file, pick, now, true)
+}
+
+fn remove_from(
+    txn: &mut Txn<'_>,
+    file: ObjectId,
+    pick: &Pick,
+    now: u64,
+    views: bool,
+) -> Result<Vec<String>> {
+    let desc = if views {
+        file::describe(txn, file)?
+    } else {
+        physical(txn, file, op::REMOVE)?
+    };
     let trgs = list(txn, file)?;
     let (gone, kept): (Vec<Trigger>, Vec<Trigger>) = trgs.into_iter().partition(|t| pick.takes(t));
     if gone.is_empty() {

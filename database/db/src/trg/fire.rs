@@ -11,16 +11,19 @@ use std::fmt;
 use std::rc::Rc;
 
 use qsname::Name;
+use store::obj::ObjectId;
 use store::txn::Txn;
 
 use super::Active;
 use super::buffer::{self, Header, Image};
 use super::model::{Event, Time, Trigger, UpdateCondition};
+use super::transition::{self, Tables};
 use crate::error::{DbError, Result};
 use crate::member::Member;
 
 /// One call of a trigger program.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // what the call is, as flags
 pub struct Call {
     /// The trigger.
     pub trigger: String,
@@ -41,6 +44,17 @@ pub struct Call {
     /// An SQL `AFTER` trigger of `MODE DB2SQL`: called when the statement
     /// has changed every row, not at once.
     pub deferred: bool,
+    /// The trigger's `ACTION_ORDER`: deferred calls go trigger by trigger.
+    pub order: u32,
+    /// `FOR EACH STATEMENT`: the calls of one statement are made as one.
+    pub statement: bool,
+    /// A statement trigger's call for a statement that changed no row: its
+    /// buffer has no record.
+    pub empty: bool,
+    /// The file the trigger is on (a view's for `INSTEAD OF`).
+    pub subject: ObjectId,
+    /// Its transition tables, when it has any.
+    pub tables: Option<Tables>,
 }
 
 /// Why a call failed.
@@ -169,16 +183,91 @@ pub fn calls(
     active
         .matching(time, row.event)
         .filter(|t| applies(t, row))
+        .map(|t| {
+            call_of(
+                t,
+                member.file.id,
+                &h,
+                buffer::build(&h, fmt, row.old, row.new),
+            )
+        })
+        .collect()
+}
+
+/// The call of `t` on `subject` with `buffer`.
+#[must_use]
+pub fn call_of(t: &Trigger, subject: ObjectId, h: &Header, buffer: Vec<u8>) -> Call {
+    Call {
+        trigger: t.name.clone(),
+        program: t.program,
+        time: h.time,
+        event: h.event,
+        alwrepchg: t.alwrepchg,
+        file: h.file,
+        library: h.library,
+        buffer,
+        deferred: t.sql && t.db2sql && h.time == Time::After,
+        order: t.number,
+        statement: t.statement,
+        empty: false,
+        subject,
+        tables: tables_of(t),
+    }
+}
+
+/// The transition tables `t` has, by their files' names.
+#[must_use]
+pub fn tables_of(t: &Trigger) -> Option<Tables> {
+    let d = t.def.as_ref()?;
+    if d.old_table.is_empty() && d.new_table.is_empty() {
+        return None;
+    }
+    Some(Tables {
+        old: (!d.old_table.is_empty()).then(|| transition::file_name(t.program, false)),
+        new: (!d.new_table.is_empty()).then(|| transition::file_name(t.program, true)),
+    })
+}
+
+/// The calls the after statement triggers of `member` for `event` make
+/// when a statement changed no row of it (`set`, an SQL `UPDATE`'s
+/// columns): each once, with no record; the statement's rows' own calls
+/// take their place when there are any.
+#[must_use]
+pub fn statement_calls(
+    active: &Active,
+    member: &Member,
+    event: Event,
+    set: Option<&[Name]>,
+    commit_level: u8,
+) -> Vec<Call> {
+    let h = Header {
+        file: member.file.name(),
+        library: member.file.library_name,
+        member: member.name(),
+        event,
+        time: Time::After,
+        commit_level,
+        ccsid: 37,
+        rrn: 0,
+    };
+    let row = Row {
+        event,
+        rrn: 0,
+        old: None,
+        new: None,
+        set,
+    };
+    active
+        .matching(Time::After, event)
+        .filter(|t| t.statement && applies(t, &row))
         .map(|t| Call {
-            trigger: t.name.clone(),
-            program: t.program,
-            time,
-            event: row.event,
-            alwrepchg: t.alwrepchg,
-            file: h.file,
-            library: h.library,
-            buffer: buffer::build(&h, fmt, row.old, row.new),
-            deferred: t.sql && t.db2sql && time == Time::After && !t.statement,
+            empty: true,
+            ..call_of(
+                t,
+                member.file.id,
+                &h,
+                buffer::build(&h, member.format(), None, None),
+            )
         })
         .collect()
 }

@@ -73,7 +73,12 @@ fn rank(t: &Trigger) -> (u8, u8, u32) {
 }
 
 /// The record of trigger `t` of file `file` in `lib`.
-fn row(t: &Trigger, (file, lib, attr): (&str, &str, &str), system: &str, now: &str) -> Row {
+fn row(
+    t: &Trigger,
+    (file, lib, attr, physical): (&str, &str, &str, bool),
+    system: &str,
+    now: &str,
+) -> Row {
     let name = |n: qsname::Name| n.to_string().trim_end().to_string();
     let made = stamp(t.created);
     vec![
@@ -82,8 +87,9 @@ fn row(t: &Trigger, (file, lib, attr): (&str, &str, &str), system: &str, now: &s
         ("TRRTIM", now[7..13].to_string()),
         ("TRFILE", file.to_string()),
         ("TRLIB", lib.to_string()),
-        ("TRFTYP", "P".into()),
-        ("TRFILA", "*PHY".into()),
+        // A view's INSTEAD OF triggers are a logical file's.
+        ("TRFTYP", if physical { "P" } else { "L" }.into()),
+        ("TRFILA", if physical { "*PHY" } else { "*LGL" }.into()),
         ("TRFATR", attr.to_string()),
         ("TRSYSN", system.to_string()),
         ("TRASP", "1".into()),
@@ -204,9 +210,10 @@ pub fn outfile(system: &mut System, p: &Params) -> Result<String, String> {
             let file = d.name().to_string().trim_end().to_string();
             let flib = d.library_name.to_string().trim_end().to_string();
             let attr = ccsid::decode_trimmed(&d.header.attribute);
+            let physical = d.attr.kind == db::file::FileKind::Physical;
             Ok(trgs
                 .iter()
-                .map(|t| row(t, (&file, &flib, &attr), &sysname, &now))
+                .map(|t| row(t, (&file, &flib, &attr, physical), &sysname, &now))
                 .collect::<Vec<_>>())
         })?
     };

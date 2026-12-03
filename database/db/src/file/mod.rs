@@ -196,6 +196,26 @@ pub fn create_pf(
     )
 }
 
+/// A physical file of one format already laid out (a trigger's
+/// transition table, `trg::transition`).
+pub fn create_pf_format(
+    txn: &mut Txn<'_>,
+    library: ObjectId,
+    name: Name,
+    format: FormatDef,
+    opts: &CreateFileOpts,
+) -> Result<ObjectId> {
+    create_file(
+        txn,
+        library,
+        name,
+        FileKind::Physical,
+        &[format],
+        opts,
+        (false, false),
+    )
+}
+
 /// `CRTPF RCDLEN(n)`: one character field.
 pub fn create_pf_rcdlen(
     txn: &mut Txn<'_>,

@@ -17,7 +17,7 @@ fns = ["change_attr", "replace_formats"]
 
 [file."database/db/src/file/mod.rs"]
 reason = "creation is checked by the store's create (lib.create-in on the library); describe and dependents are called after the caller's check; prune_dependents only from RSTOBJ/RSTLIB on a file the restore just made, after the hooks allowed it (obj.restore or lib.create-in); add_lf_member_paused is called by add_lf_member and by CRTLF (svc/db/files.rs build_lf_member) and CREATE INDEX/VIEW (sql exec/ddl.rs) right after create_lf, which checked lib.create-in and file.base-on on each based-on file"
-fns = ["create_pf", "create_pf_rcdlen", "create_pf_fields", "create_srcpf", "describe", "add_lf_member", "add_dependent", "prune_dependents", "add_lf_member_paused"]
+fns = ["create_pf", "create_pf_rcdlen", "create_pf_fields", "create_pf_format", "create_srcpf", "describe", "add_lf_member", "add_dependent", "prune_dependents", "add_lf_member_paused"]
 
 [file."database/db/src/journal/mod.rs"]
 reason = "journal entries written on behalf of an operation already checked"
@@ -41,7 +41,7 @@ fns = ["expand"]
 
 [file."database/db/src/odp/mod.rs"]
 reason = "record I/O through an open data path: authority was checked when it opened (check_open)"
-fns = ["allocate", "deallocate", "close", "after_commit", "setll", "setgt", "read", "readp", "reade", "readpe", "chain", "write", "update", "delete", "delete_key", "unlock_op", "feod", "next_identity"]
+fns = ["allocate", "deallocate", "close", "after_commit", "setll", "setgt", "read", "readp", "reade", "readpe", "chain", "write", "update", "delete", "delete_key", "unlock_op", "feod", "next_identity", "statement_calls"]
 
 [file."database/db/src/odp/session.rs"]
 reason = "the job's own session: its opens were checked; end_actgrp_in commits or rolls back the ending activation group's own commitment definition"
@@ -195,13 +195,17 @@ fns = ["create", "load", "save", "delete"]
 reason = "the trigger calls of odp::trigger, inside record I/O through a checked open"
 fns = ["call_all"]
 
+[file."database/db/src/trg/transition.rs"]
+reason = "a trigger's transition tables, files in the job's own QTEMP the system makes and fills for the trigger's call, after the statement's checked changes (sql exec/trigger/fire.rs, mi io/store.rs) or at CREATE TRIGGER after file.change"
+fns = ["prepare", "fill", "fill_from_calls"]
+
 [file."database/db/src/trg/mod.rs"]
 reason = "a file's trigger list: written by trg::ops and by LABEL ON TRIGGER after file.change; read by DSPFD (file.describe), the QSYS2 catalog, and the member as it opens (check_open)"
 fns = ["list", "store", "load"]
 
 [file."database/db/src/trg/ops.rs"]
 reason = "ADDPFTRG calls authorize_add first (file.trigger-add, file.open-update for ALWREPCHG(*YES), pgm.trigger and lib.search on the program), RMVPFTRG and CHGPFTRG authorize_change (file.trigger-change), in slic cpp/trgcmd.rs; CREATE TRIGGER, DROP TRIGGER and CREATE OR REPLACE check the table's ALTER privilege (file.change, sql exec/trigger)"
-fns = ["add", "remove", "set_state"]
+fns = ["add", "remove", "remove_sql", "set_state"]
 
 [file."database/db/src/util/cpyf/mod.rs"]
 reason = "cpyf only calls cpyf_paused, which only calls cpyf_firing, which checks"

@@ -17,6 +17,7 @@ pub mod buffer;
 pub mod fire;
 pub mod model;
 pub mod ops;
+pub mod transition;
 
 pub use fire::{Call, Caller, Failure, Mode};
 pub use model::{Event, MtAction, SqlDef, Threadsafe, Time, Trigger, UpdateCondition};

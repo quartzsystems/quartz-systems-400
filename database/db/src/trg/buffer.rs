@@ -169,12 +169,28 @@ pub fn build(
 #[must_use]
 pub fn new_image(fmt: &FormatDef, buf: &[u8], nulls_len: usize) -> Option<(Vec<u8>, Vec<u8>)> {
     let p = Parts::of(fmt.format.record_len as usize, fmt.format.fields.len());
-    if buf.len() < p.new + p.rec_len + p.fields {
+    image_at(fmt, buf, nulls_len, p.new)
+}
+
+/// The old record and the member's null map from a buffer.
+#[must_use]
+pub fn old_image(fmt: &FormatDef, buf: &[u8], nulls_len: usize) -> Option<(Vec<u8>, Vec<u8>)> {
+    image_at(fmt, buf, nulls_len, HEADER_LEN)
+}
+
+fn image_at(
+    fmt: &FormatDef,
+    buf: &[u8],
+    nulls_len: usize,
+    at: usize,
+) -> Option<(Vec<u8>, Vec<u8>)> {
+    let p = Parts::of(fmt.format.record_len as usize, fmt.format.fields.len());
+    if buf.len() < at + p.rec_len + p.fields {
         return None;
     }
-    let rec = buf[p.new..p.new + p.rec_len].to_vec();
+    let rec = buf[at..at + p.rec_len].to_vec();
     let mut nulls = vec![0u8; nulls_len];
-    for (i, &c) in buf[p.new + p.rec_len..p.new + p.rec_len + p.fields]
+    for (i, &c) in buf[at + p.rec_len..at + p.rec_len + p.fields]
         .iter()
         .enumerate()
     {
@@ -183,6 +199,22 @@ pub fn new_image(fmt: &FormatDef, buf: &[u8], nulls_len: usize) -> Option<(Vec<u
         }
     }
     Some((rec, nulls))
+}
+
+/// Blank both images and their null maps, as a buffer with no record
+/// has them (a statement trigger's call).
+pub fn blank_images(buf: &mut [u8]) {
+    let at = |b: &[u8], i: usize| {
+        b.get(i..i + 4)
+            .map_or(0, |s| u32::from_be_bytes(s.try_into().expect("4")) as usize)
+    };
+    for (off, len, noff, nlen) in [(48, 52, 56, 60), (64, 68, 72, 76)] {
+        for (o, l) in [(at(buf, off), at(buf, len)), (at(buf, noff), at(buf, nlen))] {
+            if let Some(s) = buf.get_mut(o..o + l) {
+                s.fill(0x40);
+            }
+        }
+    }
 }
 
 /// Put another new image into a buffer, as the next trigger of the same
@@ -213,5 +245,36 @@ mod tests {
             let p = Parts::of(len, fields);
             assert_eq!((p.new, p.total), (new, total), "{len} {fields}");
         }
+    }
+
+    #[test]
+    #[allow(clippy::many_single_char_names)]
+    fn images_read_back_and_blank() {
+        let n = |s: &str| Name::parse(s).unwrap();
+        let mut f = dds::RecordFormat::new(n("R"));
+        let mut a = dds::FieldDef::new(n("A"), dds::DataType::Char, 3, 0);
+        a.allow_null = true;
+        f.fields = vec![a];
+        f.lay_out();
+        let fmt = FormatDef::new(f, None, None).unwrap();
+        let h = Header {
+            file: n("T"),
+            library: n("L"),
+            member: n("T"),
+            event: Event::Update,
+            time: Time::After,
+            commit_level: 0,
+            ccsid: 37,
+            rrn: 1,
+        };
+        let mut null = vec![0u8];
+        record::set_null(&mut null, 0, true);
+        let mut b = build(&h, &fmt, Some((b"old", &[0])), Some((b"new", &null)));
+        assert_eq!(old_image(&fmt, &b, 1), Some((b"old".to_vec(), vec![0])));
+        assert_eq!(new_image(&fmt, &b, 1), Some((b"new".to_vec(), null)));
+        blank_images(&mut b);
+        assert_eq!(old_image(&fmt, &b, 1), Some((vec![0x40; 3], vec![0])));
+        assert_eq!(&b[..30], &build(&h, &fmt, None, None)[..30]);
+        assert_eq!(b, build(&h, &fmt, None, None));
     }
 }

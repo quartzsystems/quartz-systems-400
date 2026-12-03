@@ -46,6 +46,22 @@ pub struct StoreIo {
     session: Session,
     resolve: Resolver,
     open: Vec<Option<Entry>>,
+    locks: db::odp::SharedLocks,
+    /// The job's `QTEMP`, where SQL triggers' transition tables are
+    /// filled before the job calls them; `None` where there is none.
+    qtemp: Option<ObjectId>,
+}
+
+/// A statement trigger's call has no record.
+fn without_records(due: Vec<db::trg::Call>) -> Vec<db::trg::Call> {
+    due.into_iter()
+        .map(|mut c| {
+            if c.statement {
+                db::trg::buffer::blank_images(&mut c.buffer);
+            }
+            c
+        })
+        .collect()
 }
 
 impl StoreIo {
@@ -65,10 +81,47 @@ impl StoreIo {
     ) -> Self {
         Self {
             store,
-            session: Session::new(job, locks),
+            session: Session::new(job, locks.clone()),
             resolve,
             open: Vec::new(),
+            locks,
+            qtemp: None,
         }
+    }
+
+    /// The job's `QTEMP` (`db::trg::transition`).
+    pub fn set_qtemp(&mut self, qtemp: Option<ObjectId>) {
+        self.qtemp = qtemp;
+    }
+
+    /// Fill the transition tables of the after calls an operation
+    /// returned: each call's own record, as one record operation is one
+    /// statement.
+    fn fill_tables(&self, txn: &mut store::txn::Txn<'_>, due: &[db::trg::Call]) -> db::Result<()> {
+        let Some(qtemp) = self.qtemp else {
+            return Ok(());
+        };
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        for c in due {
+            let Some(t) = &c.tables else { continue };
+            let desc = db::file::describe(txn, c.subject)?;
+            let Some(fmt) = desc.formats.first() else {
+                continue;
+            };
+            db::trg::transition::fill_from_calls(
+                txn,
+                self.session.job(),
+                &self.locks,
+                qtemp,
+                t,
+                fmt,
+                &[c],
+                now,
+            )?;
+        }
+        Ok(())
     }
 
     /// The failure that sends an open of DDM file `id` to its remote
@@ -419,6 +472,8 @@ impl IoSource for StoreIo {
         };
         let due = o.take_due();
         drop(o);
+        let filled = self.fill_tables(&mut txn, &due);
+        let due = without_records(due);
         let before = match &result {
             Err(DbError::TriggersDue { calls }) => Some(
                 calls
@@ -444,6 +499,11 @@ impl IoSource for StoreIo {
             out.triggers = calls;
         } else {
             out.triggers = due.iter().map(super::trigger::TriggerCall::of).collect();
+        }
+        if let Err(e) = filled {
+            out.status = super::trigger::FAILED_AFTER;
+            out.msgid = Some(e.msgid().unwrap_or("CPF502B").into());
+            out.triggers.clear();
         }
         if let Err(e) = txn.commit() {
             out.status = db::odp::status::OTHER;

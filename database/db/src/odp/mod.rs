@@ -420,6 +420,28 @@ impl Odp {
         self.trg.quiet_reads = true;
     }
 
+    /// The calls of the after statement triggers for `event` of the
+    /// physical members this path changes, as for a statement that changed
+    /// no row (`trg::fire::statement_calls`).
+    pub fn statement_calls(&mut self, txn: &mut Txn<'_>, event: Event) -> Result<Vec<Call>> {
+        let lvl = self.trg_level();
+        let set = self.trg.set_columns.clone();
+        let one = |m: &Member| {
+            m.trgs.as_ref().map_or_else(Vec::new, |a| {
+                crate::trg::fire::statement_calls(a, m, event, set.as_deref(), lvl)
+            })
+        };
+        if !self.member.is_logical() {
+            return Ok(one(&self.member));
+        }
+        let fi = usize::from(self.format_index_of());
+        if self.member.logical(fi)?.join {
+            return Ok(Vec::new());
+        }
+        let base = self.member.open_base(txn, fi)?;
+        Ok(one(&base))
+    }
+
     /// The columns (system names) the SQL `UPDATE` through this path
     /// sets: its `UPDATE OF` triggers fire only when one is listed.
     pub fn set_columns(&mut self, cols: Vec<Name>) {

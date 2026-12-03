@@ -605,7 +605,7 @@ pub fn cpyf_in(
                     _ => db_err(&e),
                 },
             )?;
-        sql::exec::routine::midcall::fire_deferred(txn, ctx.midcall.as_ref(), &later)
+        sql::exec::routine::midcall::fire_deferred(txn, ctx, &later)
             .map_err(|e| format!("CPF2972 {e}"))?;
         from_file.done(txn, ctx)?;
         Ok(format!(

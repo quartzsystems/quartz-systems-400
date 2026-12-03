@@ -165,6 +165,7 @@ fn thread_of(system: &System, conns: &[Conn], number: u32, pid: u32) -> Result<J
     let mut ctx = JobCtx::new(system, main.job.clone());
     ctx.session = Rc::clone(&main.session);
     ctx.qtemp = main.qtemp;
+    ctx.io.set_qtemp(main.qtemp);
     ctx.svc.qtemp = main.svc.qtemp.clone();
     ctx.thread = true;
     Ok(ctx)
@@ -368,6 +369,7 @@ pub fn begin_job(system: &mut System, mut job: JobInfo) -> Result<JobCtx, String
     let mut ctx = JobCtx::new(system, job);
     ctx.session = super::security::session(system, &ctx.job.user);
     ctx.qtemp = Some(qtemp);
+    ctx.io.set_qtemp(Some(qtemp));
     ctx.svc.qtemp.adopt(qtemp, made);
     if let Some(a) = system.attrs.get(&ctx.job.number) {
         ctx.joblog = wm::joblog::JobLog::new(a.jobmsgqmx, wm::joblog::Full::parse(&a.jobmsgqfl));
@@ -451,6 +453,7 @@ fn end_job(system: &mut System, ctx: &mut JobCtx, vanished: bool) {
     completion_message(system, ctx);
     // `end_db` dropped it.
     ctx.qtemp = None;
+    ctx.io.set_qtemp(None);
     super::security::js(
         "E",
         (&ctx.job.name, &ctx.job.user, ctx.job.number),
