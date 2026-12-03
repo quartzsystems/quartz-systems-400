@@ -197,7 +197,7 @@ hash = "496dab1cccbdc622a0996a74843939e29985715aba258d1a6894bcfc7f866187"
 [format.sql-info]
 frozen_at = "V1R1M0"
 version = "1"
-hash = "a29210757be17e4a5397cd1193e886410a0e23325622ac9492799ee73ee15c9c"
+hash = "1cce513aacbd9a74b212dd2443ce4e0521083287c7eb62e2f01c4631df50623f"
 
 [format.sql-package]
 frozen_at = "V1R1M0"
