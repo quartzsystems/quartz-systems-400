@@ -1,0 +1,33 @@
+-- captured from pub400
+> CREATE TABLE {lib}.TRI (ID INTEGER GENERATED ALWAYS AS IDENTITY (START W
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.TRI (V) VALUES ('a'), ('b')
+sqlcode 0 sqlstate 00000 msgid - count 2
+> ALTER TABLE {lib}.TRI ALTER COLUMN ID RESTART WITH 100
+sqlcode 0 sqlstate 00000 msgid -
+> INSERT INTO {lib}.TRI (V) VALUES ('c')
+sqlcode 0 sqlstate 00000 msgid - count 1
+> TRUNCATE {lib}.TRI DROP STORAGE IGNORE DELETE TRIGGERS RESTART IDENTITY
+sqlcode 0 sqlstate 00000 msgid -
+> INSERT INTO {lib}.TRI (V) VALUES ('d')
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT ID, V FROM {lib}.TRI
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# V CHAR(2)
+| 5 | 'd ' |
+> CREATE TABLE {lib}.TRN (V CHAR(2))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.TRN VALUES ('a')
+sqlcode 0 sqlstate 00000 msgid - count 1
+> TRUNCATE {lib}.TRN RESTART IDENTITY
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT V FROM {lib}.TRN
+sqlcode 0 sqlstate 00000 msgid -
+# V CHAR(2)
+> DROP TABLE {lib}.TRN
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.TRI
+sqlcode 0 sqlstate 00000 msgid -

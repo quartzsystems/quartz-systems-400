@@ -676,6 +676,14 @@ impl Member {
             always: id.always,
         });
         let mut v = i128::from(self.core.attr.identity_next);
+        // A value a change that failed drew is not given again (IBM keeps
+        // it used); a cycling column wraps, so it has no such floor.
+        if !attrs.cycle
+            && let Some(d) = txn.store().drawn(self.core.id)
+            && (attrs.increment > 0 && d > v || attrs.increment < 0 && d < v)
+        {
+            v = d;
+        }
         if !attrs.holds(v) {
             if !attrs.cycle {
                 return Err(DbError::IdentityExhausted {
@@ -710,6 +718,7 @@ impl Member {
         let clamp = |x: i128| i64::try_from(x).unwrap_or(if x > 0 { i64::MAX } else { i64::MIN });
         self.core.attr.identity_next = clamp(next);
         self.core.save(txn)?;
+        txn.store().set_drawn(self.core.id, Some(next));
         Ok(Some(clamp(v)))
     }
 

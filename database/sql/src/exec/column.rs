@@ -268,6 +268,7 @@ pub fn set_counter(txn: &mut Txn<'_>, file: ObjectId, next: i128) -> Result<()> 
         core.attr.identity_next = i64::try_from(next).unwrap_or(i64::MAX);
         let (page, _) = store::obj::ops::read_header(txn, e.object)?;
         store::obj::ops::write_attr(txn, page, 0, &core.attr.encode())?;
+        txn.store().set_drawn(e.object, None);
     }
     Ok(())
 }

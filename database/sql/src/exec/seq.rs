@@ -207,6 +207,9 @@ pub fn alter(
 ) -> Result<()> {
     let (id, mut s) = resolve(txn, ctx, name)?;
     db::auth::check(txn, "sequence.alter", id).map_err(SqlError::from)?;
+    caught_up(txn, id, &mut s);
+    // The values stored are the whole story from here on.
+    txn.store().set_drawn(id, None);
     s.attrs = merge(
         &s.attrs,
         o,
@@ -303,6 +306,25 @@ pub fn drop(txn: &mut Txn<'_>, ctx: &mut SqlContext, name: &ObjectName) -> Resul
     Ok(())
 }
 
+/// A value a statement that failed drew is not given again (IBM keeps it
+/// used): the sequence goes on past the last value drawn. A cycling one
+/// wraps, so it has no such floor.
+fn caught_up(txn: &mut Txn<'_>, id: ObjectId, s: &mut Sequence) {
+    let Some(d) = txn.store().drawn(id) else {
+        return;
+    };
+    let inc = s.attrs.increment;
+    if !s.attrs.cycle && !s.exhausted && (inc > 0 && d > s.next || inc < 0 && d < s.next) {
+        s.next = d;
+        // The block IBM would have cached is passed as it was drawn.
+        if s.block_end
+            .is_some_and(|be| inc > 0 && be < d || inc < 0 && be > d)
+        {
+            s.block_end = None;
+        }
+    }
+}
+
 fn value_of(s: &Sequence, v: i128) -> Value {
     match s.data_type {
         4 | 5 => Value::Num(Decimal::new(v, 0).expect("in range")),
@@ -314,6 +336,7 @@ fn value_of(s: &Sequence, v: i128) -> Value {
 pub fn next_value(txn: &mut Txn<'_>, ctx: &mut SqlContext, name: &ObjectName) -> Result<Value> {
     let (id, mut s) = resolve(txn, ctx, name)?;
     db::auth::check(txn, "sequence.use", id).map_err(SqlError::from)?;
+    caught_up(txn, id, &mut s);
     let v = s.next;
     // A descending sequence that starts below its MINVALUE has none.
     if s.exhausted || (s.attrs.increment < 0 && v < s.attrs.min) {
@@ -333,6 +356,9 @@ pub fn next_value(txn: &mut Txn<'_>, ctx: &mut SqlContext, name: &ObjectName) ->
         None => s.exhausted = true,
     }
     save(txn, id, &s, ctx.clock())?;
+    if !s.attrs.cycle && !s.exhausted {
+        txn.store().set_drawn(id, Some(s.next));
+    }
     let out = value_of(&s, v);
     ctx.seq.previous.insert(id, out.clone());
     Ok(out)

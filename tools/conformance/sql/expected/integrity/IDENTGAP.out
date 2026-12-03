@@ -1,0 +1,54 @@
+-- captured from primary
+> CREATE TABLE {lib}.IDG (ID INTEGER GENERATED ALWAYS AS IDENTITY, K INTEG
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE SEQUENCE {lib}.IDQ START WITH 10
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TABLE {lib}.IDS (K INTEGER, C INTEGER CHECK (C > 0))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.IDG (K, C) VALUES (1, 1)
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.IDG (K, C) VALUES (1, 2)
+sqlcode -803 sqlstate 23505 msgid SQL0803
+> INSERT INTO {lib}.IDG (K, C) VALUES (2, -1)
+sqlcode -545 sqlstate 23513 msgid SQL0545
+> INSERT INTO {lib}.IDS (K, C) VALUES (NEXT VALUE FOR {lib}.IDQ, -5)
+sqlcode -545 sqlstate 23513 msgid SQL0545
+> INSERT INTO {lib}.IDS (K, C) VALUES (NEXT VALUE FOR {lib}.IDQ, 4)
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.IDG (K, C) VALUES (4, 4)
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT ID, K, C FROM {lib}.IDG ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# K INTEGER NOT NULL
+# C INTEGER
+| 1 | 1 | 1 |
+| 4 | 4 | 4 |
+> SELECT K, C FROM {lib}.IDS
+sqlcode 0 sqlstate 00000 msgid -
+# K INTEGER
+# C INTEGER
+| 11 | 4 |
+> VALUES NEXT VALUE FOR {lib}.IDQ
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 INTEGER NOT NULL
+| 12 |
+> UPDATE {lib}.IDG SET C = C + 10 WHERE K > 1 SKIP LOCKED DATA
+sqlcode 0 sqlstate 00000 msgid - count 1
+> DELETE FROM {lib}.IDG WHERE K = 4 SKIP LOCKED DATA
+sqlcode 0 sqlstate 00000 msgid - count 1
+> DELETE FROM {lib}.IDG WITH NC SKIP LOCKED DATA
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT ID, K, C FROM {lib}.IDG ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# K INTEGER NOT NULL
+# C INTEGER
+> DROP SEQUENCE {lib}.IDQ
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.IDS
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.IDG
+sqlcode 0 sqlstate 00000 msgid -

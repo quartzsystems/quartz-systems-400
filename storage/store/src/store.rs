@@ -109,6 +109,9 @@ pub struct Store {
     group: Option<Group>,
     /// The IFS volume's smallest growth and smallest creation, pages.
     ifs_limits: (u64, u64),
+    /// Counters' values drawn by transactions that may not commit, kept
+    /// in memory only so an aborted one does not give them back.
+    drawn: HashMap<ObjectId, i128>,
 }
 
 impl Store {
@@ -399,6 +402,7 @@ impl Store {
             guard: None,
             watcher: None,
             headers: (None, HashMap::new()),
+            drawn: HashMap::new(),
             group: None,
             ifs_limits: (
                 crate::asp::ifs::ops::MIN_GROW,
@@ -884,6 +888,28 @@ impl Store {
     /// The object lock table, to take and release locks.
     pub fn locks_mut(&mut self) -> &mut LockTable {
         &mut self.locks
+    }
+
+    /// The next value a counter of `id` (an identity column's member, a
+    /// sequence) gives at the least: past what any transaction drew, even
+    /// one that did not commit. Kept in memory only, until the store
+    /// closes.
+    #[must_use]
+    pub fn drawn(&self, id: ObjectId) -> Option<i128> {
+        self.drawn.get(&id).copied()
+    }
+
+    /// Record the next value of a counter after a draw, or forget it
+    /// (`None`) when the counter is set again.
+    pub fn set_drawn(&mut self, id: ObjectId, next: Option<i128>) {
+        match next {
+            Some(v) => {
+                self.drawn.insert(id, v);
+            }
+            None => {
+                self.drawn.remove(&id);
+            }
+        }
     }
 
     /// The ASP.
