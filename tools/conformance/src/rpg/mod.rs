@@ -217,6 +217,7 @@ impl SpoolSink for KitSpool {
 
 /// The compile options a case's command asks for.
 #[must_use]
+#[allow(clippy::too_many_lines)] // one keyword a line
 pub fn options(case: &Case) -> rpgc::Options {
     let cmd = case.fill(&case.cmd, "QGPL").to_ascii_uppercase();
     let word = |kw: &str| -> Option<String> {
@@ -282,10 +283,26 @@ pub fn options(case: &Case) -> rpgc::Options {
             ("TIMFMT", &mut s.timfmt),
             ("TIMSEP", &mut s.timsep),
             ("CLOSQLCSR", &mut s.closqlcsr),
+            ("USRPRF", &mut s.usrprf),
+            ("DYNUSRPRF", &mut s.dynusrprf),
+            ("DFTRDBCOL", &mut s.dftrdbcol),
+            ("DYNDFTCOL", &mut s.dyndftcol),
+            ("SQLPATH", &mut s.sqlpath),
+            ("DECRESULT", &mut s.decresult),
+            ("DECFLTRND", &mut s.decfltrnd),
         ] {
             if let Some(v) = word(kw) {
                 *slot = v;
             }
+        }
+        // The decimal point among OPTION's words.
+        if let Some(d) = o
+            .option
+            .iter()
+            .rev()
+            .find(|w| matches!(w.as_str(), "*PERIOD" | "*COMMA" | "*SYSVAL" | "*JOB"))
+        {
+            s.decmpt.clone_from(d);
         }
         o.sql = Some(s);
     }
@@ -833,8 +850,21 @@ fn cl_parms(list: &str) -> Vec<Vec<u8>> {
     out
 }
 
+/// A command a program runs (`QCMDEXC`): `RCLACTGRP` ends the group as
+/// the job does; any other is taken as run.
+fn kit_command(job: &mut Job, text: &str, mode: u8) -> Result<String, (String, Vec<u8>)> {
+    let up = text.trim().to_ascii_uppercase();
+    if mode == 0 && up.starts_with("RCLACTGRP") {
+        let normal = build::kwd(&up, "OPTION") != "*ABNORMAL";
+        job.rclactgrp(&build::kwd(&up, "ACTGRP"), normal)
+            .map_err(|_| ("CPF1653".to_string(), Vec::new()))?;
+    }
+    Ok(text.to_string())
+}
+
 /// Call a program with the case's service programs at hand, and note
 /// how it ended and what it printed.
+#[allow(clippy::too_many_lines)] // the job's setup, step by step
 fn call_into(
     case: &Case,
     o: &mut Outcome,
@@ -885,6 +915,9 @@ fn call_into(
         cli::install(&mut job, db);
         if let Some(f) = JOB_SETUP.with(|s| s.borrow().clone()) {
             f(&mut job);
+        }
+        if job.cmdexc.is_none() {
+            job.cmdexc = Some(Rc::new(kit_command));
         }
         let spool = KitSpool(
             Rc::default(),

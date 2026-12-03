@@ -60,6 +60,42 @@ fn name_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '@' | '#' | '$')
 }
 
+/// [`tokens`] where, under a decimal comma, `1,5` (no blanks) is one
+/// number rather than a list.
+#[must_use]
+pub fn tokens_comma(text: &str, comma: bool) -> Vec<Tok> {
+    let toks = tokens(text);
+    if !comma {
+        return toks;
+    }
+    let digits = |t: &Tok| {
+        t.word()
+            .is_some_and(|w| w.starts_with(|c: char| c.is_ascii_digit()))
+    };
+    let mut out: Vec<Tok> = Vec::with_capacity(toks.len());
+    let mut i = 0;
+    while i < toks.len() {
+        if let (Some(a), Some(c), Some(b)) = (toks.get(i), toks.get(i + 1), toks.get(i + 2))
+            && digits(a)
+            && c.sym(',')
+            && digits(b)
+            && a.end == c.start
+            && c.end == b.start
+        {
+            out.push(Tok {
+                kind: Kind::Word(text[a.start..b.end].to_ascii_uppercase()),
+                start: a.start,
+                end: b.end,
+            });
+            i += 3;
+            continue;
+        }
+        out.push(toks[i].clone());
+        i += 1;
+    }
+    out
+}
+
 /// The tokens of a statement; `--` comments are dropped.
 #[must_use]
 pub fn tokens(text: &str) -> Vec<Tok> {
@@ -296,6 +332,14 @@ mod tests {
             ("DS.SUB", Some("J"))
         );
         assert!(t.iter().any(|x| x.kind == Kind::Str("x:y".into())));
+    }
+
+    #[test]
+    fn a_decimal_comma_joins_a_number() {
+        let t = tokens_comma("VALUES 1,5 * 2, 3 INTO :P", true);
+        assert_eq!(t[1].kind, Kind::Word("1,5".into()));
+        assert!(t[4].sym(','));
+        assert_eq!(tokens_comma("VALUES 1,5", false).len(), 4);
     }
 
     #[test]

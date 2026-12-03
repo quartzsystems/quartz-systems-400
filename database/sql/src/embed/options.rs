@@ -104,11 +104,23 @@ pub(super) fn leave(ctx: &mut SqlContext, saved: Saved) {
 
 /// Dates and times bound for character host variables (the outputs
 /// `opts.chars` names) as text in the formats in force.
-pub(super) fn char_outputs(rows: &mut [Vec<crate::value::Value>], opts: &Settings) {
+///
+/// # Errors
+/// A date a two-digit year cannot hold (before 1940, after 2039):
+/// `SQL0181`, as IBM's.
+pub(super) fn char_outputs(
+    rows: &mut [Vec<crate::value::Value>],
+    opts: &Settings,
+) -> Result<(), Box<crate::Sqlca>> {
     use crate::value::Value;
+    use dds::DateFmt;
     if opts.chars.is_empty() {
-        return;
+        return Ok(());
     }
+    let short = matches!(
+        crate::options::current().date,
+        Some((DateFmt::Mdy | DateFmt::Dmy | DateFmt::Ymd | DateFmt::Jul, _))
+    );
     let at: Vec<usize> = opts
         .chars
         .split(',')
@@ -118,6 +130,13 @@ pub(super) fn char_outputs(rows: &mut [Vec<crate::value::Value>], opts: &Setting
         for k in &at {
             let Some(v) = row.get_mut(*k) else { continue };
             let text = match v {
+                Value::Date(d) if short && !(1940..=2039).contains(&d.year) => {
+                    return Err(Box::new(crate::Sqlca {
+                        sqlcode: -181,
+                        sqlstate: "22007".into(),
+                        ..crate::Sqlca::default()
+                    }));
+                }
                 Value::Date(d) => crate::exec::cast::text::date_text(*d),
                 Value::Time(t) => crate::exec::cast::text::time_text(*t),
                 _ => continue,
@@ -125,6 +144,7 @@ pub(super) fn char_outputs(rows: &mut [Vec<crate::value::Value>], opts: &Setting
             *v = Value::Str(text);
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]

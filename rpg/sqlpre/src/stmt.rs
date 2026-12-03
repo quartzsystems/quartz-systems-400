@@ -177,10 +177,12 @@ impl State<'_> {
                         .as_ref()
                         .map(|s| s.value.clone())
                         .or_else(|| dft.clone());
-                    if schema
+                    // A system schema's tables go unchecked when named; one
+                    // DFTRDBCOL gives holds the catalog views only.
+                    let system = schema
                         .as_deref()
-                        .is_some_and(|s| SYSTEM_SCHEMAS.contains(&s))
-                    {
+                        .is_some_and(|s| SYSTEM_SCHEMAS.contains(&s));
+                    if system && (t.schema.is_some() || sql::exec::catalog::sys::has(&t)) {
                         continue;
                     }
                     if !self.env.table(schema.as_deref(), &t.name.value) {
@@ -286,7 +288,7 @@ impl State<'_> {
     pub fn statement(&mut self, src: &Source) -> Option<Stmt> {
         let cx = Cx {
             src,
-            toks: scan::tokens(&src.text),
+            toks: scan::tokens_comma(&src.text, self.opts.comma()),
         };
         let w0 = cx.word(0).to_string();
         let w1 = cx.word(1).to_string();

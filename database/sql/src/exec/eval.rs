@@ -1169,9 +1169,15 @@ pub fn binary(a: &Value, op: BinOp, b: &Value) -> Result<Value> {
             }
             // DECRESULT: the minimum divide scale, and room to 63 digits.
             let dec = crate::options::current().dec;
-            let scale = (x.scale().max(y.scale()) + 6)
-                .max(dec.divide_scale)
-                .min(dec.scale.min(dec.precision));
+            let scale = if dec == crate::options::DecResult::default() {
+                (x.scale().max(y.scale()) + 6).min(dec.scale)
+            } else {
+                // IBM's divide scale over the operands' own digits:
+                // max(mds, min(ms, mp - (p - s + s'))).
+                let lead = i32::from(x.integer_digits()) + i32::from(y.scale());
+                let s = i32::from(dec.scale).min(i32::from(dec.precision) - lead);
+                u8::try_from(s.max(i32::from(dec.divide_scale)).max(0)).unwrap_or(0)
+            };
             Ok(Value::Num(x.div_to_scale(&y, scale).map_err(overflow)?))
         }
     }

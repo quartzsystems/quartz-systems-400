@@ -1175,7 +1175,9 @@ impl Session {
             None => self.with_locators(req),
         };
         options::leave(&mut self.ctx, saved);
-        options::char_outputs(&mut r.rows, opts);
+        if let Err(ca) = options::char_outputs(&mut r.rows, opts) {
+            r = Reply::of(*ca);
+        }
         self.ctx.arrays = false;
         if !r.sqlca.is_error() {
             r.call = self.ctx.routine.pending.take();

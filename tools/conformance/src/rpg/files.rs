@@ -262,6 +262,8 @@ impl KitDb {
         );
         ctx.now = Some(CLOCK);
         ctx.registers.job_name = Some(KIT_JOB.into());
+        // The oracle job's date and time formats (`b11sql/SQL069`).
+        ctx.job_formats = Some(sql::options::resolve_job("*YMD", "-", ":"));
         sql::embed::Session::with_ctx(Box::new(Rc::clone(&self.store)), ctx)
     }
 

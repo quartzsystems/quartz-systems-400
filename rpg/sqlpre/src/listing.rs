@@ -127,7 +127,15 @@ fn options(h: &Heading) -> Vec<String> {
         row("Source file", &h.source_file),
         row("Member", &h.member),
         row("To source file", "QTEMP/QSQLTEMP1"),
-        row("Options", "*XREF"),
+        // The decimal point when OPTION names one.
+        row(
+            "Options",
+            if o.decmpt == "*JOB" {
+                "*XREF"
+            } else {
+                &o.decmpt
+            },
+        ),
         row("RPG preprocessor options", "*NONE"),
         row("Listing option", "*PRINT"),
         row("Target release", &h.release),
@@ -149,17 +157,17 @@ fn options(h: &Heading) -> Vec<String> {
         row("Relational database", "*LOCAL"),
         row("User ", "*CURRENT"),
         row("RDB connect method", "*DUW"),
-        row("Default collection", "*NONE"),
+        row("Default collection", &o.dftrdbcol),
         "Dynamic default".into(),
-        row("  collection", "*NO"),
+        row("  collection", &o.dyndftcol),
         row("Package name", "*OBJLIB/*OBJ"),
-        row("Path", "*NAMING"),
+        row("Path", &o.sqlpath),
         row("SQL rules", "*DB2"),
         row("Created object type", &h.objtype),
         row("Debugging view", "*NONE"),
         row("Debugging encryption key", "*NONE"),
-        row("User profile ", "*NAMING"),
-        row("Dynamic user profile", "*USER"),
+        row("User profile ", &o.usrprf),
+        row("Dynamic user profile", &o.dynusrprf),
         row("Sort sequence", "*JOB"),
         row("Language ID", "*JOB"),
         row("IBM SQL flagging", "*NOFLAG"),
