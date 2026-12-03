@@ -1504,6 +1504,7 @@ holds the description) or `M` (message file, library and identifier).
 | `QIBM_QTMX_SVR_LOGON` | `TCPL0100`, `TCPL0300` | yes | no | 1 | `QTCP/QTMXADDP`, `QTCP/QTMXRMVP` |
 | `QIBM_QTOD_SERVER_REQ` | `VLRQ0100` | yes | yes | 1 | `QSYS/QTODADDP`, `QSYS/QTODRMVP` |
 | `QIBM_QTG_DEVINIT`, `_DEVTERM` | `INIT0100`, `TERM0100` | no | no | 1 | `QSYS/QTVADDP`, `QSYS/QTVRMVP` |
+| `QIBM_QZCA_SNMPTRAP` | `ZCAT0100` | yes | yes | none | |
 
 The preprocessing programs are recorded and shown as IBM ships them;
 QS/400 has no such programs and does not call them (the authority they
@@ -2168,6 +2169,43 @@ Every format starts with `EXTIHeader`; `CONTH` is blank when every entry fit, el
 |---|---|---|---|
 | 1 | Input | `CHAR(*)` | Device description information |
 | 2 | Input | `CHAR(*)` | Connection description information |
+
+### The SNMP trap manager's point
+
+`QIBM_QZCA_SNMPTRAP` is the primary's (`wrkreginf.txt`: `ZCAT0100`, no
+maximum, deregistration and change allowed). The trap manager
+`QTMSNMPTRP` calls its programs in its own job with every trap and
+inform it takes (docs/SNMP.md §6.4); a program that fails is passed
+over. No header the oracles have gives `ZCAT0100`, so its layout is
+QS/400's (`net/regfac/src/formats/snmp.rs`; NEEDS-CODY in docs/SNMP.md
+§11): the fixed part, then the trap's OID in CP037 at `OFFOID` and its
+bindings after `sysUpTime.0` and `snmpTrapOID.0`, BER as received, at
+`OFFVB`. `VERSION` is `*SNMPV1`, `*SNMPV2C` or `*SNMPV3`, `PRINCIPAL`
+the community or user as received, `INFORM` `1` for an inform.
+
+<!-- regfac: ZCAT0100 -->
+#### `ZCAT0100` (116 bytes)
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | `LEN` |
+| 4 | 10 | `VERSION` |
+| 14 | 46 | `ADDRESS` |
+| 60 | 32 | `PRINCIPAL` |
+| 92 | 1 | `INFORM` |
+| 93 | 3 | `RSV` |
+| 96 | 4 | `UPTIME` |
+| 100 | 4 | `OFFOID` |
+| 104 | 4 | `LENOID` |
+| 108 | 4 | `OFFVB` |
+| 112 | 4 | `LENVB` |
+
+<!-- regfac-parms: ZCAT0100 -->
+#### `ZCAT0100` parameters
+
+| Parm | Usage | Type | Field |
+|---|---|---|---|
+| 1 | Input | `CHAR(*)` | Trap information |
 
 ### Security and work management points
 

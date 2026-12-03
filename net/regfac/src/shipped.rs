@@ -400,6 +400,15 @@ static ROWS: &[Row] = &[
         Some(("QSYS", "QWTATNAD", "QWTATNAD")),
         "Before the attention program",
     ),
+    // The SNMP trap manager (docs/SNMP.md 6.4): IBM's flags.
+    row(
+        "QIBM_QZCA_SNMPTRAP",
+        "ZCAT0100",
+        (true, true),
+        None,
+        None,
+        "Traps the SNMP trap manager takes",
+    ),
     // QAP management (docs/QAP.md, version 7): the host servers' two
     // parameters.
     row(

@@ -9,6 +9,7 @@
 
 pub mod host;
 pub mod sec;
+pub mod snmp;
 pub mod tcp;
 pub mod telnet;
 pub mod wm;
@@ -107,6 +108,7 @@ pub static LAYOUTS: &[&Layout] = &[
     &wm::NTFY_JOB,
     &wm::NTFY_JOBQ,
     &wm::NTFY_DATA,
+    &snmp::ZCAT0100,
 ];
 
 /// Every parameter list.
@@ -117,6 +119,7 @@ pub fn lists() -> Vec<&'static ParmList> {
     v.extend(telnet::LISTS);
     v.extend(sec::LISTS);
     v.extend(wm::LISTS);
+    v.extend(snmp::LISTS);
     v
 }
 
@@ -139,6 +142,7 @@ pub fn known() -> Vec<&'static str> {
     v.extend(sec::PROFILE_FORMATS);
     v.extend([
         "VLDP0100", "CHKP0100", "PRER0100", "PWRD0100", "PWRD0200", "ATTN0100", "NTFY0100",
+        "ZCAT0100",
     ]);
     v
 }
@@ -181,6 +185,8 @@ pub enum ExitRequest {
     Password(sec::Password),
     /// `PRER0100` or `PWRD0200`.
     Prepare(wm::Prepare),
+    /// `ZCAT0100`: a trap the trap manager took.
+    Trap(snmp::Trap),
     /// A format called with no parameters (`PWRD0100`, `ATTN0100`).
     Bare {
         /// The format.
@@ -222,6 +228,7 @@ impl ExitRequest {
             Self::Validate(_) => "VLRQ0100",
             Self::DevInit(_) => "INIT0100",
             Self::DevTerm(_) => "TERM0100",
+            Self::Trap(_) => "ZCAT0100",
             Self::Password(p) => &p.format,
             Self::Prepare(p) => &p.format,
         }
@@ -232,7 +239,7 @@ impl ExitRequest {
     pub fn on_failure(&self) -> OnFailure {
         match self {
             Self::Prepare(_) => OnFailure::Allow,
-            Self::Profile { .. } | Self::Bare { .. } => OnFailure::Ignore,
+            Self::Profile { .. } | Self::Bare { .. } | Self::Trap(_) => OnFailure::Ignore,
             _ => OnFailure::Refuse,
         }
     }
@@ -255,6 +262,7 @@ impl ExitRequest {
             } => vec![sec::profile_info(point, format, user)],
             Self::Password(p) => sec::password_parms(p),
             Self::Prepare(p) => wm::prepare_parms(p),
+            Self::Trap(t) => snmp::zcat0100(t),
             Self::Bare { .. } => Vec::new(),
         }
     }
@@ -268,7 +276,7 @@ impl ExitRequest {
             Self::Validate(_) => text::bin4(get(7), 0) >= 1,
             Self::Logon { format, .. } => tcp::logon_out(format, parms).rc != 0,
             Self::DevInit(_) => telnet::init_out(parms).allow,
-            Self::DevTerm(_) | Self::Profile { .. } | Self::Bare { .. } => true,
+            Self::DevTerm(_) | Self::Profile { .. } | Self::Bare { .. } | Self::Trap(_) => true,
             Self::Password(_) => get(1) == text::fixed("0", 1).as_slice(),
             Self::Prepare(p) => p.action != wm::action::CHECK || wm::check_answer(parms).0,
         }
@@ -287,7 +295,9 @@ impl ExitRequest {
             Self::Validate(_) => digit(text::bin4(get(7), 0)),
             Self::Logon { format, .. } => digit(tcp::logon_out(format, parms).rc),
             Self::DevInit(_) => text::field(get(5)),
-            Self::DevTerm(_) | Self::Profile { .. } | Self::Bare { .. } => String::new(),
+            Self::DevTerm(_) | Self::Profile { .. } | Self::Bare { .. } | Self::Trap(_) => {
+                String::new()
+            }
             Self::Password(_) => text::field(get(1)),
             Self::Prepare(_) => digit(text::bin4(get(0), 4)),
         }
