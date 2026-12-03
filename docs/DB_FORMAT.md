@@ -901,7 +901,9 @@ the statement's transaction.
 ### `SqlTrigger` (variable)
 
 The body of a `TRIGGER` entry: one trigger of a physical file
-(`ADDPFTRG`, SQL's `CREATE TRIGGER`), kept in the order added. The parts
+(`ADDPFTRG`, SQL's `CREATE TRIGGER`), or an `INSTEAD OF` trigger of an
+SQL view (in the view's `*SQLINF`; V1R2M0 writes them, in the same
+layout), kept in the order added. The parts
 follow the fixed 72 bytes: `name_len` bytes of the trigger name (UTF-8),
 `col_count` × 10 bytes of CP037 field names (SQL's `UPDATE OF`),
 `definer_len` bytes of the profile that added it and `text_len` bytes of
@@ -944,6 +946,14 @@ for the table, with the trigger program's name.
 Integers are little-endian. Only enabled triggers fire; a member loads
 them as it opens (`db::trg::Active`), so a trigger is added, removed or
 changed only while nobody has the file open.
+
+A trigger with `OLD TABLE` or `NEW TABLE` names keeps no table of its
+own: its transition tables are physical files in the calling job's
+`QTEMP`, `QT`, seven base-36 characters of an FNV-1a hash of the
+program's library and name, and `O` or `N` (`db::trg::transition`), made
+with the subject's fields as the trigger is created and filled before
+each call. A view's `INSTEAD OF` trigger's buffer has the view's format
+with every field null-capable.
 
 ### `SqlRoutine` (variable)
 

@@ -92,6 +92,8 @@ pub fn run(c: &Case) -> Result<String, String> {
     tctx.now = Some(NOW);
     tctx.current_schema = ctx.current_schema;
     tctx.user = "QSECOFR".into();
+    // The same job: one QTEMP (a trigger's transition tables are there).
+    tctx.qtemp = ctx.qtemp.clone();
     let tsession = Rc::new(RefCell::new(Session::with_ctx(
         Box::new(Rc::clone(&store)),
         tctx,

@@ -1,0 +1,63 @@
+-- captured from primary
+> CREATE TABLE {lib}.TRJ_T1 (ID INT NOT NULL, NAME CHAR(10))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE TABLE {lib}.TRJ_LOG (TXT VARCHAR(60), N INT)
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.TRJ_T1 VALUES (1, 'a'), (2, 'b'), (3, 'c')
+sqlcode 0 sqlstate 00000 msgid - count 3
+> CREATE VIEW {lib}.TRJ_V1 AS SELECT ID, NAME FROM {lib}.TRJ_T1
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRJ_D INSTEAD OF DELETE ON {lib}.TRJ_V1 REFERENCING
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRJ_I INSTEAD OF INSERT ON {lib}.TRJ_V1 REFERENCING
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRJ_U INSTEAD OF UPDATE ON {lib}.TRJ_V1 REFERENCING
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT TRIGGER_NAME, EVENT_MANIPULATION, ACTION_ORIENTATION, ACTION_TIMI
+sqlcode 0 sqlstate 00000 msgid -
+# TRIGGER_NAME VARCHAR(128) NOT NULL
+# EVENT_MANIPULATION VARCHAR(6) NOT NULL
+# ACTION_ORIENTATION VARCHAR(9) NOT NULL
+# ACTION_TIMING VARCHAR(7) NOT NULL
+# ACTION_REFERENCE_OLD_TABLE VARCHAR(128)
+# ACTION_REFERENCE_NEW_TABLE VARCHAR(128)
+| 'TRJ_D' | 'DELETE' | 'STATEMENT' | 'INSTEAD' | 'OT' | NULL |
+| 'TRJ_I' | 'INSERT' | 'ROW' | 'INSTEAD' | NULL | 'NT' |
+| 'TRJ_U' | 'UPDATE' | 'STATEMENT' | 'INSTEAD' | 'OT' | 'NT' |
+> DELETE FROM {lib}.TRJ_V1 WHERE ID < 3
+sqlcode 0 sqlstate 00000 msgid - count 2
+> DELETE FROM {lib}.TRJ_V1 WHERE ID > 50
+sqlcode 0 sqlstate 00000 msgid - count 0
+warning 100 02000 SQL0100
+> INSERT INTO {lib}.TRJ_V1 VALUES (5, 'e'), (6, 'f')
+sqlcode 0 sqlstate 00000 msgid - count 2
+> UPDATE {lib}.TRJ_V1 SET NAME = 'z' WHERE ID >= 2
+sqlcode 0 sqlstate 00000 msgid - count 2
+> UPDATE {lib}.TRJ_V1 SET NAME = 'y' WHERE ID > 50
+sqlcode 0 sqlstate 00000 msgid - count 0
+warning 100 02000 SQL0100
+> SELECT TXT, N FROM {lib}.TRJ_LOG
+sqlcode 0 sqlstate 00000 msgid -
+# TXT VARCHAR(60)
+# N INTEGER
+| 'D STMT' | 2 |
+| 'D STMT' | 0 |
+| 'I e         ' | 2 |
+| 'I f         ' | 2 |
+| 'U b         >z         ' | 2 |
+| 'U c         >z         ' | 2 |
+> SELECT ID, NAME FROM {lib}.TRJ_T1 ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# NAME CHAR(10)
+| 1 | 'a         ' |
+| 2 | 'b         ' |
+| 3 | 'c         ' |
+> DROP VIEW {lib}.TRJ_V1
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.TRJ_T1
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.TRJ_LOG
+sqlcode 0 sqlstate 00000 msgid -

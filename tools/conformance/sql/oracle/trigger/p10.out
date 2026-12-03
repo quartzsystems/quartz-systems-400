@@ -1,0 +1,471 @@
+> SET SCHEMA QSTEST
+  sqlcode 0 count 0
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STTV1)', 0000000023.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STTV1 in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STTV2)', 0000000023.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STTV2 in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STTV3)', 0000000023.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STTV3 in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STTV4)', 0000000023.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STTV4 in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STTV5)', 0000000023.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STTV5 in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STT1)', 0000000022.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STT1 in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STT2)', 0000000022.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STT2 in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STTLOG)', 0000000024.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STTLOG in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CALL QSYS.QCMDEXC('DLTF FILE(QSTEST/STTDSP)', 0000000024.00000)
+  sqlcode -443 38501 CPF2105 [CPF2105] Object STTDSP in QSTEST type *FILE not found. Cause . . . . . :   No object was found for the name or type specified. Recovery  . . . :   Specify the correct name or type of the object. Then try the request again.
+> CREATE TABLE QSTEST.STT1 (ID INT NOT NULL, NAME CHAR(10), AMT DECIMAL(7, 2))
+  warning 7905 01567 SQL7905 [SQL7905] Table STT1 in QSTEST created but was not journaled. Cause . . . . . :   The table STT1 was created in QSTEST, but the table was not journaled.  Either a QDFTJRN data area indicated that journaling should not be started, the default journal did not exist, or the default journal did exist but the journaling could not be started.  The default journal may be damaged, unable to accept journal entries, or may not exist. The SQL name for the table is STT1 and the system name for the table is STT1. For a distributed table, journaling could not be started on all of the systems.  The default journal must exist, and be able to accept journal entries, on each of the systems in the node group. Recovery  . . . :   The table was created, but until the table is journaled, COMMIT(*CHG), COMMIT(*CS), COMMIT(*RS), COMMIT(*RR), COMMIT(*UR), and COMMIT(*ALL) will not be allowed for table STT1. If the default journal does not exist, create the journal (CRTJRN command) and start journaling (STRJRNPF command). If the journal is in error, correct the problem to the journal If the table is distributed, correct the problems on all the systems in the node group and start journaling (STRJRNPF command).
+  sqlcode 0 count 0
+> CREATE TABLE QSTEST.STT2 (ID INT NOT NULL, NAME CHAR(10))
+  warning 7905 01567 SQL7905 [SQL7905] Table STT2 in QSTEST created but was not journaled. Cause . . . . . :   The table STT2 was created in QSTEST, but the table was not journaled.  Either a QDFTJRN data area indicated that journaling should not be started, the default journal did not exist, or the default journal did exist but the journaling could not be started.  The default journal may be damaged, unable to accept journal entries, or may not exist. The SQL name for the table is STT2 and the system name for the table is STT2. For a distributed table, journaling could not be started on all of the systems.  The default journal must exist, and be able to accept journal entries, on each of the systems in the node group. Recovery  . . . :   The table was created, but until the table is journaled, COMMIT(*CHG), COMMIT(*CS), COMMIT(*RS), COMMIT(*RR), COMMIT(*UR), and COMMIT(*ALL) will not be allowed for table STT2. If the default journal does not exist, create the journal (CRTJRN command) and start journaling (STRJRNPF command). If the journal is in error, correct the problem to the journal If the table is distributed, correct the problems on all the systems in the node group and start journaling (STRJRNPF command).
+  sqlcode 0 count 0
+> CREATE TABLE QSTEST.STTLOG (TXT VARCHAR(100), N INT, M DECIMAL(9, 2))
+  warning 7905 01567 SQL7905 [SQL7905] Table STTLOG in QSTEST created but was not journaled. Cause . . . . . :   The table STTLOG was created in QSTEST, but the table was not journaled.  Either a QDFTJRN data area indicated that journaling should not be started, the default journal did not exist, or the default journal did exist but the journaling could not be started.  The default journal may be damaged, unable to accept journal entries, or may not exist. The SQL name for the table is STTLOG and the system name for the table is STTLOG. For a distributed table, journaling could not be started on all of the systems.  The default journal must exist, and be able to accept journal entries, on each of the systems in the node group. Recovery  . . . :   The table was created, but until the table is journaled, COMMIT(*CHG), COMMIT(*CS), COMMIT(*RS), COMMIT(*RR), COMMIT(*UR), and COMMIT(*ALL) will not be allowed for table STTLOG. If the default journal does not exist, create the journal (CRTJRN command) and start journaling (STRJRNPF command). If the journal is in error, correct the problem to the journal If the table is distributed, correct the problems on all the systems in the node group and start journaling (STRJRNPF command).
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STS1 AFTER INSERT ON QSTEST.STT1 REFERENCING NEW TABLE AS NT FOR EACH STATEMENT MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('INS STMT', (SELECT COUNT(*) FROM NT), (SELECT SUM(AMT) FROM NT))
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STS2 AFTER UPDATE ON QSTEST.STT1 REFERENCING OLD TABLE AS OT NEW TABLE AS NT FOR EACH STATEMENT MODE DB2SQL INSERT INTO QSTEST.STTLOG SELECT 'UPD ' CONCAT O.NAME CONCAT '>' CONCAT N.NAME, N.ID, N.AMT - O.AMT FROM OT O JOIN NT N ON O.ID = N.ID
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STS3 AFTER DELETE ON QSTEST.STT1 REFERENCING OLD TABLE AS OT FOR EACH STATEMENT INSERT INTO QSTEST.STTLOG VALUES ('DEL STMT', (SELECT COUNT(*) FROM OT), NULL)
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STS4 AFTER UPDATE OF NAME ON QSTEST.STT1 FOR EACH STATEMENT MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('UPD OF NAME', 0, NULL)
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STR5 AFTER INSERT ON QSTEST.STT1 REFERENCING NEW AS N NEW TABLE AS NT FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('ROW ' CONCAT N.NAME, (SELECT COUNT(*) FROM NT), N.AMT)
+  sqlcode 0 count 0
+> SELECT TRIGGER_NAME, EVENT_MANIPULATION, ACTION_ORIENTATION, ACTION_TIMING, TRIGGER_MODE, ACTION_REFERENCE_OLD_TABLE, ACTION_REFERENCE_NEW_TABLE, ACTION_REFERENCE_OLD_ROW, ACTION_REFERENCE_NEW_ROW, ACTION_STATEMENT FROM QSYS2.SYSTRIGGERS WHERE TRIGGER_SCHEMA = 'QSTEST' AND EVENT_OBJECT_TABLE = 'STT1' ORDER BY ACTION_ORDER
+  cols | TRIGGER_NAME VARCHAR(128,0) NN | EVENT_MANIPULATION VARCHAR(6,0) NN | ACTION_ORIENTATION VARCHAR(9,0) NN | ACTION_TIMING VARCHAR(7,0) NN | TRIGGER_MODE VARCHAR(6,0) NN | ACTION_REFERENCE_OLD_TABLE VARCHAR(128,0) | ACTION_REFERENCE_NEW_TABLE VARCHAR(128,0) | ACTION_REFERENCE_OLD_ROW VARCHAR(128,0) | ACTION_REFERENCE_NEW_ROW VARCHAR(128,0) | ACTION_STATEMENT DBCLOB(2097152,0)
+  row | 'STS1' | 'INSERT' | 'STATEMENT' | 'AFTER' | 'DB2SQL' | - | 'NT' | - | - | 'INSERT INTO QSTEST . STTLOG ( TXT , N , M ) VALUES ( 'INS STMT' , ( SELECT COUNT ( * ) FROM NT ) , ( SELECT QSYS2 . SUM ( NT . AMT ) FROM NT ) ) '
+  row | 'STS2' | 'UPDATE' | 'STATEMENT' | 'AFTER' | 'DB2SQL' | 'OT' | 'NT' | - | - | 'INSERT INTO QSTEST . STTLOG ( TXT , N , M ) SELECT 'UPD ' CONCAT O . NAME CONCAT '>' CONCAT N . NAME , N . ID , N . AMT - O . AMT FROM OT O JOIN NT N ON O . ID = N . ID '
+  row | 'STS3' | 'DELETE' | 'STATEMENT' | 'AFTER' | 'DB2SQL' | 'OT' | - | - | - | 'INSERT INTO QSTEST . STTLOG ( TXT , N , M ) VALUES ( 'DEL STMT' , ( SELECT COUNT ( * ) FROM OT ) , NULL ) '
+  row | 'STS4' | 'UPDATE' | 'STATEMENT' | 'AFTER' | 'DB2SQL' | - | - | - | - | 'INSERT INTO QSTEST . STTLOG ( TXT , N , M ) VALUES ( 'UPD OF NAME' , 0 , NULL ) '
+  row | 'STR5' | 'INSERT' | 'ROW' | 'AFTER' | 'DB2SQL' | - | 'NT' | - | 'N' | 'INSERT INTO QSTEST . STTLOG ( TXT , N , M ) VALUES ( 'ROW ' CONCAT N . NAME , ( SELECT COUNT ( * ) FROM NT ) , N . AMT ) '
+> SELECT TRIGGER_NAME, TABLE_NAME, COLUMN_NAME FROM QSYS2.SYSTRIGCOL WHERE TRIGGER_SCHEMA = 'QSTEST' AND TRIGGER_NAME LIKE 'ST%' ORDER BY TRIGGER_NAME, TABLE_NAME, COLUMN_NAME
+  cols | TRIGGER_NAME VARCHAR(128,0) NN | TABLE_NAME VARCHAR(128,0) NN | COLUMN_NAME VARCHAR(128,0) NN
+  row | 'STR5' | 'STTLOG' | 'M'
+  row | 'STR5' | 'STTLOG' | 'N'
+  row | 'STR5' | 'STTLOG' | 'TXT'
+  row | 'STR5' | 'STT1' | 'AMT'
+  row | 'STR5' | 'STT1' | 'NAME'
+  row | 'STS1' | 'STTLOG' | 'M'
+  row | 'STS1' | 'STTLOG' | 'N'
+  row | 'STS1' | 'STTLOG' | 'TXT'
+  row | 'STS1' | 'STT1' | 'AMT'
+  row | 'STS2' | 'STTLOG' | 'M'
+  row | 'STS2' | 'STTLOG' | 'N'
+  row | 'STS2' | 'STTLOG' | 'TXT'
+  row | 'STS2' | 'STT1' | 'AMT'
+  row | 'STS2' | 'STT1' | 'ID'
+  row | 'STS2' | 'STT1' | 'NAME'
+  row | 'STS3' | 'STTLOG' | 'M'
+  row | 'STS3' | 'STTLOG' | 'N'
+  row | 'STS3' | 'STTLOG' | 'TXT'
+  row | 'STS4' | 'STTLOG' | 'M'
+  row | 'STS4' | 'STTLOG' | 'N'
+  row | 'STS4' | 'STTLOG' | 'TXT'
+> SELECT TRIGGER_NAME, OBJECT_NAME, OBJECT_TYPE FROM QSYS2.SYSTRIGDEP WHERE TRIGGER_SCHEMA = 'QSTEST' AND TRIGGER_NAME LIKE 'ST%' ORDER BY TRIGGER_NAME, OBJECT_NAME
+  cols | TRIGGER_NAME VARCHAR(128,0) NN | OBJECT_NAME VARCHAR(128,0) NN | OBJECT_TYPE CHAR(24,0) NN
+  row | 'STR5' | 'STTLOG' | 'TABLE                   '
+  row | 'STS1' | 'STTLOG' | 'TABLE                   '
+  row | 'STS2' | 'STTLOG' | 'TABLE                   '
+  row | 'STS3' | 'STTLOG' | 'TABLE                   '
+  row | 'STS4' | 'STTLOG' | 'TABLE                   '
+> INSERT INTO QSTEST.STT1 VALUES (1, 'a', 1), (2, 'b', 2), (3, 'c', 3)
+  sqlcode 0 count 3
+> SELECT TXT, N, M FROM QSTEST.STTLOG
+  cols | TXT VARCHAR(100,0) | N INTEGER(10,0) | M DECIMAL(9,2)
+  row | 'INS STMT' | '3' | '6.00'
+  row | 'ROW a         ' | '3' | '1.00'
+  row | 'ROW b         ' | '3' | '2.00'
+  row | 'ROW c         ' | '3' | '3.00'
+> DELETE FROM QSTEST.STTLOG
+  sqlcode 0 count 4
+> INSERT INTO QSTEST.STT1 SELECT ID, NAME, AMT FROM QSTEST.STT1 WHERE ID > 100
+  sqlcode 0 count 0
+> UPDATE QSTEST.STT1 SET AMT = AMT + 10 WHERE ID >= 2
+  sqlcode 0 count 2
+> UPDATE QSTEST.STT1 SET AMT = 0 WHERE ID > 100
+  warning 100 02000 SQL0100 [SQL0100] Row not found for UPDATE. Cause . . . . . :   One of the following conditions has occurred: -- If this is a FETCH statement, no more rows satisfy the selection values (end of file).  The name of the cursor is UPDATE and the result set identifier is 0. If the result set identifier is non-zero, the result table for this cursor was being accessed as a stored procedure result set. -- If this is a FETCH statement for a scrollable cursor, a record was not found.  If NEXT was specified, end of file was reached.  If PRIOR was specified, the beginning of the file was reached.  If RELATIVE was specified, either the beginning of file or the end of file was reached, depending on the value specified.  If FIRST or LAST was specified, then no records satisfy the selection criteria. The name of the cursor is UPDATE. -- If this is an embedded SELECT statement, no rows satisfy the selection values. -- If this is an UPDATE, INSERT, DELETE, or MERGE statement, no rows satisfy the subselect, WHERE clause, or MERGE criteria.  No rows were updated, inserted, or deleted. -- If SKIP LOCKED DATA is specified, no available rows qualified for return. Recovery  . . . :   No recovery is necessary.
+  sqlcode 0 count 0
+> UPDATE QSTEST.STT1 SET NAME = 'x' WHERE ID > 100
+  warning 100 02000 SQL0100 [SQL0100] Row not found for UPDATE. Cause . . . . . :   One of the following conditions has occurred: -- If this is a FETCH statement, no more rows satisfy the selection values (end of file).  The name of the cursor is UPDATE and the result set identifier is 0. If the result set identifier is non-zero, the result table for this cursor was being accessed as a stored procedure result set. -- If this is a FETCH statement for a scrollable cursor, a record was not found.  If NEXT was specified, end of file was reached.  If PRIOR was specified, the beginning of the file was reached.  If RELATIVE was specified, either the beginning of file or the end of file was reached, depending on the value specified.  If FIRST or LAST was specified, then no records satisfy the selection criteria. The name of the cursor is UPDATE. -- If this is an embedded SELECT statement, no rows satisfy the selection values. -- If this is an UPDATE, INSERT, DELETE, or MERGE statement, no rows satisfy the subselect, WHERE clause, or MERGE criteria.  No rows were updated, inserted, or deleted. -- If SKIP LOCKED DATA is specified, no available rows qualified for return. Recovery  . . . :   No recovery is necessary.
+  sqlcode 0 count 0
+> DELETE FROM QSTEST.STT1 WHERE ID = 3
+  sqlcode 0 count 1
+> DELETE FROM QSTEST.STT1 WHERE ID > 100
+  warning 100 02000 SQL0100 [SQL0100] Row not found for DELETE. Cause . . . . . :   One of the following conditions has occurred: -- If this is a FETCH statement, no more rows satisfy the selection values (end of file).  The name of the cursor is DELETE and the result set identifier is 0. If the result set identifier is non-zero, the result table for this cursor was being accessed as a stored procedure result set. -- If this is a FETCH statement for a scrollable cursor, a record was not found.  If NEXT was specified, end of file was reached.  If PRIOR was specified, the beginning of the file was reached.  If RELATIVE was specified, either the beginning of file or the end of file was reached, depending on the value specified.  If FIRST or LAST was specified, then no records satisfy the selection criteria. The name of the cursor is DELETE. -- If this is an embedded SELECT statement, no rows satisfy the selection values. -- If this is an UPDATE, INSERT, DELETE, or MERGE statement, no rows satisfy the subselect, WHERE clause, or MERGE criteria.  No rows were updated, inserted, or deleted. -- If SKIP LOCKED DATA is specified, no available rows qualified for return. Recovery  . . . :   No recovery is necessary.
+  sqlcode 0 count 0
+> SELECT TXT, N, M FROM QSTEST.STTLOG
+  cols | TXT VARCHAR(100,0) | N INTEGER(10,0) | M DECIMAL(9,2)
+  row | 'INS STMT' | '0' | -
+  row | 'UPD b         >b         ' | '2' | '10.00'
+  row | 'UPD c         >c         ' | '3' | '10.00'
+  row | 'UPD OF NAME' | '0' | -
+  row | 'DEL STMT' | '1' | -
+  row | 'DEL STMT' | '0' | -
+> DELETE FROM QSTEST.STTLOG
+  sqlcode 0 count 6
+> INSERT INTO QSTEST.STT2 VALUES (7, 'seven')
+  sqlcode 0 count 1
+> CALL QSYS.QCMDEXC('CPYF FROMFILE(QSTEST/STT2) TOFILE(QSTEST/STT1) MBROPT(*ADD) FMTOPT(*MAP *DROP)', 0000000078.00000)
+  sqlcode 0 count 0
+> SELECT TXT, N, M FROM QSTEST.STTLOG
+  cols | TXT VARCHAR(100,0) | N INTEGER(10,0) | M DECIMAL(9,2)
+  row | 'INS STMT' | '1' | -
+  row | 'ROW seven     ' | '1' | -
+> DELETE FROM QSTEST.STTLOG
+  sqlcode 0 count 2
+> CREATE TRIGGER QSTEST.STBAD1 AFTER INSERT ON QSTEST.STT1 REFERENCING NEW AS N FOR EACH STATEMENT MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -697 42899 SQL0697 [SQL0697] REFERENCING OLD or NEW not valid for statement trigger. Cause . . . . . :   REFERENCING OLD or NEW was specified for an SQL trigger. Old and new correlation variables are not valid for statement triggers. Recovery  . . . :   Remove the REFERENCING clause or specify FOR EACH ROW on the CREATE TRIGGER statement. Try the request again.
+> CREATE TRIGGER QSTEST.STBAD2 AFTER INSERT ON QSTEST.STT1 REFERENCING NEW TABLE AS NT FOR EACH STATEMENT MODE DB2SQL DELETE FROM NT
+  sqlcode -155 42807 SQL0155 [SQL0155] Transition table NT read-only. Cause . . . . . :   Statement is not allowed. Transition table NT in an SQL trigger can be used only for read operations. Recovery  . . . :   Change the statement to specify a table other than the transition table or remove the statement.   Transition tables can be specified on SELECT statements. Qualify table names in an SQL trigger that may have the same name as transition tables. Try the request again.
+> CREATE TRIGGER QSTEST.STBAD3 AFTER INSERT ON QSTEST.STT1 REFERENCING NEW TABLE AS NT FOR EACH STATEMENT MODE DB2SQL INSERT INTO NT VALUES (1, 'X', 1)
+  sqlcode -155 42807 SQL0155 [SQL0155] Transition table NT read-only. Cause . . . . . :   Statement is not allowed. Transition table NT in an SQL trigger can be used only for read operations. Recovery  . . . :   Change the statement to specify a table other than the transition table or remove the statement.   Transition tables can be specified on SELECT statements. Qualify table names in an SQL trigger that may have the same name as transition tables. Try the request again.
+> CREATE TRIGGER QSTEST.STBAD4 AFTER INSERT ON QSTEST.STT1 REFERENCING OLD TABLE AS OT FOR EACH STATEMENT MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -696 42898 SQL0696 [SQL0696] Correlation name or table OT not valid. Cause . . . . . :   The correlation name or table OT is not valid for trigger STBAD4 in QSTEST. The reason code is 2.  One of the following reason codes indicates the error: 1 - NEW correlation name or NEW_TABLE OT was specified in a DELETE trigger. 2 - OLD correlation name or OLD_TABLE OT was specified in an INSERT trigger. 3 - OLD_TABLE or NEW_TABLE was specified in a BEFORE trigger or was specified with DB2ROW. Recovery  . . . :   Change the referencing clause or the type of trigger so that the statement is valid. Try the request again.
+> CREATE TRIGGER QSTEST.STBAD5 AFTER UPDATE ON QSTEST.STT1 REFERENCING OLD TABLE AS T NEW TABLE AS T FOR EACH STATEMENT MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -212 42712 SQL0212 [SQL0212] Duplicate table designator T not valid. Cause . . . . . :   One of the following has occurred: -- More than one table in a FROM clause of a subselect has a table designator with the name T.  If a correlation name is specified, the correlation name is the table designator.  If one is not specified, the table name or view name is the table designator. If SQL naming is specified, the table name consists of the implicit or explicit schema name followed by the actual table name.  If system naming is specified, the table name itself is used without a qualifier as the table designator.  The table designator must be unique on each level of a subselect. -- Names specified in the REFERENCING clause of a CREATE TRIGGER statement are not unique.  The names specified for the NEW and OLD correlation name and the NEW_TABLE and OLD_TABLE names must be unique and must not be the same as the table on which the trigger is being defined. Recovery  . . . :   Make certain there is a unique table designator for every table in a FROM clause for the same level of a subselect.  Since schema-name/table-name cannot be used to qualify a column, the table name must be unique or a correlation name must be specified. Specify unique names in the REFERENCING clause of the CREATE TRIGGER statement. Correct any errors and try the request again.
+> CREATE TRIGGER QSTEST.STBAD6 AFTER INSERT ON QSTEST.STT1 REFERENCING NEW TABLE AS NT FOR EACH STATEMENT MODE DB2SQL WHEN ((SELECT COUNT(*) FROM NT) > 1) INSERT INTO QSTEST.STTLOG VALUES ('WHEN', 1, NULL)
+  sqlcode 0 count 0
+> INSERT INTO QSTEST.STT1 VALUES (8, 'h', 8)
+  sqlcode 0 count 1
+> INSERT INTO QSTEST.STT1 VALUES (9, 'i', 9), (10, 'j', 10)
+  sqlcode 0 count 2
+> SELECT TXT, N, M FROM QSTEST.STTLOG
+  cols | TXT VARCHAR(100,0) | N INTEGER(10,0) | M DECIMAL(9,2)
+  row | 'INS STMT' | '1' | '8.00'
+  row | 'ROW h         ' | '1' | '8.00'
+  row | 'INS STMT' | '2' | '19.00'
+  row | 'ROW i         ' | '2' | '9.00'
+  row | 'ROW j         ' | '2' | '10.00'
+  row | 'WHEN' | '1' | -
+> DELETE FROM QSTEST.STTLOG
+  sqlcode 0 count 6
+> CREATE VIEW QSTEST.STTV1 AS SELECT ID, NAME FROM QSTEST.STT1 WHERE ID < 50
+  sqlcode 0 count 0
+> CREATE VIEW QSTEST.STTV2 AS SELECT NAME, COUNT(*) AS N FROM QSTEST.STT1 GROUP BY NAME
+  sqlcode 0 count 0
+> CREATE VIEW QSTEST.STTV3 AS SELECT ID, NAME FROM QSTEST.STT1 WHERE ID < 50 WITH CHECK OPTION
+  sqlcode 0 count 0
+> CREATE VIEW QSTEST.STTV4 AS SELECT A.ID, A.NAME, B.NAME AS NAME2 FROM QSTEST.STT1 A JOIN QSTEST.STT2 B ON A.ID = B.ID
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STI1 INSTEAD OF INSERT ON QSTEST.STTV1 REFERENCING NEW AS N FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('I1 ' CONCAT COALESCE(N.NAME, '?'), N.ID, NULL)
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STI1B INSTEAD OF INSERT ON QSTEST.STTV1 REFERENCING NEW AS N FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('I1B', N.ID, NULL)
+  sqlcode -20178 428FP SQ20178 [SQ20178] INSTEAD OF trigger not created for view STTV1. Cause . . . . . :   View STTV1 in QSTEST already has an INSTEAD OF trigger defined for the specified operation. A view can have only one INSTEAD OF trigger defined for each of the INSERT, UPDATE, and DELETE operations. Recovery  . . . :   Drop the existing trigger. Combine the function for the existing trigger and the new trigger into a single trigger. Create the trigger again.
+> CREATE TRIGGER QSTEST.STI2 INSTEAD OF UPDATE ON QSTEST.STTV1 REFERENCING OLD AS O NEW AS N FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('U1 ' CONCAT O.NAME CONCAT '>' CONCAT N.NAME, N.ID, O.ID)
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STI3 INSTEAD OF DELETE ON QSTEST.STTV1 REFERENCING OLD AS O FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('D1 ' CONCAT O.NAME, O.ID, NULL)
+  sqlcode 0 count 0
+> INSERT INTO QSTEST.STTV1 VALUES (60, 'view'), (61, 'view2')
+  sqlcode 0 count 2
+> INSERT INTO QSTEST.STTV1 (ID) VALUES (62)
+  sqlcode 0 count 1
+> UPDATE QSTEST.STTV1 SET NAME = 'NEWNAME' WHERE ID = 1
+  sqlcode 0 count 1
+> UPDATE QSTEST.STTV1 SET NAME = 'none' WHERE ID = 99
+  warning 100 02000 SQL0100 [SQL0100] Row not found for UPDATE. Cause . . . . . :   One of the following conditions has occurred: -- If this is a FETCH statement, no more rows satisfy the selection values (end of file).  The name of the cursor is UPDATE and the result set identifier is 0. If the result set identifier is non-zero, the result table for this cursor was being accessed as a stored procedure result set. -- If this is a FETCH statement for a scrollable cursor, a record was not found.  If NEXT was specified, end of file was reached.  If PRIOR was specified, the beginning of the file was reached.  If RELATIVE was specified, either the beginning of file or the end of file was reached, depending on the value specified.  If FIRST or LAST was specified, then no records satisfy the selection criteria. The name of the cursor is UPDATE. -- If this is an embedded SELECT statement, no rows satisfy the selection values. -- If this is an UPDATE, INSERT, DELETE, or MERGE statement, no rows satisfy the subselect, WHERE clause, or MERGE criteria.  No rows were updated, inserted, or deleted. -- If SKIP LOCKED DATA is specified, no available rows qualified for return. Recovery  . . . :   No recovery is necessary.
+  sqlcode 0 count 0
+> DELETE FROM QSTEST.STTV1 WHERE ID IN (1, 2)
+  sqlcode 0 count 2
+> SELECT TXT, N, M FROM QSTEST.STTLOG
+  cols | TXT VARCHAR(100,0) | N INTEGER(10,0) | M DECIMAL(9,2)
+  row | 'I1 view      ' | '60' | -
+  row | 'I1 view2     ' | '61' | -
+  row | 'I1 ?' | '62' | -
+  row | 'U1 a         >NEWNAME   ' | '1' | '1.00'
+  row | 'D1 a         ' | '1' | -
+  row | 'D1 b         ' | '2' | -
+> SELECT ID, NAME, AMT FROM QSTEST.STT1 ORDER BY ID
+  cols | ID INTEGER(10,0) NN | NAME CHAR(10,0) | AMT DECIMAL(7,2)
+  row | '1' | 'a         ' | '1.00'
+  row | '2' | 'b         ' | '12.00'
+  row | '7' | 'seven     ' | -
+  row | '8' | 'h         ' | '8.00'
+  row | '9' | 'i         ' | '9.00'
+  row | '10' | 'j         ' | '10.00'
+> DELETE FROM QSTEST.STTLOG
+  sqlcode 0 count 6
+> CREATE TRIGGER QSTEST.STI4 INSTEAD OF INSERT ON QSTEST.STTV2 REFERENCING NEW AS N FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('I2 ' CONCAT N.NAME, N.N, NULL)
+  sqlcode 0 count 0
+> INSERT INTO QSTEST.STTV2 VALUES ('grp', 5)
+  sqlcode 0 count 1
+> UPDATE QSTEST.STTV2 SET N = 1
+  sqlcode -150 42807 SQL0150 [SQL0150] View or logical file STTV2 in QSTEST read-only. Cause . . . . . :   Update, delete, insert, or merge is not allowed. STTV2 in QSTEST can be used only for read operations. A view or logical file can be used only for read operations if one or more of the following conditions are true:  -- The view contains a DISTINCT keyword, GROUP BY clause, HAVING clause, or an aggregate function in the outer fullselect.  -- The view or logical file references more than one table in the outer fullselect.  -- The view contains a subquery that refers to the same table as the table of the outer fullselect. A view of this type may be used for inserting rows.  -- The view contains UNION, EXCEPT, or INTERSECT in the outer fullselect.  -- All the columns of the view are expressions, constants, or special registers.  -- All the columns of the logical file are input only.  -- The select list of the view omits a column of the based on table that does not allow null values or default values.  Inserting into the view is not allowed. Recovery  . . . :   Change the statement to insert, delete, update, or merge data into the base table of view STTV2.  All columns of the table that do not allow null values or default values must be assigned a value when inserting a row into a table or view unless an INSTEAD OF trigger is defined for the view. Try the request again.
+> DELETE FROM QSTEST.STTV2
+  sqlcode -150 42807 SQL0150 [SQL0150] View or logical file STTV2 in QSTEST read-only. Cause . . . . . :   Update, delete, insert, or merge is not allowed. STTV2 in QSTEST can be used only for read operations. A view or logical file can be used only for read operations if one or more of the following conditions are true:  -- The view contains a DISTINCT keyword, GROUP BY clause, HAVING clause, or an aggregate function in the outer fullselect.  -- The view or logical file references more than one table in the outer fullselect.  -- The view contains a subquery that refers to the same table as the table of the outer fullselect. A view of this type may be used for inserting rows.  -- The view contains UNION, EXCEPT, or INTERSECT in the outer fullselect.  -- All the columns of the view are expressions, constants, or special registers.  -- All the columns of the logical file are input only.  -- The select list of the view omits a column of the based on table that does not allow null values or default values.  Inserting into the view is not allowed. Recovery  . . . :   Change the statement to insert, delete, update, or merge data into the base table of view STTV2.  All columns of the table that do not allow null values or default values must be assigned a value when inserting a row into a table or view unless an INSTEAD OF trigger is defined for the view. Try the request again.
+> CREATE TRIGGER QSTEST.STI5 INSTEAD OF UPDATE ON QSTEST.STTV4 REFERENCING OLD AS O NEW AS N FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('U4 ' CONCAT N.NAME2, N.ID, NULL)
+  sqlcode 0 count 0
+> UPDATE QSTEST.STTV4 SET NAME2 = 'joined'
+  sqlcode 0 count 1
+> INSERT INTO QSTEST.STTV4 VALUES (5, 'a', 'b')
+  sqlcode -150 42807 SQL0150 [SQL0150] View or logical file STTV4 in QSTEST read-only. Cause . . . . . :   Update, delete, insert, or merge is not allowed. STTV4 in QSTEST can be used only for read operations. A view or logical file can be used only for read operations if one or more of the following conditions are true:  -- The view contains a DISTINCT keyword, GROUP BY clause, HAVING clause, or an aggregate function in the outer fullselect.  -- The view or logical file references more than one table in the outer fullselect.  -- The view contains a subquery that refers to the same table as the table of the outer fullselect. A view of this type may be used for inserting rows.  -- The view contains UNION, EXCEPT, or INTERSECT in the outer fullselect.  -- All the columns of the view are expressions, constants, or special registers.  -- All the columns of the logical file are input only.  -- The select list of the view omits a column of the based on table that does not allow null values or default values.  Inserting into the view is not allowed. Recovery  . . . :   Change the statement to insert, delete, update, or merge data into the base table of view STTV4.  All columns of the table that do not allow null values or default values must be assigned a value when inserting a row into a table or view unless an INSTEAD OF trigger is defined for the view. Try the request again.
+> SELECT TXT, N, M FROM QSTEST.STTLOG
+  cols | TXT VARCHAR(100,0) | N INTEGER(10,0) | M DECIMAL(9,2)
+  row | 'I2 grp       ' | '5' | -
+  row | 'U4 joined    ' | '7' | -
+> DELETE FROM QSTEST.STTLOG
+  sqlcode 0 count 2
+> CREATE TRIGGER QSTEST.STIBAD1 INSTEAD OF INSERT ON QSTEST.STTV3 REFERENCING NEW AS N FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -20179 428FQ SQ20179 [SQ20179] Trigger cannot be created for view STTV3 that uses a WITH CHECK OPTION. Cause . . . . . :   View STTV3 in QSTEST specifies a WITH CHECK OPTION or is dependent on a view which has a WITH CHECK OPTION.  An INSTEAD OF trigger cannot be defined for a view that has a WITH CHECK OPTION. Recovery  . . . :   Remove the WITH CHECK OPTION from the view.
+> CREATE VIEW QSTEST.STTV5 AS SELECT ID, NAME FROM QSTEST.STTV1 WITH CHECK OPTION
+  sqlcode -160 42813 SQL0160 [SQL0160] WITH CHECK OPTION not allowed for view STTV5 in QSTEST. Cause . . . . . :   The WITH CHECK OPTION clause is not allowed in the CREATE VIEW statement for view STTV5 in QSTEST because the fullselect contains one of the following: -- The first FROM clause identifies more than one table or view. -- The first SELECT clause contains the DISTINCT keyword. -- A UNION, EXCEPT, or INTERSECT was specified. -- The outer subselect contains a GROUP BY clause. -- The outer subselect contains a HAVING clause. -- The outer subselect contains an aggregate function. -- The outer subselect contains a UNION, EXCEPT, or INTERSECT. -- All the select items in the outer subselect are expressions. -- The SELECT statement contains a global variable. -- The SELECT statement contains a scalar subselect. -- The WITH CASCADED CHECK OPTION clause was specified and a view in the FROM clause contains a scalar subselect. -- A special register or a function that is not deterministic, MODIFIES SQL DATA, or EXTERNAL ACTION is somewhere other than the outer select list. -- A view in the FROM clause has an INSTEAD OF trigger defined on it. Recovery  . . . :   Remove the WITH CHECK OPTION clause.
+> CREATE TRIGGER QSTEST.STIBAD2 INSTEAD OF UPDATE ON QSTEST.STTV1 REFERENCING NEW AS N FOR EACH ROW MODE DB2SQL WHEN (N.ID > 1) INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -628 42613 SQL0628 [SQL0628] Clauses not valid in same definition. Cause . . . . . :   Clauses specified to define the attributes of a column, a sourced function, a trigger, or an index are not valid. One of the following has occurred: -- More than one of the clauses FOR BIT DATA, FOR SBCS DATA, FOR MIXED DATA, or CCSID was specified for a column definition. -- READ PERMISSION FS and WRITE PERMISSION BLOCKED were specified for a DataLink column. -- READ PERMISSION DB and WRITE PERMISSION FS were specified for a DataLink column. -- WRITE PERMISSION FS and the ON UNLINK clause were specified for a DataLink column. -- INCLUDING or EXCLUDING COLUMN DEFAULTS and USING TYPE DEFAULTS were specified for a table. -- A clause was specified that is not valid when creating a sourced function. -- A RETURNS clause was specified for ALTER FUNCTION, but the alter did not specify REPLACE. -- FOR EACH STATEMENT is specified for a BEFORE or INSTEAD OF trigger or is specified with MODE DB2ROW. -- MODE DB2SQL is specified for a BEFORE trigger and the trigger contains a reference to the trigger table. -- A WHEN clause or an UPDATE column list is specified for an INSTEAD OF trigger. -- A correlation name with OLD ROW or NEW ROW and a SET OPTION for date or time option were specified. -- For CREATE INDEX, the RCDFMT clause cannot be specified if the INCLUDE clause is specified.  The INCLUDE clause requires the ENCODED VECTOR clause. -- The option specified on SET OPTION DBGVIEW is not consistent with the value specified for the DEBUG MODE. -- The SET OPTION CONACC cannot be specified with routine option CONCURRENT ACCESS RESOLUTION. Recovery  . . . :   Change or remove a clause so that the definition is valid. Try the request again.
+> CREATE TRIGGER QSTEST.STIBAD3 INSTEAD OF UPDATE OF NAME ON QSTEST.STTV2 REFERENCING NEW AS N FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -628 42613 SQL0628 [SQL0628] Clauses not valid in same definition. Cause . . . . . :   Clauses specified to define the attributes of a column, a sourced function, a trigger, or an index are not valid. One of the following has occurred: -- More than one of the clauses FOR BIT DATA, FOR SBCS DATA, FOR MIXED DATA, or CCSID was specified for a column definition. -- READ PERMISSION FS and WRITE PERMISSION BLOCKED were specified for a DataLink column. -- READ PERMISSION DB and WRITE PERMISSION FS were specified for a DataLink column. -- WRITE PERMISSION FS and the ON UNLINK clause were specified for a DataLink column. -- INCLUDING or EXCLUDING COLUMN DEFAULTS and USING TYPE DEFAULTS were specified for a table. -- A clause was specified that is not valid when creating a sourced function. -- A RETURNS clause was specified for ALTER FUNCTION, but the alter did not specify REPLACE. -- FOR EACH STATEMENT is specified for a BEFORE or INSTEAD OF trigger or is specified with MODE DB2ROW. -- MODE DB2SQL is specified for a BEFORE trigger and the trigger contains a reference to the trigger table. -- A WHEN clause or an UPDATE column list is specified for an INSTEAD OF trigger. -- A correlation name with OLD ROW or NEW ROW and a SET OPTION for date or time option were specified. -- For CREATE INDEX, the RCDFMT clause cannot be specified if the INCLUDE clause is specified.  The INCLUDE clause requires the ENCODED VECTOR clause. -- The option specified on SET OPTION DBGVIEW is not consistent with the value specified for the DEBUG MODE. -- The SET OPTION CONACC cannot be specified with routine option CONCURRENT ACCESS RESOLUTION. Recovery  . . . :   Change or remove a clause so that the definition is valid. Try the request again.
+> CREATE TRIGGER QSTEST.STIBAD4 INSTEAD OF DELETE ON QSTEST.STTV2 FOR EACH STATEMENT MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode 0 count 0
+> CREATE TRIGGER QSTEST.STIBAD5 INSTEAD OF DELETE ON QSTEST.STTV2 REFERENCING OLD AS O FOR EACH ROW MODE DB2ROW INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -20178 428FP SQ20178 [SQ20178] INSTEAD OF trigger not created for view STTV2. Cause . . . . . :   View STTV2 in QSTEST already has an INSTEAD OF trigger defined for the specified operation. A view can have only one INSTEAD OF trigger defined for each of the INSERT, UPDATE, and DELETE operations. Recovery  . . . :   Drop the existing trigger. Combine the function for the existing trigger and the new trigger into a single trigger. Create the trigger again.
+> CREATE TRIGGER QSTEST.STIBAD6 INSTEAD OF UPDATE ON QSTEST.STTV2 REFERENCING NEW AS N FOR EACH ROW MODE DB2SQL SET N.NAME = 'X'
+  sqlcode -312 42618 SQL0312 [SQL0312] Variable NAME not defined or not usable. Cause . . . . . :   The variable NAME appears in the SQL statement, but one of the following conditions exists: -- No declaration for the variable exists or the declaration is not within the current scope. -- The attributes are not correct for the use specified. -- The host variable was specified in dynamic SQL. Host variables are not valid in dynamic SQL. -- In REXX, host variable names cannot contain embedded blanks. -- The variable name is used in the routine body of an SQL procedure or function, but the variable is not declared as an SQL variable or parameter. The scope of an SQL variable is the compound statement that contains the declaration. -- The variable is used in the routine body of an SQL trigger, but the variable is not declared as an SQL variable or the variable is an OLD transition variable and cannot be modified. -- The variable is a transition variable in an AFTER trigger and is used in statement where the variable could be modified. Modifying transition variables in AFTER triggers is not allowed. Recovery  . . . :   Do one of the following and try the request again. -- Verify that NAME is spelled correctly in the SQL statement. -- Verify that the program contains a declaration for that variable.  In RPG, the variable must be declared globally or in the scope where it is used. -- Verify that the attributes of the variable are compatible with its use in the statement. -- Use parameter markers in dynamic SQL instead of host variables. -- Remove embedded blanks from REXX host variable names. -- Declare the variable as an SQL variable or parameter in the SQL procedure or function. -- Declare the variable as an SQL variable or specify a NEW transition variable when the variable is modified in an SQL trigger. -- Remove the transition variable from the statement. Copying the transition variable to a local variable and then using the local variable in the statement is also acceptable.
+> CREATE TRIGGER QSTEST.STIBAD7 INSTEAD OF DELETE ON QSTEST.STTV2 REFERENCING OLD TABLE AS OT FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -20178 428FP SQ20178 [SQ20178] INSTEAD OF trigger not created for view STTV2. Cause . . . . . :   View STTV2 in QSTEST already has an INSTEAD OF trigger defined for the specified operation. A view can have only one INSTEAD OF trigger defined for each of the INSERT, UPDATE, and DELETE operations. Recovery  . . . :   Drop the existing trigger. Combine the function for the existing trigger and the new trigger into a single trigger. Create the trigger again.
+> CREATE TRIGGER QSTEST.STIBAD8 INSTEAD OF DELETE ON QSYS2.SYSTABLES FOR EACH ROW MODE DB2SQL INSERT INTO QSTEST.STTLOG VALUES ('X', 1, NULL)
+  sqlcode -607 42832 SQL0607 [SQL0607] Operation not allowed on system table SYSTABLES in QSYS2. Cause . . . . . :   The table or view SYSTABLES in QSYS2 is a catalog or system table. Catalogs, system tables and system triggers cannot be changed or locked by the user. Recovery  . . . :   Change the SQL statement to refer to a table that is not a system table.  Try the request again.
+> SELECT TRIGGER_NAME, EVENT_MANIPULATION, ACTION_ORIENTATION, ACTION_TIMING, TRIGGER_MODE, EVENT_OBJECT_TABLE, ALLOW_REPEATED_CHANGE, TRIGGER_UPDATE_CONDITION, ACTION_ORDER FROM QSYS2.SYSTRIGGERS WHERE TRIGGER_SCHEMA = 'QSTEST' AND TRIGGER_NAME LIKE 'STI%' ORDER BY TRIGGER_NAME
+  cols | TRIGGER_NAME VARCHAR(128,0) NN | EVENT_MANIPULATION VARCHAR(6,0) NN | ACTION_ORIENTATION VARCHAR(9,0) NN | ACTION_TIMING VARCHAR(7,0) NN | TRIGGER_MODE VARCHAR(6,0) NN | EVENT_OBJECT_TABLE VARCHAR(128,0) NN | ALLOW_REPEATED_CHANGE VARCHAR(8,0) NN | TRIGGER_UPDATE_CONDITION CHAR(8,0) | ACTION_ORDER INTEGER(10,0) NN
+  row | 'STIBAD4' | 'DELETE' | 'STATEMENT' | 'INSTEAD' | 'DB2SQL' | 'STTV2' | 'YES     ' | - | '2'
+  row | 'STI1' | 'INSERT' | 'ROW' | 'INSTEAD' | 'DB2SQL' | 'STTV1' | 'YES     ' | - | '1'
+  row | 'STI2' | 'UPDATE' | 'ROW' | 'INSTEAD' | 'DB2SQL' | 'STTV1' | 'YES     ' | 'ALWAYS  ' | '2'
+  row | 'STI3' | 'DELETE' | 'ROW' | 'INSTEAD' | 'DB2SQL' | 'STTV1' | 'YES     ' | - | '3'
+  row | 'STI4' | 'INSERT' | 'ROW' | 'INSTEAD' | 'DB2SQL' | 'STTV2' | 'YES     ' | - | '1'
+  row | 'STI5' | 'UPDATE' | 'ROW' | 'INSTEAD' | 'DB2SQL' | 'STTV4' | 'YES     ' | 'ALWAYS  ' | '1'
+> SELECT TABLE_NAME, IS_INSERTABLE_INTO FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = 'QSTEST' AND TABLE_NAME LIKE 'STTV%' ORDER BY TABLE_NAME
+  cols | TABLE_NAME VARCHAR(128,0) NN | IS_INSERTABLE_INTO VARCHAR(3,0) NN
+  row | 'STTV1' | 'YES'
+  row | 'STTV2' | 'YES'
+  row | 'STTV3' | 'YES'
+  row | 'STTV4' | 'NO'
+> SELECT * FROM QSYS2.SYSVIEWS WHERE TABLE_SCHEMA = 'QSTEST' AND TABLE_NAME LIKE 'STTV%' ORDER BY TABLE_NAME
+  cols | TABLE_NAME VARCHAR(128,0) NN | VIEW_OWNER VARCHAR(128,0) NN | SEQNO INTEGER(10,0) NN | CHECK_OPTION CHAR(1,0) NN | VIEW_DEFINITION NVARCHAR(5000,0) | IS_UPDATABLE CHAR(1,0) NN | TABLE_SCHEMA VARCHAR(128,0) NN | SYSTEM_VIEW_NAME CHAR(10,0) NN | SYSTEM_VIEW_SCHEMA CHAR(10,0) NN | IS_INSERTABLE_INTO VARCHAR(3,0) NN | IASP_NUMBER SMALLINT(5,0) NN | IS_DELETABLE CHAR(1,0) | VIEW_DEFINER VARCHAR(128,0) | ROUNDING_MODE CHAR(1,0)
+  row | 'STTV1' | '{user}' | '1' | 'N' | 'SELECT ID, NAME FROM QSTEST.STT1 WHERE ID < 50 ' | 'Y' | 'QSTEST' | 'STTV1     ' | 'QSTEST    ' | 'YES' | '0' | 'Y' | '{user}' | -
+  row | 'STTV2' | '{user}' | '1' | 'N' | 'SELECT NAME, COUNT(*) AS N FROM QSTEST.STT1 GROUP BY NAME ' | 'N' | 'QSTEST' | 'STTV2     ' | 'QSTEST    ' | 'YES' | '0' | 'Y' | '{user}' | -
+  row | 'STTV3' | '{user}' | '1' | 'C' | 'SELECT ID, NAME FROM QSTEST.STT1 WHERE ID < 50 ' | 'Y' | 'QSTEST' | 'STTV3     ' | 'QSTEST    ' | 'YES' | '0' | 'Y' | '{user}' | -
+  row | 'STTV4' | '{user}' | '1' | 'N' | 'SELECT A.ID, A.NAME, B.NAME AS NAME2 FROM QSTEST.STT1 A JOIN QSTEST.STT2 B ON A.ID = B.ID ' | 'Y' | 'QSTEST' | 'STTV4     ' | 'QSTEST    ' | 'NO' | '0' | 'N' | '{user}' | -
+> CALL QSYS.QCMDEXC('DSPFD FILE(QSTEST/STTV1) TYPE(*TRG) OUTPUT(*OUTFILE) OUTFILE(QSTEST/STTDSP)', 0000000075.00000)
+  sqlcode 0 count 0
+> CALL QSYS.QCMDEXC('DSPFD FILE(QSTEST/STT1) TYPE(*TRG) OUTPUT(*OUTFILE) OUTFILE(QSTEST/STTDSP) OUTMBR(*FIRST *ADD)', 0000000094.00000)
+  sqlcode 0 count 0
+> SELECT TRFILE, TRTRTM, TRTREV, TRTRCN, TRTRIG, TRTARC, TRTTSF, TRTMJA, TRNAM, TRST, TRSTAT, TRTYP, TRMOD, TRORNT, TRUCN FROM QSTEST.STTDSP ORDER BY TRFILE, TRNAM
+  cols | TRFILE CHAR(10,0) NN | TRTRTM CHAR(1,0) NN | TRTREV CHAR(1,0) NN | TRTRCN CHAR(1,0) NN | TRTRIG CHAR(10,0) NN | TRTARC CHAR(1,0) NN | TRTTSF CHAR(1,0) NN | TRTMJA CHAR(1,0) NN | TRNAM CHAR(258,0) NN | TRST CHAR(1,0) NN | TRSTAT CHAR(1,0) NN | TRTYP CHAR(1,0) NN | TRMOD CHAR(1,0) NN | TRORNT CHAR(1,0) NN | TRUCN DECIMAL(5,0) NN
+  row | 'STTV1     ' | 'I' | 'I' | ' ' | 'STI1      ' | 'Y' | 'Y' | 'R' | 'STI1                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'R' | '0'
+  row | 'STTV1     ' | 'I' | 'U' | 'A' | 'STI2      ' | 'Y' | 'Y' | 'R' | 'STI2                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'R' | '0'
+  row | 'STTV1     ' | 'I' | 'D' | ' ' | 'STI3      ' | 'Y' | 'Y' | 'R' | 'STI3                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'R' | '0'
+  row | 'STT1      ' | 'A' | 'I' | ' ' | 'STBAD6    ' | 'Y' | 'Y' | 'R' | 'STBAD6                                                                                                                                                                                                                                                            ' | 'E' | 'O' | 'S' | 'S' | 'S' | '0'
+  row | 'STT1      ' | 'A' | 'I' | ' ' | 'STR5      ' | 'Y' | 'Y' | 'R' | 'STR5                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'R' | '0'
+  row | 'STT1      ' | 'A' | 'I' | ' ' | 'STS1      ' | 'Y' | 'Y' | 'R' | 'STS1                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'S' | '0'
+  row | 'STT1      ' | 'A' | 'U' | 'A' | 'STS2      ' | 'Y' | 'Y' | 'R' | 'STS2                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'S' | '0'
+  row | 'STT1      ' | 'A' | 'D' | ' ' | 'STS3      ' | 'Y' | 'Y' | 'R' | 'STS3                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'S' | '0'
+  row | 'STT1      ' | 'A' | 'U' | 'A' | 'STS4      ' | 'Y' | 'Y' | 'R' | 'STS4                                                                                                                                                                                                                                                              ' | 'E' | 'O' | 'S' | 'S' | 'S' | '1'
+> CALL QSYS.QCMDEXC('RMVPFTRG FILE(QSTEST/STTV1) TRG(STI3)', 0000000037.00000)
+  sqlcode -443 38501 CPF32C6 [CPF32C6] Trigger operation not successful. Cause . . . . . :   The trigger operation for file STTV1 in library QSTEST failed because of errors. The operation code was 2. Operation codes and their meanings are: 1 - Add a trigger 2 - Remove a trigger 3 - Change a trigger 4 - Create an SQL trigger program 5 - Register the trigger with Cross Reference 6 - Rename a trigger 7 - Revoke authorities Recovery  . . . :   See the error messages previously listed. Correct the errors and then try the request again.
+> -- joblog
+  msg CPF1124 type 4 sev 0 Job 010612/QUSER/QZDASOINIT started on 12/02/26 at 22:57:24 in subsystem QUSRWRK in QSYS. Job entered system on 12/02/26 at 22:57:24.
+  msg CPF1301 type 4 sev 30 ACGDTA for 010612/QUSER/QZDASOINIT not journaled; reason 1.
+  msg CPD0912 type 2 sev 20 Printer device PRT01 not found.
+  msg CPF1336 type 15 sev 40 Errors on CHGJOB command for job 010612/QUSER/QZDASOINIT.
+  msg CPD0912 type 2 sev 20 Printer device PRT01 not found.
+  msg CPF1301 type 4 sev 30 ACGDTA for 010612/QUSER/QZDASOINIT not journaled; reason 1.
+  msg CPD1672 type 2 sev 0 Job changed successfully; however errors occurred.
+  msg CPIAD02 type 4 sev 0 User {user} from client 10.42.30.100 connected to server.
+  msg CPD0912 type 2 sev 20 Printer device PRT01 not found.
+  msg CPF1301 type 4 sev 30 ACGDTA for 010612/QUSER/QZDASOINIT not journaled; reason 1.
+  msg CPD1672 type 2 sev 0 Job changed successfully; however errors occurred.
+  msg CPF2105 type 15 sev 40 Object STTV1 in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STTV2 in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STTV3 in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STTV4 in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STTV5 in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STT1 in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STT2 in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STTLOG in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg CPF2105 type 15 sev 40 Object STTDSP in QSTEST type *FILE not found.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+  msg SQL7905 type 4 sev 20 Table STT1 in QSTEST created but was not journaled.
+  msg SQL7905 type 4 sev 20 Table STT2 in QSTEST created but was not journaled.
+  msg SQL7905 type 4 sev 20 Table STTLOG in QSTEST created but was not journaled.
+  msg CPC7301 type 1 sev 0 File QSQLSRC created in library QTEMP.
+  msg CPC7305 type 1 sev 0 Member STS1 added to file QSQLSRC in QTEMP.
+  msg CPC7301 type 1 sev 0 File QSQLT00000 created in library QTEMP.
+  msg CPC7305 type 1 sev 0 Member STS1 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STS1 was created in library QSTEST on 12/03/26 at 02:43:29.
+  msg CPC5D07 type 1 sev 0 Program STS1 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STS1 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STS2 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STS2 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STS2 was created in library QSTEST on 12/03/26 at 02:43:30.
+  msg CPC5D07 type 1 sev 0 Program STS2 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STS2 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STS3 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STS3 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STS3 was created in library QSTEST on 12/03/26 at 02:43:30.
+  msg CPC5D07 type 1 sev 0 Program STS3 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STS3 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STS4 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STS4 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STS4 was created in library QSTEST on 12/03/26 at 02:43:30.
+  msg CPC5D07 type 1 sev 0 Program STS4 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STS4 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STR5 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STR5 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STR5 was created in library QSTEST on 12/03/26 at 02:43:30.
+  msg CPC5D07 type 1 sev 0 Program STR5 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STR5 in QSTEST type *MODULE deleted.
+  msg CPF4011 type 2 sev 10 Buffer length longer than record for member STT2.
+  msg CPF4028 type 2 sev 10 Open of member STT1 was changed to SEQONLY(*NO).
+  msg CPC2955 type 1 sev 0 1 records copied from member STT2.
+  msg SQL0697 type 2 sev 30 REFERENCING OLD or NEW not valid for statement trigger.
+  msg SQL0155 type 2 sev 30 Transition table NT read-only.
+  msg SQL0155 type 2 sev 30 Transition table NT read-only.
+  msg SQL0696 type 2 sev 30 Correlation name or table OT not valid.
+  msg SQL0212 type 2 sev 30 Duplicate table designator T not valid.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STBAD6 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STBAD6 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STBAD6 was created in library QSTEST on 12/03/26 at 02:43:32.
+  msg CPC5D07 type 1 sev 0 Program STBAD6 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STBAD6 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STI1 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STI1 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STI1 was created in library QSTEST on 12/03/26 at 02:43:33.
+  msg CPC5D07 type 1 sev 0 Program STI1 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STI1 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STI1B added to file QSQLSRC in QTEMP.
+  msg CPD32E7 type 2 sev 20 The trigger operation failed.
+  msg CPF32C6 type 15 sev 40 Trigger operation not successful.
+  msg SQ20178 type 2 sev 30 INSTEAD OF trigger not created for view STTV1.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STI2 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STI2 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STI2 was created in library QSTEST on 12/03/26 at 02:43:34.
+  msg CPC5D07 type 1 sev 0 Program STI2 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STI2 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STI3 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STI3 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STI3 was created in library QSTEST on 12/03/26 at 02:43:34.
+  msg CPC5D07 type 1 sev 0 Program STI3 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STI3 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STI4 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STI4 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STI4 was created in library QSTEST on 12/03/26 at 02:43:35.
+  msg CPC5D07 type 1 sev 0 Program STI4 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STI4 in QSTEST type *MODULE deleted.
+  msg CPF4198 type 2 sev 10 Open of member STTV2 changed to SEQONLY(*YES).
+  msg SQL0150 type 2 sev 30 View or logical file STTV2 in QSTEST read-only.
+  msg SQL0150 type 2 sev 30 View or logical file STTV2 in QSTEST read-only.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STI5 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STI5 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STI5 was created in library QSTEST on 12/03/26 at 02:43:35.
+  msg CPC5D07 type 1 sev 0 Program STI5 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STI5 in QSTEST type *MODULE deleted.
+  msg SQL0150 type 2 sev 30 View or logical file STTV4 in QSTEST read-only.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STIBAD1 added to file QSQLSRC in QTEMP.
+  msg CPD32EA type 2 sev 20 The trigger operation failed.
+  msg CPF32C6 type 15 sev 40 Trigger operation not successful.
+  msg SQ20179 type 2 sev 30 Trigger cannot be created for view STTV3 that uses a WITH CHECK OPTION.
+  msg CPD32EE type 2 sev 20 A view that specifies WITH CHECK OPTION cannot be based on a view with an INSTEAD OF trigger.
+  msg SQL0160 type 2 sev 30 WITH CHECK OPTION not allowed for view STTV5 in QSTEST.
+  msg SQL0628 type 2 sev 30 Clauses not valid in same definition.
+  msg SQL0628 type 2 sev 30 Clauses not valid in same definition.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STIBAD4 added to file QSQLSRC in QTEMP.
+  msg CPC7305 type 1 sev 0 Member STIBAD4 added to file QSQLT00000 in QTEMP.
+  msg CZS0607 type 1 sev 0 Module STIBAD4 was created in library QSTEST on 12/03/26 at 02:43:36.
+  msg CPC5D07 type 1 sev 0 Program STIBAD4 created in library QSTEST.
+  msg CPC2191 type 1 sev 0 Object STIBAD4 in QSTEST type *MODULE deleted.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STIBAD5 added to file QSQLSRC in QTEMP.
+  msg CPD32E7 type 2 sev 20 The trigger operation failed.
+  msg CPF32C6 type 15 sev 40 Trigger operation not successful.
+  msg SQ20178 type 2 sev 30 INSTEAD OF trigger not created for view STTV2.
+  msg SQL0312 type 2 sev 30 Variable NAME not defined or not usable.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STIBAD7 added to file QSQLSRC in QTEMP.
+  msg CPD32E7 type 2 sev 20 The trigger operation failed.
+  msg CPF32C6 type 15 sev 40 Trigger operation not successful.
+  msg SQ20178 type 2 sev 30 INSTEAD OF trigger not created for view STTV2.
+  msg CPF5813 type 2 sev 40 File QSQLSRC in library QTEMP already exists.
+  msg CPC7305 type 1 sev 0 Member STIBAD8 added to file QSQLSRC in QTEMP.
+  msg CPD435F type 2 sev 40 A system trigger cannot be added, removed, or changed.
+  msg CPF32C6 type 15 sev 40 Trigger operation not successful.
+  msg SQL0607 type 2 sev 30 Operation not allowed on system table SYSTABLES in QSYS2.
+  msg CPF9861 type 4 sev 0 Output file STTDSP created in library QSTEST.
+  msg CPF9862 type 4 sev 0 Member STTDSP added to output file STTDSP in library QSTEST.
+  msg CPF3030 type 2 sev 0 3 records added to member STTDSP in file STTDSP in QSTEST.
+  msg CPF3030 type 2 sev 0 6 records added to member STTDSP in file STTDSP in QSTEST.
+  msg CPF3210 type 2 sev 40 File STTV1 in library QSTEST not correct type.
+  msg CPF32C6 type 15 sev 40 Trigger operation not successful.
+  msg SQL0443 type 2 sev 30 Trigger program or external routine detected an error.
+> CALL QSYS.QCMDEXC('DSPFD FILE(QSTEST/STTV1) TYPE(*TRG)', 0000000035.00000)
+  sqlcode 0 count 0
+> -- joblog
+  msg CPD4090 type 2 sev 10 Printer device PRT01 not found. Output queue changed to QPRINT in library QGPL.
+> DROP TRIGGER QSTEST.STI3
+  sqlcode 0 count 0
+> DELETE FROM QSTEST.STTV1 WHERE ID = 7
+  sqlcode 0 count 1
+> SELECT TXT, N, M FROM QSTEST.STTLOG
+  cols | TXT VARCHAR(100,0) | N INTEGER(10,0) | M DECIMAL(9,2)
+  row | 'DEL STMT' | '1' | -
+> -- joblog
+  msg CPC2191 type 1 sev 0 Object STI3 in QSTEST type *PGM deleted.
+> DROP VIEW QSTEST.STTV5
+  sqlcode -204 42704 SQL0204 [SQL0204] STTV5 in QSTEST type *FILE not found. Cause . . . . . :   STTV5 in QSTEST type *FILE was not found. If the member name is *ALL, the table is not partitioned. If this is an ALTER TABLE statement and the type is *N, a constraint or partition was not found. If this is not an ALTER TABLE statement and the type is *N, a function, procedure, trigger or sequence object was not found. If a function was not found, STTV5 is the service program that contains the function.  The function will not be found unless the external name and usage name match exactly.  Examine the job log for a message that gives more details on which function name is being searched for and the name that did not match. Recovery  . . . :   Change the name and try the request again.  If the object is a node group, ensure that the DB2 Multisystem product is installed on your system and create a nodegroup with the CRTNODGRP CL command. If an external function was not found, be sure that the case of the EXTERNAL NAME on the CREATE FUNCTION statement exactly matches the case of the name exported by the service program.
+> DROP VIEW QSTEST.STTV1
+  sqlcode 0 count 0
+> SELECT TRIGGER_NAME FROM QSYS2.SYSTRIGGERS WHERE TRIGGER_SCHEMA = 'QSTEST' AND TRIGGER_NAME LIKE 'ST%' ORDER BY TRIGGER_NAME
+  cols | TRIGGER_NAME VARCHAR(128,0) NN
+  row | 'STBAD6'
+  row | 'STIBAD4'
+  row | 'STI4'
+  row | 'STI5'
+  row | 'STR5'
+  row | 'STS1'
+  row | 'STS2'
+  row | 'STS3'
+  row | 'STS4'
+> SELECT PROGRAM_NAME FROM QSYS2.SYSPROGRAMSTAT WHERE PROGRAM_SCHEMA = 'QSTEST' AND PROGRAM_NAME LIKE 'STI%' ORDER BY PROGRAM_NAME
+  cols | PROGRAM_NAME VARCHAR(128,0) NN
+  row | 'STIBAD4'
+  row | 'STI4'
+  row | 'STI5'
+> DROP VIEW QSTEST.STTV2
+  sqlcode 0 count 0
+> DROP VIEW QSTEST.STTV3
+  sqlcode 0 count 0
+> DROP VIEW QSTEST.STTV4
+  sqlcode 0 count 0
+> DROP TABLE QSTEST.STTDSP
+  sqlcode 0 count 0
+> DROP TABLE QSTEST.STT1
+  sqlcode 0 count 0
+> DROP TABLE QSTEST.STT2
+  sqlcode 0 count 0
+> DROP TABLE QSTEST.STTLOG
+  sqlcode 0 count 0
+> SELECT TRIGGER_NAME FROM QSYS2.SYSTRIGGERS WHERE TRIGGER_SCHEMA = 'QSTEST' AND TRIGGER_NAME LIKE 'ST%'
+  cols | TRIGGER_NAME VARCHAR(128,0) NN

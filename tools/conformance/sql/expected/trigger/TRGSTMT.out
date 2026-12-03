@@ -1,0 +1,163 @@
+-- captured from primary
+> CREATE TABLE {lib}.TRS_T1 (ID INT NOT NULL, NAME CHAR(10), AMT DECIMAL(7
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE TABLE {lib}.TRS_LOG (TXT VARCHAR(60), N INT, M DECIMAL(9, 2))
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE TRIGGER {lib}.TRS_S1 AFTER INSERT ON {lib}.TRS_T1 REFERENCING NEW
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRS_S2 AFTER UPDATE ON {lib}.TRS_T1 REFERENCING OLD
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRS_S3 AFTER DELETE ON {lib}.TRS_T1 REFERENCING OLD
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRS_S4 AFTER UPDATE OF NAME ON {lib}.TRS_T1 FOR EAC
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRS_R5 AFTER INSERT ON {lib}.TRS_T1 REFERENCING NEW
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TRIGGER {lib}.TRS_S6 AFTER INSERT ON {lib}.TRS_T1 REFERENCING NEW
+sqlcode 0 sqlstate 00000 msgid -
+> INSERT INTO {lib}.TRS_T1 VALUES (1, 'a', 1.5), (2, 'b', 2), (3, 'c', 3)
+sqlcode 0 sqlstate 00000 msgid - count 3
+> SELECT TXT, N, M FROM {lib}.TRS_LOG
+sqlcode 0 sqlstate 00000 msgid -
+# TXT VARCHAR(60)
+# N INTEGER
+# M DECIMAL(9,2)
+| 'INS STMT' | 3 | 6.50 |
+| 'ROW a         ' | 3 | NULL |
+| 'ROW b         ' | 3 | NULL |
+| 'ROW c         ' | 3 | NULL |
+| 'MANY' | 3 | NULL |
+> INSERT INTO {lib}.TRS_T1 VALUES (4, 'd', 4)
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT TXT, N, M FROM {lib}.TRS_LOG
+sqlcode 0 sqlstate 00000 msgid -
+# TXT VARCHAR(60)
+# N INTEGER
+# M DECIMAL(9,2)
+| 'INS STMT' | 3 | 6.50 |
+| 'ROW a         ' | 3 | NULL |
+| 'ROW b         ' | 3 | NULL |
+| 'ROW c         ' | 3 | NULL |
+| 'MANY' | 3 | NULL |
+| 'INS STMT' | 1 | 4.00 |
+| 'ROW d         ' | 1 | NULL |
+> UPDATE {lib}.TRS_T1 SET AMT = AMT + 1, NAME = UPPER(NAME) WHERE ID < 3
+sqlcode 0 sqlstate 00000 msgid - count 2
+> UPDATE {lib}.TRS_T1 SET AMT = 0 WHERE ID = 99
+sqlcode 0 sqlstate 00000 msgid - count 0
+warning 100 02000 SQL0100
+> UPDATE {lib}.TRS_T1 SET NAME = 'z' WHERE ID = 99
+sqlcode 0 sqlstate 00000 msgid - count 0
+warning 100 02000 SQL0100
+> DELETE FROM {lib}.TRS_T1 WHERE ID >= 3
+sqlcode 0 sqlstate 00000 msgid - count 2
+> DELETE FROM {lib}.TRS_T1 WHERE ID = 99
+sqlcode 0 sqlstate 00000 msgid - count 0
+warning 100 02000 SQL0100
+> SELECT TXT, N, M FROM {lib}.TRS_LOG
+sqlcode 0 sqlstate 00000 msgid -
+# TXT VARCHAR(60)
+# N INTEGER
+# M DECIMAL(9,2)
+| 'INS STMT' | 3 | 6.50 |
+| 'ROW a         ' | 3 | NULL |
+| 'ROW b         ' | 3 | NULL |
+| 'ROW c         ' | 3 | NULL |
+| 'MANY' | 3 | NULL |
+| 'INS STMT' | 1 | 4.00 |
+| 'ROW d         ' | 1 | NULL |
+| 'UPD a         >A         ' | 1 | 1.00 |
+| 'UPD b         >B         ' | 2 | 1.00 |
+| 'NAME STMT' | NULL | NULL |
+| 'NAME STMT' | NULL | NULL |
+| 'DEL STMT' | 2 | NULL |
+| 'DEL STMT' | 0 | NULL |
+> SELECT ID, NAME, AMT FROM {lib}.TRS_T1 ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER NOT NULL
+# NAME CHAR(10)
+# AMT DECIMAL(7,2)
+| 1 | 'A         ' | 2.50 |
+| 2 | 'B         ' | 3.00 |
+> CREATE TRIGGER {lib}.TRS_X1 BEFORE INSERT ON {lib}.TRS_T1 FOR EACH STATE
+sqlcode -628 sqlstate 42613 msgid SQL0628
+> CREATE TRIGGER {lib}.TRS_X2 AFTER INSERT ON {lib}.TRS_T1 FOR EACH STATEM
+sqlcode -628 sqlstate 42613 msgid SQL0628
+> CREATE TRIGGER {lib}.TRS_X3 AFTER INSERT ON {lib}.TRS_T1 REFERENCING NEW
+sqlcode -697 sqlstate 42899 msgid SQL0697
+> CREATE TRIGGER {lib}.TRS_X4 AFTER INSERT ON {lib}.TRS_T1 REFERENCING NEW
+sqlcode -155 sqlstate 42807 msgid SQL0155
+> CREATE TRIGGER {lib}.TRS_X5 AFTER INSERT ON {lib}.TRS_T1 REFERENCING NEW
+sqlcode -155 sqlstate 42807 msgid SQL0155
+> CREATE TRIGGER {lib}.TRS_X6 AFTER INSERT ON {lib}.TRS_T1 REFERENCING OLD
+sqlcode -696 sqlstate 42898 msgid SQL0696
+> CREATE TRIGGER {lib}.TRS_X7 AFTER UPDATE ON {lib}.TRS_T1 REFERENCING OLD
+sqlcode -212 sqlstate 42712 msgid SQL0212
+> CREATE TRIGGER {lib}.TRS_X8 BEFORE INSERT ON {lib}.TRS_T1 REFERENCING NE
+sqlcode -696 sqlstate 42898 msgid SQL0696
+> CREATE TRIGGER {lib}.TRS_X9 AFTER INSERT ON {lib}.TRS_T1 REFERENCING NEW
+sqlcode -696 sqlstate 42898 msgid SQL0696
+> SELECT TRIGGER_NAME, EVENT_MANIPULATION, ACTION_ORDER, ACTION_ORIENTATIO
+sqlcode 0 sqlstate 00000 msgid -
+# TRIGGER_NAME VARCHAR(128) NOT NULL
+# EVENT_MANIPULATION VARCHAR(6) NOT NULL
+# ACTION_ORDER INTEGER NOT NULL
+# ACTION_ORIENTATION VARCHAR(9) NOT NULL
+# ACTION_TIMING VARCHAR(7) NOT NULL
+# TRIGGER_MODE VARCHAR(6) NOT NULL
+# ACTION_REFERENCE_OLD_ROW VARCHAR(128)
+# ACTION_REFERENCE_NEW_ROW VARCHAR(128)
+# ACTION_REFERENCE_OLD_TABLE VARCHAR(128)
+# ACTION_REFERENCE_NEW_TABLE VARCHAR(128)
+| 'TRS_R5' | 'INSERT' | 5 | 'ROW' | 'AFTER' | 'DB2SQL' | NULL | 'N' | NULL | 'NT' |
+| 'TRS_S1' | 'INSERT' | 1 | 'STATEMENT' | 'AFTER' | 'DB2SQL' | NULL | NULL | NULL | 'NT' |
+| 'TRS_S2' | 'UPDATE' | 2 | 'STATEMENT' | 'AFTER' | 'DB2SQL' | NULL | NULL | 'OT' | 'NT' |
+| 'TRS_S3' | 'DELETE' | 3 | 'STATEMENT' | 'AFTER' | 'DB2SQL' | NULL | NULL | 'OT' | NULL |
+| 'TRS_S4' | 'UPDATE' | 4 | 'STATEMENT' | 'AFTER' | 'DB2SQL' | NULL | NULL | NULL | NULL |
+| 'TRS_S6' | 'INSERT' | 6 | 'STATEMENT' | 'AFTER' | 'DB2SQL' | NULL | NULL | NULL | 'NEWROWS' |
+> SELECT TRIGGER_NAME, TABLE_NAME, COLUMN_NAME FROM QSYS2.SYSTRIGCOL WHERE
+sqlcode 0 sqlstate 00000 msgid -
+# TRIGGER_NAME VARCHAR(128) NOT NULL
+# TABLE_NAME VARCHAR(128) NOT NULL
+# COLUMN_NAME VARCHAR(128) NOT NULL
+| 'TRS_R5' | 'TRS_LOG' | 'M' |
+| 'TRS_R5' | 'TRS_LOG' | 'N' |
+| 'TRS_R5' | 'TRS_LOG' | 'TXT' |
+| 'TRS_R5' | 'TRS_T1' | 'NAME' |
+| 'TRS_S1' | 'TRS_LOG' | 'M' |
+| 'TRS_S1' | 'TRS_LOG' | 'N' |
+| 'TRS_S1' | 'TRS_LOG' | 'TXT' |
+| 'TRS_S1' | 'TRS_T1' | 'AMT' |
+| 'TRS_S2' | 'TRS_LOG' | 'M' |
+| 'TRS_S2' | 'TRS_LOG' | 'N' |
+| 'TRS_S2' | 'TRS_LOG' | 'TXT' |
+| 'TRS_S2' | 'TRS_T1' | 'AMT' |
+| 'TRS_S2' | 'TRS_T1' | 'ID' |
+| 'TRS_S2' | 'TRS_T1' | 'NAME' |
+| 'TRS_S3' | 'TRS_LOG' | 'M' |
+| 'TRS_S3' | 'TRS_LOG' | 'N' |
+| 'TRS_S3' | 'TRS_LOG' | 'TXT' |
+| 'TRS_S4' | 'TRS_LOG' | 'M' |
+| 'TRS_S4' | 'TRS_LOG' | 'N' |
+| 'TRS_S4' | 'TRS_LOG' | 'TXT' |
+| 'TRS_S6' | 'TRS_LOG' | 'M' |
+| 'TRS_S6' | 'TRS_LOG' | 'N' |
+| 'TRS_S6' | 'TRS_LOG' | 'TXT' |
+| 'TRS_S6' | 'TRS_T1' | 'ID' |
+> SELECT TRIGGER_NAME, OBJECT_NAME, OBJECT_TYPE FROM QSYS2.SYSTRIGDEP WHER
+sqlcode 0 sqlstate 00000 msgid -
+# TRIGGER_NAME VARCHAR(128) NOT NULL
+# OBJECT_NAME VARCHAR(128) NOT NULL
+# OBJECT_TYPE CHAR(24) NOT NULL
+| 'TRS_R5' | 'TRS_LOG' | 'TABLE                   ' |
+| 'TRS_S1' | 'TRS_LOG' | 'TABLE                   ' |
+| 'TRS_S2' | 'TRS_LOG' | 'TABLE                   ' |
+| 'TRS_S3' | 'TRS_LOG' | 'TABLE                   ' |
+| 'TRS_S4' | 'TRS_LOG' | 'TABLE                   ' |
+| 'TRS_S6' | 'TRS_LOG' | 'TABLE                   ' |
+> DROP TABLE {lib}.TRS_T1
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.TRS_LOG
+sqlcode 0 sqlstate 00000 msgid -

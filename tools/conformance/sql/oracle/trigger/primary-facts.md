@@ -201,3 +201,56 @@ Probe `p9.sql`, output `p9.out`: an after insert trigger whose CL program runs
 and with `*YES` alike the insert succeeds and the row shows the program's
 change: `ALWREPCHG(*NO)` does not refuse a program's own later change of the
 record (it governs the trigger buffer's new record, a before trigger's).
+
+
+# Statement triggers, transition tables and INSTEAD OF on the primary (V7R1M0), 2026-12-03
+
+Probes `p10.sql` and `p11.sql`, outputs `p10.out` and `p11.out`; the kit
+cases `trigger/TRGSTMT`, `TRGINST`, `TRGINSTS`.
+
+- An `AFTER ... FOR EACH STATEMENT` trigger fires once per statement, also
+  when it changed no row (an `INSERT ... SELECT` of none, an `UPDATE` or
+  `DELETE` of none, the last with SQL0100); `UPDATE OF NAME` fires for a
+  `SET NAME` of no rows, not for `SET AMT`. `CPYF` fires it once.
+- `MODE DB2SQL` after triggers go in `ACTION_ORDER`: a statement trigger
+  made first runs before a row trigger made after it, and each row trigger
+  over every row before the next; a row trigger's `NEW TABLE` holds every
+  row of the statement at each call (count 3, 3, 3).
+- A `WHEN` with a subquery of a transition table is allowed in a statement
+  trigger.
+- `REFERENCING OLD/NEW [ROW]` in a statement trigger: -697, 42899. A
+  statement that changes a transition table (`INSERT INTO NT`, `DELETE FROM
+  NT`): -155, 42807. `OLD TABLE` on an insert trigger: -696 (reason 2). One
+  name for `OLD TABLE` and `NEW TABLE`: -212, 42712.
+- `SYSTRIGGERS`: `ACTION_ORIENTATION` `STATEMENT`, the table names in
+  `ACTION_REFERENCE_OLD_TABLE`/`NEW_TABLE`. `SYSTRIGCOL` lists a column read
+  from a transition table as the subject table's, once; `SYSTRIGDEP` does
+  not list the transition tables. `ACTION_STATEMENT` qualifies functions
+  (`QSYS2 . SUM ( NT . AMT )`).
+- `INSTEAD OF` triggers: one per view and event (a second: -20178, 428FP,
+  checked before the other rules); a view with `WITH CHECK OPTION` or over
+  one: -20179, 428FQ; `WHEN` or `UPDATE OF` columns: -628; on a catalog view
+  (`QSYS2.SYSTABLES`): -607, 42832; `SET N.col`: -312; `BEFORE`/`AFTER` on a
+  view: -156; `INSTEAD OF` on a table: -159. V7R1M0 makes `INSTEAD OF ... FOR
+  EACH STATEMENT` triggers (they fire once, rows or none). `CREATE VIEW ...
+  WITH CHECK OPTION` over a view with an `INSTEAD OF` trigger: -160, 42813.
+- `SYSTRIGGERS` of an `INSTEAD OF` trigger: `ACTION_TIMING` `INSTEAD`,
+  `TRIGGER_MODE` `DB2SQL`, `ALLOW_REPEATED_CHANGE` `YES`,
+  `TRIGGER_UPDATE_CONDITION` `ALWAYS` for update (null otherwise),
+  `ACTION_ORDER` counted per view from 1.
+- A view's change runs its trigger instead: the base rows stay as they
+  were; the count is the rows named (2 inserted, 1 updated, 0 with SQL0100);
+  a column an insert leaves out is null in `N`. A read-only view (grouping,
+  a join) takes the event its trigger has (`INSERT` into a grouping view,
+  `UPDATE` of a join view, count 2) and refuses the others (-150).
+- `SYSTABLES.IS_INSERTABLE_INTO` and `SYSVIEWS.IS_UPDATABLE`,
+  `IS_INSERTABLE_INTO`, `IS_DELETABLE` say `YES`/`Y` for an event an
+  `INSTEAD OF` trigger takes.
+- `DSPFD TYPE(*TRG) OUTPUT(*OUTFILE)` of the view: `TRTRTM` `I`, `TRMOD` `S`,
+  `TRORNT` `R` (`S` for a statement trigger). `RMVPFTRG` of a view's
+  trigger: CPF3210, CPF32C6. `DROP VIEW` drops its triggers and their
+  programs; after `DROP TRIGGER` a delete through an updatable view deletes
+  base rows again.
+- An `INSERT ... SELECT` of no rows reports no SQL0100 over JDBC on the
+  primary (`UPDATE` of none does); QS/400 gives SQL0100, so the kit case
+  leaves that statement out.
