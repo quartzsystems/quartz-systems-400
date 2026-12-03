@@ -9,13 +9,14 @@
 //! so a service program call needs no stub (`ABI.md` §2).
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use codegen::abi::Env;
 use codegen::{Cond, Placed, RelocTarget};
 use ile::{ActGrpAttr, ExportKind, ImportTarget, PgmKind, ProgramObject};
 
 use crate::rtlib;
+use crate::space::FatPtr;
 
 /// An activation group number; 0 is the default activation group.
 pub type AgId = u32;
@@ -226,7 +227,19 @@ type Entry = extern "sysv64" fn(*mut Env, i64, i64, *const u64);
 
 /// A bound procedure with up to four by-reference parameters, as a
 /// condition or cancel handler is called.
-type Handler = extern "sysv64" fn(*mut Env, i64, i64, u64, u64, u64, u64);
+type Handler = extern "sysv64" fn(*mut Env, i64, i64, u128, u128, u128, u128);
+
+/// A native address the runtime passes by reference, as the argument
+/// pointer generated code takes (`ABI.md` §3.2): owned by the depth that
+/// called the runtime, its length the caller's business.
+fn by_ref(depth: u32, native: u64) -> u128 {
+    FatPtr::arg(native, codegen::abi::argptr::UNKNOWN_EXTENT, depth, false).to_u128()
+}
+
+/// The running depth behind an environment.
+fn depth_of(env: *mut Env) -> u32 {
+    rtlib::job_opt(env).map_or(0, |j| j.depth)
+}
 
 /// Call a handler procedure with by-reference parameters.
 /// Let the job escape before a call into generated code. The callee
@@ -242,22 +255,32 @@ pub(crate) fn call_handler(addr: usize, env: *mut Env, params: [u64; 4], count: 
     // SAFETY: `addr` is a procedure address the program handed the
     // runtime through a procedure pointer; the code generator gives
     // such procedures the bound signature `(env, argc, opdesc,
-    // params...)` with by-reference parameters as addresses, and the
+    // params...)` with by-reference parameters as pointers, and the
     // unused trailing registers are ignored by a callee with fewer.
     let f: Handler = unsafe { std::mem::transmute::<usize, Handler>(addr) };
-    f(env, count, 0, params[0], params[1], params[2], params[3]);
+    let d = depth_of(env);
+    f(
+        env,
+        count,
+        0,
+        by_ref(d, params[0]),
+        by_ref(d, params[1]),
+        by_ref(d, params[2]),
+        by_ref(d, params[3]),
+    );
 }
 
-/// An `XML-SAX` handler: the communication area, the event, the
-/// string (a pointer by value), its length and the exception code.
-/// Cranelift passes the pointer's halves on the stack when only one
-/// register is left and leaves that register unused (`r9` here), so
-/// the halves are spelled out after a filler.
-type SaxHandler = extern "sysv64" fn(*mut Env, i64, i64, u64, i32, u64, u64, u64, i64, i32) -> i32;
+/// An `XML-SAX` handler: the communication area (by reference), the
+/// event, the string (a pointer by value), its length and the exception
+/// code. The area takes `rcx` and `r8`, the event `r9`; the rest go on
+/// the stack in Cranelift's order and Rust's.
+type SaxHandler = extern "sysv64" fn(*mut Env, i64, i64, u128, i32, u128, i64, i32) -> i32;
 
 /// An `XML-INTO` or `DATA-INTO` handler: the communication area, the
-/// elements and their count.
-type IntoHandler = extern "sysv64" fn(*mut Env, i64, i64, u64, u64, i64) -> i32;
+/// elements (both by reference) and their count. The elements go on the
+/// stack with `r9` left unused by Cranelift, so a filler takes `r9` on
+/// Rust's side (`ABI.md` §1).
+type IntoHandler = extern "sysv64" fn(*mut Env, i64, i64, u128, i64, u128, i64) -> i32;
 
 /// Call an `XML-SAX` handler procedure; its return code.
 pub fn call_sax_handler(
@@ -277,9 +300,8 @@ pub fn call_sax_handler(
     // length and the exception by value), which the code generator
     // lowers to this signature.
     let f: SaxHandler = unsafe { std::mem::transmute::<usize, SaxHandler>(addr) };
-    #[allow(clippy::cast_possible_truncation)]
-    let (lo, hi) = (string as u64, (string >> 64) as u64);
-    let rc = f(env, 5, 0, comm, event, 0, lo, hi, len, exc);
+    let comm = by_ref(j.depth, comm);
+    let rc = f(env, 5, 0, comm, event, string, len, exc);
     escape(j);
     rc
 }
@@ -298,16 +320,18 @@ pub fn call_into_handler(
     // communication area and the elements by reference and the count
     // by value.
     let f: IntoHandler = unsafe { std::mem::transmute::<usize, IntoHandler>(addr) };
-    let rc = f(env, 3, 0, comm, items, n);
+    let d = j.depth;
+    let rc = f(env, 3, 0, by_ref(d, comm), 0, by_ref(d, items), n);
     escape(j);
     rc
 }
 
 /// A bound procedure with up to six by-reference parameters.
-type ByRef6 = extern "sysv64" fn(*mut Env, i64, i64, u64, u64, u64, u64, u64, u64);
+type ByRef6 = extern "sysv64" fn(*mut Env, i64, i64, u128, u128, u128, u128, u128, u128);
 
 /// Call a procedure a program named by a procedure pointer, with up to
-/// six by-reference parameters (native addresses), as an API calls a
+/// six by-reference parameters (native addresses, passed as argument
+/// pointers), as an API calls a
 /// user exit procedure (`Qp0lProcessSubtree`).
 ///
 /// # Panics
@@ -315,14 +339,16 @@ type ByRef6 = extern "sysv64" fn(*mut Env, i64, i64, u64, u64, u64, u64, u64, u6
 /// More than six parameters.
 pub fn call_by_ref(j: &mut crate::job::Job, addr: usize, params: &[u64]) {
     assert!(params.len() <= 6, "at most six parameters");
-    let mut p = [0u64; 6];
-    p[..params.len()].copy_from_slice(params);
+    let mut p = [0u128; 6];
+    for (to, from) in p.iter_mut().zip(params) {
+        *to = by_ref(j.depth, *from);
+    }
     let env = j.env();
     escape(j);
     // SAFETY: `addr` is the code address of a procedure pointer the
     // program passed; the code generator gives every bound procedure the
     // signature `(env, argc, opdesc, params...)` with by-reference
-    // parameters as native addresses, and a callee with fewer
+    // parameters as pointers, and a callee with fewer
     // parameters ignores the trailing registers and stack slots.
     let f: ByRef6 = unsafe { std::mem::transmute::<usize, ByRef6>(addr) };
     f(
@@ -346,70 +372,70 @@ type ByRefMany = extern "sysv64" fn(
     *mut Env,
     i64,
     i64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
-    u64,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
+    u128,
 );
 
 /// Call a bound procedure (a service program's export) with up to
@@ -420,14 +446,16 @@ pub fn call_by_ref_many(j: &mut crate::job::Job, addr: usize, params: &[u64]) ->
     if params.len() > MAX_BY_REF {
         return false;
     }
-    let mut p = [0u64; MAX_BY_REF];
-    p[..params.len()].copy_from_slice(params);
+    let mut p = [0u128; MAX_BY_REF];
+    for (to, from) in p.iter_mut().zip(params) {
+        *to = by_ref(j.depth, *from);
+    }
     let env = j.env();
     escape(j);
     // SAFETY: `addr` is the code address of an export of a service
     // program the job loaded; the code generator gives every bound
     // procedure the signature `(env, argc, opdesc, params...)` with
-    // by-reference parameters as native addresses, and under the System V
+    // by-reference parameters as pointers, and under the System V
     // convention a callee with fewer parameters ignores the trailing
     // registers and the stack slots its caller pushed and pops.
     let f: ByRefMany = unsafe { std::mem::transmute::<usize, ByRefMany>(addr) };
@@ -591,10 +619,10 @@ pub(crate) fn load(
                             .get(*srvpgm as usize)
                             .and_then(|d| d.export_addr(export))
                             .unwrap_or(rtlib::unresolved as *const () as usize),
-                        Some(ImportTarget::System) => system
-                            .get(name)
-                            .copied()
-                            .unwrap_or(rtlib::unresolved as *const () as usize),
+                        Some(ImportTarget::System) => match system.get(name) {
+                            Some(a) => native_entry(&bm.module.ir, name, *a, table)?,
+                            None => rtlib::unresolved as *const () as usize,
+                        },
                         _ => rtlib::unresolved as *const () as usize,
                     };
                     Ok(addr as u64)
@@ -626,6 +654,45 @@ pub(crate) fn load(
         }),
         again,
     ))
+}
+
+/// Adaptors made so far, by the native procedure's address and the
+/// prototype's signature; their code lives as long as the process.
+static ADAPTORS: Mutex<Vec<(usize, String, usize)>> = Mutex::new(Vec::new());
+
+/// What a `*SYSTEM` import of `name` resolves to: the native procedure
+/// itself when the importing module's prototype passes nothing by
+/// reference, else an adaptor from version 2's pointers to the native
+/// addresses the procedure takes (`ABI.md` §3.2).
+fn native_entry(
+    ir: &qir::Module,
+    name: &str,
+    native: usize,
+    table: &[usize],
+) -> codegen::Result<usize> {
+    let Some(proto) = ir.protos.iter().find(|p| {
+        p.name == name && matches!(p.linkage, qir::Linkage::Import | qir::Linkage::Signature)
+    }) else {
+        return Ok(native);
+    };
+    if !codegen::abi::has_by_ref(&proto.params) {
+        return Ok(native);
+    }
+    let shape = codegen::abi::signature(&proto.params, proto.ret.as_ref(), false).to_string();
+    let mut made = ADAPTORS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, _, a)) = made.iter().find(|(n, s, _)| *n == native && *s == shape) {
+        return Ok(*a);
+    }
+    let deref = table[codegen::RtFn::Deref.index() as usize] as u64;
+    let code = codegen::adaptor(&proto.params, proto.ret.as_ref(), native as u64, deref)?;
+    let loaded = codegen::Loaded::new(&code, &|t: &RelocTarget| {
+        Err(codegen::CodegenError::Load(format!("{t:?} in an adaptor")))
+    })?;
+    let at = Box::leak(Box::new(loaded)).base();
+    made.push((native, shape, at));
+    Ok(at)
 }
 
 /// Whether a program imports a procedure only system state may use.

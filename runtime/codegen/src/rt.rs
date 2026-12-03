@@ -162,6 +162,10 @@ pub enum RtFn {
     /// `file_bind(env, file, handle)`: the declared file is the handle's
     /// until the current procedure returns.
     FileBind = 58,
+    /// `ptr_arg(env, out, lo, hi, len)`: the pointer `lo, hi` as a space
+    /// pointer; an argument pointer is resolved over `len` bytes (-1 to
+    /// its end), written to `out` (`ABI.md` §3.1).
+    PtrArg = 59,
 }
 
 /// The `db_io` code that asks for the last operation's feedback bits
@@ -212,7 +216,7 @@ pub fn dtaara_op_code(op: qir::DtaaraOp) -> i64 {
 }
 
 /// Every runtime function, in table order.
-pub const RT_FNS: [RtFn; 59] = [
+pub const RT_FNS: [RtFn; 60] = [
     RtFn::Raise,
     RtFn::Enter,
     RtFn::Leave,
@@ -272,6 +276,7 @@ pub const RT_FNS: [RtFn; 59] = [
     RtFn::AutoAlloc,
     RtFn::FileRef,
     RtFn::FileBind,
+    RtFn::PtrArg,
 ];
 
 impl RtFn {
@@ -350,6 +355,7 @@ impl RtFn {
             Self::AutoAlloc => "auto_alloc",
             Self::FileRef => "file_ref",
             Self::FileBind => "file_bind",
+            Self::PtrArg => "ptr_arg",
         }
     }
 
@@ -418,6 +424,7 @@ impl RtFn {
             Self::AutoAlloc => (2, Some(types::I64)),
             Self::FileRef => (1, Some(types::I32)),
             Self::FileBind => (2, None),
+            Self::PtrArg => (4, None),
         }
     }
 

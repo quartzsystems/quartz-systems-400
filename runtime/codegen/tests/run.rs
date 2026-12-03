@@ -289,14 +289,9 @@ extern "sysv64" fn twice(_env: *mut Env, _argc: i64, _opdesc: i64, n: i32) -> i3
     n * 2
 }
 
-/// Reads the descriptor list: the count, then entry `n`'s length.
-extern "sysv64" fn described(
-    _env: *mut Env,
-    _argc: i64,
-    opdesc: i64,
-    _s: *const u8,
-    n: i32,
-) -> i32 {
+/// Reads the descriptor list: the count, then entry `n`'s length. The
+/// string comes by reference, as a pointer (`ABI.md` §3).
+extern "sysv64" fn described(_env: *mut Env, _argc: i64, opdesc: i64, _s: u128, n: i32) -> i32 {
     let list = opdesc as *const u8;
     // SAFETY: generated code built the list in its frame with the layout
     // `codegen::abi` documents, for the two arguments of this call.

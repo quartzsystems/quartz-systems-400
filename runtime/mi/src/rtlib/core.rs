@@ -75,6 +75,8 @@ pub extern "sysv64" fn enter(env: *mut Env, code: i64, argc: i64, opdesc: i64) {
     let e = env_of(env);
     j.depth += 1;
     j.max_depth = j.max_depth.max(j.depth);
+    j.abi.depth = j.depth;
+    j.spaces.set_depth(j.depth);
     let code = code.cast_unsigned();
     let saved_ag = j.act.current;
     let saved_statics = e.statics;
@@ -147,6 +149,7 @@ pub extern "sysv64" fn leave(env: *mut Env) {
     j.abi.cur_region = region;
     j.abi.cur_stmt = stmt;
     j.depth = j.depth.saturating_sub(1);
+    j.abi.depth = j.depth;
     let depth = j.depth;
     j.spaces.leave(depth);
     while j.autos.last().is_some_and(|(d, _)| *d > depth) {
@@ -232,6 +235,15 @@ pub extern "sysv64" fn ptr_addr(env: *mut Env, out: i64, native: i64, len: i64, 
         frame != 0,
     );
     write_ptr(out, p);
+}
+
+/// `ptr_arg(env, out, lo, hi, len)`: the pointer as a space pointer, an
+/// argument pointer resolved over `len` bytes (-1: to its end).
+pub extern "sysv64" fn ptr_arg(env: *mut Env, out: i64, lo: i64, hi: i64, len: i64) {
+    let j = job(env);
+    let p = FatPtr::from_halves(lo.cast_unsigned(), hi.cast_unsigned());
+    let len = u64::try_from(len).ok();
+    write_ptr(out, j.spaces.resolve_arg(p, len));
 }
 
 /// `ptr_add(env, out, ptr, n)`.

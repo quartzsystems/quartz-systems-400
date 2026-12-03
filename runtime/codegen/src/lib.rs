@@ -11,6 +11,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod adaptor;
 mod error;
 mod lower;
 
@@ -19,6 +20,7 @@ pub mod load;
 pub mod output;
 pub mod rt;
 
+pub use adaptor::adaptor;
 pub use error::{CodegenError, Result};
 pub use load::{Loaded, Placed, Resolve};
 pub use lower::{compile, compile_debug, target};

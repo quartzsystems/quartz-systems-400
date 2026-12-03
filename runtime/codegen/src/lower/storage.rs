@@ -641,14 +641,18 @@ impl Lowerer<'_, '_> {
     fn ptr_inst(&mut self, p: &PtrInst) -> Result<()> {
         match p {
             PtrInst::Addr { dst, place } => {
-                let (a, ty) = match self.param_addr(place) {
-                    Some(x) => x,
-                    None => self.addr(place)?,
-                };
                 let out = self.ptr_slot();
-                let len = self.i64(i64::try_from(ty.size()).expect("size fits"));
-                let frame = self.i64(i64::from(self.in_frame(place)));
-                self.rt_call(RtFn::PtrAddr, &[out, a, len, frame]);
+                if let Some((ptr, ty)) = self.place_ptr(place, super::args::Purpose::Addr)? {
+                    // The owner's storage: its pointer, made a space pointer.
+                    let (lo, hi) = self.b.ins().isplit(ptr);
+                    let len = self.i64(i64::try_from(ty.size()).expect("size fits"));
+                    self.rt_call(RtFn::PtrArg, &[out, lo, hi, len]);
+                } else {
+                    let (a, ty) = self.addr(place)?;
+                    let len = self.i64(i64::try_from(ty.size()).expect("size fits"));
+                    let frame = self.i64(i64::from(self.in_frame(place)));
+                    self.rt_call(RtFn::PtrAddr, &[out, a, len, frame]);
+                }
                 let v = self.b.ins().load(types::I128, super::le(), out, 0);
                 self.b.def_var(self.vars[dst.0 as usize], v);
             }
@@ -764,7 +768,7 @@ impl Lowerer<'_, '_> {
     }
 
     /// A 16-byte aligned temporary for a pointer result.
-    fn ptr_slot(&mut self) -> Value {
+    pub(crate) fn ptr_slot(&mut self) -> Value {
         let slot =
             self.b
                 .create_sized_stack_slot(StackSlotData::new(StackSlotKind::ExplicitSlot, 16, 4));

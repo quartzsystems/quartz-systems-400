@@ -10,8 +10,9 @@ use crate::abi::StaticLayout;
 use crate::rt::RtFn;
 
 /// The code generator's version. A `*PGM` records it; a different
-/// release retranslates from the IR.
-pub const CODEGEN_VERSION: u32 = 1;
+/// release retranslates from the IR. Version 2 passes by-reference
+/// arguments as pointers (`ABI.md` §3, §3.3).
+pub const CODEGEN_VERSION: u32 = 2;
 
 /// What a relocation refers to.
 #[derive(Clone, Debug, PartialEq, Eq)]

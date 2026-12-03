@@ -29,6 +29,9 @@ pub enum PtrKind {
     System = 2,
     /// A procedure.
     Procedure = 3,
+    /// An argument pointer: storage a caller passed by reference, named
+    /// by its native address and its owner's depth (`ABI.md` §3.1).
+    Arg = 4,
 }
 
 impl PtrKind {
@@ -38,10 +41,18 @@ impl PtrKind {
             1 => Self::Space,
             2 => Self::System,
             3 => Self::Procedure,
+            4 => Self::Arg,
             _ => return None,
         })
     }
 }
+
+/// An argument pointer's flag: the owner's automatic storage.
+pub const ARG_FRAME: u8 = 1;
+
+/// The owner field of an argument pointer whose owner is deeper than it
+/// can say; taken as the depth that resolves it.
+pub const ARG_OWNER_DEEP: u16 = 0xFFFF;
 
 /// The 16 bytes of a pointer in storage: kind, flags, generation,
 /// space number, offset; little-endian fields.
@@ -124,6 +135,41 @@ impl FatPtr {
         PtrKind::from_byte(self.kind)
     }
 
+    /// An argument pointer to `len` bytes at a native address, owned by
+    /// the entry at `owner` (`ABI.md` §3.1); null for address 0. The
+    /// runtime makes these for the storage it passes generated code.
+    #[must_use]
+    pub fn arg(native: u64, len: u64, owner: u32, frame: bool) -> Self {
+        if native == 0 {
+            return Self::null();
+        }
+        #[allow(clippy::cast_possible_truncation)]
+        let end = native.wrapping_add(len) as u32;
+        Self {
+            kind: PtrKind::Arg as u8,
+            flags: if frame { ARG_FRAME } else { 0 },
+            generation: u16::try_from(owner).unwrap_or(ARG_OWNER_DEEP),
+            space: end,
+            offset: native,
+        }
+    }
+
+    /// The pointer as the `u128` an `i128` parameter is passed as.
+    #[must_use]
+    pub fn to_u128(self) -> u128 {
+        u128::from_le_bytes(self.to_bytes())
+    }
+
+    /// An argument pointer's native address, end, owner and frame flag.
+    fn arg_parts(self) -> (u64, u64, u16, bool) {
+        let native = self.offset;
+        let mut end = (native & !0xFFFF_FFFF) | u64::from(self.space);
+        if end < native {
+            end = end.wrapping_add(1 << 32);
+        }
+        (native, end, self.generation, self.flags & ARG_FRAME != 0)
+    }
+
     fn space(space: usize, generation: u16, offset: u64) -> Self {
         Self {
             kind: PtrKind::Space as u8,
@@ -187,9 +233,48 @@ pub struct Spaces {
     statics: Vec<(u64, u64)>,
     /// Static areas of system-state programs: the system domain.
     system: Vec<(u64, u64)>,
+    /// The call-stack depth now, which an argument pointer's owner
+    /// must not be deeper than.
+    depth: u32,
 }
 
 impl Spaces {
+    /// The call stack is now `depth` deep (`enter`).
+    pub fn set_depth(&mut self, depth: u32) {
+        self.depth = depth;
+    }
+
+    /// An argument pointer's owner as a depth: never 0 (a Rust caller at
+    /// command level owns what it passes until the first entry returns),
+    /// the running depth for one deeper than the pointer could say.
+    fn arg_owner(&self, owner: u16) -> u32 {
+        if owner == ARG_OWNER_DEEP {
+            self.depth.max(1)
+        } else {
+            u32::from(owner).max(1)
+        }
+    }
+
+    /// The pointer as a space pointer (`ptr_arg`): an argument pointer
+    /// over `len` bytes, or to its end when that is further, becomes a
+    /// pointer into a space its owner owns, which dies when the owner
+    /// returns; any other pointer is returned as it is. An owner deeper
+    /// than the running entry has returned: the space is dead.
+    pub fn resolve_arg(&mut self, p: FatPtr, len: Option<u64>) -> FatPtr {
+        if p.kind() != Some(PtrKind::Arg) {
+            return p;
+        }
+        let (native, end, owner, frame) = p.arg_parts();
+        let to_end = end.saturating_sub(native);
+        let len = len.map_or(to_end, |l| l.max(to_end)).max(1);
+        let owner = self.arg_owner(owner);
+        if owner > self.depth.max(1) {
+            self.spaces.push(Space::new(native, len, owner, false));
+            self.spaces.last_mut().expect("pushed").die();
+            return FatPtr::space(self.spaces.len() - 1, 1, 0);
+        }
+        self.addr(native, len, owner, frame)
+    }
     /// Record a static area, which pointers may address for ever.
     pub fn register_static(&mut self, base: u64, len: u64) {
         if !self.statics.contains(&(base, len)) {
@@ -316,17 +401,35 @@ impl Spaces {
         FatPtr::space(self.spaces.len() - 1, 1, 0)
     }
 
-    fn space_of(&self, p: FatPtr) -> Result<&Space, Cond> {
+    /// The space a pointer names. An argument pointer is the bytes from
+    /// its address to its end while its owner has not returned.
+    fn space_of(&self, p: FatPtr) -> Result<Space, Cond> {
         match p.kind() {
             Some(PtrKind::Null) => return Err(Cond::Mch3601),
             Some(PtrKind::Space) => {}
+            Some(PtrKind::Arg) => {
+                let (native, end, owner, frame) = p.arg_parts();
+                let owner = self.arg_owner(owner);
+                if owner > self.depth.max(1) {
+                    return Err(Cond::Mch3402);
+                }
+                return Ok(Space {
+                    base: 0,
+                    lo: native,
+                    hi: end.max(native + 1),
+                    generation: p.generation,
+                    live: true,
+                    owner_depth: owner,
+                    frame,
+                });
+            }
             _ => return Err(Cond::Mch3602),
         }
         let s = self.spaces.get(p.space as usize).ok_or(Cond::Mch3402)?;
         if !s.live || s.generation != p.generation {
             return Err(Cond::Mch3402);
         }
-        Ok(s)
+        Ok(s.clone())
     }
 
     /// The native address a pointer addresses.
@@ -377,8 +480,10 @@ impl Spaces {
         Ok(i64::try_from(d).expect("fits"))
     }
 
-    /// Kill the spaces owned by call-stack entries deeper than `depth`.
+    /// Kill the spaces owned by call-stack entries deeper than `depth`,
+    /// which the call stack is now.
     pub fn leave(&mut self, depth: u32) {
+        self.depth = depth;
         for s in &mut self.spaces {
             if s.live && s.owner_depth > depth {
                 s.die();

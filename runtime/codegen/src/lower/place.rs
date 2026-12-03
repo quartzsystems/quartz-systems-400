@@ -7,7 +7,7 @@
 use cranelift_codegen::ir::InstBuilder;
 use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::{Value, types};
-use qir::verify::place::resolve;
+use qir::verify::place::{Access, resolve};
 use qir::{Place, PlaceBase, Scope, StorageClass, Type, VarRef};
 
 use super::{Lowerer, le};
@@ -32,6 +32,12 @@ impl Lowerer<'_, '_> {
             let off = acc.offset as i64;
             a = self.b.ins().iadd_imm_s(a, off);
         }
+        let a = self.add_index(a, &acc);
+        Ok((a, acc.ty))
+    }
+
+    /// `a` plus an access's index terms, each bounds-checked.
+    pub(crate) fn add_index(&mut self, mut a: Value, acc: &Access) -> Value {
         for term in &acc.index {
             let reg_ty = self.p.reg_type(term.reg).expect("verified").clone();
             let raw = self.b.use_var(self.vars[term.reg.0 as usize]);
@@ -47,7 +53,7 @@ impl Lowerer<'_, '_> {
             let off = self.b.ins().imul(idx, stride);
             a = self.b.ins().iadd(a, off);
         }
-        Ok((a, acc.ty))
+        a
     }
 
     /// Whether a place lies in the procedure's own frame: an `auto`
@@ -91,25 +97,6 @@ impl Lowerer<'_, '_> {
         addr
     }
 
-    /// The address of a whole by-reference parameter, unchecked: zero
-    /// when it was omitted, so `addr` of it is a null pointer.
-    pub(crate) fn param_addr(&self, place: &Place) -> Option<(Value, Type)> {
-        let PlaceBase::Var(r) = &place.base else {
-            return None;
-        };
-        if !place.path.is_empty() || r.scope != Scope::Proc {
-            return None;
-        }
-        let v = self.m.var(*r, Some(self.p))?;
-        let StorageClass::Param(k) = v.class else {
-            return None;
-        };
-        if self.p.params[k as usize].by_value {
-            return None;
-        }
-        Some((self.param_vals[k as usize], v.ty.clone()))
-    }
-
     /// The address a whole based variable passed by reference stands
     /// for: zero when its pointer is null, as the pointer itself is
     /// what the callee gets; `None` for any other place.
@@ -146,7 +133,7 @@ impl Lowerer<'_, '_> {
         Ok(Some(self.b.block_params(merge)[0]))
     }
 
-    fn var_addr(&mut self, r: VarRef) -> Result<Value> {
+    pub(crate) fn var_addr(&mut self, r: VarRef) -> Result<Value> {
         let v = self.m.var(r, Some(self.p)).expect("verified");
         Ok(match (&r.scope, &v.class) {
             (_, StorageClass::Static | StorageClass::Const) => {

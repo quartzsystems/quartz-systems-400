@@ -7,6 +7,7 @@
 //! become addresses, and everything that can raise a machine condition
 //! calls the runtime and then polls the job's pending flag.
 
+mod args;
 mod call;
 mod inst;
 mod place;
@@ -334,7 +335,18 @@ pub(crate) struct Lowerer<'a, 'b> {
     /// The IR block being lowered, for back-edge polls.
     pub cur_block: usize,
     pub retbuf: Option<Value>,
+    /// Each parameter as the body uses it: a by-reference parameter's
+    /// native address (0 when omitted), a by-value parameter's value or
+    /// address.
     pub param_vals: Vec<Value>,
+    /// Each by-reference parameter's pointer, as it came in (an entry
+    /// procedure's made from `argv`), for passing it on and `addr`.
+    pub param_ptrs: Vec<Option<Value>>,
+    /// The low word of an argument pointer this entry owns, without the
+    /// frame flag and the end (`ABI.md` §3.1).
+    pub arg_lo: Value,
+    /// Where a prologue that fails before `enter` returns.
+    pre_fail: Option<Block>,
     pub unwind: Block,
     rt_refs: HashMap<RtFn, FuncRef>,
     local_refs: HashMap<u32, FuncRef>,
@@ -379,6 +391,9 @@ impl<'a, 'b> Lowerer<'a, 'b> {
             cur_block: 0,
             retbuf: None,
             param_vals: Vec::new(),
+            param_ptrs: Vec::new(),
+            arg_lo: zero,
+            pre_fail: None,
             unwind: Block::from_u32(0),
             rt_refs: HashMap::new(),
             local_refs: HashMap::new(),
@@ -419,6 +434,7 @@ impl<'a, 'b> Lowerer<'a, 'b> {
         }
         self.fill_dispatch_blocks();
         self.epilogue_unwind();
+        self.fill_pre_fail();
         self.b.seal_all_blocks();
         Ok(())
     }
@@ -433,6 +449,9 @@ impl<'a, 'b> Lowerer<'a, 'b> {
         self.env = params[0];
         self.argc = params[1];
         self.opdesc = params[2];
+        // The caller's depth; this entry's is one more once it enters.
+        let job = self.b.ins().load(types::I64, le(), self.env, abi::ENV_JOB);
+        let depth = self.b.ins().uload32(le(), job, abi::JOB_DEPTH);
         let mut at = abi::HIDDEN_PARAMS;
         if self.p.entry {
             // A parameter list: argv[k] when passed, else null.
@@ -452,14 +471,48 @@ impl<'a, 'b> Lowerer<'a, 'b> {
                 let zero = self.b.ins().iconst(types::I64, 0);
                 vals.push(self.b.ins().select(given, slot, zero));
             }
+            // A parameter list's storage belongs to the caller, its length
+            // the caller's business.
+            let caller = self.arg_word(depth);
+            let mut ptrs = Vec::with_capacity(vals.len());
+            let proc = self.p;
+            for (k, native) in vals.iter().enumerate() {
+                let param = &proc.params[k];
+                ptrs.push(
+                    (!param.by_value).then(|| {
+                        self.arg_ptr_or_null(*native, abi::argptr::UNKNOWN_EXTENT, caller)
+                    }),
+                );
+            }
             self.param_vals = vals;
+            self.param_ptrs = ptrs;
         } else {
             if !abi::returns_in_register(self.p.ret.as_ref()) {
                 self.retbuf = Some(params[at]);
                 at += 1;
             }
-            self.param_vals = params[at..].to_vec();
+            let raw = params[at..].to_vec();
+            let mut vals = Vec::with_capacity(raw.len());
+            let mut ptrs = Vec::with_capacity(raw.len());
+            let proc = self.p;
+            for (k, v) in raw.into_iter().enumerate() {
+                let param = &proc.params[k];
+                if !param.by_value {
+                    vals.push(self.arg_native(v));
+                    ptrs.push(Some(v));
+                } else if param.ty == Type::Ptr {
+                    vals.push(self.arg_to_space(v));
+                    ptrs.push(None);
+                } else {
+                    vals.push(v);
+                    ptrs.push(None);
+                }
+            }
+            self.param_vals = vals;
+            self.param_ptrs = ptrs;
         }
+        let own = self.b.ins().iadd_imm_s(depth, 1);
+        self.arg_lo = self.arg_word(own);
 
         // Storage for automatics and by-value parameters: stack slots,
         // and for the largest the runtime's (the native stack is small).
@@ -554,6 +607,11 @@ impl<'a, 'b> Lowerer<'a, 'b> {
         self.b.switch_to_block(self.unwind);
         let leave = self.rt_ref(RtFn::Leave);
         self.b.ins().call(leave, &[self.env]);
+        self.return_zeros();
+    }
+
+    /// Return zeros of the signature's types.
+    pub(crate) fn return_zeros(&mut self) {
         let rets: Vec<types::Type> = self
             .b
             .func

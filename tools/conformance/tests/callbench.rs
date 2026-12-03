@@ -38,6 +38,37 @@ OUT:
 }
 ";
 
+const BYREF: &str = "
+module REFBENCH
+static $acc: i64
+proc BUMPR($v: i64, $w: i64) {
+L0:
+  %v = load $v
+  %v = add %v, 1
+  store $v, %v
+  ret
+}
+proc REFBENCH() entry {
+  auto $i: i64
+  auto $j: i64
+L0:
+  %n = const.i64 1000000
+  br TEST
+TEST:
+  %i = load $i
+  %done = cmp.ge %i, %n
+  brif %done, OUT, BODY
+BODY:
+  callb BUMPR($i, $j)
+  br TEST
+OUT:
+  %i = load $i
+  store $acc, %i
+  dsply $acc
+  ret
+}
+";
+
 const DYNAMIC: &str = "
 module DYNBENCH
 static $acc: i64
@@ -93,10 +124,14 @@ fn run(text: &str) -> (Box<Job>, std::time::Duration) {
 fn callbench() {
     let (job, bound) = run(BOUND);
     assert_eq!(job.console, vec!["1000000"]);
+    let (job1, byref) = run(BYREF);
+    assert_eq!(job1.console, vec!["1000000"]);
     let (job2, dynamic) = run(DYNAMIC);
     assert_eq!(job2.console, vec!["done"]);
     let per_bound = bound.as_nanos() / 1_000_000;
+    let per_ref = byref.as_nanos() / 1_000_000;
     let per_dyn = dynamic.as_nanos() / 100_000;
     println!("callbench: 1e6 bound calls in {bound:?} ({per_bound} ns each)");
+    println!("callbench: 1e6 by-reference calls in {byref:?} ({per_ref} ns each)");
     println!("callbench: 1e5 dynamic calls in {dynamic:?} ({per_dyn} ns each)");
 }

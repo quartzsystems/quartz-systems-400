@@ -195,17 +195,21 @@ impl Lowerer<'_, '_> {
         for (k, param) in params.iter().enumerate() {
             let v = match args.get(k) {
                 None | Some(Arg::Omit) => {
-                    if param.by_value && param.ty.is_register() {
+                    if !param.by_value {
+                        self.zero(types::I128)
+                    } else if param.ty.is_register() {
                         self.zero(abi::reg_type(&param.ty))
                     } else {
                         self.b.ins().iconst(types::I64, 0)
                     }
                 }
                 Some(Arg::Value(op)) => {
-                    if param.by_value && param.ty.is_register() {
+                    if !param.by_value {
+                        self.arg_pointer(op, param)?
+                    } else if param.ty.is_register() {
                         self.value(op, &param.ty)?
                     } else {
-                        self.arg_address(op, param)?
+                        self.arg_address(op, param)?.0
                     }
                 }
             };
@@ -280,7 +284,7 @@ impl Lowerer<'_, '_> {
                 None | Some(Arg::Omit) => self.b.ins().iconst(types::I64, 0),
                 Some(Arg::Value(op)) => {
                     if let Some(p) = params.get(k) {
-                        self.arg_address(op, p)?
+                        self.arg_address(op, p)?.0
                     } else {
                         // An untyped program call: each argument as its own type.
                         self.sop(op, None)?.0
@@ -296,15 +300,22 @@ impl Lowerer<'_, '_> {
         Ok((argc, argv))
     }
 
-    /// The address passed for a by-reference argument: the place, or a
-    /// temporary holding a literal or a spilled register.
-    fn arg_address(&mut self, op: &Operand, param: &Param) -> Result<Value> {
+    /// The address passed for a program call's argument or a by-value
+    /// storage argument: the place, or a temporary holding a literal or
+    /// a spilled register; with its size.
+    pub(crate) fn arg_address(&mut self, op: &Operand, param: &Param) -> Result<(Value, u64)> {
         match op {
-            Operand::Place(p) if !param.by_value => match self.based_arg_addr(p)? {
-                Some(a) => Ok(a),
-                None => Ok(self.addr(p)?.0),
-            },
-            Operand::Place(p) => Ok(self.addr(p)?.0),
+            Operand::Place(p) if !param.by_value => {
+                if let Some(a) = self.based_arg_addr(p)? {
+                    return Ok((a, param.ty.size()));
+                }
+                let (a, ty) = self.addr(p)?;
+                Ok((a, ty.size()))
+            }
+            Operand::Place(p) => {
+                let (a, ty) = self.addr(p)?;
+                Ok((a, ty.size()))
+            }
             Operand::Const(c) => {
                 let ty = match (c, &param.ty) {
                     (Const::Str(s), Type::Char(_)) if param.varsize => {
@@ -312,19 +323,23 @@ impl Lowerer<'_, '_> {
                     }
                     (_, Type::Char(1)) if param.name.is_empty() => {
                         // An untyped program call: the literal's own type.
+                        let size = operand_type(self.m, self.p, op, None)
+                            .map_err(|e| self.unsupported(e))?
+                            .size();
                         let (a, _) = self.sop(op, None)?;
-                        return Ok(a);
+                        return Ok((a, size));
                     }
                     _ => param.ty.clone(),
                 };
                 let bytes = qir::inst::literal::encode(&ty, c).map_err(|e| self.unsupported(e))?;
                 let t = self.temp(bytes.len() as u64);
                 self.store_bytes(t, &bytes);
-                Ok(t)
+                Ok((t, bytes.len() as u64))
             }
-            Operand::Reg(_) => {
+            Operand::Reg(r) => {
+                let size = self.p.reg_type(*r).expect("typed").size();
                 let (a, _) = self.sop(op, None)?;
-                Ok(a)
+                Ok((a, size))
             }
         }
     }

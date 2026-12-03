@@ -43,6 +43,11 @@ pub struct Job {
     /// The statement the running code is at (`debug.stmt`), for the
     /// call stack display and the inquiry text.
     pub cur_stmt: u32,
+    /// The call-stack depth, kept by `enter` and `leave`; a prologue
+    /// reads it to name the owner of its argument pointers.
+    pub depth: u32,
+    /// Reserved.
+    pub reserved: u32,
 }
 
 /// Offset of `Env::statics`.
@@ -57,6 +62,34 @@ pub const JOB_PENDING: i32 = 0;
 pub const JOB_REGION: i32 = 8;
 /// Offset of `Job::cur_stmt`.
 pub const JOB_STMT: i32 = 12;
+/// Offset of `Job::depth`.
+pub const JOB_DEPTH: i32 = 16;
+
+/// Argument pointers (`ABI.md` §3.1): what a caller passes for its own
+/// storage by reference, built inline from the native address.
+pub mod argptr {
+    /// The kind byte of an argument pointer.
+    pub const KIND: i64 = 4;
+    /// Flag: the storage is the owner's automatic storage.
+    pub const FRAME: i64 = 0x100;
+    /// Shift of the owner's depth in the low word.
+    pub const OWNER_SHIFT: i64 = 16;
+    /// The owner field's largest value: an owner at least this deep.
+    pub const OWNER_MAX: u32 = 0xFFFF;
+    /// Shift of the end address's low 32 bits in the low word.
+    pub const END_SHIFT: i64 = 32;
+    /// The bytes an argument pointer covers when its storage's length
+    /// is the caller's business (a program's parameters, a Rust
+    /// caller's buffers): a space's largest size.
+    pub const UNKNOWN_EXTENT: u64 = 16 << 20;
+}
+
+/// Whether a parameter list has a by-reference parameter, the only kind
+/// whose passing differs between code generator versions 1 and 2.
+#[must_use]
+pub fn has_by_ref(params: &[Param]) -> bool {
+    params.iter().any(|p| !p.by_value)
+}
 
 /// A byte size as a host size.
 #[must_use]
@@ -183,13 +216,24 @@ pub fn returns_in_register(ret: Option<&Type>) -> bool {
 }
 
 /// The signature of a procedure with these parameters and return type.
-/// By-reference parameters and by-value storage types are `i64`
-/// addresses; by-value register types travel as themselves. A program
-/// entry procedure instead takes `argv`, the address of an array of
-/// `argc` parameter addresses, so a dynamic call reaches every program
-/// the same way.
+/// By-reference parameters are 16-byte pointers (`i128`), by-value
+/// storage types `i64` addresses; by-value register types travel as
+/// themselves. A program entry procedure instead takes `argv`, the
+/// address of an array of `argc` parameter addresses, so a dynamic call
+/// reaches every program the same way.
 #[must_use]
 pub fn signature(params: &[Param], ret: Option<&Type>, entry: bool) -> Signature {
+    signature_as(params, ret, entry, false)
+}
+
+/// The signature of a native procedure (`ABI.md` §3.2): code generator
+/// version 1's, by-reference parameters as `i64` native addresses.
+#[must_use]
+pub fn native_signature(params: &[Param], ret: Option<&Type>) -> Signature {
+    signature_as(params, ret, false, true)
+}
+
+fn signature_as(params: &[Param], ret: Option<&Type>, entry: bool, native: bool) -> Signature {
     let mut s = Signature::new(CallConv::SystemV);
     let i64p = AbiParam::new(types::I64);
     s.params.push(i64p); // env
@@ -205,8 +249,10 @@ pub fn signature(params: &[Param], ret: Option<&Type>, entry: bool) -> Signature
     for p in params {
         if p.by_value && p.ty.is_register() {
             s.params.push(AbiParam::new(reg_type(&p.ty)));
-        } else {
+        } else if p.by_value || native {
             s.params.push(i64p);
+        } else {
+            s.params.push(AbiParam::new(types::I128));
         }
     }
     if let Some(r) = ret

@@ -413,7 +413,9 @@ fn format_value(v: &DbgVar, t: &Type, bytes: &[u8]) -> String {
             let p = FatPtr::from_bytes(&bytes.try_into().unwrap_or([0; 16]));
             match p.kind() {
                 Some(PtrKind::Null) | None => "SPP:*NULL".into(),
-                Some(PtrKind::Space) => format!("SPP:{:08X}{:08X}", p.space, p.offset),
+                Some(PtrKind::Space | PtrKind::Arg) => {
+                    format!("SPP:{:08X}{:08X}", p.space, p.offset)
+                }
                 Some(PtrKind::System) => format!("SYP:{:016X}", p.offset),
                 Some(PtrKind::Procedure) => format!("PRP:{:016X}", p.offset),
             }
