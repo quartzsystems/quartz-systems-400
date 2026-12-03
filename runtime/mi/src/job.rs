@@ -96,6 +96,25 @@ pub struct FileState {
     /// The last operation's feedback bits (`dbfb`): 1 end of file, 2
     /// found, 4 equal.
     pub fb: i32,
+    /// What the INFDS's I/O feedback counts.
+    pub counts: IoCounts,
+}
+
+/// An open file's I/O counts and last operation, for the INFDS.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct IoCounts {
+    /// Records written.
+    pub writes: u32,
+    /// Records read.
+    pub reads: u32,
+    /// Updates, deletes and the other operations.
+    pub others: u32,
+    /// The data management code of the last operation.
+    pub op: u8,
+    /// Records the file holds locked.
+    pub locked: u16,
+    /// Whether the file is open for update (its reads lock).
+    pub update: bool,
 }
 
 /// A job's identity: `QSVCJOB QSYS 000001` for the service job.
@@ -213,6 +232,12 @@ pub struct Job {
     pub function_calls: Option<FunctionCaller>,
     /// Open files by activation, module and file index.
     pub files: HashMap<FileKey, FileState>,
+    /// Each RPG module's program status data structure, by its static
+    /// storage: where a file error is noted.
+    pub psds: HashMap<u64, (u64, usize)>,
+    /// The job's date format and separators (`DATFMT`, `DATSEP`,
+    /// `TIMSEP`), for RPG's `*JOBRUN`.
+    pub formats: ccsid::nls::Formats,
     /// Files passed to procedures: what each handle names.
     pub file_handles: Vec<(FileKey, qir::FileRef)>,
     /// Declared files bound to a caller's (file parameters): the depth
@@ -318,6 +343,8 @@ impl Job {
             stmf: None,
             function_calls: None,
             files: HashMap::new(),
+            psds: HashMap::new(),
+            formats: ccsid::nls::Formats::default(),
             file_handles: Vec::new(),
             file_binds: Vec::new(),
             debug: None,

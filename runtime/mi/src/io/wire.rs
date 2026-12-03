@@ -103,7 +103,12 @@ wire_struct!(FileInfo {
     member,
     format,
     rec_len,
-    wait_ms
+    wait_ms,
+    records,
+    key_len,
+    key_fields,
+    access,
+    source
 });
 wire_struct!(TriggerCall {
     trigger,

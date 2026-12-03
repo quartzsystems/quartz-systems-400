@@ -177,7 +177,7 @@ fn write_infds(
     put(buf, at::STATUS.0, &zoned5(r.status));
     text(buf, at::OPCODE, opcode);
     text(buf, at::ROUTINE, "*INIT");
-    text(buf, at::STMT, &stmt.to_string());
+    text(buf, at::STMT, &format!("{stmt:08}"));
     let format = if r.format.is_empty() {
         &info.format
     } else {
@@ -200,12 +200,123 @@ fn write_infds(
         &r.member
     };
     text(buf, at::MEMBER, member);
+    if !info.access.is_empty() {
+        db_open_feedback(buf, info);
+    }
+    // The I/O feedback is the operations' own: an open or a close
+    // leaves it.
+    if matches!(opcode, "OPEN" | "CLOSE" | "OPEN F" | "CLOSEF") {
+        return;
+    }
     put(
         buf,
         at::RRN.0,
         &u32::try_from(r.rrn).unwrap_or(u32::MAX).to_be_bytes(),
     );
     put(buf, at::KEY.0, &r.key);
+}
+
+/// A database file's open feedback.
+fn db_open_feedback(buf: &mut [u8], info: &FileInfo) {
+    use crate::io::infds as at;
+    let be16 = |n: u16| n.to_be_bytes();
+    put(
+        buf,
+        at::ODP_TYPE.0,
+        &ccsid::to_ebcdic("DB").unwrap_or_default(),
+    );
+    put(buf, at::SPOOL_FILE.0, &[0; 10]);
+    put(buf, at::SPOOL_NUM.0, &[0; 2]);
+    put(buf, at::KEYLEN.0, &be16(info.key_len));
+    put(buf, at::FILE_TYPE.0, &be16(21));
+    put(
+        buf,
+        at::RECORDS.0,
+        &u32::try_from(info.records)
+            .unwrap_or(u32::MAX)
+            .to_be_bytes(),
+    );
+    put_text(buf, at::ACCESS.0, at::ACCESS.1, &info.access);
+    put_text(
+        buf,
+        at::DUPKEY.0,
+        1,
+        if info.access == "KU" { "U" } else { "D" },
+    );
+    put_text(buf, at::SOURCE.0, 1, if info.source { "Y" } else { "N" });
+    put(buf, at::BLOCKED.0, &be16(1));
+    put(buf, at::OPEN_COUNT.0, &be16(1));
+    put(buf, at::BASED_MBRS.0, &be16(1));
+    put(buf, at::NUM_DEVS.0, &be16(1));
+    put_text(buf, at::DEV_NAME.0, at::DEV_NAME.1, "DATABASE");
+}
+
+/// A database operation's I/O and database feedback.
+fn db_io_feedback(addr: u64, len: usize, info: &FileInfo, r: &IoResult, c: crate::job::IoCounts) {
+    use crate::io::infds as at;
+    if addr == 0 || len == 0 || info.access.is_empty() {
+        return;
+    }
+    let buf = bytes(addr.cast_signed(), len);
+    let be16 = |n: u16| n.to_be_bytes();
+    let be32 = |n: u32| n.to_be_bytes();
+    put(buf, at::IO_OFFSET.0, &be16(144));
+    put(buf, at::WRITES.0, &be32(c.writes));
+    put(buf, at::READS.0, &be32(c.reads));
+    put(buf, at::WRITE_READS.0, &be32(0));
+    put(buf, at::OTHERS.0, &be32(c.others));
+    put(buf, at::CUR_OP.0, &[c.op]);
+    let format = if r.format.is_empty() {
+        &info.format
+    } else {
+        &r.format
+    };
+    put_text(buf, at::IO_FORMAT.0, at::IO_FORMAT.1, format);
+    put(buf, at::IO_LEN.0, &be32(info.rec_len));
+    put(buf, at::DB_SIZE.0, &be32(38));
+    put(buf, at::LOCKED.0, &be16(c.locked));
+    put(buf, at::NUM_KEYS.0, &be16(info.key_fields));
+    put(buf, at::DB_KEYLEN.0, &be16(info.key_len));
+    put(buf, at::MBR_NUM.0, &be16(1));
+}
+
+/// The file feedback's operation: five letters and `F` (by file) or
+/// `R` (by record format).
+fn opcode6(name: &str, by_format: bool) -> String {
+    let five: String = name.chars().take(5).collect();
+    format!("{five:<5}{}", if by_format { 'R' } else { 'F' })
+}
+
+/// Count a database operation for the INFDS.
+fn count(c: &mut crate::job::IoCounts, op: IoOp, r: &IoResult, nolock: bool) {
+    let failed = r.status >= 1000;
+    c.op = match op {
+        IoOp::Read => 0x01,
+        IoOp::ReadP => 0x02,
+        IoOp::Chain | IoOp::SetLL | IoOp::SetGT => 0x03,
+        IoOp::Write => 0x05,
+        IoOp::Update => 0x07,
+        IoOp::Delete => 0x08,
+        IoOp::ReadE => 0x0D,
+        IoOp::ReadPE => 0x0E,
+        IoOp::Unlock | IoOp::Feod => c.op,
+    };
+    if failed {
+        return;
+    }
+    match op {
+        IoOp::Read | IoOp::ReadP | IoOp::ReadE | IoOp::ReadPE => c.reads += 1,
+        IoOp::Chain if r.found => c.reads += 1,
+        IoOp::Write => c.writes += 1,
+        IoOp::Update | IoOp::Delete => c.others += 1,
+        _ => {}
+    }
+    // A record read for update stays locked until the next operation.
+    let read = matches!(
+        op,
+        IoOp::Read | IoOp::ReadP | IoOp::ReadE | IoOp::ReadPE | IoOp::Chain
+    );
+    c.locked = u16::from(read && c.update && !nolock && r.record.is_some() && !r.eof);
 }
 
 /// The running entry's activation group.
@@ -258,6 +369,7 @@ fn open_printer(j: &mut Job, key: FileKey, fr: &qir::FileRef, infds: u64, infds_
                     printer: Some(Box::new(PrinterState::new(o))),
                     display: false,
                     fb: 0,
+                    counts: crate::job::IoCounts::default(),
                 },
             );
             0
@@ -306,6 +418,7 @@ fn open_handler(
                     printer: None,
                     display: false,
                     fb: 0,
+                    counts: crate::job::IoCounts::default(),
                 },
             );
             j.oa_files.insert(key, oa);
@@ -394,6 +507,7 @@ fn open_display(
                     printer: None,
                     display: true,
                     fb: 0,
+                    counts: crate::job::IoCounts::default(),
                 },
             );
             0
@@ -480,7 +594,7 @@ pub extern "sysv64" fn db_open(env: *mut Env, file: i64, infds: i64, infds_desc:
                 &info,
                 &r,
                 true,
-                "OPEN",
+                "OPEN F",
                 j.abi.cur_stmt,
             );
             j.files.insert(
@@ -493,6 +607,10 @@ pub extern "sysv64" fn db_open(env: *mut Env, file: i64, infds: i64, infds_desc:
                     printer: None,
                     display: false,
                     fb: 0,
+                    counts: crate::job::IoCounts {
+                        update: matches!(fr.usage, qir::FileUsage::Update | qir::FileUsage::All),
+                        ..crate::job::IoCounts::default()
+                    },
                 },
             );
             0
@@ -517,6 +635,7 @@ pub extern "sysv64" fn db_open(env: *mut Env, file: i64, infds: i64, infds_desc:
                 "OPEN",
                 j.abi.cur_stmt,
             );
+            note_psds(env, &fr.file, i32::from(f.status), "OPEN F");
             // RPG takes the status (01216, 01217); CL the escape.
             if module_lang(env) != qir::Lang::Rpgle {
                 escape(job(env), &f);
@@ -568,7 +687,11 @@ pub extern "sysv64" fn db_close(env: *mut Env, file: i64) -> i32 {
         &state.info,
         &r,
         false,
-        "CLOSE",
+        if state.info.access.is_empty() {
+            "CLOSE"
+        } else {
+            "CLOSEF"
+        },
         j.abi.cur_stmt,
     );
     i32::from(r.status)
@@ -604,6 +727,9 @@ pub extern "sysv64" fn db_io(
     };
     let j = job(env);
     let Some(state) = j.files.get(&fkey) else {
+        if let Some((_, fr)) = file_of(env, file) {
+            note_psds(env, &fr.file, CLOSED, &opcode6(op.name(), fmt != 0));
+        }
         return CLOSED;
     };
     let (handle, infds, infds_len, info) = (
@@ -690,11 +816,32 @@ pub extern "sysv64" fn db_io(
             }
         }
     }
-    if let Some(info) = &info {
-        write_infds(infds, infds_len, info, &r, true, op.name(), j.abi.cur_stmt);
-    }
-    if let Some(st) = j.files.get_mut(&fkey) {
+    let counts = j.files.get_mut(&fkey).map(|st| {
         st.fb = i32::from(r.eof) | i32::from(r.found) << 1 | i32::from(r.equal) << 2;
+        count(&mut st.counts, op, &r, nolock != 0);
+        st.counts
+    });
+    if let Some(info) = &info {
+        let name = if info.access.is_empty() {
+            op.name().to_string()
+        } else {
+            opcode6(op.name(), format.is_some())
+        };
+        write_infds(infds, infds_len, info, &r, true, &name, j.abi.cur_stmt);
+        if let Some(c) = counts {
+            db_io_feedback(infds, infds_len, info, &r, c);
+        }
+    }
+    if r.status >= 1000
+        && let Some(st) = job(env).files.get(&fkey)
+    {
+        let f = st.info.file.clone();
+        note_psds(
+            env,
+            &f,
+            i32::from(r.status),
+            &opcode6(op.name(), format.is_some()),
+        );
     }
     i32::from(r.status)
 }
@@ -1368,5 +1515,24 @@ pub extern "sysv64" fn rslvsp(env: *mut Env, out: i64, obj_type: i64, name: i64,
             bytes(out, 16).copy_from_slice(&FatPtr::null().to_bytes());
             raise_on(j, Cond::Mch3401);
         }
+    }
+}
+
+/// Note a failed file operation in the running module's PSDS.
+fn note_psds(env: *mut Env, file: &str, status: i32, opcode: &str) {
+    if status < 1000 {
+        return;
+    }
+    let j = job(env);
+    let statics = env_of(env).statics as u64;
+    if let Some(&(addr, len)) = j.psds.get(&statics) {
+        let stmt = j.abi.cur_stmt;
+        crate::io::psds::note(
+            bytes(addr.cast_signed(), len),
+            file,
+            u16::try_from(status).unwrap_or(9999),
+            opcode,
+            stmt,
+        );
     }
 }

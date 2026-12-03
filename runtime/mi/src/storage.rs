@@ -19,3 +19,9 @@ pub fn view(addr: u64, len: usize) -> &'static mut [u8] {
 pub fn job_of(env: *mut codegen::abi::Env) -> &'static mut crate::job::Job {
     crate::rtlib::mem::job(env)
 }
+
+/// The static storage of the module an environment record runs.
+#[must_use]
+pub fn statics_of(env: *mut codegen::abi::Env) -> u64 {
+    crate::rtlib::mem::env(env).statics as u64
+}

@@ -1412,7 +1412,12 @@ impl Odp {
         match arg {
             KeyArg::Start | KeyArg::LoVal => {
                 self.pos = Pos::Start;
-                self.fb.found = self.peek(txn, true)?.is_some();
+                let next = self.peek(txn, true)?;
+                self.fb.found = next.is_some();
+                // The feedback's RRN is the record positioned before.
+                if let Some((k, _)) = next {
+                    self.fb.rrn = k.rrn;
+                }
             }
             KeyArg::End | KeyArg::HiVal => {
                 // Nothing lies at or after the end: not found, as the

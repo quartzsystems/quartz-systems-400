@@ -279,10 +279,14 @@ L0:
     assert_eq!(ccsid::decode_trimmed(&infds[0..8]), "CUST");
     assert_eq!(ccsid::decode_trimmed(&infds[8..9]), "0", "closed");
     assert_eq!(ccsid::decode_trimmed(&infds[10..15]), "00000");
-    assert_eq!(ccsid::decode_trimmed(&infds[15..21]), "CLOSE");
+    assert_eq!(
+        ccsid::decode_trimmed(&infds[15..21]),
+        "CLOSEF",
+        "a database file's CLOSE"
+    );
     assert_eq!(
         ccsid::decode_trimmed(&infds[29..37]),
-        "11",
+        "00000011",
         "the statement of the close"
     );
     assert_eq!(ccsid::decode_trimmed(&infds[37..45]), "CUSREC");

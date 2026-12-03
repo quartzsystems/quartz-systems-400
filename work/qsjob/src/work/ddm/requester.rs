@@ -183,6 +183,7 @@ impl<I: IoSource> DdmIo<I> {
             format,
             rec_len: u32::from(rf.feedback.reclen),
             wait_ms: 0,
+            ..FileInfo::default()
         };
         self.remote.insert(
             h,

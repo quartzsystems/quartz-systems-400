@@ -376,8 +376,51 @@ impl IoSource for StoreIo {
         }
         let id = odp.borrow().file;
         let desc = db::file::describe(&mut txn, id).map_err(|e| fail_of(&e))?;
+        // The member's records at open, for the open feedback.
+        let member_name = odp.borrow().fb.member;
+        let records = desc
+            .members
+            .iter()
+            .find(|m| m.name == member_name)
+            .and_then(|m| db::member::Core::load(&mut txn, m.object).ok())
+            .map_or(0, |c| {
+                if desc.attr.kind == db::file::FileKind::Logical {
+                    c.attr.path_entries
+                } else {
+                    c.attr.record_count
+                }
+            });
         txn.commit().map_err(|e| fail_of(&DbError::Store(e)))?;
+        let first = desc.formats.first();
+        let keyed = spec.keyed && first.is_some_and(|f| !f.format.keys.is_empty());
         let info = FileInfo {
+            records,
+            // The key fields' bytes in the record, not the encoded key's.
+            key_len: if keyed {
+                first.map_or(0, |f| {
+                    let n: u32 = f
+                        .format
+                        .keys
+                        .iter()
+                        .map(|k| f.format.fields[k.field].byte_len)
+                        .sum();
+                    u16::try_from(n).unwrap_or(u16::MAX)
+                })
+            } else {
+                0
+            },
+            key_fields: if keyed {
+                first.map_or(0, |f| u16::try_from(f.format.keys.len()).unwrap_or(0))
+            } else {
+                0
+            },
+            access: match (keyed, first.is_some_and(|f| f.unique.is_some())) {
+                (false, _) => "AR",
+                (true, true) => "KU",
+                (true, false) => "KF",
+            }
+            .to_string(),
+            source: desc.attr.kind == db::file::FileKind::Source,
             file: desc.name().to_string(),
             lib: desc.library_name.to_string(),
             member: odp.borrow().fb.member.to_string(),

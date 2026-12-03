@@ -253,7 +253,14 @@ impl Console {
                 self.host.attrs_changed();
                 self.refresh_libl();
             }
-            "CHGJOB" => self.host.attrs_changed(),
+            "CHGJOB" => {
+                self.host.attrs_changed();
+                // RPG's *JOBRUN reads the job's formats.
+                let f = self.host.attrs().formats();
+                if let Some(j) = self.job.as_mut() {
+                    j.formats = f;
+                }
+            }
             "UPDPGM" | "CRTPGM" | "CRTSRVPGM" | "CRTBNDCL" | "CRTCLPGM" | "CRTBNDRPG"
             | "CRTSQLRPGI" | "DLTPGM" => {
                 // A changed program is loaded afresh at its next call.
@@ -327,6 +334,8 @@ pub fn build_job(host: &Host) -> (Box<Job>, Rc<RefCell<RemoteProvider>>) {
     job.ident.name.clone_from(&host.start.name);
     job.ident.user.clone_from(&host.start.user);
     job.ident.number = format!("{:06}", host.start.number);
+    job.formats = host.attrs().formats();
+    job.ident.system = crate::display::dds::system_name(host);
     job.data = Some(Box::new(s.data));
     job.io = Some(Box::new(crate::work::ddm::requester::DdmIo::new(
         s.io,

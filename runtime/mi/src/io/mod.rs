@@ -12,6 +12,7 @@ use std::collections::{HashMap, VecDeque};
 pub mod display;
 pub mod infds;
 pub mod oa;
+pub mod psds;
 pub mod spool;
 pub mod stmf;
 pub mod store;
@@ -319,6 +320,17 @@ pub struct FileInfo {
     /// How long to wait for a locked record, milliseconds: 0 for
     /// `*IMMED`, -1 for `*NOMAX`.
     pub wait_ms: i64,
+    /// Records in the member when it was opened.
+    pub records: u64,
+    /// The access path's key length in bytes, 0 for none.
+    pub key_len: u16,
+    /// Its key fields.
+    pub key_fields: u16,
+    /// A database file's access type (`AR` arrival, `KU` keyed unique,
+    /// `KF` keyed); empty for other files.
+    pub access: String,
+    /// Whether the file is a source file.
+    pub source: bool,
 }
 
 /// Where files are opened and records read and written.

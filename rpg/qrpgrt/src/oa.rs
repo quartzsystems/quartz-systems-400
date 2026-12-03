@@ -630,6 +630,7 @@ impl OpenAccess for Handler {
                 .unwrap_or_default(),
             rec_len: u32::try_from(self.desc.reclen).unwrap_or(0),
             wait_ms: 0,
+            ..FileInfo::default()
         })
     }
 
