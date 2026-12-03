@@ -16,6 +16,7 @@
 )]
 
 pub mod arrays;
+pub mod ccsidcvt;
 pub mod ctl;
 pub mod cvt;
 pub mod datagen;
@@ -43,6 +44,7 @@ pub mod xml;
 pub fn procedures() -> Vec<(&'static str, usize)> {
     vec![
         ("_QRNX_CHARNUM", natives::charnum as *const () as usize),
+        ("_QRNX_CCSIDCVT", ccsidcvt::ccsidcvt as *const () as usize),
         ("_QRNX_DTADD", dtnat::add as *const () as usize),
         ("_QRNX_DTCMP", dtnat::cmp as *const () as usize),
         ("_QRNX_DTCVT", dtnat::cvt as *const () as usize),

@@ -16,6 +16,31 @@ fn job(env: *mut Env) -> &'static mut mi::Job {
     mi::storage::job_of(env)
 }
 
+/// Parse RPG numeric text as the conversion built-in functions do:
+/// blanks are a number only with `EXPROPTS(*ALWBLANKNUM)`; under
+/// `EXPROPTS(*USEDECEDIT)` the other of `.` and `,` is a thousands
+/// separator, dropped.
+#[must_use]
+pub fn parse_bif(text: &str, point: char, blank_ok: bool, usedecedit: bool) -> Option<Decimal> {
+    if text.trim().is_empty() && !blank_ok {
+        return None;
+    }
+    if usedecedit {
+        let sep = if point == ',' { '.' } else { ',' };
+        let t: String = text.chars().filter(|&c| c != sep).collect();
+        return parse_only(&t, point);
+    }
+    parse(text, point)
+}
+
+/// Text with exactly one kind of decimal point.
+fn parse_only(text: &str, point: char) -> Option<Decimal> {
+    if point != '.' && text.contains('.') {
+        return None;
+    }
+    parse(text, point)
+}
+
 /// Parse RPG numeric text; `None` when it is not a number.
 #[must_use]
 pub fn parse(text: &str, point: char) -> Option<Decimal> {
@@ -84,7 +109,8 @@ pub fn write(addr: u64, d: &Desc, v: &Decimal, r: Rounding) -> bool {
 }
 
 /// `_QRNX_CHARTONUM(dst, dd, src, sd, flags)`: the decimal point in
-/// the low byte of `flags`, half-adjust in bit 8.
+/// the low byte of `flags`, half-adjust in bit 8, `*ALWBLANKNUM` in bit 9,
+/// `*USEDECEDIT` in bit 10.
 pub extern "sysv64" fn char_to_num(
     env: *mut Env,
     _argc: i64,
@@ -108,7 +134,7 @@ pub extern "sysv64" fn char_to_num(
         Rounding::Truncate
     };
     let j = job(env);
-    let Some(v) = parse(&text, point) else {
+    let Some(v) = parse_bif(&text, point, flags & 0x200 != 0, flags & 0x400 != 0) else {
         let _ = j.send_message(
             "RNX0105",
             "QRNXMSG",
@@ -146,5 +172,10 @@ mod tests {
         assert_eq!(p("1 2"), None);
         assert_eq!(p("."), None);
         assert_eq!(p("   "), Some("0".into()));
+        let b = |s, blank, ude| parse_bif(s, ',', blank, ude).map(|d| d.to_string());
+        assert_eq!(b(" ", false, false), None);
+        assert_eq!(b(" ", true, false), Some("0".into()));
+        assert_eq!(b("1,25", false, true), Some("1.25".into()));
+        assert_eq!(b("1.25", false, true), Some("125".into()));
     }
 }
