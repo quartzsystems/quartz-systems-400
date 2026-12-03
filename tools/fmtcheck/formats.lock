@@ -179,6 +179,11 @@ frozen_at = "V1R1M0"
 version = "2"
 hash = "3d66a3f27f03eeb56ff37b5de66849871bd3c352ee73e3e512b8db00a4038be7"
 
+[format.snmpcfg]
+frozen_at = "V1R2M0"
+version = "1"
+hash = "892db77b646fb2ac503d4ad1e6a6a88bb12baa6f038264595187bcc73e0eb0c9"
+
 [format.spool]
 frozen_at = "V1R1M0"
 version = "2"

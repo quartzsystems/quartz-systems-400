@@ -64,9 +64,12 @@ The crate's protocol core is neutral: nothing of QS/400 in it but
   `msgFlags` not one byte, privacy without authentication, or the
   privacy flag and the data's form disagreeing `snmpInvalidMsgs`; a
   security model other than USM (3) `snmpUnknownSecurityModels`.
-- A message larger than `CHGSNMPA BLKSIZE` (7.5; 484 is the floor RFC
-  3417 sets) answers `tooBig` (v1) or is cut as RFC 3416 §4.2.3 says for
-  GetBulk (the agent's part).
+- A response larger than the agent's maximum message size (RFC 3417's
+  484 at least; the request's `msgMaxSize` under v3) answers `tooBig` or
+  is cut as RFC 3416 §4.2.3 says for GetBulk (the agent's part).
+  (`CHGSNMPA BLKSIZE` is not a message size: its elements are *Storage
+  pool* and *Disk unit*, the allocation units the host resources' storage
+  table reports, §3.1.)
 
 ### 2.2 USM
 
@@ -117,8 +120,11 @@ The crate's protocol core is neutral: nothing of QS/400 in it but
   reports; the peer's for requests and informs).
 - IBM's 7.5 commands name `AUTPCL(*HMACSHA *HMACSHA256 *HMACSHA512
   *HMACMD5 *NONE)` and `PVYPCL(*CFBAES *CBCDES *NONE)` (7.1:
-  `*HMACSHA *HMACMD5`, `*CBCDES`); `*CFBAES` is AES-128. SHA-224,
-  SHA-384, AES-192 and AES-256 are QS/400's additions.
+  `*HMACSHA *HMACMD5`, `*CBCDES`); `*CFBAES` is AES-128, `*HMACSHA256`
+  is `usmHMAC192SHA256AuthProtocol`, `*HMACSHA512`
+  `usmHMAC384SHA512AuthProtocol`. The agent answers SHA-224, SHA-384,
+  AES-192 and AES-256 for a manager's sake, but no command configures
+  them.
 
 ### 2.3 VACM
 
@@ -165,7 +171,8 @@ The crate's protocol core is neutral: nothing of QS/400 in it but
 
 ### 2.5 Communities and the client
 
-- Communities: up to 256 bytes. `ASCIICOM(*YES)` (the default)
+- Communities: up to 255 characters (the commands' `COM` length).
+  `ASCIICOM(*YES)` (the default)
   compares the community as ASCII bytes of the name typed; `*NO` as the
   CCSID 37 bytes (IBM's translate choice).
 - The manager client (`client/`): blocking, over `std::net` UDP (IPv4
@@ -192,51 +199,199 @@ The crate's protocol core is neutral: nothing of QS/400 in it but
 
 ### 3.1 The model
 
+The model is `net/snmp/src/config/` (no store): `Attributes`,
+`Community`, `User`, `Rule`, the checks the commands share
+(`config::check`), the records (`config::record`) and the VACM input
+(`config::plain`).
+
 | Item | Command | Kept in |
 |---|---|---|
-| system description, contact, location; authentication traps, autostart, the default object access and logs; trap managers; v3 allowed; subagent timeouts; duplicate IDs; engine ID and boots; the local trap manager, block size, additional information, statistics interval | `CHGSNMPA` | `QATOSCFG` type `1` |
-| communities: name, ASCII, addresses (up to 300, or `*ANY`), object access, logs | `ADDCOMSNMP`, `CHGCOMSNMP`, `RMVCOMSNMP` | type `2` |
-| v3 users: name, authentication and privacy protocols, keys, storage type, logs | `ADDUSRSNMP`, `CHGUSRSNMP`, `RMVUSRSNMP` | type `3`; the keys sealed |
-| VACM rules: name, include or exclude, view type, OIDs, users | `ADDVACSNMP`, `CHGVACSNMP`, `RMVVACSNMP` | type `4` |
+| system description, contact, location; authentication traps, autostart, the default object access and logs; trap managers; v3 allowed; subagent timeouts; duplicate IDs; engine ID and boots; the local trap manager, block size, additional information, statistics interval | `CHGSNMPA` | `QATOSCFG` type `F1` |
+| communities: name and translation (the key), addresses (up to 300, or `*ANY`), object access, logs | `ADDCOMSNMP`, `CHGCOMSNMP`, `RMVCOMSNMP` | type `F2` |
+| v3 users: name, authentication and privacy protocols, key type, keys, storage type, logs | `ADDUSRSNMP`, `CHGUSRSNMP`, `RMVUSRSNMP` | type `F3`; the keys sealed |
+| VACM rules: name, include or exclude, view type, OIDs, users | `ADDVACSNMP`, `CHGVACSNMP`, `RMVVACSNMP` | type `F4` |
 
-`QUSRSYS/QATOSCFG` has IBM's record layout (`SNMPTYPE` CHAR 1,
-`SNMPKEY1` CHAR 266, `SNMPDATA` CHAR 33) and IBM's file name, so
-`SAVLIB QUSRSYS` carries the configuration and a program that reads the
-file finds it. The bytes inside a record are QS/400's own (IBM's are not
-documented): the key names the item (a community's name, a user's name,
-a rule's name, padded), the data holds the item's fixed values, and a
-record whose values do not fit continues in records with the same type
-and key and a sequence byte. The format is frozen in `fmtcheck` as
-`snmpcfg` version 1 when the handoff ends. `QATOSCFGBK` is the copy
-`CHGSNMPA` and the community, user and rule commands write first, as
-IBM's 7.5 file of that name.
+QS/400 takes IBM's V7R5M0 definitions (pub400's, `cmdd75/`), a superset
+of V7R1M0's: `CHGSNMPA` has `LCLTRPMGR`, `BLKSIZE`, `ADLINF` and
+`STCTIMITV`, `TRPMGR` a message type, the user commands the SHA-2
+protocols, AES and `LOGSET`/`LOGGET`, and the VACM rule commands exist.
+`ALWDUPID` is kept (7.5's `PMTCTL` hides it). `STRTRPMGR` and
+`ENDTRPMGR` are 7.1's (pub400 does not let its user see them).
+`STGTYPE` is `*NONVOLATILE`, `*PERMANENT` or `*READONLY` (RFC 2579's
+storage types, `usmUserStorageType`; a manager may not change a
+read-only user nor remove a permanent one); there is no volatile user.
+
+`BLKSIZE` is the allocation unit the host resources' storage table
+(`hrStorageAllocationUnits`) reports for the storage pools and for the
+disk units, `*DFT` (0) for the system's own; `ADLINF(*ASPNBR)` adds an
+ASP's number to its storage description, `*SYSD` the system description
+to the host's; `STCTIMITV` is how often the host resources' statistics
+are taken.
 
 The shipped configuration is IBM's: the community `public`, `*ANY`
 address, `OBJACC(*READ)`; `CHGSNMPA`'s values as the primary shows them
-(the oracle README). `QSSECCHK` reports the `public` community and any
-community with `*WRITE` from `*ANY` (§8).
+(`SYSD`, `SYSCONTACT`, `SYSLOC` `*NONE`; `SNDAUTTRP(*YES)`,
+`AUTOSTART(*NO)`, `OBJACC(*READ)`, every log `*NO`, `TRPMGR(*NONE)`,
+`ALWSNMPV3(*NO)`, `DFTTIMEOUT(5)`, `MAXTIMEOUT(60)`, `ALWDUPID(*NO)`,
+engine boots 0); 7.5's own as their `*DFT` (`LCLTRPMGR(*NO *NO *NONE
+*NONE)`, `BLKSIZE(*DFT *DFT)`, `ADLINF(*DFT)`, `STCTIMITV(30)`).
+`QSSECCHK` reports the `public` community and any community with
+`*WRITE` from `*ANY` (§8).
 
-### 3.2 v3 keys
+### 3.2 `QATOSCFG`'s records (`snmpcfg` version 1)
 
-A user's authentication and privacy keys are stored localized to the
-agent's engine ID, sealed under the LIC's stash key as the QSI identity
-is (`stgsvc/qsi/keep.rs`, `certs::stash::Sealer`). `KEYTYPE(*NONLOCALIZED)`
-(7.5's default) stores the password-derived key and localizes it when
-the engine ID changes; `*LOCALIZED` stores the localized key only, and a
-change of engine ID ends those users' access until their keys are
-given again (as RFC 3414 says of localized keys). Passwords are never
-stored. `STGTYPE(*VOLATILE)` users live only until the agent ends.
+`QUSRSYS/QATOSCFG` has IBM's record layout (`SNMPTYPE` CHAR 1,
+`SNMPKEY1` CHAR 266, `SNMPDATA` CHAR 33; 300 bytes, fields of CCSID
+65535) and IBM's file name, so `SAVLIB QUSRSYS` carries the
+configuration and a program that reads the file finds it. The bytes
+inside are QS/400's own (IBM's are not documented). Frozen at V1R2M0
+(`tools/fmtcheck/formats.toml`, `snmpcfg` version 1,
+`net/snmp/src/config/record.rs`).
 
-### 3.3 Requests (`work/stg/src/snmp.rs`, 1580-1599)
+Each item (the attributes, a community, a user, a rule) is a body of
+tagged values, cut into 32-byte chunks, one record per chunk:
+
+| Offset | Length | Field | Bytes |
+|---|---|---|---|
+| 0 | 1 | `SNMPTYPE` | the item: `F1` attributes, `F2` community, `F3` user, `F4` VACM rule (CCSID 37 digits) |
+| 1 | 1 | `SNMPKEY1` | format version, `01` |
+| 2 | 2 | | the record's sequence within its item, from 0, big-endian |
+| 4 | 2 | | the name's length in bytes, big-endian |
+| 6 | 1 | | flags: `01` the community is translated to ASCII (`ASCIICOM(*YES)`) |
+| 7 | 256 | | the name in CCSID 37, padded with `40`: the community's, the user's, the rule's; blank for the attributes |
+| 263 | 4 | | reserved, `00` |
+| 267 | 1 | `SNMPDATA` | the chunk's length, 0 to 32 |
+| 268 | 32 | | the chunk, padded with `00` |
+
+An item's key is its type, name and flags; its body is its chunks in
+sequence order. A record of another version or type is skipped (an
+IBM file restored onto QS/400 reads as empty: the shipped attributes and
+no communities); an item whose sequence has a gap is refused
+(`TCP4001`). The body is tag (1 byte), length (2 bytes, big-endian),
+value, repeated; an unknown tag is skipped, so a later version may add
+values. Strings inside a value are a 2-byte length and UTF-8, `FFFF`
+for none; enumerations are the byte given in parentheses.
+
+| Item | Tag | Value |
+|---|---|---|
+| attributes | 1 | `SYSD`: kind (0 `*NONE`, 1 `*SYSGEN`, 2 text), then the text |
+| | 2, 3 | `SYSCONTACT`, `SYSLOC`: kind (0 `*NONE`, 1 `*CNTINF`, 2 text), then the text |
+| | 4 | flags: `01` `SNDAUTTRP`, `02` `AUTOSTART`, `04` `LOGSET`, `08` `LOGGET`, `10` `LOGTRP`, `20` `ALWDUPID` |
+| | 5 | `OBJACC`: `*READ` (0), `*WRITE` (1), `*NONE` (2) |
+| | 6 | `ALWSNMPV3`: `*NO` (0), `*YES` (1), `*V3ONLY` (2), `*V3AGENT` (3) |
+| | 7, 8, 9 | `DFTTIMEOUT`, `MAXTIMEOUT`, `STCTIMITV`, 2 bytes each |
+| | 10 | `SNMPENGID`, the octets; absent for `*SYSGEN` |
+| | 11 | `SNMPENGB`, 4 bytes |
+| | 12 | `BLKSIZE`: storage pool, disk unit, 4 bytes each (0 `*DFT`) |
+| | 13 | `ADLINF`: one byte a value, `*ASPNBR` (0), `*SYSD` (1); empty for `*DFT` |
+| | 14 | a `TRPMGR` entry, one each: message type (`*TRAPV1` 0, `*TRAPV3` 1, `*INFORMV3` 2), translate (0, 1), then address, mask, community or user as strings |
+| | 15 | `LCLTRPMGR`: start (0, 1), forward (0, 1), user and inform address as strings (none for `*NONE`) |
+| | 16 | the change counter, 8 bytes (§3.5) |
+| community | 1 | `OBJACC`: as the attributes', `FF` for `*SNMPATR` |
+| | 2, 3 | `LOGSET`, `LOGGET`: `*SNMPATR` (0), `*YES` (1), `*NO` (2) |
+| | 4 | an `INTNETADR` entry, one each: address and mask as strings; none for `*ANY` |
+| user | 1 | `AUTPCL`: `*NONE` (0), `*HMACMD5` (1), `*HMACSHA` (2), `*HMACSHA256` (3), `*HMACSHA512` (4) |
+| | 2 | `PVYPCL`: `*NONE` (0), `*CBCDES` (1), `*CFBAES` (2) |
+| | 3 | `KEYTYPE`: `*LOCALIZED` (0), `*NONLOCALIZED` (1) |
+| | 4 | `STGTYPE`: `*NONVOLATILE` (0), `*PERMANENT` (1), `*READONLY` (2) |
+| | 5, 6 | `LOGSET`, `LOGGET`, as a community's |
+| | 7 | the stash key's generation the keys are sealed with, 4 bytes |
+| | 8 | the engine ID the keys are localized to; empty for password-derived keys |
+| | 9, 10 | the authentication key and the privacy key, sealed (§3.3); empty when the protocol is `*NONE` |
+| rule | 1 | `ACCTYPE`: `*INCLUDE` (0), `*EXCLUDE` (1) |
+| | 2 | `VIEWTYPE`: `01` read, `02` write, `04` notify (`*ALL` is all three) |
+| | 3 | an `OBJID` value, one each: 0 and a special value's text, or 1 and the arcs, 4 bytes each |
+| | 4 | a `USRNAME` value, one each; none for `*ALL` |
+
+`QATOSCFGBK` (IBM's 7.5 file of that name, the same layout) is the copy
+of the file before a change: each command writes it first, then
+`QATOSCFG`, in one transaction.
+
+### 3.3 v3 keys
+
+`KEYTYPE` says what `AUTPWD` and `PVYPWD` hold (IBM's command
+documentation): `*NONLOCALIZED` (7.5's default) passwords, at least 8
+characters (RFC 3414 §11.2); `*LOCALIZED` keys already localized to the
+agent's engine ID, in hexadecimal, as long as the authentication
+protocol's digest (16 bytes for MD5, 20 for SHA, 32 for SHA-256, 64 for
+SHA-512; the privacy key the same, of which DES and AES-128 use the
+first 16 bytes). Passwords are never stored: from a password the
+service makes the key (RFC 3414 §A.2, 1 MiB of the repeated password,
+with the authentication protocol's hash) and keeps that, not
+localized; a localized key is kept with the engine ID it is localized
+to. Both are sealed under the LIC's stash key as the QSI identity is
+(`stgsvc/qsi/keep.rs`, `certs::stash::Sealer`), the additional data
+the user's name and which key. `snmp_config` (1580) gives the agent the
+keys localized to its engine ID; a user whose keys are localized to
+another engine ID (`SNMPENGID` changed since) is left out until its keys
+are given again, as RFC 3414 says of localized keys. `CHGUSRSNMP` that
+changes `AUTPCL` needs the passwords again (`TCP401A`, `TCP401B`): a key
+belongs to its hash. The key derivation is SN-1's USM
+(`snmp::usm`); until it is on main the service's call stands behind a
+trait (`stgsvc/snmp/keys.rs`, `BLOCKED(rel)`).
+
+### 3.4 What the commands check, and their messages
+
+Authority: every configuration command needs `*IOSYSCFG` special
+authority, as IBM's documentation of each command says (its
+Restrictions; not settled on an oracle, neither runs the commands).
+`CHGSNMPA`, `ADD/CHG/RMVCOMSNMP`, `ADD/CHG/RMVUSRSNMP` and
+`ADD/CHG/RMVVACSNMP` run in the storage service
+(`lic/slic/src/cpp/snmpcmd.rs`); `STRTRPMGR` and `ENDTRPMGR` are stubs in the inventory until the trap
+manager exists (wave 2): they send `CPD9D60` (the command is not
+available in this release) and do nothing.
+
+| Message | When |
+|---|---|
+| `TCP4051`, `TCP4052`, `TCP4053` | a community was added, changed, removed (completion) |
+| `TCP4024`, `TCP4025`, `TCP4026` | a user was added, changed, removed (completion) |
+| `TCP401F` | the attributes, or a VACM rule, were changed (completion; IBM's 7.5 rule messages were not captured) |
+| `TCP4027`, `TCP4028`, `TCP4029` | a user was not added, changed, removed (escape, after the diagnostic that says why) |
+| `TCP4001` | the configuration file could not be read or written (escape) |
+| `TCP4002`, `TCP4007` | an address, a mask is not valid (`INTNETADR`, `TRPMGR`, `LCLTRPMGR`) |
+| `TCP400E`, `TCP4022` | an address is listed twice in `INTNETADR`; a trap manager twice in `TRPMGR` |
+| `TCP4003`, `TCP4004` | the community name is blank; too long, or not ASCII under `ASCIICOM(*YES)`, or not in CCSID 37 |
+| `TCP4005`, `TCP4006` | `SYSCONTACT`, `SYSLOC` is not printable ASCII |
+| `TCP4008` | `ADDCOMSNMP`: the community exists already |
+| `TCP4009` | `CHGCOMSNMP`, `RMVCOMSNMP`: no such community |
+| `TCP4019` | `DFTTIMEOUT` is above `MAXTIMEOUT` |
+| `TCP4021`, `TCP4023`, `TCP402C` | the user name is blank; no such user; the user exists already |
+| `TCP401A`, `TCP401B` | an authentication, a privacy password is needed |
+| `TCP401C` | privacy without authentication |
+| `TCP402A`, `TCP402B` | a password given for the protocol `*NONE` |
+| `TCP401D` | the two passwords are the same (information; the user is added) |
+| `TCP402D` | another value is not valid: the keyword and a reason code (below) |
+
+`TCP402D`'s reason codes (`config::check::reason`): 1 `SNMPENGID` is not
+10 to 64 hexadecimal digits; 2 a user name is longer than 32 or not
+printable ASCII without blanks; 3 a localized key is not hexadecimal of
+its protocol's length; 4 a password is shorter than 8; 5 an object
+identifier is not valid; 6 the VACM rule exists already; 7 no such VACM
+rule; 8 a value is listed twice or too many are; 9 `LCLTRPMGR`'s or a
+`*TRAPV3`/`*INFORMV3` trap manager's user is not a v3 user; 10 not used;
+11 `SYSD` is not printable ASCII; 12 not used.
+
+`RMVUSRSNMP` of a user `TRPMGR` or `LCLTRPMGR` names is refused
+(`TCP4029` after `TCP402D` reason 9).
+
+### 3.5 Requests (`work/stg/src/snmp.rs`, 1580-1599) and how a change reaches the agent
 
 | No. | Request | What |
 |---|---|---|
-| 1580 | `snmp_config` | the whole configuration the agent runs with (keys unsealed for the agent's job only: the caller must be `QTMSNMP` running as `QTCP`) |
-| 1581 | `snmp_change` | one change from a command (the CPPs call it inside the service, not over the link) |
-| 1582 | `snmp_boots` | count the engine boots and answer the new value |
-| 1583 | `snmp_log` | write a log entry to the journal |
-| 1584 | `snmp_host` | the subagent's data: storage, devices, processors, jobs, products, ASPs, SRCs, PTF level |
-| 1585 | `snmp_admin` | Navigator's and QAP's reads and changes |
+| 1580 | `snmp_config` | the whole configuration the agent runs with, the keys unsealed and localized: only to job `QTMSNMP` running as `QTCP` (others `CPF2189`); with the change counter |
+| 1581 | `snmp_change` | reserved: one change from Navigator or QAP (wave 3) |
+| 1582 | `snmp_boots` | count the engine boots (`SNMPENGB` plus one, kept) and answer the new value: only to `QTMSNMP` as `QTCP`; at 2147483647 it is refused with `TCP401E` |
+| 1583 | `snmp_log` | reserved: write a log entry to the journal (wave 2) |
+| 1584 | `snmp_host` | reserved: the subagent's data (wave 2) |
+| 1585 | `snmp_admin` | reserved: Navigator's and QAP's reads and changes (wave 3) |
+
+Every command that changes the configuration adds one to the change
+counter (tag 16 of the attributes). 1580 answers it with the
+configuration; the agent asks 1580 again when a cheaper question, the
+same request with the counter it holds (`SnmpConfigAsk::since`), is
+answered `Unchanged`. The agent asks at most once a second, so a change
+takes effect within a second, without a restart, as IBM's does for a
+community; a change of `SNMPENGID` restarts the engine's boots.
 
 ## 4. Jobs
 

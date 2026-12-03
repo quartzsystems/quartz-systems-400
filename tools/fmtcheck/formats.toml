@@ -556,6 +556,14 @@ doc = "docs/DIRSRV.md"
 version = ["net/dirsrv/src/schema/modify.rs::MODIFIED_FORMAT_VERSION"]
 files = ["net/dirsrv/src/schema/modify.rs"]
 
+# QUSRSYS/QATOSCFG's records, the SNMP configuration (docs/SNMP.md 3.2).
+[[format]]
+name = "snmpcfg"
+frozen_at = "V1R2M0"
+doc = "docs/SNMP.md"
+version = ["net/snmp/src/config/record.rs::VERSION"]
+files = ["net/snmp/src/config/record.rs"]
+
 # --- Oracle fixtures (no credentials; the account is `{user}`) ---
 
 [[format]]

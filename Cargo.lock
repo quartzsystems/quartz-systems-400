@@ -4142,6 +4142,7 @@ name = "snmp"
 version = "0.1.0"
 dependencies = [
  "aes 0.9.3",
+ "ccsid",
  "des",
  "hmac 0.13.0",
  "md-5 0.11.0",
