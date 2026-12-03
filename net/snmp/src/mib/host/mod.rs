@@ -23,6 +23,8 @@ mod net;
 mod qs400;
 mod res;
 mod system;
+#[cfg(feature = "wire")]
+mod wire;
 
 pub use mem::MemHost;
 pub use net::{

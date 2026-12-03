@@ -4148,6 +4148,7 @@ dependencies = [
  "ccsid",
  "des",
  "hmac 0.13.0",
+ "ipc",
  "md-5 0.11.0",
  "netlink",
  "sha1",
