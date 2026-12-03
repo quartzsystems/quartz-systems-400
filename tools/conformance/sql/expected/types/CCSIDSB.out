@@ -1,0 +1,36 @@
+-- captured from pub400
+> CREATE TABLE {lib}.CSP1 (C VARCHAR(10) CCSID 819)
+sqlcode -189 sqlstate 22522 msgid SQL0189
+> CREATE TABLE {lib}.CSP2 (C VARCHAR(10) CCSID 1252)
+sqlcode -189 sqlstate 22522 msgid SQL0189
+> CREATE TABLE {lib}.CSP3 (C VARCHAR(10) CCSID 850)
+sqlcode -189 sqlstate 22522 msgid SQL0189
+> CREATE TABLE {lib}.CSP4 (C VARCHAR(10) CCSID 367)
+sqlcode -189 sqlstate 22522 msgid SQL0189
+> CREATE TABLE {lib}.CSP5 (C VARCHAR(10) CCSID 1208)
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT HEX(CAST('a' AS VARCHAR(5) CCSID 819)) FROM SYSIBM.SYSDUMMY1
+sqlcode -189 sqlstate 22522 msgid SQL0189
+> SELECT HEX(CAST('a' AS VARCHAR(5) CCSID 1252)) FROM SYSIBM.SYSDUMMY1
+sqlcode -189 sqlstate 22522 msgid SQL0189
+> SELECT HEX(CAST('a' AS VARCHAR(5) CCSID 850)) FROM SYSIBM.SYSDUMMY1
+sqlcode -189 sqlstate 22522 msgid SQL0189
+> SELECT HEX(CAST('a' AS VARCHAR(5) CCSID 1208)) FROM SYSIBM.SYSDUMMY1
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(10) NOT NULL
+| '61' |
+> SELECT HEX(CAST('a' AS VARCHAR(5) CCSID 273)) FROM SYSIBM.SYSDUMMY1
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 VARCHAR(10) NOT NULL
+| '81' |
+> DROP TABLE {lib}.CSP1
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> DROP TABLE {lib}.CSP2
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> DROP TABLE {lib}.CSP3
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> DROP TABLE {lib}.CSP4
+sqlcode -204 sqlstate 42704 msgid SQL0204
+> DROP TABLE {lib}.CSP5
+sqlcode 0 sqlstate 00000 msgid -

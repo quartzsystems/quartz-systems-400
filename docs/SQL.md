@@ -247,7 +247,8 @@ a known function with the wrong arguments SQL0170 or SQL0440.
 | Assignment errors (SQL0404, 0406, 0408, 0420) | supported | primary | `types/CASTSTR` |
 | Result types of constants, `CAST`, arithmetic, `\|\|`, `CASE`, `COALESCE`, `VALUES`, `UNION` | supported | primary | `types/*` |
 | `CHAR`, `VARCHAR` | supported | primary | `kit/BASIC` |
-| `GRAPHIC`, `VARGRAPHIC`, `DBCLOB` in CCSID 1200 and 13488; `NCHAR`, `NVARCHAR`, `NCLOB`; `CCSID` on columns and `CAST`; `FOR SBCS DATA` | supported | primary | `types/LOB1`, `types/CASTSTR` || `FOR MIXED DATA` | refused SQL0604 | primary | `types/LOB1` |
+| `GRAPHIC`, `VARGRAPHIC`, `DBCLOB` in CCSID 1200 and 13488; `NCHAR`, `NVARCHAR`, `NCLOB`; `CCSID` on columns and `CAST`; `FOR SBCS DATA` | supported | primary | `types/LOB1`, `types/CASTSTR` |
+| Single-byte ASCII CCSIDs (819, 1252, 850, 367) on columns and `CAST` | refused `SQL0189` 22522, as Db2 for i 7.5 refuses them (character data is EBCDIC, 1208 or 65535); `HEX` of a 1208 value shows its EBCDIC bytes | pub400 | `types/CCSIDSB` || `FOR MIXED DATA` | refused SQL0604 | primary | `types/LOB1` |
 | `BINARY`, `VARBINARY` (binary vs character comparison SQL0401) | supported | primary | `types/CASTSTR` |
 | `CLOB`, `BLOB`, `DBCLOB`: functions, comparisons, `ORDER BY`, `GROUP BY`, `DISTINCT` | supported | primary | `types/LOB1` |
 | A LOB as an index or constraint key | refused SQL0350 | primary | `types/LOB1`, `ddl/SHOPLOB1` |
