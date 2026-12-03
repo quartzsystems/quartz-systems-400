@@ -19,8 +19,13 @@
 
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
-// Codecs read best with short names for readers, writers and tags.
-#![allow(clippy::many_single_char_names, clippy::too_many_lines)]
+// Codecs read best with short names for readers, writers and tags; the
+// RFCs' names (GetBulk, SNMPv3, IpAddress) read as words in the docs.
+#![allow(
+    clippy::many_single_char_names,
+    clippy::too_many_lines,
+    clippy::doc_markdown
+)]
 
 pub mod agent;
 pub mod ber;
