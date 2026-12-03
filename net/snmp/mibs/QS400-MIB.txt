@@ -1,0 +1,454 @@
+-- Copyright (C), 2026 Quartz Systems. Some rights reserved. This work is
+-- licensed under the terms of the MIT license which can be found in the
+-- root directory of this project.
+
+QS400-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    MODULE-IDENTITY, OBJECT-TYPE, NOTIFICATION-TYPE, OBJECT-IDENTITY,
+    Integer32, Gauge32, enterprises
+        FROM SNMPv2-SMI
+    TEXTUAL-CONVENTION, DisplayString
+        FROM SNMPv2-TC
+    MODULE-COMPLIANCE, OBJECT-GROUP, NOTIFICATION-GROUP
+        FROM SNMPv2-CONF;
+
+qs400MIB MODULE-IDENTITY
+    LAST-UPDATED "202612030000Z"
+    ORGANIZATION "Quartz Systems"
+    CONTACT-INFO
+        "Quartz Systems. The address of the enterprise arc is a
+         placeholder (RFC 5612's documentation number) until Quartz
+         Systems' own is assigned."
+    DESCRIPTION
+        "The objects QS/400 serves of its own: the release and PTF
+         level, how the system was last started, the last reference
+         code, the system values that name the system, the auxiliary
+         storage pools and the disk units with their protection, and
+         the notification sent for operator messages."
+    REVISION "202612030000Z"
+    DESCRIPTION
+        "First version, V1R2M0."
+    ::= { enterprises 32473 400 }
+
+-- Textual conventions
+
+Qs400Protection ::= TEXTUAL-CONVENTION
+    STATUS current
+    DESCRIPTION
+        "How data on disk is protected. partial(4) is an ASP with some
+         units protected and some not."
+    SYNTAX INTEGER {
+        unprotected(1),
+        mirrored(2),
+        parity(3),
+        partial(4)
+    }
+
+-- The arcs
+
+qs400Objects       OBJECT IDENTIFIER ::= { qs400MIB 1 }
+qs400Notifications OBJECT IDENTIFIER ::= { qs400MIB 2 }
+qs400Conformance   OBJECT IDENTIFIER ::= { qs400MIB 3 }
+qs400Products      OBJECT IDENTIFIER ::= { qs400MIB 4 }
+
+qs400System        OBJECT IDENTIFIER ::= { qs400Objects 1 }
+qs400MessageInfo   OBJECT IDENTIFIER ::= { qs400Objects 4 }
+
+qs400Agent OBJECT-IDENTITY
+    STATUS current
+    DESCRIPTION
+        "The sysObjectID of QS/400's SNMP agent."
+    ::= { qs400Products 1 }
+
+-- The system
+
+qs400Release OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..6))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The release running, as VxRyMz."
+    ::= { qs400System 1 }
+
+qs400PtfLevel OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..7))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The identifier of the newest PTF applied. No instance when no
+         PTF has been applied."
+    ::= { qs400System 2 }
+
+qs400IplSource OBJECT-TYPE
+    SYNTAX      INTEGER { a(1), b(2), d(3) }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The source of the last IPL: the A or B slot, or install
+         media (D)."
+    ::= { qs400System 3 }
+
+qs400IplMode OBJECT-TYPE
+    SYNTAX      INTEGER { normal(1), manual(2) }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The mode of the last IPL."
+    ::= { qs400System 4 }
+
+qs400LastSrc OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..32))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The last system reference code posted. No instance when none
+         has been posted since the IPL."
+    ::= { qs400System 5 }
+
+qs400SerialNumber OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..8))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The system serial number, the system value QSRLNBR."
+    ::= { qs400System 6 }
+
+qs400Model OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..4))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The system model, the system value QMODEL."
+    ::= { qs400System 7 }
+
+qs400SystemName OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..8))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The system name, the system value QSYSNAME."
+    ::= { qs400System 8 }
+
+-- Auxiliary storage pools
+
+qs400AspTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Qs400AspEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The auxiliary storage pools that are configured."
+    ::= { qs400Objects 2 }
+
+qs400AspEntry OBJECT-TYPE
+    SYNTAX      Qs400AspEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "One auxiliary storage pool."
+    INDEX       { qs400AspNumber }
+    ::= { qs400AspTable 1 }
+
+Qs400AspEntry ::= SEQUENCE {
+    qs400AspNumber      Integer32,
+    qs400AspType        INTEGER,
+    qs400AspCapacity    Gauge32,
+    qs400AspUsed        Gauge32,
+    qs400AspPercentUsed Gauge32,
+    qs400AspThreshold   Integer32,
+    qs400AspUnits       Gauge32,
+    qs400AspProtection  Qs400Protection
+}
+
+qs400AspNumber OBJECT-TYPE
+    SYNTAX      Integer32 (1..255)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The ASP number: 1 for the system ASP."
+    ::= { qs400AspEntry 1 }
+
+qs400AspType OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    system(1),
+                    basic(2),
+                    primary(3),
+                    secondary(4),
+                    udfs(5)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The kind of pool: the system ASP, a basic user ASP, or an
+         independent ASP of the given kind."
+    ::= { qs400AspEntry 2 }
+
+qs400AspCapacity OBJECT-TYPE
+    SYNTAX      Gauge32
+    UNITS       "MiB"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The pool's capacity."
+    ::= { qs400AspEntry 3 }
+
+qs400AspUsed OBJECT-TYPE
+    SYNTAX      Gauge32
+    UNITS       "MiB"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The storage in use in the pool."
+    ::= { qs400AspEntry 4 }
+
+qs400AspPercentUsed OBJECT-TYPE
+    SYNTAX      Gauge32 (0..100)
+    UNITS       "percent"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The storage in use as a whole percentage of the capacity."
+    ::= { qs400AspEntry 5 }
+
+qs400AspThreshold OBJECT-TYPE
+    SYNTAX      Integer32 (1..100)
+    UNITS       "percent"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The storage threshold at which the operator is warned."
+    ::= { qs400AspEntry 6 }
+
+qs400AspUnits OBJECT-TYPE
+    SYNTAX      Gauge32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of disk units in the pool."
+    ::= { qs400AspEntry 7 }
+
+qs400AspProtection OBJECT-TYPE
+    SYNTAX      Qs400Protection
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "How the pool's data is protected."
+    ::= { qs400AspEntry 8 }
+
+-- Disk units
+
+qs400DiskTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF Qs400DiskEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The configured disk units. Both halves of a mirrored pair
+         have a row; they share a unit number."
+    ::= { qs400Objects 3 }
+
+qs400DiskEntry OBJECT-TYPE
+    SYNTAX      Qs400DiskEntry
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "One disk unit."
+    INDEX       { qs400DiskIndex }
+    ::= { qs400DiskTable 1 }
+
+Qs400DiskEntry ::= SEQUENCE {
+    qs400DiskIndex      Integer32,
+    qs400DiskUnit       Integer32,
+    qs400DiskAsp        Integer32,
+    qs400DiskResource   DisplayString,
+    qs400DiskType       DisplayString,
+    qs400DiskSerial     DisplayString,
+    qs400DiskCapacity   Gauge32,
+    qs400DiskUsed       Gauge32,
+    qs400DiskProtection Qs400Protection,
+    qs400DiskStatus     INTEGER
+}
+
+qs400DiskIndex OBJECT-TYPE
+    SYNTAX      Integer32 (1..2147483647)
+    MAX-ACCESS  not-accessible
+    STATUS      current
+    DESCRIPTION
+        "The row's index."
+    ::= { qs400DiskEntry 1 }
+
+qs400DiskUnit OBJECT-TYPE
+    SYNTAX      Integer32
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The unit number."
+    ::= { qs400DiskEntry 2 }
+
+qs400DiskAsp OBJECT-TYPE
+    SYNTAX      Integer32 (1..255)
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The number of the ASP the unit is in."
+    ::= { qs400DiskEntry 3 }
+
+qs400DiskResource OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..10))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The unit's hardware resource name."
+    ::= { qs400DiskEntry 4 }
+
+qs400DiskType OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..16))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The unit's type and model."
+    ::= { qs400DiskEntry 5 }
+
+qs400DiskSerial OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (0..32))
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The unit's serial number."
+    ::= { qs400DiskEntry 6 }
+
+qs400DiskCapacity OBJECT-TYPE
+    SYNTAX      Gauge32
+    UNITS       "MiB"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The unit's capacity."
+    ::= { qs400DiskEntry 7 }
+
+qs400DiskUsed OBJECT-TYPE
+    SYNTAX      Gauge32
+    UNITS       "MiB"
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The storage in use on the unit."
+    ::= { qs400DiskEntry 8 }
+
+qs400DiskProtection OBJECT-TYPE
+    SYNTAX      Qs400Protection
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "How the unit's data is protected."
+    ::= { qs400DiskEntry 9 }
+
+qs400DiskStatus OBJECT-TYPE
+    SYNTAX      INTEGER {
+                    operational(1),
+                    suspended(2),
+                    resuming(3),
+                    notOperational(4),
+                    missing(5),
+                    rebuilding(6)
+                }
+    MAX-ACCESS  read-only
+    STATUS      current
+    DESCRIPTION
+        "The unit's state: suspended and resuming are the states of
+         a mirrored half that is not, or not yet, in step with its
+         partner; rebuilding is a parity member being rebuilt."
+    ::= { qs400DiskEntry 10 }
+
+-- What a message notification carries
+
+qs400MsgId OBJECT-TYPE
+    SYNTAX      DisplayString (SIZE (7))
+    MAX-ACCESS  accessible-for-notify
+    STATUS      current
+    DESCRIPTION
+        "The message identifier."
+    ::= { qs400MessageInfo 1 }
+
+qs400MsgSeverity OBJECT-TYPE
+    SYNTAX      Integer32 (0..99)
+    MAX-ACCESS  accessible-for-notify
+    STATUS      current
+    DESCRIPTION
+        "The message's severity."
+    ::= { qs400MessageInfo 2 }
+
+qs400MsgText OBJECT-TYPE
+    SYNTAX      DisplayString
+    MAX-ACCESS  accessible-for-notify
+    STATUS      current
+    DESCRIPTION
+        "The message's first-level text."
+    ::= { qs400MessageInfo 3 }
+
+-- Notifications
+
+qs400NotificationPrefix OBJECT IDENTIFIER ::= { qs400Notifications 0 }
+
+qs400MessageTrap NOTIFICATION-TYPE
+    OBJECTS     { qs400MsgId, qs400MsgSeverity, qs400MsgText }
+    STATUS      current
+    DESCRIPTION
+        "A message sent to QSYSOPR whose identifier is listed in the
+         agent's message trap file."
+    ::= { qs400NotificationPrefix 1 }
+
+-- Conformance
+
+qs400Groups      OBJECT IDENTIFIER ::= { qs400Conformance 1 }
+qs400Compliances OBJECT IDENTIFIER ::= { qs400Conformance 2 }
+
+qs400SystemGroup OBJECT-GROUP
+    OBJECTS {
+        qs400Release, qs400PtfLevel, qs400IplSource, qs400IplMode,
+        qs400LastSrc, qs400SerialNumber, qs400Model, qs400SystemName
+    }
+    STATUS      current
+    DESCRIPTION
+        "The system's identity and how it was started."
+    ::= { qs400Groups 1 }
+
+qs400StorageGroup OBJECT-GROUP
+    OBJECTS {
+        qs400AspType, qs400AspCapacity, qs400AspUsed,
+        qs400AspPercentUsed, qs400AspThreshold, qs400AspUnits,
+        qs400AspProtection, qs400DiskUnit, qs400DiskAsp,
+        qs400DiskResource, qs400DiskType, qs400DiskSerial,
+        qs400DiskCapacity, qs400DiskUsed, qs400DiskProtection,
+        qs400DiskStatus
+    }
+    STATUS      current
+    DESCRIPTION
+        "The storage pools and disk units."
+    ::= { qs400Groups 2 }
+
+qs400MessageGroup OBJECT-GROUP
+    OBJECTS { qs400MsgId, qs400MsgSeverity, qs400MsgText }
+    STATUS      current
+    DESCRIPTION
+        "What a message notification carries."
+    ::= { qs400Groups 3 }
+
+qs400NotificationGroup NOTIFICATION-GROUP
+    NOTIFICATIONS { qs400MessageTrap }
+    STATUS      current
+    DESCRIPTION
+        "The notifications QS/400 sends of its own."
+    ::= { qs400Groups 4 }
+
+qs400Compliance MODULE-COMPLIANCE
+    STATUS      current
+    DESCRIPTION
+        "What QS/400's agent implements of this module."
+    MODULE
+        MANDATORY-GROUPS {
+            qs400SystemGroup, qs400StorageGroup, qs400MessageGroup,
+            qs400NotificationGroup
+        }
+    ::= { qs400Compliances 1 }
+
+END
