@@ -1,0 +1,89 @@
+-- captured from pub400
+> CALL QSYS2.QCMDEXC('CRTJRNRCV JRNRCV({lib}/TPRCV)')
+sqlcode 0 sqlstate 00000 msgid -
+> CALL QSYS2.QCMDEXC('CRTJRN JRN({lib}/TPJRN) JRNRCV({lib}/TPRCV)')
+sqlcode 0 sqlstate 00000 msgid -
+> CREATE TABLE {lib}.TPD (ID INT NOT NULL, V CHAR(3), SB TIMESTAMP(12) NOT
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE TABLE {lib}.TPD_H LIKE {lib}.TPD
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CALL QSYS2.QCMDEXC('STRJRNPF FILE({lib}/TPD {lib}/TPD_H) JRN({lib}/TPJRN
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.TPD ADD VERSIONING USE HISTORY TABLE {lib}.TPD_H
+sqlcode 0 sqlstate 00000 msgid -
+-- autocommit off
+-- isolation chg
+> INSERT INTO {lib}.TPD (ID, V) VALUES (1, 'a'), (2, 'b')
+sqlcode 0 sqlstate 00000 msgid - count 2
+> SELECT ID, CASE WHEN SB = TS THEN 'same' ELSE 'diff' END, CASE WHEN TS I
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER
+# 00002 VARCHAR(4)
+# 00003 VARCHAR(4)
+| 1 | 'diff' | 'null' |
+| 2 | 'diff' | 'null' |
+> SELECT COUNT(DISTINCT SB) FROM {lib}.TPD
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 INTEGER
+| 1 |
+> UPDATE {lib}.TPD SET V = 'c' WHERE ID = 1
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT COUNT(*) FROM {lib}.TPD_H
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 INTEGER
+| 0 |
+> COMMIT
+sqlcode 0 sqlstate 00000 msgid -
+> UPDATE {lib}.TPD SET V = 'd' WHERE ID = 1
+sqlcode 0 sqlstate 00000 msgid - count 1
+> UPDATE {lib}.TPD SET V = 'e' WHERE ID = 1
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT ID, V FROM {lib}.TPD_H ORDER BY ID, V
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER
+# V CHAR(3)
+| 1 | 'c  ' |
+> SELECT COUNT(DISTINCT SB) FROM {lib}.TPD
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 INTEGER
+| 2 |
+> ROLLBACK
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT ID, V FROM {lib}.TPD_H ORDER BY ID, V
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER
+# V CHAR(3)
+> SELECT ID, V FROM {lib}.TPD ORDER BY ID
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER
+# V CHAR(3)
+| 1 | 'c  ' |
+| 2 | 'b  ' |
+> DELETE FROM {lib}.TPD WHERE ID = 2
+sqlcode 0 sqlstate 00000 msgid - count 1
+> INSERT INTO {lib}.TPD (ID, V) VALUES (3, 'f')
+sqlcode 0 sqlstate 00000 msgid - count 1
+> DELETE FROM {lib}.TPD WHERE ID = 3
+sqlcode 0 sqlstate 00000 msgid - count 1
+> SELECT ID, V FROM {lib}.TPD_H ORDER BY ID, V
+sqlcode 0 sqlstate 00000 msgid -
+# ID INTEGER
+# V CHAR(3)
+| 2 | 'b  ' |
+> COMMIT
+sqlcode 0 sqlstate 00000 msgid -
+-- autocommit on
+> DROP TABLE {lib}.TPD
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT COUNT(*) FROM QSYS2.SYSTABLES WHERE TABLE_SCHEMA = '{lib}' AND TA
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 INTEGER
+| 0 |
+-- autocommit on
+> CALL QSYS2.QCMDEXC('DLTJRN JRN({lib}/TPJRN)')
+sqlcode 0 sqlstate 00000 msgid -
+-- autocommit on
+> CALL QSYS2.QCMDEXC('DLTJRNRCV JRNRCV({lib}/TPRCV) DLTOPT(*IGNINQMSG)')
+sqlcode 0 sqlstate 00000 msgid -
