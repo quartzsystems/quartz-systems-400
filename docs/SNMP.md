@@ -385,7 +385,7 @@ taken yet (§3.3).
 | 1581 | `snmp_change` | reserved: one change from Navigator or QAP (wave 3) |
 | 1582 | `snmp_boots` | count the engine boots (`SNMPENGB` plus one, kept) and answer the new value: only to `QTMSNMP` as `QTCP`; at 2147483647 it is refused with `TCP401E` |
 | 1583 | `snmp_log` | reserved: write a log entry to the journal (wave 2) |
-| 1584 | `snmp_host` | reserved: the subagent's data (wave 2) |
+| 1584 | `snmp_host` | the subagent's data: storage, devices, processors, jobs, products, ASPs, SRCs, PTF level (`work/stg/src/snmp_host.rs`, the service's `stgsvc/snmp/host.rs`; only to `QSNMPSA` as `QTCP`) |
 | 1585 | `snmp_admin` | reserved: Navigator's and QAP's reads and changes (wave 3) |
 
 Every command that changes the configuration adds one to the change
@@ -440,9 +440,100 @@ starts them with TCP/IP. IBM's documentation names a third agent job,
 `QTMSNMPRCV`; what it does is not observable on either oracle, so
 QS/400 does not run it (`NEEDS-CODY` 1). The local channel between
 `QTMSNMP` and `QSNMPSA` is a Unix socket in `/run/qs400/snmpsa.sock`
-(QS/400's protocol, `net/snmp/src/agent/sub.rs`: register a subtree,
-get, getnext, answer); IBM's is the data queue `QUSRSYS/QSNMPSAQ`, which
-QS/400 creates but does not use.
+(QS/400's protocol, `net/snmp/src/agent/sub/`); IBM's is the data queue
+`QUSRSYS/QSNMPSAQ`, which QS/400 creates but does not use.
+
+### 4.1 The agent (`net/snmp/src/agent/`, `work/qsjob/src/work/snmp/agent.rs`)
+
+`QTMSNMP` binds UDP 161 on `[::]` and on `0.0.0.0` (either may fail
+alone; a v4-mapped peer is matched as IPv4) and answers each request
+from the socket it came on. The agent (`Agent::handle`) runs on the
+job's thread between looks at the job's end; what it hands out (a kept
+`SET`, a log entry) is queued and done there, so the job's link stays on
+one thread.
+
+- v1 and v2c: the community must exist and admit the peer (`INTNETADR`
+  and its mask; `*ANY`), else `snmpInBadCommunityNames` grows, the
+  authentication failure is logged and trapped, and nothing is answered.
+  Its `OBJACC` gives the view: `*READ` reads, `*WRITE` reads and sets,
+  `*NONE` nothing (`authorizationError`, `noSuchName` in v1). VACM rules
+  naming the community narrow it (§2.3).
+- v3: refused whole (`snmpInBadVersions`) unless `CHGSNMPA ALWSNMPV3(*YES)`.
+  The USM failures answer the Report RFC 3414 names and count in
+  `usmStats`; a wrong digest is also an authentication failure. A
+  `contextEngineID` that is not the agent's answers
+  `snmpUnknownPDUHandlers`, a context other than the default one
+  `snmpUnknownContexts`. VACM is checked a binding at a time.
+- Get, GetNext, GetBulk and Set as RFC 3416; v1 never sees a Counter64
+  (a Get is `noSuchName`, a GetNext skips it) and v2 errors map to v1's
+  as RFC 3584 §4.4. A GetBulk is cut to the bindings that fit the
+  message size (`msgMaxSize` for v3, 65507 or `CHGSNMPA`'s for v1 and
+  v2c); any other answer too big is `tooBig` (v2c and v3 without
+  bindings, v1 with the request's), and one that still does not fit is
+  dropped (`snmpSilentDrops`).
+- `SET` reaches `sysContact`, `sysLocation` and `snmpSetSerialNo` only
+  (§5); the first two are kept as `CHGSNMPA SYSCONTACT` and `SYSLOC` keep
+  them. `BLOCKED(rel)` until SN-2's requests are on main: the job runs
+  `AgentConfig::shipped()` (request 1580), counts boots as the seconds
+  since 2020 (1582), keeps a `SET` by running `CHGSNMPA` as `QTCP`, and
+  writes log entries to its trace, not the journal (1583).
+- The tree is read again at most once a second (`agent::REFRESH`), on
+  the next request or idle turn; the configuration's system group lies
+  over the host's.
+- The engine, MPD, USM and VACM MIB modules are the agent's own
+  (`agent/mibs/`): `snmpEngineID`, boots, time and maximum message size;
+  `snmpUnknownSecurityModels`, `snmpInvalidMsgs`,
+  `snmpUnknownPDUHandlers`, `snmpUnavailableContexts`,
+  `snmpUnknownContexts`; `usmStats` and `usmUserTable` (read only; a
+  user is changed by `CHGUSRSNMP`, not by `usmUserCloneFrom`);
+  `vacmContextTable`, `vacmSecurityToGroupTable`, `vacmAccessTable` and
+  `vacmViewTreeFamilyTable` as `IbmModel` builds them, read only; each
+  with its `sysORTable` row.
+- `coldStart` when `/run/qs400/snmp.ran` is not there (the first start
+  since the IPL), `warmStart` after.
+
+### 4.2 The subagent channel (`net/snmp/src/agent/sub/`)
+
+A frame is a 4-byte big-endian length (at most 1 MiB) and a BER body
+whose tag says the message:
+
+| Tag | Message | From | Fields |
+|---|---|---|---|
+| `0xa0` | register | subagent | the timeout asked (0: `DFTTIMEOUT`), the subtrees |
+| `0xa1` | registered | agent | the timeout granted |
+| `0xa2` | refused | agent | why (no subtree, one shorter than two arcs, not a registration) |
+| `0xa3` | get | agent | request ID, instance |
+| `0xa4` | next | agent | request ID, subtree, OID: the first instance in the subtree after the OID (an OID before the subtree starts from it; past it, none) |
+| `0xa5` | answer | subagent | request ID, the bindings (a get one, a next one or none) |
+| `0xa6` | failed | subagent | request ID, why |
+
+The agent grants at most `MAXTIMEOUT` seconds; a request not answered
+in time is `genErr`, and its late answer is dropped. One subagent at a
+time: a new registration replaces the old, and a disconnection takes
+its subtrees out of the tree before the next request. Below a
+subagent's subtree nothing is writable. `QSNMPSA` connects with the
+default timeout, and again every 2 seconds after the agent goes; its
+data is request 1584's, read at most once a second, with the
+processors' load (`/proc/stat` between two reads), main storage and the
+uptime added in the job (`mib::linux`). `sub::pipe` is the same channel
+in memory, for tests.
+
+What 1584 reads (`lic/slic/src/stgsvc/snmp/host.rs`): `hrStorage` main
+storage (`/proc/meminfo`), the system ASP as `WRKSYSSTS` counts it and
+the IFS volume; `hrDevice` and ENTITY-MIB from the hardware resource
+table (processors, LAN ports, disk units with their capacity, optical
+and tape devices; an entity under its parent resource); `hrSWRun` the
+active jobs as `WRKACTJOB` lists them (`RUN` running, a wait or hold not
+runnable, the rest runnable; CPU and temporary storage as `DSPJOB`
+gives them); `hrSWInstalled` the installed licensed program options and
+the applied PTFs; QS400-MIB the release, the cumulative fix level, the
+IPL source and mode, the last reference code, `QSRLNBR`, `QMODEL`, the
+system name, ASP 1 with its threshold and the disk units with their
+protection and status. Not given yet: printers in `hrDevice` and
+`hrPrinterTable` (writers and printer devices are not hardware
+resources), `hrSWInstalledDate`, and `hrSWInstalledLastChange` and
+`hrSWInstalledLastUpdateTime` (0; the service does not know the agent's
+`sysUpTime`).
 
 ## 5. MIBs
 
@@ -498,8 +589,17 @@ Center. It does not ship IETF or IBM MIB files.
 
 - Generic: `coldStart` at the agent's first start after an IPL,
   `warmStart` at a restart within one IPL, `authenticationFailure` when
-  `SNDAUTTRP(*YES)`, `linkDown`/`linkUp` when an interface's operational
-  state changes.
+  `SNDAUTTRP(*YES)` (a bad community or address, a v3 wrong digest),
+  `linkDown`/`linkUp` when an interface's operational state changes
+  between two reads of the network (at most a second apart, while the
+  agent is asked or idle; the first read only sets where they start).
+  The varbinds are RFC 2863's (`ifIndex`, `ifAdminStatus`,
+  `ifOperStatus`); a v1 trap's enterprise is `sysObjectID` and its agent
+  address the IPv4 address the trap is sent from (`0.0.0.0` to an IPv6
+  manager) (`agent/trap.rs`). `agent::trap::Notifier` is where they go;
+  `UdpNotifier` sends v1, v2c and v3 (`noAuthNoPriv` to `authPriv`)
+  without waiting for an answer (`BLOCKED(rel)`: a v3 inform and the
+  retries are SN-6's).
 - Sent to every `CHGSNMPA TRPMGR` entry: v1 traps or v2c notifications
   with the entry's community, v3 notifications with its user (7.5's
   `*TRAP` or `*INFORM`; an inform retried 3 times, 5 seconds apart).
@@ -524,8 +624,16 @@ as `TCP4018` (v3) as well.
 
 ## 8. Integration
 
-- `*SNMP` in `net/servers` (Built), jobs as §4, UDP 161; `STRTCPSVR`,
-  `ENDTCPSVR`, `*AUTOSTART`; `TCP400B`, `TCP400C`.
+- `*SNMP` in `net/servers` (Built, `framework/snmp.rs`), jobs as §4,
+  UDP 161, `CHGSNMPA` its attributes command. `STRTCPSVR` starts
+  `QTMSNMP` then `QSNMPSA` with job description `QSYS/QTMSNMP`;
+  `ENDTCPSVR` ends `QSNMPSA` then `QTMSNMP`. Either job running is the
+  server running: a start then is `TCP400B`, an end with neither is
+  `TCP400C` (both escape messages of severity 30, as IBM's). `STRTCP`
+  and `*AUTOSTART` read the `*SNMP` entry of the server table:
+  `CHGSNMPA AUTOSTART` is kept there too (`TcpOp::SetServer`'s
+  `autostart`, as `CHGNTPA` keeps its own), so the framework reads it as
+  every server's. The Navigator fixture's `*SNMP` row names `CHGSNMPA`.
 - `CFGTCPSNMP` (the menu, option 2 *Work with Communities for SNMP* with
   options 1, 2, 4, 5 and F6), the `CMDSNMP`, `CMDCOM`, `CMDTRP` menus, as
   the goldens in `tools/conformance/golden/snmp/`.
@@ -1194,6 +1302,20 @@ the two SHA-2 values, oracle `cmdd75/ADDUSRSNMP.xml`) are
 `*HMACSHA224`, `*HMACSHA384`, `*CFBAES192` and `*CFBAES256`, to match the
 names QS/400's commands give those protocols (`tools/snmptest/src/usm/`,
 `cl_value`).
+
+Against the agent in a process of its own (`cargo run -p snmp --example
+memagent -- 16100 16200`: the fixture's configuration and users over
+`MemHost::sample()`, the subagent through `sub::pipe`, traps as v2c
+`public` to port 16200), `snmptest run --target 127.0.0.1:16100 --users
+matrix,reader:sha:readerauth:aes:readerpriv,writer:sha:writerauth -u
+writer --write-community private --trap-port 16200` gives `ok` for every
+scenario of the read, errors, v3 and set suites and
+`trap-authenticationFailure`, `structure` against a record of the same
+agent, but `fail if-table`: the sample's loopback has no
+`ifInUnknownProtos`, which RFC 2863 lets an interface without protocol
+multiplexing leave out, and snmptest asks every ifTable column for every
+row. The other trap scenarios skip (they need `--expect-traps` and an
+agent started after the listener).
 
 Run it:
 
