@@ -131,9 +131,21 @@ QS/400 creates but does not use.
 
 ## 5. MIBs
 
-Every module answers from a `Host` snapshot (`net/snmp/src/mib/host.rs`),
-refreshed at most once a second; a table is read whole and served in
-index order.
+Every module answers from a `Host` snapshot (`net/snmp/src/mib/host/`),
+refreshed at most once a second (`Tree::refresh`); a table is read whole
+and served in index order. The tree (`net/snmp/src/mib/tree/`) sorts the
+instances once a refresh, so `GetNext` is a binary search; counters the
+agent moves (the `snmp` group, `snmpSetSerialNo`, `sysUpTime`) are read
+live from `AgentStats`. The `Host` groups split between the two jobs:
+`System` and `Network` are the agent's (`QTMSNMP`, the network through
+`mib::linux`: netlink, `/proc/net`, `/sys/class/net`); `Resources`,
+`Entity` and `Qs400` the subagent's (`QSNMPSA`, from the storage service,
+request 1584, with `mib::linux`'s memory, processor and uptime readers).
+`modules::agent` and `modules::subagent` are the two module sets;
+`modules::SUBAGENT_ROOTS` the subtrees the agent forwards (a `Remote` in
+its tree). `ifDescr` is the line description over the kernel link
+(`ETHLINE`), `*LOOPBACK` for the loopback, else the kernel's name;
+`ifName` is the kernel's name (`eth0`).
 
 | MIB | Objects | Where the data comes from |
 |---|---|---|
@@ -151,13 +163,17 @@ index order.
 
 The APPN, NV6000 and DPI subagent MIBs answer `noSuchObject`: QS/400 has
 no APPN and no DPI subagents. `SET` is allowed on `sysContact` and
-`sysLocation` only (from a community with `OBJACC(*WRITE)` or a user a
-VACM rule lets write); it changes `CHGSNMPA`'s `SYSCONTACT` or `SYSLOC`
-and is logged as `TCP4015` when `LOGSET` is on. `sysDescr` is `SYSD`
-(or QS/400's release text under `*NONE`), `sysName` the TCP/IP host and
-domain name; neither is settable. Every other object answers
-`notWritable` (v2c, v3) or `noSuchName` (v1). IBM's agent may set more
-(`NEEDS-CODY` 4); QS/400 refuses them.
+`sysLocation` (from a community with `OBJACC(*WRITE)` or a user a VACM
+rule lets write; printable text of at most 255 bytes, as `CHGSNMPA`
+takes); it changes `CHGSNMPA`'s `SYSCONTACT` or `SYSLOC` and is logged
+as `TCP4015` when `LOGSET` is on. `snmpSetSerialNo` takes a `SET` as RFC
+3418's `TestAndIncr` says (the value must be the current one), so
+managers can coordinate. `sysDescr` is `SYSD` (or QS/400's release text
+under `*NONE`), `sysName` the TCP/IP host and domain name; neither is
+settable. Every other object answers `notWritable` (v2c, v3) or
+`noSuchName` (v1), including the ones the MIBs make read-write (a command changes
+those: `CHGTCPA`, `VRYCFG`, `ENDJOB`).
+IBM's agent may set more (`NEEDS-CODY` 4); QS/400 refuses them.
 
 QS/400 writes its MIB (`QS400-MIB`, SMIv2) and ships it in
 `/QIBM/ProdData/OS400/SNMP/MIBS/QS400-MIB.txt` and in the Knowledge
@@ -220,7 +236,585 @@ used for `sysObjectID`, the engine ID and `QS400-MIB`.
 
 ## 10. Implemented, `noSuchObject`, refused
 
-Filled in as the modules land: every MIB object with its state.
+Every object of every module QS/400 serves, generated from the code
+(`snmp::mib::doc::tables`; `cargo test -p snmp --test mib_doc` fails
+when this is stale, `QS400_UPDATE_SNMP_DOC=1` rewrites it). *served*
+means instances when the data has them: a value the system does not
+have is a hole in its table (`noSuchInstance`), never invented.
+*index* columns are not-accessible (`noSuchObject`), as RFC 2578 has it.
+The engine, MPD, USM and VACM objects of RFC 3411-3415 are the agent's
+own and are not in these tables.
+
+CLIENT-MIB and IBM-AS400-RWS-MIB: the oracle gave the objects' names
+and arcs (`QSYS/QANMMIB` members), not their SYNTAX clauses, so the
+syntaxes here follow HOST-RESOURCES-MIB's objects of the same name;
+objects whose syntax or units their names leave open are not served
+(`NEEDS-CODY` 7).
+
+<!-- mib-objects: generated -->
+#### SNMPv2-MIB (served by `QTMSNMP`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `sysDescr` | 1.3.6.1.2.1.1.1 | OCTET STRING | served |
+| `sysObjectID` | 1.3.6.1.2.1.1.2 | OBJECT IDENTIFIER | served |
+| `sysUpTime` | 1.3.6.1.2.1.1.3 | TimeTicks | served |
+| `sysContact` | 1.3.6.1.2.1.1.4 | OCTET STRING | settable (text) |
+| `sysName` | 1.3.6.1.2.1.1.5 | OCTET STRING | served |
+| `sysLocation` | 1.3.6.1.2.1.1.6 | OCTET STRING | settable (text) |
+| `sysServices` | 1.3.6.1.2.1.1.7 | INTEGER | served |
+| `sysORLastChange` | 1.3.6.1.2.1.1.8 | TimeTicks | served |
+| `sysORIndex` | 1.3.6.1.2.1.1.9.1.1 | INTEGER | index |
+| `sysORID` | 1.3.6.1.2.1.1.9.1.2 | OBJECT IDENTIFIER | served |
+| `sysORDescr` | 1.3.6.1.2.1.1.9.1.3 | OCTET STRING | served |
+| `sysORUpTime` | 1.3.6.1.2.1.1.9.1.4 | TimeTicks | served |
+| `snmpInPkts` | 1.3.6.1.2.1.11.1 | Counter32 | served |
+| `snmpOutPkts` | 1.3.6.1.2.1.11.2 | Counter32 | served |
+| `snmpInBadVersions` | 1.3.6.1.2.1.11.3 | Counter32 | served |
+| `snmpInBadCommunityNames` | 1.3.6.1.2.1.11.4 | Counter32 | served |
+| `snmpInBadCommunityUses` | 1.3.6.1.2.1.11.5 | Counter32 | served |
+| `snmpInASNParseErrs` | 1.3.6.1.2.1.11.6 | Counter32 | served |
+| `snmpInTooBigs` | 1.3.6.1.2.1.11.8 | Counter32 | served |
+| `snmpInNoSuchNames` | 1.3.6.1.2.1.11.9 | Counter32 | served |
+| `snmpInBadValues` | 1.3.6.1.2.1.11.10 | Counter32 | served |
+| `snmpInReadOnlys` | 1.3.6.1.2.1.11.11 | Counter32 | served |
+| `snmpInGenErrs` | 1.3.6.1.2.1.11.12 | Counter32 | served |
+| `snmpInTotalReqVars` | 1.3.6.1.2.1.11.13 | Counter32 | served |
+| `snmpInTotalSetVars` | 1.3.6.1.2.1.11.14 | Counter32 | served |
+| `snmpInGetRequests` | 1.3.6.1.2.1.11.15 | Counter32 | served |
+| `snmpInGetNexts` | 1.3.6.1.2.1.11.16 | Counter32 | served |
+| `snmpInSetRequests` | 1.3.6.1.2.1.11.17 | Counter32 | served |
+| `snmpInGetResponses` | 1.3.6.1.2.1.11.18 | Counter32 | served |
+| `snmpInTraps` | 1.3.6.1.2.1.11.19 | Counter32 | served |
+| `snmpOutTooBigs` | 1.3.6.1.2.1.11.20 | Counter32 | served |
+| `snmpOutNoSuchNames` | 1.3.6.1.2.1.11.21 | Counter32 | served |
+| `snmpOutBadValues` | 1.3.6.1.2.1.11.22 | Counter32 | served |
+| `snmpOutGenErrs` | 1.3.6.1.2.1.11.24 | Counter32 | served |
+| `snmpOutGetRequests` | 1.3.6.1.2.1.11.25 | Counter32 | served |
+| `snmpOutGetNexts` | 1.3.6.1.2.1.11.26 | Counter32 | served |
+| `snmpOutSetRequests` | 1.3.6.1.2.1.11.27 | Counter32 | served |
+| `snmpOutGetResponses` | 1.3.6.1.2.1.11.28 | Counter32 | served |
+| `snmpOutTraps` | 1.3.6.1.2.1.11.29 | Counter32 | served |
+| `snmpEnableAuthenTraps` | 1.3.6.1.2.1.11.30 | INTEGER | served |
+| `snmpSilentDrops` | 1.3.6.1.2.1.11.31 | Counter32 | served |
+| `snmpProxyDrops` | 1.3.6.1.2.1.11.32 | Counter32 | served |
+| `snmpSetSerialNo` | 1.3.6.1.6.3.1.1.6.1 | INTEGER | settable (TestAndIncr) |
+
+#### IF-MIB (served by `QTMSNMP`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `ifNumber` | 1.3.6.1.2.1.2.1 | INTEGER | served |
+| `ifIndex` | 1.3.6.1.2.1.2.2.1.1 | INTEGER | served |
+| `ifDescr` | 1.3.6.1.2.1.2.2.1.2 | OCTET STRING | served |
+| `ifType` | 1.3.6.1.2.1.2.2.1.3 | INTEGER | served |
+| `ifMtu` | 1.3.6.1.2.1.2.2.1.4 | INTEGER | served |
+| `ifSpeed` | 1.3.6.1.2.1.2.2.1.5 | Gauge32 | served |
+| `ifPhysAddress` | 1.3.6.1.2.1.2.2.1.6 | OCTET STRING | served |
+| `ifAdminStatus` | 1.3.6.1.2.1.2.2.1.7 | INTEGER | served |
+| `ifOperStatus` | 1.3.6.1.2.1.2.2.1.8 | INTEGER | served |
+| `ifLastChange` | 1.3.6.1.2.1.2.2.1.9 | TimeTicks | served |
+| `ifInOctets` | 1.3.6.1.2.1.2.2.1.10 | Counter32 | served |
+| `ifInUcastPkts` | 1.3.6.1.2.1.2.2.1.11 | Counter32 | served |
+| `ifInNUcastPkts` | 1.3.6.1.2.1.2.2.1.12 | Counter32 | noSuchObject |
+| `ifInDiscards` | 1.3.6.1.2.1.2.2.1.13 | Counter32 | served |
+| `ifInErrors` | 1.3.6.1.2.1.2.2.1.14 | Counter32 | served |
+| `ifInUnknownProtos` | 1.3.6.1.2.1.2.2.1.15 | Counter32 | served |
+| `ifOutOctets` | 1.3.6.1.2.1.2.2.1.16 | Counter32 | served |
+| `ifOutUcastPkts` | 1.3.6.1.2.1.2.2.1.17 | Counter32 | served |
+| `ifOutNUcastPkts` | 1.3.6.1.2.1.2.2.1.18 | Counter32 | noSuchObject |
+| `ifOutDiscards` | 1.3.6.1.2.1.2.2.1.19 | Counter32 | served |
+| `ifOutErrors` | 1.3.6.1.2.1.2.2.1.20 | Counter32 | served |
+| `ifOutQLen` | 1.3.6.1.2.1.2.2.1.21 | Gauge32 | noSuchObject |
+| `ifSpecific` | 1.3.6.1.2.1.2.2.1.22 | OBJECT IDENTIFIER | noSuchObject |
+| `ifName` | 1.3.6.1.2.1.31.1.1.1.1 | OCTET STRING | served |
+| `ifInMulticastPkts` | 1.3.6.1.2.1.31.1.1.1.2 | Counter32 | served |
+| `ifInBroadcastPkts` | 1.3.6.1.2.1.31.1.1.1.3 | Counter32 | served |
+| `ifOutMulticastPkts` | 1.3.6.1.2.1.31.1.1.1.4 | Counter32 | served |
+| `ifOutBroadcastPkts` | 1.3.6.1.2.1.31.1.1.1.5 | Counter32 | served |
+| `ifHCInOctets` | 1.3.6.1.2.1.31.1.1.1.6 | Counter64 | served |
+| `ifHCInUcastPkts` | 1.3.6.1.2.1.31.1.1.1.7 | Counter64 | served |
+| `ifHCInMulticastPkts` | 1.3.6.1.2.1.31.1.1.1.8 | Counter64 | served |
+| `ifHCInBroadcastPkts` | 1.3.6.1.2.1.31.1.1.1.9 | Counter64 | served |
+| `ifHCOutOctets` | 1.3.6.1.2.1.31.1.1.1.10 | Counter64 | served |
+| `ifHCOutUcastPkts` | 1.3.6.1.2.1.31.1.1.1.11 | Counter64 | served |
+| `ifHCOutMulticastPkts` | 1.3.6.1.2.1.31.1.1.1.12 | Counter64 | served |
+| `ifHCOutBroadcastPkts` | 1.3.6.1.2.1.31.1.1.1.13 | Counter64 | served |
+| `ifLinkUpDownTrapEnable` | 1.3.6.1.2.1.31.1.1.1.14 | INTEGER | served |
+| `ifHighSpeed` | 1.3.6.1.2.1.31.1.1.1.15 | Gauge32 | served |
+| `ifPromiscuousMode` | 1.3.6.1.2.1.31.1.1.1.16 | INTEGER | served |
+| `ifConnectorPresent` | 1.3.6.1.2.1.31.1.1.1.17 | INTEGER | served |
+| `ifAlias` | 1.3.6.1.2.1.31.1.1.1.18 | OCTET STRING | served |
+| `ifCounterDiscontinuityTime` | 1.3.6.1.2.1.31.1.1.1.19 | TimeTicks | served |
+| `ifStackHigherLayer` | 1.3.6.1.2.1.31.1.2.1.1 | INTEGER | index |
+| `ifStackLowerLayer` | 1.3.6.1.2.1.31.1.2.1.2 | INTEGER | index |
+| `ifStackStatus` | 1.3.6.1.2.1.31.1.2.1.3 | INTEGER | served |
+| `ifRcvAddressStatus` | 1.3.6.1.2.1.31.1.4.1.2 | INTEGER | noSuchObject |
+| `ifRcvAddressType` | 1.3.6.1.2.1.31.1.4.1.3 | INTEGER | noSuchObject |
+| `ifTableLastChange` | 1.3.6.1.2.1.31.1.5 | TimeTicks | served |
+| `ifStackLastChange` | 1.3.6.1.2.1.31.1.6 | TimeTicks | served |
+
+#### IP-MIB (served by `QTMSNMP`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `ipForwarding` | 1.3.6.1.2.1.4.1 | INTEGER | served |
+| `ipDefaultTTL` | 1.3.6.1.2.1.4.2 | INTEGER | served |
+| `ipInReceives` | 1.3.6.1.2.1.4.3 | Counter32 | served |
+| `ipInHdrErrors` | 1.3.6.1.2.1.4.4 | Counter32 | served |
+| `ipInAddrErrors` | 1.3.6.1.2.1.4.5 | Counter32 | served |
+| `ipForwDatagrams` | 1.3.6.1.2.1.4.6 | Counter32 | served |
+| `ipInUnknownProtos` | 1.3.6.1.2.1.4.7 | Counter32 | served |
+| `ipInDiscards` | 1.3.6.1.2.1.4.8 | Counter32 | served |
+| `ipInDelivers` | 1.3.6.1.2.1.4.9 | Counter32 | served |
+| `ipOutRequests` | 1.3.6.1.2.1.4.10 | Counter32 | served |
+| `ipOutDiscards` | 1.3.6.1.2.1.4.11 | Counter32 | served |
+| `ipOutNoRoutes` | 1.3.6.1.2.1.4.12 | Counter32 | served |
+| `ipReasmTimeout` | 1.3.6.1.2.1.4.13 | INTEGER | served |
+| `ipReasmReqds` | 1.3.6.1.2.1.4.14 | Counter32 | served |
+| `ipReasmOKs` | 1.3.6.1.2.1.4.15 | Counter32 | served |
+| `ipReasmFails` | 1.3.6.1.2.1.4.16 | Counter32 | served |
+| `ipFragOKs` | 1.3.6.1.2.1.4.17 | Counter32 | served |
+| `ipFragFails` | 1.3.6.1.2.1.4.18 | Counter32 | served |
+| `ipFragCreates` | 1.3.6.1.2.1.4.19 | Counter32 | served |
+| `ipRoutingDiscards` | 1.3.6.1.2.1.4.23 | Counter32 | noSuchObject |
+| `ipv6IpForwarding` | 1.3.6.1.2.1.4.25 | INTEGER | served |
+| `ipv6IpDefaultHopLimit` | 1.3.6.1.2.1.4.26 | INTEGER | served |
+| `ipv4InterfaceTableLastChange` | 1.3.6.1.2.1.4.27 | TimeTicks | noSuchObject |
+| `ipv6InterfaceTableLastChange` | 1.3.6.1.2.1.4.29 | TimeTicks | noSuchObject |
+| `ipAddressSpinLock` | 1.3.6.1.2.1.4.33 | INTEGER | noSuchObject |
+| `ipv6RouterAdvertSpinLock` | 1.3.6.1.2.1.4.38 | INTEGER | noSuchObject |
+| `icmpInMsgs` | 1.3.6.1.2.1.5.1 | Counter32 | served |
+| `icmpInErrors` | 1.3.6.1.2.1.5.2 | Counter32 | served |
+| `icmpInDestUnreachs` | 1.3.6.1.2.1.5.3 | Counter32 | served |
+| `icmpInTimeExcds` | 1.3.6.1.2.1.5.4 | Counter32 | served |
+| `icmpInParmProbs` | 1.3.6.1.2.1.5.5 | Counter32 | served |
+| `icmpInSrcQuenchs` | 1.3.6.1.2.1.5.6 | Counter32 | served |
+| `icmpInRedirects` | 1.3.6.1.2.1.5.7 | Counter32 | served |
+| `icmpInEchos` | 1.3.6.1.2.1.5.8 | Counter32 | served |
+| `icmpInEchoReps` | 1.3.6.1.2.1.5.9 | Counter32 | served |
+| `icmpInTimestamps` | 1.3.6.1.2.1.5.10 | Counter32 | served |
+| `icmpInTimestampReps` | 1.3.6.1.2.1.5.11 | Counter32 | served |
+| `icmpInAddrMasks` | 1.3.6.1.2.1.5.12 | Counter32 | served |
+| `icmpInAddrMaskReps` | 1.3.6.1.2.1.5.13 | Counter32 | served |
+| `icmpOutMsgs` | 1.3.6.1.2.1.5.14 | Counter32 | served |
+| `icmpOutErrors` | 1.3.6.1.2.1.5.15 | Counter32 | served |
+| `icmpOutDestUnreachs` | 1.3.6.1.2.1.5.16 | Counter32 | served |
+| `icmpOutTimeExcds` | 1.3.6.1.2.1.5.17 | Counter32 | served |
+| `icmpOutParmProbs` | 1.3.6.1.2.1.5.18 | Counter32 | served |
+| `icmpOutSrcQuenchs` | 1.3.6.1.2.1.5.19 | Counter32 | served |
+| `icmpOutRedirects` | 1.3.6.1.2.1.5.20 | Counter32 | served |
+| `icmpOutEchos` | 1.3.6.1.2.1.5.21 | Counter32 | served |
+| `icmpOutEchoReps` | 1.3.6.1.2.1.5.22 | Counter32 | served |
+| `icmpOutTimestamps` | 1.3.6.1.2.1.5.23 | Counter32 | served |
+| `icmpOutTimestampReps` | 1.3.6.1.2.1.5.24 | Counter32 | served |
+| `icmpOutAddrMasks` | 1.3.6.1.2.1.5.25 | Counter32 | served |
+| `icmpOutAddrMaskReps` | 1.3.6.1.2.1.5.26 | Counter32 | served |
+| `ipAdEntAddr` | 1.3.6.1.2.1.4.20.1.1 | IpAddress | served |
+| `ipAdEntIfIndex` | 1.3.6.1.2.1.4.20.1.2 | INTEGER | served |
+| `ipAdEntNetMask` | 1.3.6.1.2.1.4.20.1.3 | IpAddress | served |
+| `ipAdEntBcastAddr` | 1.3.6.1.2.1.4.20.1.4 | INTEGER | served |
+| `ipAdEntReasmMaxSize` | 1.3.6.1.2.1.4.20.1.5 | INTEGER | served |
+| `ipAddressAddrType` | 1.3.6.1.2.1.4.34.1.1 | INTEGER | index |
+| `ipAddressAddr` | 1.3.6.1.2.1.4.34.1.2 | OCTET STRING | index |
+| `ipAddressIfIndex` | 1.3.6.1.2.1.4.34.1.3 | INTEGER | served |
+| `ipAddressType` | 1.3.6.1.2.1.4.34.1.4 | INTEGER | served |
+| `ipAddressPrefix` | 1.3.6.1.2.1.4.34.1.5 | OBJECT IDENTIFIER | served |
+| `ipAddressOrigin` | 1.3.6.1.2.1.4.34.1.6 | INTEGER | served |
+| `ipAddressStatus` | 1.3.6.1.2.1.4.34.1.7 | INTEGER | served |
+| `ipAddressCreated` | 1.3.6.1.2.1.4.34.1.8 | TimeTicks | served |
+| `ipAddressLastChanged` | 1.3.6.1.2.1.4.34.1.9 | TimeTicks | served |
+| `ipAddressRowStatus` | 1.3.6.1.2.1.4.34.1.10 | INTEGER | served |
+| `ipAddressStorageType` | 1.3.6.1.2.1.4.34.1.11 | INTEGER | served |
+| `ipNetToMediaIfIndex` | 1.3.6.1.2.1.4.22.1.1 | INTEGER | served |
+| `ipNetToMediaPhysAddress` | 1.3.6.1.2.1.4.22.1.2 | OCTET STRING | served |
+| `ipNetToMediaNetAddress` | 1.3.6.1.2.1.4.22.1.3 | IpAddress | served |
+| `ipNetToMediaType` | 1.3.6.1.2.1.4.22.1.4 | INTEGER | served |
+| `ipNetToPhysicalIfIndex` | 1.3.6.1.2.1.4.35.1.1 | INTEGER | index |
+| `ipNetToPhysicalNetAddressType` | 1.3.6.1.2.1.4.35.1.2 | INTEGER | index |
+| `ipNetToPhysicalNetAddress` | 1.3.6.1.2.1.4.35.1.3 | OCTET STRING | index |
+| `ipNetToPhysicalPhysAddress` | 1.3.6.1.2.1.4.35.1.4 | OCTET STRING | served |
+| `ipNetToPhysicalLastUpdated` | 1.3.6.1.2.1.4.35.1.5 | TimeTicks | noSuchObject |
+| `ipNetToPhysicalType` | 1.3.6.1.2.1.4.35.1.6 | INTEGER | served |
+| `ipNetToPhysicalState` | 1.3.6.1.2.1.4.35.1.7 | INTEGER | served |
+| `ipNetToPhysicalRowStatus` | 1.3.6.1.2.1.4.35.1.8 | INTEGER | served |
+| `ipSystemStatsIPVersion` | 1.3.6.1.2.1.4.31.1.1.1 | INTEGER | index |
+| `ipSystemStatsInReceives` | 1.3.6.1.2.1.4.31.1.1.3 | Counter32 | served |
+| `ipSystemStatsHCInReceives` | 1.3.6.1.2.1.4.31.1.1.4 | Counter64 | served |
+| `ipSystemStatsInOctets` | 1.3.6.1.2.1.4.31.1.1.5 | Counter32 | served |
+| `ipSystemStatsHCInOctets` | 1.3.6.1.2.1.4.31.1.1.6 | Counter64 | served |
+| `ipSystemStatsInHdrErrors` | 1.3.6.1.2.1.4.31.1.1.7 | Counter32 | served |
+| `ipSystemStatsInNoRoutes` | 1.3.6.1.2.1.4.31.1.1.8 | Counter32 | served |
+| `ipSystemStatsInAddrErrors` | 1.3.6.1.2.1.4.31.1.1.9 | Counter32 | served |
+| `ipSystemStatsInUnknownProtos` | 1.3.6.1.2.1.4.31.1.1.10 | Counter32 | served |
+| `ipSystemStatsInTruncatedPkts` | 1.3.6.1.2.1.4.31.1.1.11 | Counter32 | served |
+| `ipSystemStatsInForwDatagrams` | 1.3.6.1.2.1.4.31.1.1.12 | Counter32 | served |
+| `ipSystemStatsHCInForwDatagrams` | 1.3.6.1.2.1.4.31.1.1.13 | Counter64 | served |
+| `ipSystemStatsReasmReqds` | 1.3.6.1.2.1.4.31.1.1.14 | Counter32 | served |
+| `ipSystemStatsReasmOKs` | 1.3.6.1.2.1.4.31.1.1.15 | Counter32 | served |
+| `ipSystemStatsReasmFails` | 1.3.6.1.2.1.4.31.1.1.16 | Counter32 | served |
+| `ipSystemStatsInDiscards` | 1.3.6.1.2.1.4.31.1.1.17 | Counter32 | served |
+| `ipSystemStatsInDelivers` | 1.3.6.1.2.1.4.31.1.1.18 | Counter32 | served |
+| `ipSystemStatsHCInDelivers` | 1.3.6.1.2.1.4.31.1.1.19 | Counter64 | served |
+| `ipSystemStatsOutRequests` | 1.3.6.1.2.1.4.31.1.1.20 | Counter32 | served |
+| `ipSystemStatsHCOutRequests` | 1.3.6.1.2.1.4.31.1.1.21 | Counter64 | served |
+| `ipSystemStatsOutNoRoutes` | 1.3.6.1.2.1.4.31.1.1.22 | Counter32 | served |
+| `ipSystemStatsOutForwDatagrams` | 1.3.6.1.2.1.4.31.1.1.23 | Counter32 | served |
+| `ipSystemStatsHCOutForwDatagrams` | 1.3.6.1.2.1.4.31.1.1.24 | Counter64 | served |
+| `ipSystemStatsOutDiscards` | 1.3.6.1.2.1.4.31.1.1.25 | Counter32 | served |
+| `ipSystemStatsOutFragReqds` | 1.3.6.1.2.1.4.31.1.1.26 | Counter32 | noSuchObject |
+| `ipSystemStatsOutFragOKs` | 1.3.6.1.2.1.4.31.1.1.27 | Counter32 | served |
+| `ipSystemStatsOutFragFails` | 1.3.6.1.2.1.4.31.1.1.28 | Counter32 | served |
+| `ipSystemStatsOutFragCreates` | 1.3.6.1.2.1.4.31.1.1.29 | Counter32 | served |
+| `ipSystemStatsOutTransmits` | 1.3.6.1.2.1.4.31.1.1.30 | Counter32 | served |
+| `ipSystemStatsHCOutTransmits` | 1.3.6.1.2.1.4.31.1.1.31 | Counter64 | served |
+| `ipSystemStatsOutOctets` | 1.3.6.1.2.1.4.31.1.1.32 | Counter32 | served |
+| `ipSystemStatsHCOutOctets` | 1.3.6.1.2.1.4.31.1.1.33 | Counter64 | served |
+| `ipSystemStatsInMcastPkts` | 1.3.6.1.2.1.4.31.1.1.34 | Counter32 | served |
+| `ipSystemStatsHCInMcastPkts` | 1.3.6.1.2.1.4.31.1.1.35 | Counter64 | served |
+| `ipSystemStatsInMcastOctets` | 1.3.6.1.2.1.4.31.1.1.36 | Counter32 | served |
+| `ipSystemStatsHCInMcastOctets` | 1.3.6.1.2.1.4.31.1.1.37 | Counter64 | served |
+| `ipSystemStatsOutMcastPkts` | 1.3.6.1.2.1.4.31.1.1.38 | Counter32 | served |
+| `ipSystemStatsHCOutMcastPkts` | 1.3.6.1.2.1.4.31.1.1.39 | Counter64 | served |
+| `ipSystemStatsOutMcastOctets` | 1.3.6.1.2.1.4.31.1.1.40 | Counter32 | served |
+| `ipSystemStatsHCOutMcastOctets` | 1.3.6.1.2.1.4.31.1.1.41 | Counter64 | served |
+| `ipSystemStatsInBcastPkts` | 1.3.6.1.2.1.4.31.1.1.42 | Counter32 | served |
+| `ipSystemStatsHCInBcastPkts` | 1.3.6.1.2.1.4.31.1.1.43 | Counter64 | served |
+| `ipSystemStatsOutBcastPkts` | 1.3.6.1.2.1.4.31.1.1.44 | Counter32 | served |
+| `ipSystemStatsHCOutBcastPkts` | 1.3.6.1.2.1.4.31.1.1.45 | Counter64 | served |
+| `ipSystemStatsDiscontinuityTime` | 1.3.6.1.2.1.4.31.1.1.46 | TimeTicks | served |
+| `ipSystemStatsRefreshRate` | 1.3.6.1.2.1.4.31.1.1.47 | Gauge32 | served |
+| `icmpStatsIPVersion` | 1.3.6.1.2.1.5.29.1.1 | INTEGER | index |
+| `icmpStatsInMsgs` | 1.3.6.1.2.1.5.29.1.2 | Counter32 | served |
+| `icmpStatsInErrors` | 1.3.6.1.2.1.5.29.1.3 | Counter32 | served |
+| `icmpStatsOutMsgs` | 1.3.6.1.2.1.5.29.1.4 | Counter32 | served |
+| `icmpStatsOutErrors` | 1.3.6.1.2.1.5.29.1.5 | Counter32 | served |
+| `icmpMsgStatsIPVersion` | 1.3.6.1.2.1.5.30.1.1 | INTEGER | index |
+| `icmpMsgStatsType` | 1.3.6.1.2.1.5.30.1.2 | INTEGER | index |
+| `icmpMsgStatsInPkts` | 1.3.6.1.2.1.5.30.1.3 | Counter32 | served |
+| `icmpMsgStatsOutPkts` | 1.3.6.1.2.1.5.30.1.4 | Counter32 | served |
+
+Not served, `noSuchObject`: `ipv4InterfaceTable` (1.3.6.1.2.1.4.28), `ipv6InterfaceTable` (1.3.6.1.2.1.4.30), `ipIfStatsTable` (1.3.6.1.2.1.4.31.3), `ipAddressPrefixTable` (1.3.6.1.2.1.4.32), `ipv6ScopeZoneIndexTable` (1.3.6.1.2.1.4.36), `ipDefaultRouterTable` (1.3.6.1.2.1.4.37), `ipv6RouterAdvertTable` (1.3.6.1.2.1.4.39).
+
+#### IP-FORWARD-MIB (served by `QTMSNMP`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `inetCidrRouteNumber` | 1.3.6.1.2.1.4.24.6 | Gauge32 | served |
+| `inetCidrRouteDiscards` | 1.3.6.1.2.1.4.24.8 | Counter32 | noSuchObject |
+| `inetCidrRouteDestType` | 1.3.6.1.2.1.4.24.7.1.1 | INTEGER | index |
+| `inetCidrRouteDest` | 1.3.6.1.2.1.4.24.7.1.2 | OCTET STRING | index |
+| `inetCidrRoutePfxLen` | 1.3.6.1.2.1.4.24.7.1.3 | Gauge32 | index |
+| `inetCidrRoutePolicy` | 1.3.6.1.2.1.4.24.7.1.4 | OBJECT IDENTIFIER | index |
+| `inetCidrRouteNextHopType` | 1.3.6.1.2.1.4.24.7.1.5 | INTEGER | index |
+| `inetCidrRouteNextHop` | 1.3.6.1.2.1.4.24.7.1.6 | OCTET STRING | index |
+| `inetCidrRouteIfIndex` | 1.3.6.1.2.1.4.24.7.1.7 | INTEGER | served |
+| `inetCidrRouteType` | 1.3.6.1.2.1.4.24.7.1.8 | INTEGER | served |
+| `inetCidrRouteProto` | 1.3.6.1.2.1.4.24.7.1.9 | INTEGER | served |
+| `inetCidrRouteAge` | 1.3.6.1.2.1.4.24.7.1.10 | Gauge32 | noSuchObject |
+| `inetCidrRouteNextHopAS` | 1.3.6.1.2.1.4.24.7.1.11 | Gauge32 | served |
+| `inetCidrRouteMetric1` | 1.3.6.1.2.1.4.24.7.1.12 | INTEGER | served |
+| `inetCidrRouteMetric2` | 1.3.6.1.2.1.4.24.7.1.13 | INTEGER | served |
+| `inetCidrRouteMetric3` | 1.3.6.1.2.1.4.24.7.1.14 | INTEGER | served |
+| `inetCidrRouteMetric4` | 1.3.6.1.2.1.4.24.7.1.15 | INTEGER | served |
+| `inetCidrRouteMetric5` | 1.3.6.1.2.1.4.24.7.1.16 | INTEGER | served |
+| `inetCidrRouteStatus` | 1.3.6.1.2.1.4.24.7.1.17 | INTEGER | served |
+| `ipRouteDest` | 1.3.6.1.2.1.4.21.1.1 | IpAddress | served |
+| `ipRouteIfIndex` | 1.3.6.1.2.1.4.21.1.2 | INTEGER | served |
+| `ipRouteMetric1` | 1.3.6.1.2.1.4.21.1.3 | INTEGER | served |
+| `ipRouteMetric2` | 1.3.6.1.2.1.4.21.1.4 | INTEGER | served |
+| `ipRouteMetric3` | 1.3.6.1.2.1.4.21.1.5 | INTEGER | served |
+| `ipRouteMetric4` | 1.3.6.1.2.1.4.21.1.6 | INTEGER | served |
+| `ipRouteNextHop` | 1.3.6.1.2.1.4.21.1.7 | IpAddress | served |
+| `ipRouteType` | 1.3.6.1.2.1.4.21.1.8 | INTEGER | served |
+| `ipRouteProto` | 1.3.6.1.2.1.4.21.1.9 | INTEGER | served |
+| `ipRouteAge` | 1.3.6.1.2.1.4.21.1.10 | INTEGER | noSuchObject |
+| `ipRouteMask` | 1.3.6.1.2.1.4.21.1.11 | IpAddress | served |
+| `ipRouteMetric5` | 1.3.6.1.2.1.4.21.1.12 | INTEGER | served |
+| `ipRouteInfo` | 1.3.6.1.2.1.4.21.1.13 | OBJECT IDENTIFIER | served |
+
+Not served, `noSuchObject`: `ipForwardTable (obsolete)` (1.3.6.1.2.1.4.24.2), `ipCidrRouteNumber (deprecated)` (1.3.6.1.2.1.4.24.3), `ipCidrRouteTable (deprecated)` (1.3.6.1.2.1.4.24.4).
+
+#### TCP-MIB (served by `QTMSNMP`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `tcpRtoAlgorithm` | 1.3.6.1.2.1.6.1 | INTEGER | served |
+| `tcpRtoMin` | 1.3.6.1.2.1.6.2 | INTEGER | served |
+| `tcpRtoMax` | 1.3.6.1.2.1.6.3 | INTEGER | served |
+| `tcpMaxConn` | 1.3.6.1.2.1.6.4 | INTEGER | served |
+| `tcpActiveOpens` | 1.3.6.1.2.1.6.5 | Counter32 | served |
+| `tcpPassiveOpens` | 1.3.6.1.2.1.6.6 | Counter32 | served |
+| `tcpAttemptFails` | 1.3.6.1.2.1.6.7 | Counter32 | served |
+| `tcpEstabResets` | 1.3.6.1.2.1.6.8 | Counter32 | served |
+| `tcpCurrEstab` | 1.3.6.1.2.1.6.9 | Gauge32 | served |
+| `tcpInSegs` | 1.3.6.1.2.1.6.10 | Counter32 | served |
+| `tcpOutSegs` | 1.3.6.1.2.1.6.11 | Counter32 | served |
+| `tcpRetransSegs` | 1.3.6.1.2.1.6.12 | Counter32 | served |
+| `tcpInErrs` | 1.3.6.1.2.1.6.14 | Counter32 | served |
+| `tcpOutRsts` | 1.3.6.1.2.1.6.15 | Counter32 | served |
+| `tcpHCInSegs` | 1.3.6.1.2.1.6.17 | Counter64 | served |
+| `tcpHCOutSegs` | 1.3.6.1.2.1.6.18 | Counter64 | served |
+| `tcpConnState` | 1.3.6.1.2.1.6.13.1.1 | INTEGER | served |
+| `tcpConnLocalAddress` | 1.3.6.1.2.1.6.13.1.2 | IpAddress | served |
+| `tcpConnLocalPort` | 1.3.6.1.2.1.6.13.1.3 | INTEGER | served |
+| `tcpConnRemAddress` | 1.3.6.1.2.1.6.13.1.4 | IpAddress | served |
+| `tcpConnRemPort` | 1.3.6.1.2.1.6.13.1.5 | INTEGER | served |
+| `tcpConnectionLocalAddressType` | 1.3.6.1.2.1.6.19.1.1 | INTEGER | index |
+| `tcpConnectionLocalAddress` | 1.3.6.1.2.1.6.19.1.2 | OCTET STRING | index |
+| `tcpConnectionLocalPort` | 1.3.6.1.2.1.6.19.1.3 | Gauge32 | index |
+| `tcpConnectionRemAddressType` | 1.3.6.1.2.1.6.19.1.4 | INTEGER | index |
+| `tcpConnectionRemAddress` | 1.3.6.1.2.1.6.19.1.5 | OCTET STRING | index |
+| `tcpConnectionRemPort` | 1.3.6.1.2.1.6.19.1.6 | Gauge32 | index |
+| `tcpConnectionState` | 1.3.6.1.2.1.6.19.1.7 | INTEGER | served |
+| `tcpConnectionProcess` | 1.3.6.1.2.1.6.19.1.8 | Gauge32 | served |
+| `tcpListenerLocalAddressType` | 1.3.6.1.2.1.6.20.1.1 | INTEGER | index |
+| `tcpListenerLocalAddress` | 1.3.6.1.2.1.6.20.1.2 | OCTET STRING | index |
+| `tcpListenerLocalPort` | 1.3.6.1.2.1.6.20.1.3 | Gauge32 | index |
+| `tcpListenerProcess` | 1.3.6.1.2.1.6.20.1.4 | Gauge32 | served |
+
+#### UDP-MIB (served by `QTMSNMP`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `udpInDatagrams` | 1.3.6.1.2.1.7.1 | Counter32 | served |
+| `udpNoPorts` | 1.3.6.1.2.1.7.2 | Counter32 | served |
+| `udpInErrors` | 1.3.6.1.2.1.7.3 | Counter32 | served |
+| `udpOutDatagrams` | 1.3.6.1.2.1.7.4 | Counter32 | served |
+| `udpHCInDatagrams` | 1.3.6.1.2.1.7.8 | Counter64 | served |
+| `udpHCOutDatagrams` | 1.3.6.1.2.1.7.9 | Counter64 | served |
+| `udpLocalAddress` | 1.3.6.1.2.1.7.5.1.1 | IpAddress | served |
+| `udpLocalPort` | 1.3.6.1.2.1.7.5.1.2 | INTEGER | served |
+| `udpEndpointLocalAddressType` | 1.3.6.1.2.1.7.7.1.1 | INTEGER | index |
+| `udpEndpointLocalAddress` | 1.3.6.1.2.1.7.7.1.2 | OCTET STRING | index |
+| `udpEndpointLocalPort` | 1.3.6.1.2.1.7.7.1.3 | Gauge32 | index |
+| `udpEndpointRemoteAddressType` | 1.3.6.1.2.1.7.7.1.4 | INTEGER | index |
+| `udpEndpointRemoteAddress` | 1.3.6.1.2.1.7.7.1.5 | OCTET STRING | index |
+| `udpEndpointRemotePort` | 1.3.6.1.2.1.7.7.1.6 | Gauge32 | index |
+| `udpEndpointInstance` | 1.3.6.1.2.1.7.7.1.7 | Gauge32 | index |
+| `udpEndpointProcess` | 1.3.6.1.2.1.7.7.1.8 | Gauge32 | served |
+
+#### HOST-RESOURCES-MIB (served by `QSNMPSA`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `hrSystemUptime` | 1.3.6.1.2.1.25.1.1 | TimeTicks | served |
+| `hrSystemDate` | 1.3.6.1.2.1.25.1.2 | OCTET STRING | served |
+| `hrSystemInitialLoadDevice` | 1.3.6.1.2.1.25.1.3 | INTEGER | served |
+| `hrSystemInitialLoadParameters` | 1.3.6.1.2.1.25.1.4 | OCTET STRING | served |
+| `hrSystemNumUsers` | 1.3.6.1.2.1.25.1.5 | Gauge32 | served |
+| `hrSystemProcesses` | 1.3.6.1.2.1.25.1.6 | Gauge32 | served |
+| `hrSystemMaxProcesses` | 1.3.6.1.2.1.25.1.7 | INTEGER | served |
+| `hrMemorySize` | 1.3.6.1.2.1.25.2.2 | INTEGER | served |
+| `hrStorageIndex` | 1.3.6.1.2.1.25.2.3.1.1 | INTEGER | served |
+| `hrStorageType` | 1.3.6.1.2.1.25.2.3.1.2 | OBJECT IDENTIFIER | served |
+| `hrStorageDescr` | 1.3.6.1.2.1.25.2.3.1.3 | OCTET STRING | served |
+| `hrStorageAllocationUnits` | 1.3.6.1.2.1.25.2.3.1.4 | INTEGER | served |
+| `hrStorageSize` | 1.3.6.1.2.1.25.2.3.1.5 | INTEGER | served |
+| `hrStorageUsed` | 1.3.6.1.2.1.25.2.3.1.6 | INTEGER | served |
+| `hrStorageAllocationFailures` | 1.3.6.1.2.1.25.2.3.1.7 | Counter32 | served |
+| `hrDeviceIndex` | 1.3.6.1.2.1.25.3.2.1.1 | INTEGER | served |
+| `hrDeviceType` | 1.3.6.1.2.1.25.3.2.1.2 | OBJECT IDENTIFIER | served |
+| `hrDeviceDescr` | 1.3.6.1.2.1.25.3.2.1.3 | OCTET STRING | served |
+| `hrDeviceID` | 1.3.6.1.2.1.25.3.2.1.4 | OBJECT IDENTIFIER | served |
+| `hrDeviceStatus` | 1.3.6.1.2.1.25.3.2.1.5 | INTEGER | served |
+| `hrDeviceErrors` | 1.3.6.1.2.1.25.3.2.1.6 | Counter32 | served |
+| `hrProcessorFrwID` | 1.3.6.1.2.1.25.3.3.1.1 | OBJECT IDENTIFIER | served |
+| `hrProcessorLoad` | 1.3.6.1.2.1.25.3.3.1.2 | INTEGER | served |
+| `hrNetworkIfIndex` | 1.3.6.1.2.1.25.3.4.1.1 | INTEGER | served |
+| `hrPrinterStatus` | 1.3.6.1.2.1.25.3.5.1.1 | INTEGER | served |
+| `hrPrinterDetectedErrorState` | 1.3.6.1.2.1.25.3.5.1.2 | OCTET STRING | served |
+| `hrDiskStorageAccess` | 1.3.6.1.2.1.25.3.6.1.1 | INTEGER | served |
+| `hrDiskStorageMedia` | 1.3.6.1.2.1.25.3.6.1.2 | INTEGER | served |
+| `hrDiskStorageRemoveble` | 1.3.6.1.2.1.25.3.6.1.3 | INTEGER | served |
+| `hrDiskStorageCapacity` | 1.3.6.1.2.1.25.3.6.1.4 | INTEGER | served |
+| `hrSWOSIndex` | 1.3.6.1.2.1.25.4.1 | INTEGER | served |
+| `hrSWRunIndex` | 1.3.6.1.2.1.25.4.2.1.1 | INTEGER | served |
+| `hrSWRunName` | 1.3.6.1.2.1.25.4.2.1.2 | OCTET STRING | served |
+| `hrSWRunID` | 1.3.6.1.2.1.25.4.2.1.3 | OBJECT IDENTIFIER | served |
+| `hrSWRunPath` | 1.3.6.1.2.1.25.4.2.1.4 | OCTET STRING | served |
+| `hrSWRunParameters` | 1.3.6.1.2.1.25.4.2.1.5 | OCTET STRING | served |
+| `hrSWRunType` | 1.3.6.1.2.1.25.4.2.1.6 | INTEGER | served |
+| `hrSWRunStatus` | 1.3.6.1.2.1.25.4.2.1.7 | INTEGER | served |
+| `hrSWRunPerfCPU` | 1.3.6.1.2.1.25.5.1.1.1 | INTEGER | served |
+| `hrSWRunPerfMem` | 1.3.6.1.2.1.25.5.1.1.2 | INTEGER | served |
+| `hrSWInstalledLastChange` | 1.3.6.1.2.1.25.6.1 | TimeTicks | served |
+| `hrSWInstalledLastUpdateTime` | 1.3.6.1.2.1.25.6.2 | TimeTicks | served |
+| `hrSWInstalledIndex` | 1.3.6.1.2.1.25.6.3.1.1 | INTEGER | served |
+| `hrSWInstalledName` | 1.3.6.1.2.1.25.6.3.1.2 | OCTET STRING | served |
+| `hrSWInstalledID` | 1.3.6.1.2.1.25.6.3.1.3 | OBJECT IDENTIFIER | served |
+| `hrSWInstalledType` | 1.3.6.1.2.1.25.6.3.1.4 | INTEGER | served |
+| `hrSWInstalledDate` | 1.3.6.1.2.1.25.6.3.1.5 | OCTET STRING | served |
+
+Not served, `noSuchObject`: `hrPartitionTable` (1.3.6.1.2.1.25.3.7), `hrFSTable` (1.3.6.1.2.1.25.3.8).
+
+#### ENTITY-MIB (served by `QSNMPSA`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `entPhysicalIndex` | 1.3.6.1.2.1.47.1.1.1.1 | INTEGER | index |
+| `entPhysicalDescr` | 1.3.6.1.2.1.47.1.1.1.2 | OCTET STRING | served |
+| `entPhysicalVendorType` | 1.3.6.1.2.1.47.1.1.1.3 | OBJECT IDENTIFIER | served |
+| `entPhysicalContainedIn` | 1.3.6.1.2.1.47.1.1.1.4 | INTEGER | served |
+| `entPhysicalClass` | 1.3.6.1.2.1.47.1.1.1.5 | INTEGER | served |
+| `entPhysicalParentRelPos` | 1.3.6.1.2.1.47.1.1.1.6 | INTEGER | served |
+| `entPhysicalName` | 1.3.6.1.2.1.47.1.1.1.7 | OCTET STRING | served |
+| `entPhysicalHardwareRev` | 1.3.6.1.2.1.47.1.1.1.8 | OCTET STRING | served |
+| `entPhysicalFirmwareRev` | 1.3.6.1.2.1.47.1.1.1.9 | OCTET STRING | served |
+| `entPhysicalSoftwareRev` | 1.3.6.1.2.1.47.1.1.1.10 | OCTET STRING | served |
+| `entPhysicalSerialNum` | 1.3.6.1.2.1.47.1.1.1.11 | OCTET STRING | served |
+| `entPhysicalMfgName` | 1.3.6.1.2.1.47.1.1.1.12 | OCTET STRING | served |
+| `entPhysicalModelName` | 1.3.6.1.2.1.47.1.1.1.13 | OCTET STRING | served |
+| `entPhysicalAlias` | 1.3.6.1.2.1.47.1.1.1.14 | OCTET STRING | served |
+| `entPhysicalAssetID` | 1.3.6.1.2.1.47.1.1.1.15 | OCTET STRING | served |
+| `entPhysicalIsFRU` | 1.3.6.1.2.1.47.1.1.1.16 | INTEGER | served |
+| `entPhysicalMfgDate` | 1.3.6.1.2.1.47.1.1.1.17 | OCTET STRING | served |
+| `entPhysicalUris` | 1.3.6.1.2.1.47.1.1.1.18 | OCTET STRING | served |
+| `entPhysicalUUID` | 1.3.6.1.2.1.47.1.1.1.19 | OCTET STRING | noSuchObject |
+| `entLastChangeTime` | 1.3.6.1.2.1.47.1.4.1 | TimeTicks | served |
+
+Not served, `noSuchObject`: `entLogicalTable` (1.3.6.1.2.1.47.1.2), `entityMapping` (1.3.6.1.2.1.47.1.3).
+
+#### IBM-AS400-RWS-MIB (served by `QSNMPSA`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `rwsNumCtls` | 1.3.6.1.4.1.2.6.11.1.99.1 | INTEGER | served |
+| `rwsCtlName` | 1.3.6.1.4.1.2.6.11.1.1.1.1 | OCTET STRING | served |
+| `rwsOperState` | 1.3.6.1.4.1.2.6.11.1.1.1.2 | INTEGER | served |
+| `rwsAppcDevName` | 1.3.6.1.4.1.2.6.11.1.1.1.3 | OCTET STRING | served |
+| `rwsAppcDevState` | 1.3.6.1.4.1.2.6.11.1.1.1.4 | INTEGER | served |
+| `rwsAppcCtlName` | 1.3.6.1.4.1.2.6.11.1.1.1.5 | OCTET STRING | served |
+| `rwsCpName` | 1.3.6.1.4.1.2.6.11.1.1.1.6 | OCTET STRING | served |
+| `rwsType` | 1.3.6.1.4.1.2.6.11.1.1.1.7 | OCTET STRING | served |
+| `rwsModel` | 1.3.6.1.4.1.2.6.11.1.1.1.8 | OCTET STRING | served |
+| `rwsSerial` | 1.3.6.1.4.1.2.6.11.1.1.1.9 | OCTET STRING | served |
+| `rwsRelease` | 1.3.6.1.4.1.2.6.11.1.1.1.10 | OCTET STRING | served |
+| `rwsDevCtlName` | 1.3.6.1.4.1.2.6.11.1.2.1.1 | OCTET STRING | served |
+| `rwsDevName` | 1.3.6.1.4.1.2.6.11.1.2.1.2 | OCTET STRING | served |
+| `rwsDevOperState` | 1.3.6.1.4.1.2.6.11.1.2.1.3 | INTEGER | served |
+| `rwsDevSerial` | 1.3.6.1.4.1.2.6.11.1.2.1.4 | OCTET STRING | served |
+
+#### CLIENT-MIB (served by `QSNMPSA`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `clntSystemIndex` | 1.3.6.1.4.1.2.6.50.1.1.1.1 | INTEGER | served |
+| `clntSysName` | 1.3.6.1.4.1.2.6.50.1.1.1.2 | OCTET STRING | served |
+| `clntSysDescr` | 1.3.6.1.4.1.2.6.50.1.1.1.3 | OCTET STRING | served |
+| `clntCommunity` | 1.3.6.1.4.1.2.6.50.1.1.1.4 | OCTET STRING | noSuchObject |
+| `clntIpAddress` | 1.3.6.1.4.1.2.6.50.1.1.1.5 | IpAddress | noSuchObject |
+| `clntAppnCpNetId` | 1.3.6.1.4.1.2.6.50.1.1.1.6 | OCTET STRING | noSuchObject |
+| `clntMemorySize` | 1.3.6.1.4.1.2.6.50.1.1.1.7 | INTEGER | noSuchObject |
+| `clntSystemUpTime` | 1.3.6.1.4.1.2.6.50.1.1.1.8 | TimeTicks | served |
+| `clntSystemStatus` | 1.3.6.1.4.1.2.6.50.1.1.1.9 | INTEGER | noSuchObject |
+| `clntSupportMibII` | 1.3.6.1.4.1.2.6.50.1.1.1.10 | INTEGER | noSuchObject |
+| `clntSupportHostMib` | 1.3.6.1.4.1.2.6.50.1.1.1.11 | INTEGER | noSuchObject |
+| `clntSupportAppnMib` | 1.3.6.1.4.1.2.6.50.1.1.1.12 | INTEGER | noSuchObject |
+| `clntSupportDmiMib` | 1.3.6.1.4.1.2.6.50.1.1.1.13 | INTEGER | noSuchObject |
+| `clntLastHwRefresh` | 1.3.6.1.4.1.2.6.50.1.1.1.14 | OCTET STRING | noSuchObject |
+| `clntLastSwRefresh` | 1.3.6.1.4.1.2.6.50.1.1.1.15 | OCTET STRING | noSuchObject |
+| `clntSysContact` | 1.3.6.1.4.1.2.6.50.1.1.1.16 | OCTET STRING | served |
+| `clntSysLocation` | 1.3.6.1.4.1.2.6.50.1.1.1.17 | OCTET STRING | served |
+| `clntMachineType` | 1.3.6.1.4.1.2.6.50.1.1.1.18 | OCTET STRING | noSuchObject |
+| `clntMachineModel` | 1.3.6.1.4.1.2.6.50.1.1.1.19 | OCTET STRING | served |
+| `clntUserProfile` | 1.3.6.1.4.1.2.6.50.1.1.1.20 | OCTET STRING | noSuchObject |
+| `clntOwner` | 1.3.6.1.4.1.2.6.50.1.1.1.21 | OCTET STRING | noSuchObject |
+| `clntOwnerPhone` | 1.3.6.1.4.1.2.6.50.1.1.1.22 | OCTET STRING | noSuchObject |
+| `clntOwnerOffice` | 1.3.6.1.4.1.2.6.50.1.1.1.23 | OCTET STRING | noSuchObject |
+| `clntStorageIndex` | 1.3.6.1.4.1.2.6.50.2.1.1.1 | INTEGER | served |
+| `clntStorageType` | 1.3.6.1.4.1.2.6.50.2.1.1.2 | OBJECT IDENTIFIER | served |
+| `clntStorageDescr` | 1.3.6.1.4.1.2.6.50.2.1.1.3 | OCTET STRING | served |
+| `clntStorageAllocationUnits` | 1.3.6.1.4.1.2.6.50.2.1.1.4 | INTEGER | served |
+| `clntStorageSize` | 1.3.6.1.4.1.2.6.50.2.1.1.5 | INTEGER | served |
+| `clntStorageUsed` | 1.3.6.1.4.1.2.6.50.2.1.1.6 | INTEGER | served |
+| `clntStorageAllocationFailures` | 1.3.6.1.4.1.2.6.50.2.1.1.7 | Counter32 | served |
+| `clntDeviceIndex` | 1.3.6.1.4.1.2.6.50.2.2.1.1 | INTEGER | served |
+| `clntDeviceType` | 1.3.6.1.4.1.2.6.50.2.2.1.2 | OBJECT IDENTIFIER | served |
+| `clntDeviceDescr` | 1.3.6.1.4.1.2.6.50.2.2.1.3 | OCTET STRING | served |
+| `clntDeviceID` | 1.3.6.1.4.1.2.6.50.2.2.1.4 | OBJECT IDENTIFIER | served |
+| `clntDeviceStatus` | 1.3.6.1.4.1.2.6.50.2.2.1.5 | INTEGER | served |
+| `clntDeviceErrors` | 1.3.6.1.4.1.2.6.50.2.2.1.6 | Counter32 | served |
+| `clntProcessorFrwID` | 1.3.6.1.4.1.2.6.50.2.3.1.1 | OBJECT IDENTIFIER | served |
+| `clntProcessorLoad` | 1.3.6.1.4.1.2.6.50.2.3.1.2 | INTEGER | served |
+| `clntNetworkIfIndex` | 1.3.6.1.4.1.2.6.50.2.4.1.1 | INTEGER | served |
+| `clntPrinterStatus` | 1.3.6.1.4.1.2.6.50.2.5.1.1 | INTEGER | served |
+| `clntPrinterDetectedErrorState` | 1.3.6.1.4.1.2.6.50.2.5.1.2 | OCTET STRING | served |
+| `clntDiskStorageAccess` | 1.3.6.1.4.1.2.6.50.2.6.1.1 | INTEGER | served |
+| `clntDiskStorageMedia` | 1.3.6.1.4.1.2.6.50.2.6.1.2 | INTEGER | served |
+| `clntDiskStorageRemoveble` | 1.3.6.1.4.1.2.6.50.2.6.1.3 | INTEGER | served |
+| `clntDiskStorageCapacity` | 1.3.6.1.4.1.2.6.50.2.6.1.4 | INTEGER | served |
+| `clntPartitionIndex` | 1.3.6.1.4.1.2.6.50.2.7.1.1 | INTEGER | noSuchObject |
+| `clntPartitionLabel` | 1.3.6.1.4.1.2.6.50.2.7.1.2 | OCTET STRING | noSuchObject |
+| `clntPartitionID` | 1.3.6.1.4.1.2.6.50.2.7.1.3 | OCTET STRING | noSuchObject |
+| `clntPartitionSize` | 1.3.6.1.4.1.2.6.50.2.7.1.4 | INTEGER | noSuchObject |
+| `clntPartitionFSIndex` | 1.3.6.1.4.1.2.6.50.2.7.1.5 | INTEGER | noSuchObject |
+| `clntFSIndex` | 1.3.6.1.4.1.2.6.50.2.8.1.1 | INTEGER | noSuchObject |
+| `clntFSMountPoint` | 1.3.6.1.4.1.2.6.50.2.8.1.2 | OCTET STRING | noSuchObject |
+| `clntFSRemoteMountPoint` | 1.3.6.1.4.1.2.6.50.2.8.1.3 | OCTET STRING | noSuchObject |
+| `clntFSType` | 1.3.6.1.4.1.2.6.50.2.8.1.4 | OBJECT IDENTIFIER | noSuchObject |
+| `clntFSAccess` | 1.3.6.1.4.1.2.6.50.2.8.1.5 | INTEGER | noSuchObject |
+| `clntFSBootable` | 1.3.6.1.4.1.2.6.50.2.8.1.6 | INTEGER | noSuchObject |
+| `clntFSStorageIndex` | 1.3.6.1.4.1.2.6.50.2.8.1.7 | INTEGER | noSuchObject |
+| `clntFSLastFullBackupDate` | 1.3.6.1.4.1.2.6.50.2.8.1.8 | OCTET STRING | noSuchObject |
+| `clntFSLastPartialBackupDate` | 1.3.6.1.4.1.2.6.50.2.8.1.9 | OCTET STRING | noSuchObject |
+| `clntSWInstalledIndex` | 1.3.6.1.4.1.2.6.50.3.1.1.1 | INTEGER | served |
+| `clntSWInstalledManf` | 1.3.6.1.4.1.2.6.50.3.1.1.2 | OCTET STRING | noSuchObject |
+| `clntSWInstalledID` | 1.3.6.1.4.1.2.6.50.3.1.1.3 | OCTET STRING | noSuchObject |
+| `clntSWInstalledVersion` | 1.3.6.1.4.1.2.6.50.3.1.1.4 | OCTET STRING | served |
+| `clntSWInstalledDateTime` | 1.3.6.1.4.1.2.6.50.3.1.1.5 | OCTET STRING | noSuchObject |
+| `clntSWInstalledType` | 1.3.6.1.4.1.2.6.50.3.1.1.6 | INTEGER | served |
+| `clntSWInstalledPath` | 1.3.6.1.4.1.2.6.50.3.1.1.7 | OCTET STRING | noSuchObject |
+| `clntSWInstalledOption` | 1.3.6.1.4.1.2.6.50.3.1.1.8 | OCTET STRING | noSuchObject |
+| `clntSWInstalledLoad` | 1.3.6.1.4.1.2.6.50.3.1.1.9 | OCTET STRING | noSuchObject |
+| `clntSWInstalledStatus` | 1.3.6.1.4.1.2.6.50.3.1.1.10 | INTEGER | noSuchObject |
+| `clntSWInstalledSoftwareName` | 1.3.6.1.4.1.2.6.50.3.1.1.11 | OCTET STRING | served |
+| `clntSWInstalledSerialNumber` | 1.3.6.1.4.1.2.6.50.3.1.1.12 | OCTET STRING | noSuchObject |
+| `clntSWFixIndex` | 1.3.6.1.4.1.2.6.50.3.3.1.1 | INTEGER | served |
+| `clntSWFixID` | 1.3.6.1.4.1.2.6.50.3.3.1.2 | OCTET STRING | served |
+
+#### QS400-MIB (served by `QSNMPSA`)
+
+| Object | OID | Syntax | State |
+|---|---|---|---|
+| `qs400Release` | 1.3.6.1.4.1.32473.400.1.1.1 | OCTET STRING | served |
+| `qs400PtfLevel` | 1.3.6.1.4.1.32473.400.1.1.2 | OCTET STRING | served |
+| `qs400IplSource` | 1.3.6.1.4.1.32473.400.1.1.3 | INTEGER | served |
+| `qs400IplMode` | 1.3.6.1.4.1.32473.400.1.1.4 | INTEGER | served |
+| `qs400LastSrc` | 1.3.6.1.4.1.32473.400.1.1.5 | OCTET STRING | served |
+| `qs400SerialNumber` | 1.3.6.1.4.1.32473.400.1.1.6 | OCTET STRING | served |
+| `qs400Model` | 1.3.6.1.4.1.32473.400.1.1.7 | OCTET STRING | served |
+| `qs400SystemName` | 1.3.6.1.4.1.32473.400.1.1.8 | OCTET STRING | served |
+| `qs400AspNumber` | 1.3.6.1.4.1.32473.400.1.2.1.1 | INTEGER | index |
+| `qs400AspType` | 1.3.6.1.4.1.32473.400.1.2.1.2 | INTEGER | served |
+| `qs400AspCapacity` | 1.3.6.1.4.1.32473.400.1.2.1.3 | Gauge32 | served |
+| `qs400AspUsed` | 1.3.6.1.4.1.32473.400.1.2.1.4 | Gauge32 | served |
+| `qs400AspPercentUsed` | 1.3.6.1.4.1.32473.400.1.2.1.5 | Gauge32 | served |
+| `qs400AspThreshold` | 1.3.6.1.4.1.32473.400.1.2.1.6 | INTEGER | served |
+| `qs400AspUnits` | 1.3.6.1.4.1.32473.400.1.2.1.7 | Gauge32 | served |
+| `qs400AspProtection` | 1.3.6.1.4.1.32473.400.1.2.1.8 | INTEGER | served |
+| `qs400DiskIndex` | 1.3.6.1.4.1.32473.400.1.3.1.1 | INTEGER | index |
+| `qs400DiskUnit` | 1.3.6.1.4.1.32473.400.1.3.1.2 | INTEGER | served |
+| `qs400DiskAsp` | 1.3.6.1.4.1.32473.400.1.3.1.3 | INTEGER | served |
+| `qs400DiskResource` | 1.3.6.1.4.1.32473.400.1.3.1.4 | OCTET STRING | served |
+| `qs400DiskType` | 1.3.6.1.4.1.32473.400.1.3.1.5 | OCTET STRING | served |
+| `qs400DiskSerial` | 1.3.6.1.4.1.32473.400.1.3.1.6 | OCTET STRING | served |
+| `qs400DiskCapacity` | 1.3.6.1.4.1.32473.400.1.3.1.7 | Gauge32 | served |
+| `qs400DiskUsed` | 1.3.6.1.4.1.32473.400.1.3.1.8 | Gauge32 | served |
+| `qs400DiskProtection` | 1.3.6.1.4.1.32473.400.1.3.1.9 | INTEGER | served |
+| `qs400DiskStatus` | 1.3.6.1.4.1.32473.400.1.3.1.10 | INTEGER | served |
+| `qs400MsgId` | 1.3.6.1.4.1.32473.400.1.4.1 | OCTET STRING | notifications only |
+| `qs400MsgSeverity` | 1.3.6.1.4.1.32473.400.1.4.2 | INTEGER | notifications only |
+| `qs400MsgText` | 1.3.6.1.4.1.32473.400.1.4.3 | OCTET STRING | notifications only |
+
+#### Not served
+
+| MIB | Root | Why |
+|---|---|---|
+| SUBAGENT-MIB | 1.3.6.1.4.1.2.2.12 | DPI subagents: QS/400 has none (QTOSSAPI is refused) |
+| NV6000-MIB | 1.3.6.1.4.1.2.6.4 | NetView/6000's subagent |
+| IBM-6611-APPN-MIB | 1.3.6.1.4.1.2.6.2.13 | APPN: QS/400 has none |
+<!-- mib-objects: end -->
 
 ## 11. NEEDS-CODY
 
@@ -236,6 +830,10 @@ Filled in as the modules land: every MIB object with its state.
 5. Poll QS/400 from LibreNMS or Zabbix; receive its traps in a
    collector.
 6. `ADDUSRSNMP` on the primary, to find the IFS file IBM keeps users in.
+7. The SYNTAX clauses of `QSYS/QANMMIB` members `IBMCLTM` and `IBMRWS`
+   (read-only: `DSPPFM` or a copy to `QTEMP`), so CLIENT-MIB's and
+   IBM-AS400-RWS-MIB's syntaxes are IBM's, and the objects left out for
+   want of them can be served.
 
 ## 12. Waves
 

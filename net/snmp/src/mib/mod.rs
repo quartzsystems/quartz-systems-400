@@ -12,6 +12,7 @@
 //! - [`modules`]: every MIB module and the agent's and subagent's sets.
 //! - [`linux`]: the readers of what Linux knows.
 
+pub mod doc;
 pub mod host;
 pub mod index;
 pub mod linux;
