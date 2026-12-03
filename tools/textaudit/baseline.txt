@@ -1783,6 +1783,7 @@ lic/slic/src/cpp/dbcmd.rs	File {} changed.\n
 lic/slic/src/cpp/dbcmd.rs	Journal {}:\n  Receiver directory:\n
 lic/slic/src/cpp/dbcmd.rs	Member {from} of file {} renamed to {to}.\n
 lic/slic/src/cpp/dbcmd.rs	Member {mbr} of file {} changed.\n
+lic/slic/src/cpp/dbcmd.rs	SQL0084 {name}({v}): the statements run with the user\'s authority
 lic/slic/src/cpp/dbcmd.rs	chgpf {}/{} SRCFILE({}/{sn}) SRCMBR({mbr})
 lic/slic/src/cpp/dbcmd.rs	inzpfm {}/{} MBR({}) RECORDS({}) TOTRCDS({n})
 lic/slic/src/cpp/dbcmd.rs	the statement failed\n{}
