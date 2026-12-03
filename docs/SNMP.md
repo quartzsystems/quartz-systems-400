@@ -1440,14 +1440,14 @@ memagent -- 16100 16200`: the fixture's configuration and users over
 `MemHost::sample()`, the subagent through `sub::pipe`, traps as v2c
 `public` to port 16200), `snmptest run --target 127.0.0.1:16100 --users
 matrix,reader:sha:readerauth:aes:readerpriv,writer:sha:writerauth -u
-writer --write-community private --trap-port 16200` gives `ok` for every
-scenario of the read, errors, v3 and set suites and
-`trap-authenticationFailure`, `structure` against a record of the same
-agent, but `fail if-table`: the sample's loopback has no
-`ifInUnknownProtos`, which RFC 2863 lets an interface without protocol
-multiplexing leave out, and snmptest asks every ifTable column for every
-row. The other trap scenarios skip (they need `--expect-traps` and an
-agent started after the listener).
+writer --write-community private --trap-port 16200` gives `ok` for all 27
+scenarios of the read, errors, v3 and set suites and
+`trap-authenticationFailure`, and `structure` against a record of the
+same agent (1934 objects walked). `if-table` takes `ifInUnknownProtos`
+for those rows that have it: RFC 2863 leaves it out for an interface
+without protocol multiplexing (the sample's loopback). The other trap
+scenarios skip (they need `--expect-traps` and an agent started after
+the listener).
 
 Run it:
 

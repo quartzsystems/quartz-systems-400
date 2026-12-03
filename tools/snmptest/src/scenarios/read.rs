@@ -151,6 +151,9 @@ fn indexes(t: &Table, col: u32) -> BTreeSet<Vec<u32>> {
         .unwrap_or_default()
 }
 
+/// `ifInUnknownProtos`' column.
+const IF_IN_UNKNOWN_PROTOS: u32 = 15;
+
 fn if_table(c: &Ctx) -> Lines {
     let mut s = c.v2c()?;
     let n = s.get_one(&o(mib::IF_NUMBER))?;
@@ -172,7 +175,6 @@ fn if_table(c: &Ctx) -> Lines {
             (11, "Counter32"),
             (13, "Counter32"),
             (14, "Counter32"),
-            (15, "Counter32"),
             (16, "Counter32"),
             (17, "Counter32"),
             (19, "Counter32"),
@@ -182,8 +184,22 @@ fn if_table(c: &Ctx) -> Lines {
     let rows = indexes(&t, 1);
     for (col, r) in &t {
         let ix: BTreeSet<_> = r.iter().map(|(i, _)| i.clone()).collect();
-        if ix != rows {
+        // ifInUnknownProtos is not present for an interface without
+        // protocol multiplexing (RFC 2863): its rows are ifIndex's or fewer.
+        let fits = if *col == IF_IN_UNKNOWN_PROTOS {
+            ix.is_subset(&rows)
+        } else {
+            ix == rows
+        };
+        if !fits {
             return fail(format!("ifTable column {col} has other rows than ifIndex"));
+        }
+        if *col == IF_IN_UNKNOWN_PROTOS
+            && let Some((i, v)) = r.iter().find(|(_, v)| v.type_name() != "Counter32")
+        {
+            return fail(format!(
+                "ifTable column {col} index {i:?}: {v}, not Counter32"
+            ));
         }
         if r.iter().any(|(i, _)| i.len() != 1) {
             return fail(format!(

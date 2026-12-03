@@ -77,7 +77,9 @@ snmptest --list                                      every scenario and its suit
 - read: `system-group` (the seven scalars and their types, sysServices'
   range, sysORTable), `uptime-advances` (100 to 400 ticks in 1.5 s),
   `if-table` (ifTable's current columns and types, every column with
-  ifIndex's rows, ifIndex equal to its index, ifNumber the row count;
+  ifIndex's rows, ifInUnknownProtos with those of them that have it, as
+  RFC 2863 leaves it out for an interface without protocol multiplexing;
+  ifIndex equal to its index, ifNumber the row count;
   ifXTable's ifName, 64-bit counters and ifHighSpeed, its rows within
   ifTable's; a GetNext walk of ifDescr equal to the GetBulk walk),
   `ip-tcp-udp` (ip, tcp and udp scalars and types, an address in
