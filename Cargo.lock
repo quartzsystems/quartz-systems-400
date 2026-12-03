@@ -2406,6 +2406,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "md-5"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98"
+dependencies = [
+ "cfg-if",
+ "digest 0.11.3",
+]
+
+[[package]]
 name = "md4"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2532,7 +2542,7 @@ dependencies = [
  "db",
  "hmac 0.12.1",
  "ifs",
- "md-5",
+ "md-5 0.10.6",
  "md4",
  "qsname",
  "qsyslib",
@@ -4097,7 +4107,7 @@ dependencies = [
  "getrandom 0.4.3",
  "hmac 0.12.1",
  "libc",
- "md-5",
+ "md-5 0.10.6",
  "md4",
  "rc4",
  "sha2 0.10.9",
@@ -4117,7 +4127,7 @@ dependencies = [
  "ccm",
  "cmac",
  "hmac 0.12.1",
- "md-5",
+ "md-5 0.10.6",
  "md4",
  "rc4",
  "sha2 0.10.9",
@@ -4130,7 +4140,13 @@ dependencies = [
 name = "snmp"
 version = "0.1.0"
 dependencies = [
+ "aes 0.9.3",
+ "des",
+ "hmac 0.13.0",
+ "md-5 0.11.0",
  "netlink",
+ "sha1",
+ "sha2 0.11.0",
  "thiserror 2.0.21",
  "tracing",
 ]
