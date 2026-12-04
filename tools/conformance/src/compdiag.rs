@@ -35,9 +35,11 @@ pub fn keys(diags: &[Diagnostic]) -> BTreeSet<Key> {
 /// characters.
 fn is_msgid(w: &str) -> bool {
     let b = w.as_bytes();
-    b.len() == 7
+    // SQL's own IDs past SQL9999 are SQ and five digits.
+    let sq = w.starts_with("SQ") && b.len() == 7 && b[2..].iter().all(u8::is_ascii_digit);
+    sq || (b.len() == 7
         && b[..3].iter().all(u8::is_ascii_uppercase)
-        && b[3..].iter().all(u8::is_ascii_hexdigit)
+        && b[3..].iter().all(u8::is_ascii_hexdigit))
 }
 
 /// The members of an RPG compile: name (upper case) and the sequence

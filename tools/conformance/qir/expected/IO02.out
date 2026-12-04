@@ -4,15 +4,15 @@ console:
   CUSREC
   CUST
   0
-  CHAIN
+  CHAINF
   4
-  11
+  00000011
   12
   0
   0
   0
   0
-  CLOSE
+  CLOSEF
 raised: 
 handled: 
 pending: none

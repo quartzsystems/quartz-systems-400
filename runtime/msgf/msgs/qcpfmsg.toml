@@ -8988,6 +8988,13 @@ help = "Records of a dependent file match the parent key being deleted or change
 vars = ["*CHAR 10"]
 
 [[msg]]
+id = "CPF503B"
+sev = 30
+text = "A record of member &1 was changed after this unit of work began."
+help = "The member keeps history by system time, and another unit of work changed the record later than this one's time. Roll back and make the change again."
+vars = ["*CHAR 10"]
+
+[[msg]]
 id = "CPF523B"
 sev = 30
 text = "A constraint of member &1 is in check pending."
