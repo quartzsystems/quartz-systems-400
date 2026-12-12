@@ -277,7 +277,7 @@ digest 0.11.3
 displaydoc 0.2.7
     MIT OR Apache-2.0
     taken under: MIT
-ecdsa 0.17.0
+ecdsa 0.17.1
     Apache-2.0 OR MIT
     taken under: MIT
 ed25519 3.0.0
@@ -289,7 +289,7 @@ ed25519-dalek 3.0.0
 either 1.19.0
     MIT OR Apache-2.0
     taken under: MIT
-elliptic-curve 0.14.1
+elliptic-curve 0.14.3
     Apache-2.0 OR MIT
     taken under: MIT
 equivalent 1.0.2
@@ -3383,7 +3383,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- ecdsa 0.17.0 (LICENSE-MIT), ed25519 3.0.0 (LICENSE-MIT), rfc6979 0.6.0 (LICENSE-MIT), signature 3.0.0 (LICENSE-MIT) ----
+---- ecdsa 0.17.1 (LICENSE-MIT), ed25519 3.0.0 (LICENSE-MIT), rfc6979 0.6.0 (LICENSE-MIT), signature 3.0.0 (LICENSE-MIT) ----
 
 Copyright (c) 2018-2026 RustCrypto Developers
 
@@ -3470,7 +3470,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- elliptic-curve 0.14.1 (LICENSE-MIT), p256 0.14.0 (LICENSE-MIT) ----
+---- elliptic-curve 0.14.3 (LICENSE-MIT), p256 0.14.0 (LICENSE-MIT) ----
 
 Copyright (c) 2020-2026 RustCrypto Developers
 
