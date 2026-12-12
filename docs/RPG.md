@@ -546,7 +546,10 @@ RPG name, the descriptor word, offset, elements and element size): the
 root (or the elements `path=` names) must have the target's name under
 `case=`, every subfield must be there (`allowmissing=yes` aside) and
 nothing else (`allowextra=yes` aside); values are trimmed (`trim=all`:
-the ends dropped, inner runs one blank). The number of elements set
+the ends dropped, inner runs one blank). `ns=remove` drops a name's
+namespace prefix and colon, `ns=merge` makes the colon an underscore,
+for elements and attributes alike (`xmlns:p` included: QS/400's
+reading); `nsprefix` is refused with status 352. The number of elements set
 goes to PSDS positions 372-379. A `%HANDLER` gets the elements in
 groups of its array's size; an `XML-SAX` handler gets each event with
 the string as a pointer (length -1 when the event has none) into the

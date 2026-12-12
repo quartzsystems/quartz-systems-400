@@ -581,6 +581,44 @@ pub struct Options {
     pub trim_none: bool,
     /// `ccsid=`, when given.
     pub ccsid: Option<Ccsid>,
+    /// `ns=`: what a name's namespace prefix becomes.
+    pub ns: Ns,
+}
+
+/// `%XML`'s `ns=` option.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ns {
+    /// `keep` (the default): names as written, prefix and colon too.
+    #[default]
+    Keep,
+    /// `remove`: the prefix and its colon dropped.
+    Remove,
+    /// `merge`: the colon becomes an underscore.
+    Merge,
+}
+
+/// An element's and its attributes' names, and its children's, as `ns`
+/// says.
+fn ns_names(el: &mut Element, ns: Ns) {
+    let name = |n: &mut String| match ns {
+        Ns::Keep => {}
+        Ns::Remove => {
+            if let Some((_, local)) = n.split_once(':') {
+                *n = local.to_string();
+            }
+        }
+        Ns::Merge => *n = n.replacen(':', "_", 1),
+    };
+    if ns == Ns::Keep {
+        return;
+    }
+    name(&mut el.name);
+    for (n, _) in &mut el.attrs {
+        name(n);
+    }
+    for c in &mut el.children {
+        ns_names(c, ns);
+    }
 }
 
 /// Read `%XML`'s options; the first one not valid, as written.
@@ -605,6 +643,13 @@ pub fn options(text: &str) -> Result<Options, String> {
             "allowmissing" if matches!(lv.as_str(), "yes" | "no") => o.allow_missing = lv == "yes",
             "allowextra" if matches!(lv.as_str(), "yes" | "no") => o.allow_extra = lv == "yes",
             "trim" if matches!(lv.as_str(), "all" | "none") => o.trim_none = lv == "none",
+            "ns" if matches!(lv.as_str(), "keep" | "remove" | "merge") => {
+                o.ns = match lv.as_str() {
+                    "remove" => Ns::Remove,
+                    "merge" => Ns::Merge,
+                    _ => Ns::Keep,
+                };
+            }
             "ccsid" => {
                 o.ccsid = Some(match lv.as_str() {
                     "best" => Ccsid::Best,
@@ -843,7 +888,8 @@ pub fn into(addr: u64, s: &Shape, doc: &str, opts: &str) -> Result<i64, IntoErro
 /// [`into`] with the options read.
 fn into_with(addr: u64, s: &Shape, doc: &str, o: &Options) -> Result<i64, IntoError> {
     let o = o.clone();
-    let root = tree(doc).map_err(|_| IntoError::Parse)?;
+    let mut root = tree(doc).map_err(|_| IntoError::Parse)?;
+    ns_names(&mut root, o.ns);
     let els = selected(&root, s, &o)?;
     if s.dim > 0 {
         if els.len() > s.dim as usize {
@@ -927,7 +973,8 @@ fn into_handler(
     o: &Options,
 ) -> Result<i64, IntoError> {
     let o = o.clone();
-    let root = tree(doc).map_err(|_| IntoError::Parse)?;
+    let mut root = tree(doc).map_err(|_| IntoError::Parse)?;
+    ns_names(&mut root, o.ns);
     let one = Shape {
         dim: 0,
         ..s.clone()
@@ -1244,6 +1291,23 @@ mod tests {
             .into_iter()
             .map(|e| (e.kind, e.text))
             .collect()
+    }
+
+    #[test]
+    fn ns_remove_and_merge_rename_prefixed_names() {
+        let doc = "<s:Env xmlns:s='u'><s:Body a:x='1'><Rate>2</Rate></s:Body></s:Env>";
+        assert_eq!(options("ns=remove case=any").unwrap().ns, Ns::Remove);
+        assert!(options("ns=sideways").is_err());
+        let mut r = tree(doc).unwrap();
+        ns_names(&mut r, Ns::Remove);
+        assert_eq!(r.name, "Env");
+        assert_eq!(r.children[0].name, "Body");
+        assert_eq!(r.children[0].attrs[0].0, "x");
+        assert_eq!(r.children[0].children[0].name, "Rate");
+        let mut m = tree(doc).unwrap();
+        ns_names(&mut m, Ns::Merge);
+        assert_eq!(m.children[0].name, "s_Body");
+        assert_eq!(m.children[0].attrs[0].0, "a_x");
     }
 
     #[test]
