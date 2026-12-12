@@ -222,9 +222,8 @@ fn shell(
     library: ObjectId,
     name: Name,
 ) -> Result<(ObjectId, Vec<String>, Typed)> {
-    let (cols, _) = ctx.defining(|ctx| {
-        super::query::columns_and_rows_planned(txn, ctx, &[], &v.query)
-    })?;
+    let (cols, _) =
+        ctx.defining(|ctx| super::query::columns_and_rows_planned(txn, ctx, &[], &v.query))?;
     // A union's column has a name only where every side names it alike.
     if v.columns.is_empty() && !union_names_agree(&v.query.body) {
         return Err(SqlError::ColumnListRequired);

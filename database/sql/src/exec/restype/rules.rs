@@ -79,7 +79,7 @@ fn is_varying(t: &SqlType) -> bool {
 /// `SUBSTR(s, start[, length])`: fixed length when the length is a
 /// constant, or when a fixed-length source is cut at a constant start;
 /// else varying, as long as the source (the primary).
-fn substr(t: SqlType, num: &dyn Fn(usize) -> Option<u32>, exprs: &[Expr], null: bool) -> SqlType {
+fn substr(t: &SqlType, num: &dyn Fn(usize) -> Option<u32>, exprs: &[Expr], null: bool) -> SqlType {
     let fixed = |k: Kind| match k {
         Kind::Char | Kind::Varchar => Kind::Char,
         Kind::Graphic | Kind::Vargraphic => Kind::Graphic,
@@ -245,9 +245,9 @@ pub fn builtin(name: &str, given: &[Option<SqlType>], exprs: &[Expr]) -> Option<
                 .map_or(15, |(p, _)| if p == 11 { 10 } else { p }),
             null,
         ),
-        "SUBSTR" => substr(first.unwrap_or_else(SqlType::unknown), &num, exprs, null),
-        "SUBSTRING" | "LEFT" | "RIGHT" | "TRIM" | "LTRIM" | "RTRIM" | "STRIP"
-        | "UPPER" | "UCASE" | "LOWER" | "LCASE" => {
+        "SUBSTR" => substr(&first.unwrap_or_else(SqlType::unknown), &num, exprs, null),
+        "SUBSTRING" | "LEFT" | "RIGHT" | "TRIM" | "LTRIM" | "RTRIM" | "STRIP" | "UPPER"
+        | "UCASE" | "LOWER" | "LCASE" => {
             // The source: last after TRIM's end word, else first.
             let moded = matches!(exprs.first(), Some(Expr::Literal(Literal::Str(m))) if matches!(m.as_str(), "BOTH" | "LEADING" | "TRAILING" | "B" | "L" | "T"));
             let t = if moded { args.last().cloned() } else { first };

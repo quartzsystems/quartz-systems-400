@@ -690,12 +690,7 @@ impl Col {
 /// An expression column takes the type the engine plans for it, as a
 /// query run would describe it (nothing is read).
 #[must_use]
-pub fn entries(
-    txn: &mut Txn<'_>,
-    ctx: &mut SqlContext,
-    st: &Statement,
-    input: bool,
-) -> Vec<Entry> {
+pub fn entries(txn: &mut Txn<'_>, ctx: &mut SqlContext, st: &Statement, input: bool) -> Vec<Entry> {
     if input && let Statement::Call(c) = st {
         return call_markers(txn, ctx, c);
     }

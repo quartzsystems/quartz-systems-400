@@ -243,14 +243,29 @@ fn unknown_columns_are_refused_before_a_row_is_read() {
         ("SELECT UPPER(NO_SUCH) FROM QSTEST/DV_T", -206),
         ("SELECT I FROM QSTEST/DV_T WHERE NO_SUCH = 1", -206),
         ("SELECT I FROM QSTEST/DV_T ORDER BY NO_SUCH", -206),
-        ("CREATE VIEW QSTEST/DV_X AS SELECT NO_SUCH FROM QSTEST/DV_T", -206),
-        ("CREATE TABLE QSTEST/DV_X AS (SELECT I, NO_SUCH FROM QSTEST/DV_T) WITH NO DATA", -206),
+        (
+            "CREATE VIEW QSTEST/DV_X AS SELECT NO_SUCH FROM QSTEST/DV_T",
+            -206,
+        ),
+        (
+            "CREATE TABLE QSTEST/DV_X AS (SELECT I, NO_SUCH FROM QSTEST/DV_T) WITH NO DATA",
+            -206,
+        ),
         // Keywords in a function's arguments are no columns.
-        ("SELECT CHAR(DT, ISO), STRIP(C, B, ' '), EXTRACT(YEAR FROM DT) FROM QSTEST/DV_T", 0),
+        (
+            "SELECT CHAR(DT, ISO), STRIP(C, B, ' '), EXTRACT(YEAR FROM DT) FROM QSTEST/DV_T",
+            0,
+        ),
         ("SELECT I AS K FROM QSTEST/DV_T ORDER BY K", 0),
         // A column without a worked-out type is refused, not guessed.
-        ("CREATE TABLE QSTEST/DV_N AS (SELECT NULL AS X FROM QSTEST/DV_T) WITH NO DATA", -84),
-        ("CREATE VIEW QSTEST/DV_N AS SELECT NULL AS X FROM QSTEST/DV_T", -84),
+        (
+            "CREATE TABLE QSTEST/DV_N AS (SELECT NULL AS X FROM QSTEST/DV_T) WITH NO DATA",
+            -84,
+        ),
+        (
+            "CREATE VIEW QSTEST/DV_N AS SELECT NULL AS X FROM QSTEST/DV_T",
+            -84,
+        ),
     ] {
         assert_eq!(db.code(text), code, "{text}");
     }

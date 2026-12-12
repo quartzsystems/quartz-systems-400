@@ -66,28 +66,30 @@ pub(super) fn known(e: &Expr, scope: &Scope<'_>) -> Result<()> {
     }
 }
 
-/// Whether argument `i` of `f` is a word the function reads as a keyword
+/// Whether argument `pos` of `func` is a word the function reads as a keyword
 /// or a name of its own (as the evaluator does).
-fn keyword(f: &Function, i: usize, a: &Expr) -> bool {
-    let name = f.name.as_str();
+fn keyword(func: &Function, pos: usize, arg: &Expr) -> bool {
+    let name = func.name.as_str();
     // JSON and XML functions, arrays and RRN read their arguments their own way.
     if name.starts_with("JSON") || name.starts_with("XML") || name.starts_with('*') || name == "RRN"
     {
         return true;
     }
-    let Expr::Column(c) = a else {
+    let Expr::Column(col) = arg else {
         return false;
     };
-    if c.table.is_some() || c.column.delimited {
+    if col.table.is_some() || col.column.delimited {
         return false;
     }
-    let w = c.column.value.as_str();
-    (i == 0 && name == "EXTRACT")
-        || (i == 1
+    let w = col.column.value.as_str();
+    (pos == 0 && name == "EXTRACT")
+        || (pos == 1
             && matches!(name, "CHAR" | "VARCHAR")
             && matches!(w, "ISO" | "USA" | "EUR" | "JIS" | "LOCAL"))
-        || (i == 1 && name == "STRIP" && matches!(w, "B" | "L" | "T" | "BOTH" | "LEADING" | "TRAILING"))
-        || (i == 3
+        || (pos == 1
+            && name == "STRIP"
+            && matches!(w, "B" | "L" | "T" | "BOTH" | "LEADING" | "TRAILING"))
+        || (pos == 3
             && matches!(name, "SUBSTRING" | "SUBSTR")
             && matches!(w, "OCTETS" | "CODEUNITS16" | "CODEUNITS32"))
 }

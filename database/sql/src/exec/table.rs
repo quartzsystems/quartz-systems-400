@@ -95,9 +95,8 @@ pub fn create(
         create_from_fields(txn, ctx, t, fields)?;
         0
     } else if let Some((query, data)) = &t.as_query {
-        let (cols, rows) = ctx.defining(|ctx| {
-            super::query::columns_and_rows(txn, ctx, params, query)
-        })?;
+        let (cols, rows) =
+            ctx.defining(|ctx| super::query::columns_and_rows(txn, ctx, params, query))?;
         let fields = fields_of(&t.column_names, &cols)?;
         let id = create_from_fields(txn, ctx, t, fields)?;
         if *data {

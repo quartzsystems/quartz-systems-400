@@ -289,7 +289,11 @@ fn constant_digits(e: &Expr, t: SqlType, other: &DataType) -> SqlType {
     if !t.is_integer() || !matches!(other, DataType::Decimal(..) | DataType::Numeric(..)) {
         return t;
     }
-    let digits = n.trim_start_matches('0').chars().filter(char::is_ascii_digit).count();
+    let digits = n
+        .trim_start_matches('0')
+        .chars()
+        .filter(char::is_ascii_digit)
+        .count();
     SqlType {
         spec: TypeSpec {
             data_type: DataType::Decimal(u8::try_from(digits.max(1)).unwrap_or(31), 0),
@@ -434,7 +438,7 @@ pub fn type_in(e: &Expr, scope: &Scope<'_>) -> Result<Option<SqlType>> {
         Expr::Subquery(q) => Ok(scope
             .subqueries
             .iter()
-            .find(|(k, _)| std::ptr::eq(*k, &**q))
+            .find(|(k, _)| std::ptr::eq(*k, std::ptr::from_ref(&**q)))
             .map(|(_, t)| t.clone())),
         Expr::NextValue(n) | Expr::PrevValue(n) => Ok(scope
             .sequences

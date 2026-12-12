@@ -19,10 +19,9 @@ conn 2 req 39 e004/1803 corr 37 reply 1: 3812 1713 bytes, oracle 1713, differ at
 conn 2 req 40 e004/180e corr 38 reply 1: template 20 bytes, oracle 20, differ at 1
 conn 2 req 40 e004/180e corr 38 reply 1: 3807 136 bytes, oracle 136, differ at 111
 conn 2 req 40 e004/180e corr 38 reply 1: 380e 3164 bytes, oracle 231, differ at 19,32-39,46-49,56-61,64-67,69-181,183-188,218-3163
-conn 2 req 44 e004/1803 corr 42 reply 1: 3812 205 bytes, oracle 205, differ at 13-15,22-25,70-73,118-121,167,182,197
-conn 2 req 45 e004/180e corr 43 reply 1: template 20 bytes, oracle 20, differ at 1,15,18-19
-conn 2 req 45 e004/180e corr 43 reply 1: 3807 136 bytes, oracle 136, differ at 109-111,115
-conn 2 req 45 e004/180e corr 43 reply 1: 380e 98252 bytes, oracle 60, differ at 17-19,24-25,27-98251
+conn 2 req 44 e004/1803 corr 42 reply 1: 3812 205 bytes, oracle 205, differ at 167,182,197
+conn 2 req 45 e004/180e corr 43 reply 1: template 20 bytes, oracle 20, differ at 1
+conn 2 req 45 e004/180e corr 43 reply 1: 380e 100 bytes, oracle 60, differ at 24-25,27-99
 conn 3 req 2 e004/7002 corr 0 reply 1: 111f 27 bytes, oracle 27, differ at 8-9
 conn 3 req 7 e004/1803 corr 5 reply 1: 3807 136 bytes, oracle 136, differ at 115
 conn 3 req 8 e004/1f00 corr 6 reply 1: 3807 136 bytes, oracle 136, differ at 115

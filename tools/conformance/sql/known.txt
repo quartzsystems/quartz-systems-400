@@ -35,7 +35,6 @@ ddl/GRANTRTN   # kit: the in-memory store runs no commands (DSPOBJAUT through QS
 objects2/GRANTUDT   # kit: the in-memory store runs no commands (DSPOBJAUT through QSYS.QCMDEXC); the authorities are checked in sql::objects grant_on_types_and_variables_as_the_primary
 objects2/TYPES3   # a distinct type compared with a quantified subquery's column of another type is not refused (SQL0401 there; BLOCKED(rel) in udt::typing::check)
 ddl/QTEMPCL   # the kit's in-memory store runs no commands (QCMDEXC); one QTEMP for CL and SQL is tested in sql tests/qtemp_job.rs and in the service
-perf/DECORR   # a scalar subquery's result column described VARCHAR(32767) here (its type is not inferred); the primary describes a statement it fails at fetch (SQL0811) before the error
 ddl/SHOPEMP1   # oracle: ALTER TABLE DROP COLUMN of a table with rows waits on an inquiry the JDBC job cancels (SQL0952)
 ddl/SHOPVIEW1   # engine: a view with expression columns is updatable (IS_UPDATABLE Y) at IBM, read only here
 ddl/SHOPGRT1   # engine: column privileges (GRANT UPDATE (col)) refused SQL0084
