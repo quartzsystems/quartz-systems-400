@@ -36,6 +36,8 @@ kernel is the only inherited component; every process above it is ours.
 | V1R2M0 | The terminal's look and the reference codes for QS/MC (handoff 23): `net/termlook` the console's font, palette and cell rules, a neutral screen drawn to PNG and PDF from a 5250 screen (Access for Web's, re-exported) or a `qsipart` grid cell for cell, the page script as bytes and its exchange (`screen`, `delta`, `status`, `closed`; keys by name to `qsipart::console::Key`); `lic/srcdata` every reference code with meaning, cause and recovery where written, `slic` posting from it; both neutral; the sign-on drawn both ways byte-identical; the fixture's terminal page from console frames against its golden PNG | `ACCESSWEB.md` "The look for a product outside QS/400", `WEB_STYLE.md`, `BUILDKIT.md` §18, `PHASE1.md` |
 | V1R2M0 | What QS/MC's remaining phases need (handoff 24): QSI bits 19 to 27 (switches and storage pools managed, partition version 3's settings, activation times, a host's power-on settings, the panel functions a system has, problem notes and severity, dump space, the fix level; ID 0 the managed system itself; `caps::STANDALONE`); `httpc` neutral with the caller's trust and streamed downloads, `net/updcat` the update catalog's reader, every reference code explained, `qsweb`'s help close and grouped actions, PKCS#12 iterations bounded, a clean-absent mirror member's map, `termlook`'s Copy and keypad; a standalone QS/400 answers QSI: `QSIDSRV` (`*QSI`, port 2300, `CHGQSIA`) over `net/qsisvr`, the identity sealed under the LIC's stash key, two pinned consoles, `STRQSIPAIR`, `WRKQSICSL`, `RMVQSICSL` and the DST option, `QI` audit entries, the console tee (`/run/qs400/qsicons.sock`); QEMU steps 201 to 210 | `QSI.md` §5, §7, §11, `QSID.md` §12, `BUILDKIT.md` §5, §19 |
 | V1R2M0 | QS/VS's console (handoff 25): `svcusers`' longest user ID from the caller (`UserDb::with_name_len`, 10 by default); a pointer in `console`, opt-in (`Console::set_pointer`): `Key::Pointer` puts the cursor in a field or presses a key's label, the wheel pages, mice and tablets from the event devices (`keyboard::decode`, `keyboard::abs_ranges`), SGR mouse reports on a serial terminal | `CONSOLE.md` "The pointer", `BUILDKIT.md` §20 |
+| V1R3M0 | SNMP (handoff 04): v1, v2c and v3 with USM and VACM over `net/snmp` (BER, PDUs, messages, the engine, the MIB tree, the agent and the subagent channel, the trap manager), IBM's commands over `QUSRSYS/QATOSCFG` (`cpp/snmpcmd.rs`, `stgsvc/snmp/`), the jobs `QTMSNMP`, `QSNMPSA`, `QTMSNMPTRP` in `QSYSWRK`, `*SNMP` in the servers framework, MIB-II and the standard MIBs with IBM's where QS/400 has the data and `QS400-MIB`, traps and `QSYSOPR` messages as traps, logging to `QUSRSYS/QSNMP`, `QTOMEAPI` (`runtime/snmpmgr`), the QSH `snmp*` tools, Navigator, QAP 14 `Snmp`, `QSSECCHK`; `tools/snmptest`; QEMU steps 211 to 218 | `SNMP.md`, `SNMP_GUIDE.md`, `RELEASE_NOTES_V1R3M0.md` |
+| V1R3M0 | The SQL and RPG gaps of V1R2M0: `ALTER TABLE` with dependents, temporal tables, RCAC, statement and `INSTEAD OF` triggers, result set and host-server LOB locators, `GRANT` on routines, sequences and schemas, `LOCK TABLE`, `SKIP LOCKED`, the data queue and data area services, SQL/XML and `XMLTABLE`, derived result types, the precompile options; RPG stream files (`doc=file`), SQL file references, `%STR`, `%TIMESTAMP`, `ALIGN(*FULL)`, `*JOBRUN`, `CCSID`, `OVERLOAD`, `DCL-ENUM`, PSDS and INFDS as IBM fills them, by-reference arguments as 16-byte pointers (code generator version 2); QEMU step 219 | `SQL.md`, `RPG.md`, `ABI.md`, `RELEASE_NOTES_V1R3M0.md` |
 
 Code waiting for later work is marked `BLOCKED(rel): reason`;
 `NEEDS-CODY` marks what needs Cody's hardware or sign-off. No other
@@ -194,6 +196,10 @@ tools/        host-side tools
                 LDIF and schema by hand; read, controls, ext, write, acl, projected and ldif
                 suites, `oracle` (anonymous, read-only, against the primary) and `bench`; QEMU
                 steps 187-189 and 194 run it; `build deny` checks its graph
+  snmptest/     the SNMP test manager, outside the workspace with its own Cargo.lock and no
+                dependency on net/snmp: BER, USM and the PDUs by hand (src/wire/, src/usm/);
+                read, errors, v3, set and trap suites, the v3 matrix, `bench`, `--skip`; QEMU
+                steps 211-218 run it; interop tests against Net-SNMP; `build deny` checks its graph
   smbprobe/     a second NetServer client from the server library's own test helpers, for what
                 smbtest's crate cannot ask: leases, locks, durable reconnect, print shares,
                 spoolss, share enumeration; QEMU step 170 runs it (it shares authors with the
@@ -438,6 +444,9 @@ runtime/      ILE: IR, code generator, runtime, objects, APIs, messages
   ldapclnt/     QGLDCLNT: IBM's LDAP C API as bound procedures over net/ldap's client (215 names,
                 the refused ones LDAP_NOT_SUPPORTED); src/header/protos.txt drives QS/400's own
                 QSYSINC/H(LDAP, LBER, LDAPSSL) and QRPGLESRC(LDAP) (lic/osobjects/shipped/qsysinc/)
+  snmpmgr/      QTOMEAPI, the SNMP manager APIs, as bound procedures over net/snmp's client
+                (api/, the keys from the service's key maker), QTOSSAPI refused; header.rs
+                QS/400's own QSYSINC members (docs/SNMP.md §14, §15)
   sysapi/       system APIs as natives of QSYS and QLEAWI procedures: src/param.rs parameter
                 and receiver conventions, ERRC0100/ERRC0200; src/provider.rs the Provider trait
                 (objects, data queues and areas, user indexes, files, system values, commands,
@@ -713,6 +722,14 @@ net/          TCP/IP: configuration, sockets, TLS, servers
                 (serve, instance, profiles, hooks, admin, publish) and cpp/dircmd.rs (CHGDIRSVRA),
                 the jobs work/qsjob/src/work/dirsrv/ (instance, publish), the QSH tools
                 qsh/qsh-utils/src/net/ldap/
+  snmp/         SNMP (docs/SNMP.md), neutral but for QUARTZ_PEN: ber/, oid.rs, value.rs, pdu.rs,
+                msg/ (v1, v2c, v3), usm/ (keys, authentication, privacy), vacm/, engine/, client/
+                (a manager), mib/ the MIB tree over a Host, agent/ (dispatch, mibs/, trap/, sub/
+                the subagent channel, udp.rs), config/ the model and QATOSCFG's records (frozen
+                at V1R3M0), trapmgr/, admin/ (Navigator and QAP), fuzzing.rs; the service side
+                is lic/slic/src/stgsvc/snmp/ (the configuration, keys sealed, log, admin, host)
+                and cpp/snmpcmd.rs, the jobs work/qsjob/src/work/snmp/ (QTMSNMP, QSNMPSA,
+                QTMSNMPTRP), *SNMP in net/servers, the QSH tools qsh/qsh-utils/src/net/snmp/
 docs/         ABI.md, ACCESSWEB.md, ACCESSWEB_HANDOFF.md, ARCHITECTURE.md, BACKUP.md,
               BUILDKIT.md, CERTS.md, CL.md, CMD.md, CMD_OPEN_QUESTIONS.md, CONSOLE.md,
               CPP_AUDIT.md, DB_FORMAT.md, DB_OPEN_QUESTIONS.md, DDM.md, DECIMAL.md, DIRSRV.md,
@@ -724,9 +741,10 @@ docs/         ABI.md, ACCESSWEB.md, ACCESSWEB_HANDOFF.md, ARCHITECTURE.md, BACKU
               PHASE1.md, PHASE10.md, PHASE11.md, PHASE12.md, PHASE2.md, PHASE3.md,
               PHASE4.md, PHASE5.md, PHASE6.md, PHASE7.md, PHASE8.md, PHASE9.md,
               PRINT.md, PTF.md, QAP.md, QIR.md, QSH.md, QSI.md, QSID.md, QUALIFIED_HARDWARE.md,
-              RECOVERY.md, RELEASE_NOTES_V1R1M0.md, RELEASE_NOTES_V1R2M0.md, RPG.md, RPG3.md,
+              RECOVERY.md, RELEASE_NOTES_V1R1M0.md, RELEASE_NOTES_V1R2M0.md,
+              RELEASE_NOTES_V1R3M0.md, RPG.md, RPG3.md,
               RPG_OPEN_QUESTIONS.md, SAVE_FORMAT.md, SECURITY.md,
-              SEC_OPEN_QUESTIONS.md, SERVERS.md, SERVICE.md, SQL.md, SSHD.md,
+              SEC_OPEN_QUESTIONS.md, SERVERS.md, SERVICE.md, SNMP.md, SNMP_GUIDE.md, SQL.md, SSHD.md,
               STORAGE_SERVICE.md, STORE_FORMAT.md, SVC_OPEN_QUESTIONS.md, SYSAPI.md,
               TCPIP.md, TN5250.md, TOOLS.md, UIM.md, UI_OPEN_QUESTIONS.md,
               UPDATE_PROTOCOL.md, WEB_STYLE.md, WM_OPEN_QUESTIONS.md, WORKMGMT.md,
@@ -840,6 +858,10 @@ cargo run -p conformance -- --only 51,53,172   # telnet sign-on and recovery, na
 cargo run -p conformance -- --only 173,174,175,176,177,178,185   # NFS on the main guest: STRNFSSVR, nfstest v3/4.0/4.1 and bench (1 GiB) from the host, a Linux export (QS400_NFS_LINUX, else skipped), UNMOUNT *ALL and ENDNFSSVR, a v3 handle across a restart and an IPL
 cargo run -p conformance -- --only 179,180,181,182,183,184   # NFS between two guests on a private link: v3, v4 and /QSYS.LIB, locks both ways, crash and reclaim, soft and intr, 1 GiB copies (QS400_NFS_COPY_MIB)
 cargo run -p conformance -- --only 193,186,187,188,189,190,191,192,199   # the directory server: QSSECCHK on the shipped instance, STRTCPSVR *DIRSRV, ldaptest from the host (diffed with the primary), projected binds, TLS and EXTERNAL, the QSH tools and QGLDCLNT (a host-table name), publishing, persistence, Navigator's and QAP's directory pages; 194 the bench (QS400_DIRSRV_BENCH_ENTRIES)
+cargo test -p snmp -p snmpmgr             # SNMP: BER, USM, VACM, the agent and its MIBs in memory, the trap manager; QTOMEAPI
+cargo test --manifest-path tools/snmptest/Cargo.toml   # the independent SNMP test manager against the agent in process; --test interop -- --ignored for Net-SNMP
+cargo run -p conformance -- --only 211,212,213,214,215,216,217,218   # SNMP under QEMU: start, snmptest's suites, a SET kept, traps and the trap manager (host UDP 162), QTOMEAPI and QSH, Navigator and QAP, ports and end, the bench (docs/SNMP.md §17)
+cargo run -p conformance -- --only 219   # statement and INSTEAD OF triggers in a guest
 QS400_RELEASE=V1R2M0 QS400_OLD_ISO=<V1R1M0 dev ISO> cargo run -p conformance -- --media iso --install --only 10   # the slip install from V1R1M0 (docs/INSTALL.md §4 builds the old media)
 cargo test -p licpgm -p lpstore -p lpbuild -p osobjects   # products, payloads, APIs, keys; the store; build lp
 cargo test -p uim --test licpgm_panels    # GO LICPGM panels; QS400_UPDATE_GOLDEN=1 rewrites tests/golden/licpgm/

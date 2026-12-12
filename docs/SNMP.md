@@ -1,7 +1,7 @@
 # SNMP
 
 QS/400's SNMP agent, its trap manager, the manager APIs and the
-commands that configure them (handoff 04, V1R2M0). A monitoring system
+commands that configure them (handoff 04, V1R3M0). A monitoring system
 polls QS/400 the way it polls IBM i: `STRTCPSVR *SNMP`, the agent's jobs
 in `QSYSWRK`, IBM's commands, the standard MIBs, IBM's enterprise MIBs
 where QS/400 has the data, and traps.
@@ -245,7 +245,7 @@ engine boots 0); 7.5's own as their `*DFT` (`LCLTRPMGR(*NO *NO *NONE
 `SNMPKEY1` CHAR 266, `SNMPDATA` CHAR 33; 300 bytes, fields of CCSID
 65535) and IBM's file name, so `SAVLIB QUSRSYS` carries the
 configuration and a program that reads the file finds it. The bytes
-inside are QS/400's own (IBM's are not documented). Frozen at V1R2M0
+inside are QS/400's own (IBM's are not documented). Frozen at V1R3M0
 (`tools/fmtcheck/formats.toml`, `snmpcfg` version 1,
 `net/snmp/src/config/record.rs`).
 

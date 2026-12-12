@@ -38,6 +38,7 @@ impl Marker {
 pub const SKIP: &[&str] = &[
     "docs/RELEASE_NOTES_V1R1M0.md",
     "docs/RELEASE_NOTES_V1R2M0.md",
+    "docs/RELEASE_NOTES_V1R3M0.md",
     "tools/kcbuild/",
 ];
 

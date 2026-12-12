@@ -9,6 +9,22 @@ section (see `docs/releasing.md`). The full notes of a release are
 
 ## Unreleased
 
+V1R3M0's full notes are `docs/RELEASE_NOTES_V1R3M0.md`.
+
+- SNMP: the agent (v1, v2c, v3 with USM and VACM), IBM's commands and
+  `QUSRSYS/QATOSCFG`, the standard MIBs and IBM's where QS/400 has the
+  data, traps and the trap manager, logging, `QTOMEAPI`, the QSH
+  `snmp*` tools, Navigator and QAP (`docs/SNMP.md`).
+- SQL: `ALTER TABLE` with dependents, temporal tables, row permissions
+  and column masks, statement and `INSTEAD OF` triggers, result set and
+  LOB locators, `GRANT` on routines, sequences and schemas, `LOCK
+  TABLE`, `SKIP LOCKED` on changes, the data queue and data area
+  services, SQL/XML and `XMLTABLE`, derived result types, the precompile
+  options honoured.
+- RPG: stream files for the XML and DATA opcodes, SQL file references,
+  `%STR` and `%TIMESTAMP` forms, `ALIGN(*FULL)`, `*JOBRUN`, `CCSID`,
+  `OVERLOAD`, `DCL-ENUM`, PSDS and INFDS as IBM fills them; arguments
+  passed by reference are 16-byte pointers (programs translated again).
 - QSI: a standalone system answers base's `Resources` (`0x0009`, bit 28,
   `caps::RESOURCES`): its processors, processor used, main storage, the
   system ASP and its use, temporary storage, jobs and threads, as
@@ -17,6 +33,8 @@ section (see `docs/releasing.md`). The full notes of a release are
   stopped parsing (line and column, in characters), and its message is
   formatted from its own values (`SQL0104`: line, column, token), so a
   client can put its cursor there. Versions 4 to 12 are unchanged.
+- QAP version 14 (draft): the `Snmp` service, the agent's attributes,
+  communities, users, views and trap managers.
 
 ## 1.2.0 (2026-11-22)
 
