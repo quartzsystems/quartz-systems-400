@@ -10,8 +10,21 @@ use std::path::Path;
 use fuzz::engine::run_one;
 use fuzz::targets::TARGETS;
 
+/// Debug builds use far more stack per parser level than release; the
+/// inputs run on a thread with room for that.
+const STACK: usize = 16 << 20;
+
 #[test]
 fn saved_inputs_do_not_panic() {
+    std::thread::Builder::new()
+        .stack_size(STACK)
+        .spawn(replay)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+fn replay() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut bad = Vec::new();
     for t in TARGETS {
