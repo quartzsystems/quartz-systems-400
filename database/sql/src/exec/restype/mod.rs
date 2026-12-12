@@ -95,6 +95,12 @@ pub struct Scope<'a> {
     /// The global variables its unresolved column references name:
     /// qualifier, name, type.
     pub variables: Vec<(Option<String>, String, SqlType)>,
+    /// The scalar subqueries of the expressions typed, each with the type
+    /// its planned column has.
+    pub subqueries: Vec<(&'a crate::ast::Query, SqlType)>,
+    /// Typed for a definition: an integer constant beside a decimal is a
+    /// `DECIMAL` of its digits (`SqlContext::defining`).
+    pub defining: bool,
 }
 
 impl<'a> Scope<'a> {
@@ -274,6 +280,25 @@ fn number_literal(n: &str) -> Option<DataType> {
     Some(DataType::Decimal(p, u8::try_from(frac.len()).ok()?))
 }
 
+/// An integer constant's type in arithmetic with a decimal `other`:
+/// `DECIMAL` of its digits; any other operand's as it is.
+fn constant_digits(e: &Expr, t: SqlType, other: &DataType) -> SqlType {
+    let Expr::Literal(Literal::Num(n)) = e else {
+        return t;
+    };
+    if !t.is_integer() || !matches!(other, DataType::Decimal(..) | DataType::Numeric(..)) {
+        return t;
+    }
+    let digits = n.trim_start_matches('0').chars().filter(char::is_ascii_digit).count();
+    SqlType {
+        spec: TypeSpec {
+            data_type: DataType::Decimal(u8::try_from(digits.max(1)).unwrap_or(31), 0),
+            ..t.spec
+        },
+        nullable: t.nullable,
+    }
+}
+
 /// The type of an expression over `schema`; an error for operands IBM
 /// refuses to combine (`SQL0581` in a `CASE`).
 pub fn type_of(e: &Expr, schema: &Schema) -> Result<Option<SqlType>> {
@@ -368,6 +393,14 @@ pub fn type_in(e: &Expr, scope: &Scope<'_>) -> Result<Option<SqlType>> {
             if let Some(t) = rules::datetime(&x, *op, &y) {
                 return Ok(Some(t));
             }
+            // In a definition an integer constant beside a decimal counts
+            // its digits (`D + 1` is one digit wider than `D`, the primary).
+            let (x, y) = if *op == BinOp::Concat || !scope.defining {
+                (x, y)
+            } else {
+                let (dx, dy) = (x.data_type().clone(), y.data_type().clone());
+                (constant_digits(a, x, &dy), constant_digits(b, y, &dx))
+            };
             Ok(if *op == BinOp::Concat {
                 unify::concat(&x, &y)
             } else {
@@ -398,6 +431,11 @@ pub fn type_in(e: &Expr, scope: &Scope<'_>) -> Result<Option<SqlType>> {
         }
         Expr::Over(o) => Ok(Some(super::olap::result_type(o, scope))),
         Expr::Row(items) if items.len() == 1 => type_in(&items[0], scope),
+        Expr::Subquery(q) => Ok(scope
+            .subqueries
+            .iter()
+            .find(|(k, _)| std::ptr::eq(*k, &**q))
+            .map(|(_, t)| t.clone())),
         Expr::NextValue(n) | Expr::PrevValue(n) => Ok(scope
             .sequences
             .iter()

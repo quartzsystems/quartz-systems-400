@@ -222,7 +222,9 @@ fn shell(
     library: ObjectId,
     name: Name,
 ) -> Result<(ObjectId, Vec<String>, Typed)> {
-    let (cols, _) = super::query::columns_and_rows_planned(txn, ctx, &[], &v.query)?;
+    let (cols, _) = ctx.defining(|ctx| {
+        super::query::columns_and_rows_planned(txn, ctx, &[], &v.query)
+    })?;
     // A union's column has a name only where every side names it alike.
     if v.columns.is_empty() && !union_names_agree(&v.query.body) {
         return Err(SqlError::ColumnListRequired);
@@ -254,19 +256,16 @@ fn shell(
         if sql_names.contains(&sql) {
             return Err(SqlError::ColumnListRequired);
         }
-        // BLOCKED(rel): an expression column has no type until the
-        // executor types expressions (SQL-3, SQL-4); the catalog shows it
-        // as VARCHAR(256) meanwhile. Its values are right.
-        let mut f = c.field.clone().unwrap_or_else(|| {
-            let mut f = dds::FieldDef::new(
-                Name::parse("COL").expect("valid"),
-                dds::DataType::Char,
-                256,
-                0,
-            );
-            f.varlen = Some(dds::VarLen { allocated: None });
-            f
-        });
+        // A column with no result type worked out (an untyped marker, a
+        // function the engine has no type for) is refused, as in
+        // `CREATE TABLE AS`.
+        let Some(mut f) = c.field.clone() else {
+            return Err(SqlError::Unsupported {
+                what: format!(
+                    "a view's column {sql} whose result type is not worked out before a row is read"
+                ),
+            });
+        };
         f.allow_null = c.nullable;
         f.identity = None;
         f.usage = None;
@@ -344,8 +343,9 @@ pub fn refresh(txn: &mut Txn<'_>, ctx: &mut SqlContext, id: ObjectId) -> Result<
         sqlstate: "42893",
         what: format!("view {who} cannot be kept: {e}"),
     };
-    let (cols, _) =
-        super::query::columns_and_rows_planned(txn, ctx, &[], &query).map_err(broken)?;
+    let (cols, _) = ctx
+        .defining(|ctx| super::query::columns_and_rows_planned(txn, ctx, &[], &query))
+        .map_err(broken)?;
     let desc = file::describe(txn, id)?;
     let old = &desc.formats[0].format;
     if cols.len() != old.fields.len() {
@@ -495,6 +495,7 @@ fn expand_ref(txn: &mut Txn<'_>, ctx: &SqlContext, t: &mut TableRef) -> Result<b
                 });
             };
             qualify(txn, ctx, &mut query.body, &deps);
+            keep_types(txn, id, &mut query.body);
             let cols = if columns.is_empty() {
                 def.columns
                     .iter()
@@ -527,6 +528,36 @@ fn expand_ref(txn: &mut Txn<'_>, ctx: &SqlContext, t: &mut TableRef) -> Result<b
         }
         TableRef::Subquery { .. } | TableRef::Function { .. } | TableRef::DataChange { .. } => {
             Ok(false)
+        }
+    }
+}
+
+/// A view's expression columns keep the types the view was made with: a
+/// query reading it sees them, not what its query gives as a query
+/// (whose integer constants are `INTEGER`s, the primary). A select list
+/// with `*` is left as it is.
+fn keep_types(txn: &mut Txn<'_>, id: ObjectId, b: &mut QueryBody) {
+    use crate::ast::{Expr, SelectItem};
+    let QueryBody::Select(s) = b else {
+        return;
+    };
+    let Ok(d) = file::describe(txn, id) else {
+        return;
+    };
+    let Some(f) = d.formats.first() else {
+        return;
+    };
+    let fields = &f.format.fields;
+    if s.items.len() != fields.len() || s.items.iter().any(|i| !matches!(i, SelectItem::Expr(..))) {
+        return;
+    }
+    for (item, f) in s.items.iter_mut().zip(fields) {
+        if let SelectItem::Expr(e, _) = item
+            && !matches!(e, Expr::Column(_))
+            && f.udt.is_none()
+        {
+            let spec = super::restype::of_field(f).spec;
+            *e = Expr::Cast(Box::new(std::mem::replace(e, Expr::Default)), spec);
         }
     }
 }

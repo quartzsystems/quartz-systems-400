@@ -482,6 +482,20 @@ impl Evaluator<'_> {
         q: &Query,
         env: &Env,
     ) -> Result<Rc<Vec<Row>>> {
+        // A subquery's aggregates leave out nulls without a warning for
+        // the statement (the primary).
+        let nulls = self.ctx.nulls_eliminated;
+        let r = self.subquery_rows_of(txn, q, env);
+        self.ctx.nulls_eliminated = nulls;
+        r
+    }
+
+    fn subquery_rows_of(
+        &mut self,
+        txn: &mut Txn<'_>,
+        q: &Query,
+        env: &Env,
+    ) -> Result<Rc<Vec<Row>>> {
         let Some(a) = self.ctx.answers.as_mut() else {
             // Answers kept for the statement, or found by key.
             return super::plan::subq::answer(self, txn, q, env);

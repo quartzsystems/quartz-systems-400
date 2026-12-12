@@ -243,6 +243,10 @@ pub struct SqlContext {
     pub(crate) skip_locked: bool,
     /// The locks `LOCK TABLE` took in this unit of work.
     pub(crate) table_locks: Vec<(ObjectId, store::obj::lock::LockState)>,
+    /// A query is typed for an object's definition (`CREATE TABLE AS`,
+    /// a view): its integer constants count their digits beside a
+    /// decimal, where a query run takes them as `INTEGER` (the primary).
+    pub(crate) defining: bool,
     /// Special registers and built-in global variables.
     pub registers: registers::Registers,
     /// Routines: whether the requester runs the calls `CALL` plans,
@@ -372,6 +376,7 @@ impl SqlContext {
             captured: None,
             skip_locked: false,
             table_locks: Vec::new(),
+            defining: false,
             registers: registers::Registers::default(),
             routine: routine::State::default(),
             loose_savepoints: Vec::new(),
@@ -494,6 +499,14 @@ impl SqlContext {
             };
             SqlError::from(e)
         })
+    }
+
+    /// Run `f` with the context typing for a definition (`defining`).
+    pub(crate) fn defining<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let was = std::mem::replace(&mut self.defining, true);
+        let r = f(self);
+        self.defining = was;
+        r
     }
 
     /// Under `SKIP LOCKED DATA`: whether another job holds record `rrn`

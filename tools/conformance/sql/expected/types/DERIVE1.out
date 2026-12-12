@@ -1,0 +1,311 @@
+-- captured from primary
+> CREATE TABLE {lib}.DV_T (I INTEGER NOT NULL, S SMALLINT, B BIGINT, D DEC
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> INSERT INTO {lib}.DV_T VALUES (1, 2, 3, 4.50, 5, 6.125, 7.5E0, 8.5E0, 'a
+sqlcode 0 sqlstate 00000 msgid - count 1
+> CREATE TABLE {lib}.DV_A AS (SELECT I + S AS A1, I * B AS A2, S + S AS A3
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'A1' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'A2' | 'BIGINT' | 8 | 0 | 'Y' |
+| 'A3' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'A4' | 'DECIMAL' | 8 | 2 | 'Y' |
+| 'A5' | 'DECIMAL' | 16 | 5 | 'Y' |
+| 'A6' | 'DECIMAL' | 31 | 26 | 'Y' |
+| 'A7' | 'DECIMAL' | 10 | 3 | 'Y' |
+| 'A8' | 'DECIMAL' | 9 | 3 | 'N' |
+| 'A9' | 'INTEGER' | 4 | 0 | 'N' |
+| 'A10' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'A11' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'A12' | 'DECIMAL' | 8 | 2 | 'N' |
+| 'A13' | 'DECIMAL' | 7 | 2 | 'N' |
+| 'A14' | 'INTEGER' | 4 | 0 | 'N' |
+| 'A15' | 'DECIMAL' | 21 | 6 | 'N' |
+| 'A16' | 'DECIMAL' | 31 | 26 | 'N' |
+| 'A17' | 'DECIMAL' | 13 | 1 | 'N' |
+| 'A18' | 'DECIMAL' | 18 | 6 | 'Y' |
+| 'A19' | 'DECIMAL' | 31 | 10 | 'Y' |
+| 'A20' | 'INTEGER' | 4 | 0 | 'Y' |
+> CREATE TABLE {lib}.DV_B AS (SELECT C || V AS B1, C || C AS B2, V || 'abc
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE, CCSID
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+# CCSID INTEGER
+| 'B1' | 'VARCHAR' | 30 | NULL | 'Y' | 37 |
+| 'B2' | 'CHAR' | 20 | NULL | 'N' | 37 |
+| 'B3' | 'VARCHAR' | 23 | NULL | 'Y' | 37 |
+| 'B4' | 'VARCHAR' | 11 | NULL | 'N' | 37 |
+| 'B5' | 'DECIMAL' | 9 | 3 | 'Y' | NULL |
+| 'B6' | 'VARCHAR' | 20 | NULL | 'Y' | 37 |
+| 'B7' | 'VARCHAR' | 1 | NULL | 'Y' | 37 |
+| 'B8' | 'VARCHAR' | 4 | NULL | 'N' | 37 |
+| 'B9' | 'VARCHAR' | 20 | NULL | 'N' | 37 |
+| 'B10' | 'DECIMAL' | 11 | 0 | 'N' | NULL |
+| 'B11' | 'VARCHAR' | 20 | NULL | 'N' | 37 |
+| 'B12' | 'INTEGER' | 4 | 0 | 'Y' | NULL |
+| 'B13' | 'INTEGER' | 4 | 0 | 'N' | NULL |
+| 'B14' | 'VARCHAR' | 20 | NULL | 'N' | 37 |
+| 'B15' | 'BIGINT' | 8 | 0 | 'Y' | NULL |
+| 'B16' | 'DECIMAL' | 7 | 2 | 'N' | NULL |
+| 'B17' | 'FLOAT' | 8 | NULL | 'Y' | NULL |
+| 'B18' | 'VARCHAR' | 21 | NULL | 'N' | 37 |
+> CREATE TABLE {lib}.DV_C AS (SELECT SUBSTR(C, 2, 3) AS C1, SUBSTR(V, 2) A
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE, CCSID
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+# CCSID INTEGER
+| 'C1' | 'CHAR' | 3 | NULL | 'N' | 37 |
+| 'C2' | 'VARCHAR' | 20 | NULL | 'Y' | 37 |
+| 'C3' | 'VARCHAR' | 10 | NULL | 'N' | 37 |
+| 'C4' | 'VARCHAR' | 20 | NULL | 'Y' | 37 |
+| 'C5' | 'VARCHAR' | 10 | NULL | 'N' | 37 |
+| 'C6' | 'VARCHAR' | 20 | NULL | 'Y' | 37 |
+| 'C7' | 'CHAR' | 10 | NULL | 'N' | 37 |
+| 'C8' | 'VARCHAR' | 20 | NULL | 'Y' | 37 |
+| 'C9' | 'VARCHAR' | 10 | NULL | 'N' | 37 |
+| 'C10' | 'VARCHAR' | 40 | NULL | 'Y' | 37 |
+| 'C11' | 'CHAR' | 10 | NULL | 'N' | 37 |
+| 'C12' | 'VARCHAR' | 30 | NULL | 'N' | 37 |
+| 'C13' | 'VARCHAR' | 5 | NULL | 'N' | 37 |
+| 'C14' | 'VARCHAR' | 10 | NULL | 'N' | 37 |
+| 'C15' | 'INTEGER' | 4 | 0 | 'Y' | NULL |
+| 'C16' | 'INTEGER' | 4 | 0 | 'Y' | NULL |
+| 'C17' | 'CHAR' | 9 | NULL | 'N' | 37 |
+| 'C18' | 'CHAR' | 11 | NULL | 'N' | 37 |
+| 'C19' | 'VARCHAR' | 10 | NULL | 'N' | 37 |
+| 'C20' | 'CHAR' | 7 | NULL | 'N' | 37 |
+| 'C21' | 'CHAR' | 20 | NULL | 'N' | 37 |
+| 'C22' | 'VARCHAR' | 40 | NULL | 'Y' | 37 |
+| 'C23' | 'CHAR' | 10 | NULL | 'Y' | 37 |
+| 'C24' | 'CHAR' | 10 | NULL | 'Y' | 37 |
+| 'C25' | 'VARCHAR' | 10 | NULL | 'N' | 37 |
+| 'C26' | 'CHAR' | 9 | NULL | 'N' | 37 |
+| 'C27' | 'VARCHAR' | 20 | NULL | 'Y' | 37 |
+| 'C28' | 'CHAR' | 24 | NULL | 'Y' | 37 |
+| 'C29' | 'CHAR' | 6 | NULL | 'Y' | 37 |
+| 'C30' | 'CHAR' | 20 | NULL | 'Y' | 37 |
+> CREATE TABLE {lib}.DV_D AS (SELECT CAST(I AS CHAR(5)) AS D1, CAST(D AS D
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'D1' | 'CHAR' | 5 | NULL | 'N' |
+| 'D2' | 'DECIMAL' | 9 | 4 | 'N' |
+| 'D3' | 'CHAR' | 30 | NULL | 'Y' |
+| 'D4' | 'DECIMAL' | 9 | 2 | 'N' |
+| 'D5' | 'DECIMAL' | 10 | 3 | 'Y' |
+| 'D6' | 'INTEGER' | 4 | 0 | 'N' |
+| 'D7' | 'SMALLINT' | 2 | 0 | 'N' |
+| 'D8' | 'FLOAT' | 8 | NULL | 'N' |
+| 'D9' | 'FLOAT' | 4 | NULL | 'N' |
+| 'D10' | 'DECIMAL' | 15 | 0 | 'N' |
+| 'D11' | 'NUMERIC' | 11 | 1 | 'N' |
+| 'D12' | 'BIGINT' | 8 | 0 | 'Y' |
+| 'D13' | 'VARCHAR' | 4 | NULL | 'N' |
+| 'D14' | 'INTEGER' | 4 | 0 | 'N' |
+| 'D15' | 'VARCHAR' | 8 | NULL | 'Y' |
+| 'D16' | 'CHAR' | 3 | NULL | 'Y' |
+| 'D17' | 'DECIMAL' | 15 | 0 | 'Y' |
+| 'D18' | 'CHAR' | 10 | NULL | 'Y' |
+| 'D19' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'D20' | 'DECIMAL' | 5 | 1 | 'N' |
+> CREATE TABLE {lib}.DV_E AS (SELECT DAYS(DT) AS E1, YEAR(DT) AS E2, DT + 
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'E1' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E2' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E3' | 'DATE' | 4 | NULL | 'Y' |
+| 'E4' | 'TIMESTMP' | 10 | NULL | 'Y' |
+| 'E5' | 'DECIMAL' | 8 | 0 | 'Y' |
+| 'E6' | 'DECIMAL' | 6 | 0 | 'Y' |
+| 'E7' | 'DECIMAL' | 20 | 6 | 'Y' |
+| 'E8' | 'VARCHAR' | 100 | NULL | 'Y' |
+| 'E9' | 'VARCHAR' | 100 | NULL | 'Y' |
+| 'E10' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E11' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E12' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E13' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E14' | 'DATE' | 4 | NULL | 'N' |
+| 'E15' | 'TIMESTMP' | 10 | NULL | 'N' |
+| 'E16' | 'VARCHAR' | 18 | NULL | 'N' |
+| 'E17' | 'VARCHAR' | 18 | NULL | 'N' |
+| 'E18' | 'DATE' | 4 | NULL | 'Y' |
+| 'E19' | 'TIME' | 3 | NULL | 'Y' |
+| 'E20' | 'TIMESTMP' | 10 | NULL | 'Y' |
+| 'E21' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E22' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E23' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E24' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E25' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E26' | 'VARCHAR' | 255 | NULL | 'Y' |
+| 'E27' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'E28' | 'TIME' | 3 | NULL | 'N' |
+> CREATE TABLE {lib}.DV_F AS (SELECT ABS(D) AS F1, MOD(I, 3) AS F2, MOD(D,
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'F1' | 'DECIMAL' | 7 | 2 | 'N' |
+| 'F2' | 'INTEGER' | 4 | 0 | 'N' |
+| 'F3' | 'DECIMAL' | 7 | 2 | 'N' |
+| 'F4' | 'DECIMAL' | 8 | 2 | 'N' |
+| 'F5' | 'NUMERIC' | 9 | 3 | 'Y' |
+| 'F6' | 'DECIMAL' | 7 | 0 | 'N' |
+| 'F7' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'F8' | 'DECIMAL' | 7 | 2 | 'N' |
+| 'F9' | 'FLOAT' | 8 | NULL | 'N' |
+| 'F10' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'F11' | 'FLOAT' | 8 | NULL | 'N' |
+| 'F12' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'F13' | 'INTEGER' | 4 | 0 | 'N' |
+| 'F14' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'F15' | 'DECIMAL' | 9 | 3 | 'Y' |
+| 'F16' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'F17' | 'BIGINT' | 8 | 0 | 'Y' |
+| 'F18' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'F19' | 'INTEGER' | 4 | 0 | 'N' |
+| 'F20' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'F21' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'F22' | 'VARCHAR' | 20 | NULL | 'Y' |
+| 'F23' | 'DATE' | 4 | NULL | 'Y' |
+| 'F24' | 'FLOAT' | 8 | NULL | 'N' |
+| 'F25' | 'FLOAT' | 8 | NULL | 'Y' |
+> CREATE TABLE {lib}.DV_G AS (SELECT C, SUM(D) AS G1, AVG(D) AS G2, COUNT(
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'C' | 'CHAR' | 10 | NULL | 'N' |
+| 'G1' | 'DECIMAL' | 31 | 2 | 'Y' |
+| 'G2' | 'DECIMAL' | 31 | 26 | 'Y' |
+| 'G3' | 'INTEGER' | 4 | 0 | 'N' |
+| 'G4' | 'VARCHAR' | 20 | NULL | 'Y' |
+| 'G5' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'G6' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'G7' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'G8' | 'BIGINT' | 8 | 0 | 'N' |
+| 'G9' | 'DECIMAL' | 5 | 0 | 'Y' |
+| 'G10' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'G11' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'G12' | 'DECIMAL' | 31 | 3 | 'Y' |
+| 'G13' | 'INTEGER' | 4 | 0 | 'N' |
+| 'G14' | 'DATE' | 4 | NULL | 'Y' |
+| 'G15' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'G16' | 'FLOAT' | 8 | NULL | 'Y' |
+| 'G17' | 'FLOAT' | 8 | NULL | 'Y' |
+> CREATE TABLE {lib}.DV_H AS (SELECT (SELECT MAX(D) FROM {lib}.DV_T) AS H1
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE, CCSID
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+# CCSID INTEGER
+| 'H1' | 'DECIMAL' | 7 | 2 | 'Y' | NULL |
+| 'H2' | 'CHAR' | 10 | NULL | 'Y' | 37 |
+| 'H3' | 'VARCHAR' | 3 | NULL | 'N' | 37 |
+| 'H4' | 'DECIMAL' | 4 | 2 | 'N' | NULL |
+| 'H5' | 'FLOAT' | 8 | NULL | 'N' | NULL |
+| 'H6' | 'VARCHAR' | 1 | NULL | 'N' | 37 |
+| 'H7' | 'INTEGER' | 4 | 0 | 'N' | NULL |
+| 'H8' | 'BIGINT' | 8 | 0 | 'N' | NULL |
+| 'H9' | 'INTEGER' | 4 | 0 | 'Y' | NULL |
+> CREATE TABLE {lib}.DV_I AS (SELECT I + S AS A1, C || V AS B1, COALESCE(V
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> SELECT * FROM {lib}.DV_I
+sqlcode 0 sqlstate 00000 msgid -
+# A1 INTEGER
+# B1 VARCHAR(30)
+# B9 VARCHAR(20) NOT NULL
+# H1 DECIMAL(7,2)
+| 3 | 'abc       defg' | 'defg' | 4.50 |
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'A1' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'B1' | 'VARCHAR' | 30 | NULL | 'Y' |
+| 'B9' | 'VARCHAR' | 20 | NULL | 'N' |
+| 'H1' | 'DECIMAL' | 7 | 2 | 'Y' |
+> SELECT I + S, D * N, D / D2, C || V, COALESCE(V, C), SUBSTR(C, 2, 3), CH
+sqlcode 0 sqlstate 00000 msgid -
+# 00001 INTEGER
+# 00002 DECIMAL(16,5)
+# 00003 DECIMAL(31,26)
+# 00004 VARCHAR(30)
+# 00005 VARCHAR(20) NOT NULL
+# 00006 CHAR(3) NOT NULL
+# 00007 CHAR(9) NOT NULL
+# 00008 CHAR(20) NOT NULL
+# 00009 DECIMAL(8,0)
+# 00010 DECIMAL(7,2)
+# 00011 VARCHAR(1)
+> DROP TABLE {lib}.DV_A
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_B
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_C
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_D
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_E
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_F
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_G
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_H
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_I
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DV_T
+sqlcode 0 sqlstate 00000 msgid -

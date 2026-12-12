@@ -369,7 +369,13 @@ pub(crate) fn result_type(
         "SUBSTRING" if args.len() == 4 && lit(2).is_some() => {
             SqlType::char(lit(2).unwrap_or(1), null)
         }
-        "TRANSLATE" => SqlType::varchar(len(&first), null),
+        // The source's type and length (the primary).
+        "TRANSLATE" => match first.kind() {
+            Kind::Char | Kind::Graphic | Kind::Vargraphic | Kind::Clob | Kind::Dbclob => {
+                SqlType::new(first.kind(), len(&first), 0, null)
+            }
+            _ => SqlType::varchar(len(&first), null),
+        },
         "OVERLAY" => {
             let t = args.get(1).map_or(0, SqlType::len);
             let cut = if args.len() > 3 {

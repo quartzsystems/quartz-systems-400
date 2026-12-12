@@ -35,6 +35,7 @@ use crate::error::{Result, SqlError};
 use crate::value::Value;
 
 mod bitmap;
+mod typed;
 
 /// Path entries a keyed scan reads per batch.
 const KEY_BATCH: usize = 256;
@@ -319,6 +320,10 @@ fn body(
                     return Err(SqlError::ValueCount {
                         what: "VALUES rows differ in length".into(),
                     });
+                }
+                // Planned only: typed, not evaluated.
+                if explain_only {
+                    continue;
                 }
                 let mut row = Vec::with_capacity(r.len());
                 for (e, fit) in r.iter().zip(&types) {
@@ -2185,6 +2190,9 @@ fn select(
     }
     let (schema, rows, mut charge) = join::product(txn, &mut ev, outer, items, &levels)?;
     drop(item_charge);
+    // A query only planned produces no rows: its select list is typed,
+    // not evaluated.
+    let rows = if explain_only { Vec::new() } else { rows };
     // Grouping: one pass per grouping set.
     let grouped = !sel.group_by.is_empty()
         || sel
@@ -2231,7 +2239,7 @@ fn select(
                     groups.push((r.clone(), vec![r.clone()]));
                 }
             }
-            if groups.is_empty() && set.keys.is_empty() {
+            if groups.is_empty() && set.keys.is_empty() && !explain_only {
                 // An aggregate over no rows is one row.
                 groups.push((vec![Value::Null; schema.cols.len()], Vec::new()));
             }
@@ -2267,18 +2275,41 @@ fn select(
             }
         }),
     );
+    // The names every clause uses are known before a row is read: columns
+    // or global variables.
+    let clauses = || {
+        sel.items
+            .iter()
+            .filter_map(|i| match i {
+                SelectItem::Expr(e, _) => Some(e),
+                _ => None,
+            })
+            .chain(&sel.where_clause)
+            .chain(&sel.group_by)
+            .chain(&sel.having)
+    };
     scope.variables = super::restype::variables(
         txn,
         ev.ctx,
         &scope,
-        sel.items.iter().filter_map(|i| {
-            if let SelectItem::Expr(e, _) = i {
-                Some(e)
-            } else {
-                None
-            }
-        }),
+        clauses().chain(order.iter().map(|o| &o.expr)),
     );
+    for e in clauses() {
+        typed::known(e, &scope)?;
+    }
+    // Scalar subqueries take their column's type; a statement's own
+    // query plans them once, a correlated one is not planned per row.
+    let items = sel.items.iter().filter_map(|i| match i {
+        SelectItem::Expr(e, _) => Some(e),
+        _ => None,
+    });
+    let subqueries = if outer.frames.is_empty() || explain_only {
+        typed::subqueries(txn, ev.ctx, params, items, outer, &schema)?
+    } else {
+        Vec::new()
+    };
+    scope.subqueries = subqueries;
+    scope.defining = ev.ctx.defining;
     let mut out_cols: Vec<ColInfo> = Vec::new();
     let mut plan: Vec<(Expr, usize, Option<SqlType>)> = Vec::new();
     let mut n = 0;
@@ -2376,6 +2407,16 @@ fn select(
         }
     }
     let out_schema = Rc::new(Schema { cols: out_cols });
+    // ORDER BY names a result column or a column of the rows.
+    if !order.is_empty() {
+        let mut by = Scope::of_env(outer);
+        by.frames.push(schema.as_ref());
+        by.frames.push(out_schema.as_ref());
+        by.variables.clone_from(&scope.variables);
+        for o in order {
+            typed::known(&o.expr, &by)?;
+        }
+    }
     // The select list of each grouping set.
     let set_plans: Vec<Vec<Expr>> = if with_sets {
         sets.iter()

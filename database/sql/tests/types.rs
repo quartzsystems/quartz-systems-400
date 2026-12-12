@@ -455,7 +455,7 @@ fn column_names_up_to_128() {
     assert_eq!(db.one("SELECT COLUMN_NAME FROM QSYS2.SYSCOLUMNS WHERE TABLE_NAME = 'LN' AND SYSTEM_COLUMN_NAME = 'SHORT'"), long);
     let p = prepare("SELECT * FROM QSTEST/LN", Naming::Sys).unwrap();
     let mut t = db.store.begin().unwrap();
-    let names: Vec<String> = sql::embed::describe::entries(&mut t, &db.ctx, &p.statement, false)
+    let names: Vec<String> = sql::embed::describe::entries(&mut t, &mut db.ctx, &p.statement, false)
         .into_iter()
         .map(|e| e.name)
         .collect();
@@ -481,7 +481,7 @@ fn describe_types() {
     let p = prepare("SELECT * FROM QSTEST/DS", Naming::Sys).unwrap();
     let mut t = db.store.begin().unwrap();
     let got: Vec<(i16, i32, u16)> =
-        sql::embed::describe::entries(&mut t, &db.ctx, &p.statement, false)
+        sql::embed::describe::entries(&mut t, &mut db.ctx, &p.statement, false)
             .into_iter()
             .map(|e| (e.col.base, e.col.len, e.col.ccsid))
             .collect();
@@ -550,7 +550,7 @@ fn integers_take_their_whole_range() {
     );
     let p = prepare("SELECT * FROM QSTEST/IN", Naming::Sys).unwrap();
     let mut t = db.store.begin().unwrap();
-    let got: Vec<(i16, i32)> = sql::embed::describe::entries(&mut t, &db.ctx, &p.statement, false)
+    let got: Vec<(i16, i32)> = sql::embed::describe::entries(&mut t, &mut db.ctx, &p.statement, false)
         .into_iter()
         .map(|e| (e.col.base, e.col.len))
         .collect();
@@ -877,7 +877,7 @@ fn registers_catalog_and_predicates() {
     )
     .unwrap();
     let mut t = db.store.begin().unwrap();
-    let got: Vec<(i16, i32)> = sql::embed::describe::entries(&mut t, &db.ctx, &p.statement, false)
+    let got: Vec<(i16, i32)> = sql::embed::describe::entries(&mut t, &mut db.ctx, &p.statement, false)
         .into_iter()
         .map(|e| (e.col.base, e.col.len))
         .collect();

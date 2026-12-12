@@ -373,6 +373,8 @@ impl Parser {
             {
                 self.register(w)
             }
+            // LEFT and RIGHT are functions as well as join words.
+            "LEFT" | "RIGHT" if self.is_sym_at(1, "(") => self.column_or_call(),
             _ if RESERVED.contains(&w) => Err(self.expected("an expression")),
             _ => self.column_or_call(),
         }

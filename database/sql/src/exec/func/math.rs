@@ -217,12 +217,8 @@ pub(crate) fn result_type(
         "CEILING" | "CEIL" | "FLOOR"
             if first.kind() == Kind::Decimal || first.kind() == Kind::Numeric =>
         {
-            SqlType::new(
-                first.kind(),
-                (first.len() - u32::from(first.scale()) + 1).clamp(1, 63),
-                0,
-                null,
-            )
+            // The precision kept, the scale 0 (the primary).
+            SqlType::new(first.kind(), first.len(), 0, null)
         }
         _ => return None,
     })

@@ -63,7 +63,9 @@ impl Col {
         }
     }
 
-    fn sqltype(&self) -> i16 {
+    /// The SQLTYPE: the base, odd when null-capable.
+    #[must_use]
+    pub fn sqltype(&self) -> i16 {
         self.base + i16::from(self.null)
     }
 }
@@ -685,8 +687,15 @@ impl Col {
 
 /// The entries of a statement: its result columns, or with `input` its
 /// markers. A statement that is not a query has no result columns.
+/// An expression column takes the type the engine plans for it, as a
+/// query run would describe it (nothing is read).
 #[must_use]
-pub fn entries(txn: &mut Txn<'_>, ctx: &SqlContext, st: &Statement, input: bool) -> Vec<Entry> {
+pub fn entries(
+    txn: &mut Txn<'_>,
+    ctx: &mut SqlContext,
+    st: &Statement,
+    input: bool,
+) -> Vec<Entry> {
     if input && let Statement::Call(c) = st {
         return call_markers(txn, ctx, c);
     }
@@ -703,6 +712,51 @@ pub fn entries(txn: &mut Txn<'_>, ctx: &SqlContext, st: &Statement, input: bool)
     let Statement::Select(query) = st else {
         return Vec::new();
     };
+    let planned = planned(txn, ctx, query);
+    let mut out = by_form(&tabs, query);
+    match planned {
+        // A union or VALUES: the planned columns alone.
+        Some(cols) if out.is_empty() => {
+            for c in cols {
+                if let Some(f) = &c.field {
+                    let mut col = of_field(f);
+                    col.null = c.nullable;
+                    col.column = false;
+                    out.push(Entry::expr(col, c.name.clone()));
+                }
+            }
+        }
+        Some(cols) if cols.len() == out.len() => {
+            for (e, c) in out.iter_mut().zip(&cols) {
+                if let (false, Some(f)) = (e.col.column, &c.field) {
+                    let mut col = of_field(f);
+                    col.null = c.nullable;
+                    col.column = false;
+                    e.col = col;
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// The result columns of a query as the engine plans them, `None` when it
+/// cannot plan it (markers without a type, say). The context is as it was.
+fn planned(
+    txn: &mut Txn<'_>,
+    ctx: &mut SqlContext,
+    q: &crate::ast::Query,
+) -> Option<Vec<crate::exec::eval::ColInfo>> {
+    let warning = ctx.warning.take();
+    let r = crate::exec::query::columns_and_rows_planned(txn, ctx, &[], q);
+    ctx.warning = warning;
+    r.ok().map(|(cols, _)| cols)
+}
+
+/// The entries of a query's select list from the tables it reads and the
+/// forms of its expressions.
+fn by_form(tabs: &Tables, query: &crate::ast::Query) -> Vec<Entry> {
     let QueryBody::Select(sel) = &query.body else {
         return Vec::new();
     };

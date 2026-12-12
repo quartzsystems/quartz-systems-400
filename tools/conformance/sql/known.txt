@@ -52,7 +52,6 @@ ddl/REFUSED1   # engine (refusals): NOT ENFORCED SQL0084 (SQL0199 on 7.1); NOT D
 sqlpl/REFUSED2   # engine (refusals): AUTONOMOUS SQL0084 (SQL0199 on 7.1); cursors in an SQL function SQL0084 (7.1 runs them); EXECUTE ... INTO SQL0084 (SQL0104 on 7.1)
 query/REFUSED3   # engine (refusals): NTH_VALUE ... FROM LAST, CYCLE ... USING, SQL/JSON path filters and item methods SQL0084 (pub400 runs them); a RIGHT lateral join SQL0084 (SQL5001 there); PASSING SQL0084 (SQL0199 there)
 ddl/SHOPCAL1   # engine: DAYNAME's result described NOT NULL here, nullable there
-ddl/CATCOL1   # engine: a column the table lacks is looked for only as rows are read, so SELECT NO_SUCH FROM an empty table describes a VARCHAR(32767) column where IBM gives SQL0206
 ddl/CATCOL2   # engine: ROWID columns refused SQL0084 (the primary makes them)
 types/XMLPUB1   # engine: an XML result describes as CLOB, not XML (QS/400 has no XML type); an XMLTABLE error found as rows are fetched comes at OPEN here; XMLAGG(...) IS NULL is SQL0122 on pub400 and runs here
 types/XMLPUB2   # engine: as types/XMLPUB1 (CLOB for XML, errors at OPEN, XMLGROUP(...) IS NULL SQL0122 on pub400)

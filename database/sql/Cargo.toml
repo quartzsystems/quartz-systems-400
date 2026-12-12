@@ -88,6 +88,10 @@ name = "depth"
 required-features = ["lower"]
 
 [[test]]
+name = "derive"
+required-features = ["lower"]
+
+[[test]]
 name = "embed"
 required-features = ["lower"]
 

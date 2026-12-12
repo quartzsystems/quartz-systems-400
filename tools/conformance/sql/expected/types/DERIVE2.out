@@ -1,0 +1,111 @@
+-- captured from primary
+> CREATE TABLE {lib}.DW_T (I INTEGER NOT NULL, D DECIMAL(7, 2), C CHAR(10)
+sqlcode 0 sqlstate 00000 msgid -
+warning 7905 01567 SQL7905
+> CREATE VIEW {lib}.DW_V AS SELECT I + 1 AS X1, D * 2 AS X2, C || V AS X3,
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'X1' | 'INTEGER' | 4 | 0 | 'N' |
+| 'X2' | 'DECIMAL' | 8 | 2 | 'Y' |
+| 'X3' | 'VARCHAR' | 30 | NULL | 'Y' |
+| 'X4' | 'VARCHAR' | 20 | NULL | 'N' |
+| 'X5' | 'CHAR' | 3 | NULL | 'N' |
+| 'X6' | 'DECIMAL' | 7 | 2 | 'Y' |
+| 'X7' | 'CHAR' | 9 | NULL | 'Y' |
+| 'X8' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'X9' | 'DECIMAL' | 7 | 2 | 'Y' |
+| 'X10' | 'CHAR' | 10 | NULL | 'Y' |
+| 'X11' | 'DECIMAL' | 7 | 2 | 'Y' |
+> CREATE VIEW {lib}.DW_V2 AS SELECT C, COUNT(*) AS N, SUM(D) AS S, AVG(D) 
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'C' | 'CHAR' | 10 | NULL | 'Y' |
+| 'N' | 'INTEGER' | 4 | 0 | 'N' |
+| 'S' | 'DECIMAL' | 31 | 2 | 'Y' |
+| 'A' | 'DECIMAL' | 31 | 26 | 'Y' |
+> ALTER TABLE {lib}.DW_T ALTER COLUMN D SET DATA TYPE DECIMAL(9, 3)
+sqlcode 0 sqlstate 00000 msgid -
+> ALTER TABLE {lib}.DW_T ALTER COLUMN C SET DATA TYPE CHAR(15)
+sqlcode 0 sqlstate 00000 msgid -
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'X1' | 'INTEGER' | 4 | 0 | 'N' |
+| 'X2' | 'DECIMAL' | 10 | 3 | 'Y' |
+| 'X3' | 'VARCHAR' | 35 | NULL | 'Y' |
+| 'X4' | 'VARCHAR' | 20 | NULL | 'N' |
+| 'X5' | 'CHAR' | 3 | NULL | 'N' |
+| 'X6' | 'DECIMAL' | 9 | 3 | 'Y' |
+| 'X7' | 'CHAR' | 11 | NULL | 'Y' |
+| 'X8' | 'INTEGER' | 4 | 0 | 'Y' |
+| 'X9' | 'DECIMAL' | 9 | 3 | 'Y' |
+| 'X10' | 'CHAR' | 15 | NULL | 'Y' |
+| 'X11' | 'DECIMAL' | 9 | 3 | 'Y' |
+> SELECT COLUMN_NAME, DATA_TYPE, LENGTH, NUMERIC_SCALE, IS_NULLABLE FROM Q
+sqlcode 0 sqlstate 00000 msgid -
+# COLUMN_NAME VARCHAR(128) NOT NULL
+# DATA_TYPE VARCHAR(8) NOT NULL
+# LENGTH INTEGER NOT NULL
+# NUMERIC_SCALE INTEGER
+# IS_NULLABLE CHAR(1) NOT NULL
+| 'C' | 'CHAR' | 15 | NULL | 'Y' |
+| 'N' | 'INTEGER' | 4 | 0 | 'N' |
+| 'S' | 'DECIMAL' | 31 | 3 | 'Y' |
+| 'A' | 'DECIMAL' | 31 | 25 | 'Y' |
+> SELECT * FROM {lib}.DW_V
+sqlcode 0 sqlstate 00000 msgid -
+# X1 INTEGER NOT NULL
+# X2 DECIMAL(10,3)
+# X3 VARCHAR(35)
+# X4 VARCHAR(20) NOT NULL
+# X5 CHAR(3) NOT NULL
+# X6 DECIMAL(9,3)
+# X7 CHAR(11)
+# X8 INTEGER
+# X9 DECIMAL(9,3)
+# X10 CHAR(15)
+# X11 DECIMAL(9,3)
+> SELECT NO_SUCH FROM {lib}.DW_T
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> SELECT I, NO_SUCH + 1 FROM {lib}.DW_T
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> SELECT X.NO_SUCH FROM {lib}.DW_T X
+sqlcode -205 sqlstate 42703 msgid SQL0205
+> SELECT no_such FROM {lib}.DW_T
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> SELECT "no_such" FROM {lib}.DW_T
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> SELECT UPPER(NO_SUCH) FROM {lib}.DW_T
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> SELECT I FROM {lib}.DW_T WHERE NO_SUCH = 1
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> SELECT I FROM {lib}.DW_T ORDER BY NO_SUCH
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> SELECT I, (SELECT NO_SUCH FROM {lib}.DW_V) FROM {lib}.DW_T
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> CREATE VIEW {lib}.DW_V3 AS SELECT NO_SUCH FROM {lib}.DW_T
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> CREATE TABLE {lib}.DW_X AS (SELECT I, NO_SUCH FROM {lib}.DW_T) WITH NO D
+sqlcode -206 sqlstate 42703 msgid SQL0206
+> DROP VIEW {lib}.DW_V
+sqlcode 0 sqlstate 00000 msgid -
+> DROP VIEW {lib}.DW_V2
+sqlcode 0 sqlstate 00000 msgid -
+> DROP TABLE {lib}.DW_T
+sqlcode 0 sqlstate 00000 msgid -

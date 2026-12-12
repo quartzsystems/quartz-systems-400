@@ -76,6 +76,44 @@ fn is_varying(t: &SqlType) -> bool {
     )
 }
 
+/// `SUBSTR(s, start[, length])`: fixed length when the length is a
+/// constant, or when a fixed-length source is cut at a constant start;
+/// else varying, as long as the source (the primary).
+fn substr(t: SqlType, num: &dyn Fn(usize) -> Option<u32>, exprs: &[Expr], null: bool) -> SqlType {
+    let fixed = |k: Kind| match k {
+        Kind::Char | Kind::Varchar => Kind::Char,
+        Kind::Graphic | Kind::Vargraphic => Kind::Graphic,
+        Kind::Binary | Kind::Varbinary => Kind::Binary,
+        k => k,
+    };
+    let varying = |k: Kind| match k {
+        Kind::Char | Kind::Varchar => Kind::Varchar,
+        Kind::Graphic | Kind::Vargraphic => Kind::Vargraphic,
+        Kind::Binary | Kind::Varbinary => Kind::Varbinary,
+        k => k,
+    };
+    let source = match t.kind() {
+        k if t.is_char() || matches!(k, Kind::Binary | Kind::Varbinary | Kind::Blob) => k,
+        // A number or date is cut as its text.
+        _ => Kind::Varchar,
+    };
+    let len = super::char_length(t.data_type()).unwrap_or(t.len());
+    let (kind, n) = match (exprs.len(), num(2)) {
+        // A LOB keeps its type and length.
+        _ if matches!(source, Kind::Clob | Kind::Blob | Kind::Dbclob) => (source, len),
+        (3, Some(n)) => (fixed(source), n),
+        (2, _) if matches!(source, Kind::Char | Kind::Graphic | Kind::Binary) => match num(1) {
+            Some(s) => (source, len.saturating_sub(s.saturating_sub(1)).max(1)),
+            None => (varying(source), len),
+        },
+        _ => (varying(source), len),
+    };
+    let mut r = SqlType::new(kind, n, 0, null);
+    r.spec.ccsid = t.spec.ccsid;
+    r.spec.bit_data = t.spec.bit_data;
+    r
+}
+
 /// The arguments with an unknown one as [`SqlType::unknown`].
 #[must_use]
 pub fn known(args: &[Option<SqlType>]) -> Vec<SqlType> {
@@ -149,9 +187,15 @@ pub fn builtin(name: &str, given: &[Option<SqlType>], exprs: &[Expr]) -> Option<
         "POWER" | "POW" | "SQRT" => SqlType::double(null),
         "BOOLEAN" => SqlType::boolean(null),
         "DECIMAL" | "DEC" | "ZONED" => {
-            let (dp, ds) = first.and_then(|t| t.digits()).unwrap_or((15, 0));
-            let p = num(1).unwrap_or(if exprs.len() > 1 { 15 } else { dp });
-            let s = num(2).unwrap_or(if exprs.len() > 1 { 0 } else { u32::from(ds) });
+            // Without a precision: an integer's digits, else 15; scale 0.
+            let dp = match first.map(|t| t.kind()) {
+                Some(Kind::SmallInt) => 5,
+                Some(Kind::Integer) => 11,
+                Some(Kind::BigInt) => 19,
+                _ => 15,
+            };
+            let p = num(1).unwrap_or(dp);
+            let s = num(2).unwrap_or(0);
             let kind = if name == "ZONED" {
                 Kind::Numeric
             } else {
@@ -201,7 +245,8 @@ pub fn builtin(name: &str, given: &[Option<SqlType>], exprs: &[Expr]) -> Option<
                 .map_or(15, |(p, _)| if p == 11 { 10 } else { p }),
             null,
         ),
-        "SUBSTR" | "SUBSTRING" | "LEFT" | "RIGHT" | "TRIM" | "LTRIM" | "RTRIM" | "STRIP"
+        "SUBSTR" => substr(first.unwrap_or_else(SqlType::unknown), &num, exprs, null),
+        "SUBSTRING" | "LEFT" | "RIGHT" | "TRIM" | "LTRIM" | "RTRIM" | "STRIP"
         | "UPPER" | "UCASE" | "LOWER" | "LCASE" => {
             // The source: last after TRIM's end word, else first.
             let moded = matches!(exprs.first(), Some(Expr::Literal(Literal::Str(m))) if matches!(m.as_str(), "BOTH" | "LEADING" | "TRAILING" | "B" | "L" | "T"));
@@ -216,13 +261,19 @@ pub fn builtin(name: &str, given: &[Option<SqlType>], exprs: &[Expr]) -> Option<
             SqlType::new(kind, t.len(), 0, null)
         }
         "CONCAT" => arith_or(&first?, BinOp::Concat, args.get(1)?),
-        "REPLACE" => SqlType::varchar(
-            first
-                .map_or(4000, |t| t.len().max(1))
-                .saturating_mul(4)
-                .min(32740),
-            null,
-        ),
+        // The source's length grown by every search string the source can
+        // hold becoming the replacement (the primary).
+        "REPLACE" => {
+            let l1 = first.map_or(4000, |t| t.len().max(1));
+            let l2 = args.get(1).map_or(1, |t| t.len().max(1));
+            let l3 = args.get(2).map_or(0, SqlType::len);
+            let n = if l3 <= l2 {
+                l1
+            } else {
+                (l1 / l2).saturating_mul(l3).saturating_add(l1 % l2)
+            };
+            SqlType::varchar(n.min(32740), null)
+        }
         // Fixed length for a fixed-length argument, as on the primary.
         "HEX" => match first {
             Some(t) if !is_varying(&t) && byte_size(&t) * 2 <= 32766 => {
@@ -233,6 +284,10 @@ pub fn builtin(name: &str, given: &[Option<SqlType>], exprs: &[Expr]) -> Option<
         "ABS" | "ABSVAL" | "MOD" | "ROUND" | "TRUNCATE" | "TRUNC" | "CEILING" | "CEIL"
         | "FLOOR" => {
             let t = first.unwrap_or_else(|| SqlType::int(null));
+            // ABS of a SMALLINT is an INTEGER (the primary).
+            if matches!(name, "ABS" | "ABSVAL") && t.kind() == Kind::SmallInt {
+                return Some(SqlType::int(null));
+            }
             if name == "MOD" {
                 let b = args.get(1).cloned().unwrap_or_else(|| t.clone());
                 if t.is_integer() && b.is_integer() {
