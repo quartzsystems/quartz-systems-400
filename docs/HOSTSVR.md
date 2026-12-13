@@ -2390,6 +2390,6 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; fini
 
 ## Frozen at V1R1M0
 
-IBM defines these datastreams; what is frozen is QS/400's codec of them: the 20-byte header, LL/CP parameters, the templates, RLE, and the database server's formats, data, parameters and SQLCA (`net/hostsvr`, `FORMAT_VERSION`). A change of what QS/400 sends or accepts bumps it.
+IBM defines these datastreams; what is frozen is QS/400's codec of them: the 20-byte header, LL/CP parameters, the templates, RLE, and the database server's formats, data, parameters and SQLCA (`net/hostsvr`, `FORMAT_VERSION`). A change of what QS/400 sends or accepts bumps it. December 2026: `rle.rs` gained `expanded_len` and `decompress_max`, so a program call's RLE data is measured before it is expanded ("Program call limits"); the encoding is unchanged and the refusals match the primary's, so the hash was re-locked (`fmtcheck update --force`) without a bump.
 
 Changes require a format version bump and a migration: a reader of the old version kept beside the new one, or a conversion run at IPL or on restore, and a row in the release notes. `tools/fmtcheck` holds the frozen definitions (`tools/fmtcheck/formats.toml`) and their hashes (`formats.lock`); `cargo test -p fmtcheck` and `build test` fail when a definition changes and its version does not.
