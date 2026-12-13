@@ -16,6 +16,7 @@ store = { path = "../../storage/store", version = "0.1.0" }
 jrn = { path = "../../database/jrn", version = "0.1.0" }
 sysval = { path = "../../lic/sysval", version = "0.1.0" }
 thiserror.workspace = true
+getrandom = "0.4.3"
 tracing.workspace = true
 serde.workspace = true
 toml = { version = "1.1.8", default-features = false, features = ["parse", "serde"] }

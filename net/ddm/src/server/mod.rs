@@ -193,7 +193,15 @@ impl Session {
                     };
                     return (vec![obj(rd.to_object())], false);
                 };
-                let s = Server::new(m, a.sectkn);
+                let Ok(s) = Server::new(m, a.sectkn) else {
+                    // No random source for the seed or key: refused.
+                    let rd = Accsecrd {
+                        secmec: vec![m.code()],
+                        sectkn: None,
+                        secchkcd: u8::try_from(secchkcd::LOCAL_SECURITY_ERROR).ok(),
+                    };
+                    return (vec![obj(rd.to_object())], true);
+                };
                 let rd = Accsecrd {
                     secmec: vec![m.code()],
                     sectkn: s.accsecrd_token(),

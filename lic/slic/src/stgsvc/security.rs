@@ -819,7 +819,9 @@ pub fn api(
         Query::GetHandle { user, password } => {
             let user = user.to_ascii_uppercase();
             let ok = handle_check(system, &me, &user, &password).map_err(|e| api_fail(&e))?;
-            let mut handle = sec::password::fresh_salt()[..12].to_vec();
+            let mut handle = sec::random::bytes::<12>()
+                .map_err(|e| api_fail(&e.into()))?
+                .to_vec();
             handle[0] |= 1;
             ctx.handles.insert(handle.clone(), ok);
             sec::audit::record(

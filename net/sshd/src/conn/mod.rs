@@ -224,7 +224,7 @@ impl<W: Write> Conn<'_, W> {
     // ---- sending
 
     fn write_packet(&mut self, payload: &[u8]) -> SshResult<()> {
-        let bytes = self.sealer.seal(payload);
+        let bytes = self.sealer.seal(payload)?;
         self.w.write_all(&bytes)?;
         self.w.flush()?;
         Ok(())
@@ -257,7 +257,7 @@ impl<W: Write> Conn<'_, W> {
         if self.session_id.is_none() {
             kexes.push(algo::STRICT_S);
         }
-        let offer = KexInit::offer(&kexes, &self.srv.keys.algorithms());
+        let offer = KexInit::offer(&kexes, &self.srv.keys.algorithms())?;
         let i_s = offer.encode();
         self.write_packet(&i_s)?;
         self.kex = Kex::Sent { offer, i_s };

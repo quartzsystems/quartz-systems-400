@@ -94,6 +94,9 @@ pub enum Error {
     /// The connection failed.
     #[error("connection: {0}")]
     Io(String),
+    /// The system has no random source for a seed or key.
+    #[error("no random source")]
+    NoRandom,
 }
 
 impl From<std::io::Error> for Error {

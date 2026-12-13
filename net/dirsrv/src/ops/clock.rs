@@ -7,13 +7,18 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use ldap::code::ResultCode;
+
+use super::error::{OpError, OpResult};
+
 /// The clock and the random source. The service passes [`SystemEnv`];
 /// tests pass a fixed clock.
 pub trait Env {
     /// Microseconds since the Unix epoch.
     fn now_micros(&self) -> u64;
-    /// Fill `buf` with random bytes.
-    fn random(&self, buf: &mut [u8]);
+    /// Fill `buf` with random bytes; an `operationsError` with no
+    /// random source, never weaker bytes.
+    fn random(&self, buf: &mut [u8]) -> OpResult<()>;
 }
 
 /// The system clock and `getrandom`.
@@ -27,17 +32,9 @@ impl Env for SystemEnv {
             .map_or(0, |d| u64::try_from(d.as_micros()).unwrap_or(u64::MAX))
     }
 
-    fn random(&self, buf: &mut [u8]) {
-        if getrandom::fill(buf).is_err() {
-            // No entropy source: fall back on the clock, never on zeros.
-            let mut x = self.now_micros() | 1;
-            for b in buf.iter_mut() {
-                x ^= x << 13;
-                x ^= x >> 7;
-                x ^= x << 17;
-                *b = x.to_le_bytes()[0];
-            }
-        }
+    fn random(&self, buf: &mut [u8]) -> OpResult<()> {
+        getrandom::fill(buf)
+            .map_err(|_| OpError::new(ResultCode::OperationsError, "no random source"))
     }
 }
 

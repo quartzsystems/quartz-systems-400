@@ -157,7 +157,7 @@ impl Directory {
             (n, None)
         } else {
             let mut b = [0u8; 12];
-            self.env.random(&mut b);
+            self.env.random(&mut b)?;
             let g = crate::pwd::crypt::salt_chars(&b).into_bytes();
             (g.clone(), Some(g))
         };

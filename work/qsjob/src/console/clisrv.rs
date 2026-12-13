@@ -89,6 +89,9 @@ fn connect(link: &Shared, me: &sockets::JobId, req: &ConnectReq) -> Result<Box<d
     };
     let (mine, theirs) = UnixStream::pair().map_err(|e| failed(&e.to_string()))?;
     let ticket = link.borrow_mut().with(Client::sqlsrv_ticket);
+    if ticket.is_empty() {
+        return Err(failed("no random numbers for its ticket"));
+    }
     let fd = sockets::Fd::from(OwnedFd::from(theirs));
     relay::give(relay::SOCKET, &fd, &relay::pool(PROGRAM), me, b"Q")
         .map_err(|e| failed(&format!("{e:?}")))?;

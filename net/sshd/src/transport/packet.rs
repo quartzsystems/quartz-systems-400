@@ -162,8 +162,7 @@ impl Sealer {
     }
 
     /// The bytes to send for `payload`.
-    #[must_use]
-    pub fn seal(&mut self, payload: &[u8]) -> Vec<u8> {
+    pub fn seal(&mut self, payload: &[u8]) -> SshResult<Vec<u8>> {
         let gcm = matches!(self.protect, Protect::Gcm(..));
         let (block, counted) = if gcm { (16, 1) } else { (8, 5) };
         let mut pad = block - (counted + payload.len()) % block;
@@ -176,7 +175,7 @@ impl Sealer {
         out.push(u8::try_from(pad).unwrap_or(4));
         out.extend_from_slice(payload);
         let mut padding = vec![0u8; pad];
-        let _ = graviola::random::fill(&mut padding);
+        graviola::random::fill(&mut padding).map_err(|_| super::algo::no_random())?;
         out.extend_from_slice(&padding);
         if let Protect::Gcm(aes, iv) = &mut self.protect {
             let (len, body) = out.split_at_mut(4);
@@ -186,7 +185,7 @@ impl Sealer {
             out.extend_from_slice(&tag);
         }
         self.seq = self.seq.wrapping_add(1);
-        out
+        Ok(out)
     }
 }
 
@@ -205,7 +204,7 @@ mod tests {
             }
             let mut wire = Vec::new();
             for p in [&b"x"[..], &[9u8; 100], &[]] {
-                wire.extend(s.seal(p));
+                wire.extend(s.seal(p).unwrap());
             }
             let mut r = &wire[..];
             assert_eq!(o.read(&mut r).unwrap(), b"x");
@@ -222,7 +221,7 @@ mod tests {
         s.rekey(k.clone(), true);
         let mut o = Opener::default();
         o.rekey(k, true);
-        let mut wire = s.seal(b"secret");
+        let mut wire = s.seal(b"secret").unwrap();
         wire[6] ^= 1;
         assert!(matches!(o.read(&mut &wire[..]), Err(SshError::Integrity)));
     }

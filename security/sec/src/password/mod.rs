@@ -16,6 +16,7 @@ use argon2::Argon2;
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 
 use crate::profile::payload::{PwdForm, PwdHash, UsrPrf};
+use crate::random::NoRandom;
 
 /// Longest short-form password (`QPWDLVL` 0 and 1).
 pub const SHORT_MAX: usize = 10;
@@ -150,26 +151,9 @@ pub fn verify_substitute(
     }
 }
 
-/// Sixteen salt bytes from the kernel, or from the clock where there is
-/// no `/dev/urandom` (host tests).
-#[must_use]
-pub fn fresh_salt() -> [u8; 16] {
-    use std::io::Read;
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static N: AtomicU64 = AtomicU64::new(0);
-    let mut b = [0u8; 16];
-    if let Ok(mut f) = std::fs::File::open("/dev/urandom")
-        && f.read_exact(&mut b).is_ok()
-    {
-        return b;
-    }
-    let t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    let n = N.fetch_add(1, Ordering::Relaxed);
-    b[..8].copy_from_slice(&u64::try_from(t % (1 << 64)).unwrap_or(0).to_le_bytes());
-    b[8..].copy_from_slice(&n.to_le_bytes());
-    b
+/// Sixteen salt bytes from the kernel; no fallback.
+pub fn fresh_salt() -> Result<[u8; 16], NoRandom> {
+    crate::random::bytes()
 }
 
 /// The Argon2id PHC string of `p` in `form`.
@@ -197,35 +181,36 @@ pub fn verify(h: &PwdHash, p: &str) -> bool {
 /// keep both forms (the long one of the folded password, so a move to
 /// level 2 keeps working); level 2 keeps the long form and the short one
 /// when the password fits it; level 3 keeps only the long form.
-#[must_use]
-pub fn hashes_for(p: &str, pwdlvl: u8) -> Vec<PwdHash> {
-    let mut v = hashes_only(p, pwdlvl);
+pub fn hashes_for(p: &str, pwdlvl: u8) -> Result<Vec<PwdHash>, NoRandom> {
+    let mut v = hashes_only(p, pwdlvl)?;
     v.extend(tokens_for(p, pwdlvl));
-    v
+    Ok(v)
 }
 
-fn hashes_only(p: &str, pwdlvl: u8) -> Vec<PwdHash> {
-    match pwdlvl {
+fn hashes_only(p: &str, pwdlvl: u8) -> Result<Vec<PwdHash>, NoRandom> {
+    Ok(match pwdlvl {
         0 | 1 => vec![
-            hash(p, PwdForm::Short, fresh_salt()),
-            hash(&p.to_ascii_uppercase(), PwdForm::Long, fresh_salt()),
+            hash(p, PwdForm::Short, fresh_salt()?),
+            hash(&p.to_ascii_uppercase(), PwdForm::Long, fresh_salt()?),
         ],
         2 => {
-            let mut v = vec![hash(p, PwdForm::Long, fresh_salt())];
+            let mut v = vec![hash(p, PwdForm::Long, fresh_salt()?)];
             if short_ok(p) {
-                v.push(hash(p, PwdForm::Short, fresh_salt()));
+                v.push(hash(p, PwdForm::Short, fresh_salt()?));
             }
             v
         }
-        _ => vec![hash(p, PwdForm::Long, fresh_salt())],
-    }
+        _ => vec![hash(p, PwdForm::Long, fresh_salt()?)],
+    })
 }
 
 /// Give `prf` the new password `p`'s hashes at `pwdlvl`: [`hashes_for`]
-/// and the sealed NT hashes (`nthash`, with the installed sealer).
-pub fn set_hashes(prf: &mut UsrPrf, p: &str, pwdlvl: u8) {
-    prf.hashes = hashes_for(p, pwdlvl);
+/// and the sealed NT hashes (`nthash`, with the installed sealer). With
+/// no random source the profile is left as it was.
+pub fn set_hashes(prf: &mut UsrPrf, p: &str, pwdlvl: u8) -> Result<(), NoRandom> {
+    prf.hashes = hashes_for(p, pwdlvl)?;
     prf.hashes.extend(nthash::hashes(&prf.name, p, pwdlvl));
+    Ok(())
 }
 
 /// Whether `p` is the profile's current password at `pwdlvl`.
@@ -246,16 +231,16 @@ mod tests {
         assert!(!short_ok("a-b"));
         let mut p = UsrPrf::new("BOB", 40);
         p.pwd_none = false;
-        p.hashes = hashes_for("Secret1", 0);
+        p.hashes = hashes_for("Secret1", 0).unwrap();
         assert!(matches(&p, "SECRET1", 0));
         assert!(matches(&p, "secret1", 1));
         assert!(matches(&p, "SECRET1", 2));
         assert!(!matches(&p, "Secret1", 2));
-        p.hashes = hashes_for("Secret1", 2);
+        p.hashes = hashes_for("Secret1", 2).unwrap();
         assert!(matches(&p, "Secret1", 2));
         assert!(!matches(&p, "SECRET1", 3));
         assert!(matches(&p, "secret1", 0));
-        p.hashes = hashes_for("Long pass phrase!", 3);
+        p.hashes = hashes_for("Long pass phrase!", 3).unwrap();
         assert_eq!(p.hashes.iter().filter(|h| !h.form.is_token()).count(), 1);
         assert!(p.hash(PwdForm::ShaToken).is_some());
         assert!(p.hash(PwdForm::DesToken).is_none());
@@ -269,7 +254,7 @@ mod tests {
         let (server, client) = ([1u8; 8], [2u8; 8]);
         let mut p = UsrPrf::new("BOB", 40);
         p.pwd_none = false;
-        p.hashes = hashes_for("Secret1", 2);
+        p.hashes = hashes_for("Secret1", 2).unwrap();
         let sha = crate::signon::Substitute {
             server_seed: server,
             client_seed: client,
@@ -285,7 +270,7 @@ mod tests {
             ..sha.clone()
         };
         assert!(!verify_substitute(&p, "BOB", &wrong, 2));
-        p.hashes = hashes_for("Secret1", 0);
+        p.hashes = hashes_for("Secret1", 0).unwrap();
         let des = crate::signon::Substitute {
             server_seed: server,
             client_seed: client,
@@ -313,7 +298,7 @@ mod tests {
         let (server, client) = ([3u8; 8], [4u8; 8]);
         let mut p = UsrPrf::new("BOB", 40);
         p.pwd_none = false;
-        p.hashes = hashes_for("Long Secret 4", 4);
+        p.hashes = hashes_for("Long Secret 4", 4).unwrap();
         let token = pwdsub::sha512::token("BOB", "Long Secret 4");
         let seq = [0, 0, 0, 0, 0, 0, 0, 1];
         let sub = crate::signon::Substitute {

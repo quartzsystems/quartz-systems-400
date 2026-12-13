@@ -206,8 +206,15 @@ pub fn token(
         ));
     }
     let (who, _) = check(system, user, proof, token)?;
-    let mut t = sec::password::fresh_salt().to_vec();
-    t.extend(sec::password::fresh_salt());
+    let t = sec::random::bytes::<32>()
+        .map_err(|_| {
+            refused(
+                rc::GENERAL,
+                "CPF9898",
+                "No random numbers for a profile token.",
+            )
+        })?
+        .to_vec();
     let timeout = if timeout == 0 {
         3600
     } else {

@@ -6,11 +6,6 @@
 //! emulated: nothing reaches a Linux device. `/dev` also holds one
 //! directory per ASP (`QASP01`) listing its user-defined file systems.
 
-use std::collections::hash_map::RandomState;
-use std::hash::{BuildHasher, Hasher};
-use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, Ordering};
-
 use crate::errno::{Errno, Result};
 
 /// A device.
@@ -93,7 +88,7 @@ impl DevKind {
                 Ok(buf.len())
             }
             Self::Random | Self::Urandom => {
-                fill_random(buf);
+                fill_random(buf)?;
                 Ok(buf.len())
             }
             Self::Tty => Err(Errno::ENXIO),
@@ -110,17 +105,10 @@ impl DevKind {
     }
 }
 
-/// Random bytes: a keyed hash (`SipHash`, keyed from the operating
-/// system's randomness once per process) of a counter.
-pub fn fill_random(buf: &mut [u8]) {
-    static KEY: OnceLock<RandomState> = OnceLock::new();
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let key = KEY.get_or_init(RandomState::new);
-    for chunk in buf.chunks_mut(8) {
-        let mut h = key.build_hasher();
-        h.write_u64(COUNTER.fetch_add(1, Ordering::Relaxed));
-        chunk.copy_from_slice(&h.finish().to_le_bytes()[..chunk.len()]);
-    }
+/// Random bytes from the kernel's random source, as Linux's devices give;
+/// `EIO` with none, never weaker bytes.
+pub fn fill_random(buf: &mut [u8]) -> Result<()> {
+    sec::random::fill(buf).map_err(|_| Errno::EIO)
 }
 
 #[cfg(test)]

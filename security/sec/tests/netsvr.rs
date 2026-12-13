@@ -124,7 +124,7 @@ fn v1r1m0_payload_reads_under_version_2() {
 fn unknown_forms_are_kept_and_never_match() {
     let mut p = UsrPrf::new("BOB", 40);
     p.pwd_none = false;
-    p.hashes = sec::password::hashes_for("Secret1", 3);
+    p.hashes = sec::password::hashes_for("Secret1", 3).unwrap();
     p.hashes.push(PwdHash {
         form: PwdForm::Unknown(9),
         phc: p.hash(PwdForm::Long).unwrap().phc.clone(),

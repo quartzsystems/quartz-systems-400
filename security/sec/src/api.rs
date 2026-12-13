@@ -642,7 +642,7 @@ mod tests {
         let back: Query = ipc::decode(&ipc::encode(&q)).unwrap();
         assert_eq!(back, q);
         let mut p = crate::profile::UsrPrf::new("BOB", 40);
-        p.hashes = crate::password::hashes_for("Secret12", 3);
+        p.hashes = crate::password::hashes_for("Secret12", 3).unwrap();
         let blob = password_blob(&p);
         assert_eq!(blob_hashes(&blob).unwrap(), p.hashes);
         assert!(blob_hashes(b"nope").is_err());

@@ -250,32 +250,32 @@ impl Directory {
         Ok(())
     }
 
-    fn uuid(&self) -> String {
+    fn uuid(&self) -> OpResult<String> {
         let mut b = [0u8; 16];
-        self.env.random(&mut b);
+        self.env.random(&mut b)?;
         b[6] = (b[6] & 0x0f) | 0x40;
         b[8] = (b[8] & 0x3f) | 0x80;
         let h: String = b.iter().fold(String::new(), |mut s, x| {
             let _ = write!(s, "{x:02x}");
             s
         });
-        format!(
+        Ok(format!(
             "{}-{}-{}-{}-{}",
             &h[..8],
             &h[8..12],
             &h[12..16],
             &h[16..20],
             &h[20..]
-        )
+        ))
     }
 
-    fn hash_password(&self, v: &[u8]) -> Vec<u8> {
+    fn hash_password(&self, v: &[u8]) -> OpResult<Vec<u8>> {
         if scheme::is_hashed(v) {
-            return v.to_vec();
+            return Ok(v.to_vec());
         }
         let mut salt = [0u8; scheme::SALT_LEN];
-        self.env.random(&mut salt);
-        self.settings.pw_scheme.hash(v, &salt)
+        self.env.random(&mut salt)?;
+        Ok(self.settings.pw_scheme.hash(v, &salt))
     }
 
     /// The attribute type of a request's description, refusing what no
@@ -345,18 +345,19 @@ impl Directory {
         self.backends[b].log(txn, &rec)
     }
 
-    fn stamp(&self, attrs: &mut Vec<Attribute>, s: &Session, creating: bool) {
+    fn stamp(&self, attrs: &mut Vec<Attribute>, s: &Session, creating: bool) -> OpResult<()> {
         let now = super::clock::gentime(self.now());
         let who = s.who();
         if creating {
             set(attrs, "creatorsName", vec![who.clone().into_bytes()]);
             set(attrs, "createTimestamp", vec![now.clone().into_bytes()]);
-            let u = self.uuid();
+            let u = self.uuid()?;
             set(attrs, "entryUUID", vec![u.clone().into_bytes()]);
             set(attrs, "ibm-entryUuid", vec![u.into_bytes()]);
         }
         set(attrs, "modifiersName", vec![who.into_bytes()]);
         set(attrs, "modifyTimestamp", vec![now.into_bytes()]);
+        Ok(())
     }
 
     /// Check an entry's attributes and store its classes as the check
@@ -487,7 +488,10 @@ impl Directory {
             self.check_acl_values(at, &a.vals)?;
             let vals = if at.is_named("userPassword") {
                 password.extend(a.vals.iter().cloned());
-                a.vals.iter().map(|v| self.hash_password(v)).collect()
+                a.vals
+                    .iter()
+                    .map(|v| self.hash_password(v))
+                    .collect::<OpResult<_>>()?
             } else {
                 a.vals.clone()
             };
@@ -500,7 +504,7 @@ impl Directory {
             }
         }
         self.checked(&d, &mut stored, None)?;
-        self.stamp(&mut stored, s, true);
+        self.stamp(&mut stored, s, true)?;
         let new = DirEntry {
             id: 0,
             dn: dn.to_string(),
@@ -706,7 +710,11 @@ impl Directory {
                     }
                     let vals: Vec<Vec<u8>> = if is_pw {
                         new_pw.extend(m.attr.vals.iter().cloned());
-                        m.attr.vals.iter().map(|v| self.hash_password(v)).collect()
+                        m.attr
+                            .vals
+                            .iter()
+                            .map(|v| self.hash_password(v))
+                            .collect::<OpResult<_>>()?
                     } else {
                         m.attr.vals.clone()
                     };
@@ -772,7 +780,11 @@ impl Directory {
                     if !m.attr.vals.is_empty() {
                         let vals = if is_pw {
                             new_pw.extend(m.attr.vals.iter().cloned());
-                            m.attr.vals.iter().map(|v| self.hash_password(v)).collect()
+                            m.attr
+                                .vals
+                                .iter()
+                                .map(|v| self.hash_password(v))
+                                .collect::<OpResult<_>>()?
                         } else {
                             m.attr.vals.clone()
                         };
@@ -868,7 +880,7 @@ impl Directory {
             }
         }
         self.checked(&d, &mut attrs, old_structural.as_deref())?;
-        self.stamp(&mut attrs, s, false);
+        self.stamp(&mut attrs, s, false)?;
         let mut controls = Vec::new();
         if let Some(list) = &ctl.pre_read {
             controls.push(
@@ -1116,7 +1128,7 @@ impl Directory {
             .and_then(|a| a.vals.first())
             .map(|v| String::from_utf8_lossy(v).to_string());
         self.checked(&new_dn, &mut attrs, old_structural.as_deref())?;
-        self.stamp(&mut attrs, s, false);
+        self.stamp(&mut attrs, s, false)?;
         let mut controls = Vec::new();
         if let Some(list) = &ctl.pre_read {
             controls.push(

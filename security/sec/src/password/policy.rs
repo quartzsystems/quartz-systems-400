@@ -184,7 +184,7 @@ pub fn set(
         hist.truncate(64);
         p.history = hist;
     }
-    super::set_hashes(p, new, policy.pwdlvl);
+    super::set_hashes(p, new, policy.pwdlvl)?;
     p.pwd_none = false;
     if user {
         p.pwdexp = false;

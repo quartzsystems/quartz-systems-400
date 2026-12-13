@@ -7,8 +7,6 @@
 //! system libraries on first boot (C6001007), run the temporary ASP for
 //! QTEMP, checkpoint on a timer, and close at power down (D1001010).
 
-use std::fs;
-use std::io::Read;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -164,12 +162,11 @@ pub fn fresh_temp() -> store::Result<Temp> {
     Ok(Temp { store, qtemp })
 }
 
+/// Random bytes from `getrandom(2)`, which on the pinned kernel waits for
+/// the CRNG and does not fail; if it ever did, stop rather than make an
+/// identity or a service tools salt of zeros.
 fn random_bytes<const N: usize>() -> [u8; N] {
-    let mut b = [0u8; N];
-    if let Ok(mut f) = fs::File::open("/dev/urandom") {
-        let _ = f.read_exact(&mut b);
-    }
-    b
+    sec::random::bytes().expect("getrandom(2) failed")
 }
 
 /// C1001070 and C1001080: find the ASP 1 partitions, open them, or

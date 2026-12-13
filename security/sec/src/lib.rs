@@ -21,6 +21,7 @@ pub mod netsvr;
 pub mod password;
 pub mod prfexit;
 pub mod profile;
+pub mod random;
 pub mod rec;
 pub mod seca;
 pub mod signon;

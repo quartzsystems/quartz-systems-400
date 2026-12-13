@@ -90,7 +90,7 @@ fn shipped_profiles_match_the_outfile() {
             }
             continue;
         };
-        let p = profile_of(s, 40, 3, 1_700_000_000);
+        let p = profile_of(s, 40, 3, 1_700_000_000).unwrap();
         let mut spcaut: Vec<&str> = p.spcaut.names();
         spcaut.retain(|a| *a != "*NONE");
         spcaut.sort_unstable();

@@ -3760,6 +3760,7 @@ dependencies = [
  "argon2",
  "blockdev",
  "ccsid",
+ "getrandom 0.4.3",
  "ipc",
  "jrn",
  "ntlm",

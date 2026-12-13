@@ -1368,7 +1368,43 @@ aim at a bucket, and what is found is the whole token or nothing.
 
 ### 12.5 Randomness
 
-(Section 5: the random sources.)
+Every secret, salt, seed, nonce, token and handle comes from the kernel (`getrandom(2)` through `getrandom`, or `graviola::random`). Where none is available the operation fails; nothing falls back on the clock, the process ID, a counter or zeros. `sec::random` (`fill`, `bytes`, `NoRandom`) is the one entry point for the security layer and the storage service.
+
+Fixed:
+
+| Site | Was | Now |
+|---|---|---|
+| `security/sec/src/password/mod.rs` `fresh_salt` (Argon2id salts) | `/dev/urandom`, else the clock and a counter | `sec::random`; `hashes_for` and `set_hashes` return the error, and `CRTUSRPRF`, `CHGUSRPRF`, `CHGPWD`, the shipped `QSECOFR` (`shipped::profile_of`) and the installer's `qsecofr-password` fail (`CPF2225`) without changing the profile |
+| `lic/slic/src/stgsvc/hostsvr.rs` profile tokens (`host_token`) | `fresh_salt` twice | `sec::random`, refused with the general security return code |
+| `lic/slic/src/stgsvc/security.rs` profile handles (`QSYGETPH`) | `fresh_salt` | `sec::random`, the API fails (`CPF2225`) |
+| `lic/slic/src/stgsvc/sqlsrv.rs` `QSQSRVR` tickets | `fresh_salt` twice | `sec::random`; no ticket is kept, and the job's connection fails (`08001`) |
+| `work/qsjob/src/work/hostsvr/auth.rs` host server seeds | `fresh_salt` | `sec::random`; `hostserver::session::Auth::seed` returns `Option`, and the seed exchange (any server, and the sign-on server's exchange attributes) closes the connection without one |
+| `work/qsjob/src/work/telnet.rs` the RFC 4777 server seed of auto-signon | the clock and the PID through xorshift | `sec::random`; the session ends without one |
+| `lic/slic/src/ipl/storage.rs` `random_bytes` (ASP and unit identities, the service tools user IDs' salts through the DST `random`) | `/dev/urandom`, else zeros | `getrandom(2)` through `sec::random`; it cannot fail on the pinned kernel, and if it did slic stops rather than write zeros |
+| `net/ddm/src/sec/mod.rs` `random` (DRDA seeds and Diffie-Hellman private keys) | `getrandom`, else the clock | `Error::NoRandom`; `KeyPair::generate`, `Requester::new`, `Server::new` return it; the server answers `ACCSECRD` with `SECCHKCD` `0x0A` (local security service error) and ends the conversation |
+| `net/dirsrv/src/ops/clock.rs` `SystemEnv::random` (`userPassword` salts, generated passwords of the password modify operation, entry UUIDs) | `getrandom`, else the clock | `Env::random` returns `operationsError` and the operation fails |
+| `lic/slic/src/stgsvc/dirsrv/instance.rs` `server_id` (an instance's `ibm-slapdServerId`) | `SystemEnv::random` with its clock fallback | `sec::random`; starting the instance fails (`CPF9898`) |
+| `net/sshd/src/transport/algo.rs` the `KEXINIT` cookie, `packet.rs` packet padding | `graviola::random::fill` with the error ignored (zeros) | `KexInit::offer` and `Sealer::seal` return the error; the connection ends |
+| `ifs/ifs/src/vfs/dev.rs` the IFS `/dev/random` and `/dev/urandom` | `SipHash` of a counter, keyed once from the process's `RandomState` | `sec::random`; a read fails with `EIO` without one |
+
+Checked and left:
+
+| Site | Why it stays |
+|---|---|
+| `net/qsweb/src/session.rs` session tokens, `lic/qsitrust/src/pair/mod.rs` SPAKE2 | `graviola::random`; panics with no random source, no fallback |
+| `net/dirsrv/src/pwd/mod.rs` `hash` (`CHGDIRSVRA` and Navigator's administrator passwords) | `getrandom`; panics with no random source, no fallback |
+| `lic/qsitrust` certificates and one-time pairing passwords, `net/x509kit` keys and serial numbers, `net/certs` store salts and AES-GCM nonces, `lic/slic/src/stgsvc/qap.rs` QAP tokens, `work/qsjob/src/work/tls.rs` | the system's source, an error without it |
+| `net/smb-server` NTLM challenges, signing and preauthentication salts | upstream's `fill_random`, an error (`STATUS_INTERNAL_ERROR`) without it |
+| TLS (`net/tls`, `rustls-graviola`) | the provider's own source |
+| `net/snmp/src/usm/privacy.rs` `Salt` | a counter that must be unique, not secret (RFC 3414, 3826); its start mixes the clock into a hasher std keys from the kernel's randomness |
+| `net/snmp/src/client` request IDs, `net/netserver/src/nbns`, `nbdgm` transaction IDs | not secrets (the handoff allows them) |
+| `net/nfs` RPC transaction IDs, write and boot verifiers, NFSv4 client IDs, delegation lease keys | identifiers that must differ across restarts, not secrets; the protocols authenticate by `AUTH_SYS` and the export rules |
+| `net/dhcp/src/run.rs` the transaction ID | matches a reply to a request on the local link; not a secret |
+| `qsh/qsh` `$RANDOM` | the shell's variable, not for keys (as in other shells) |
+| `lic/slic/src/cpp/lpcmd.rs`, `savcmd.rs` save media IDs; `work/qsjob/src/command/netcmd.rs` mail message IDs; `lic/slic/src/stgsvc/dirsrv/publish.rs` the change cursor | identifiers, not secrets |
+| `database/sql/src/exec/spill.rs` `qsql-PID-N.run` | only the tests make a `FileSpill`, in their own directory |
+| `/tmp` names with the process ID in tests (`blockdev`, `hwrsrc`, `certs`, `httpd`, ...) | test code only |
+
 
 ### 12.6 Dependencies and trust anchors
 

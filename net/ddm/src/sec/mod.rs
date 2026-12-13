@@ -85,20 +85,11 @@ impl Mechanism {
     }
 }
 
-/// Random bytes from the system.
-pub fn random<const N: usize>() -> [u8; N] {
+/// Random bytes from the system; no fallback.
+pub fn random<const N: usize>() -> Result<[u8; N], Error> {
     let mut b = [0u8; N];
-    if getrandom::fill(&mut b).is_err() {
-        // No entropy source: fall back on the clock, never on zeros.
-        let t = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(1, |d| d.as_nanos());
-        for (i, x) in b.iter_mut().enumerate() {
-            let [lo, ..] = (t >> ((i % 16) * 8)).to_le_bytes();
-            *x = lo ^ (i.to_le_bytes()[0]).wrapping_mul(151);
-        }
-    }
-    b
+    getrandom::fill(&mut b).map_err(|_| Error::NoRandom)?;
+    Ok(b)
 }
 
 /// One side of the 256-bit Diffie-Hellman exchange.
@@ -119,8 +110,8 @@ impl std::fmt::Debug for KeyPair {
 
 impl KeyPair {
     /// A fresh pair.
-    pub fn generate() -> Self {
-        Self::from_private(&random::<32>())
+    pub fn generate() -> Result<Self, Error> {
+        Ok(Self::from_private(&random::<32>()?))
     }
 
     /// The pair of a given private value (tests).
@@ -219,12 +210,12 @@ pub struct Requester {
 
 impl Requester {
     /// Start a mechanism.
-    pub fn new(mech: Mechanism) -> Self {
-        Self {
+    pub fn new(mech: Mechanism) -> Result<Self, Error> {
+        Ok(Self {
             mech,
-            keys: mech.uses_dh().then(KeyPair::generate),
-            seed: random::<8>(),
-        }
+            keys: mech.uses_dh().then(KeyPair::generate).transpose()?,
+            seed: random::<8>()?,
+        })
     }
 
     /// The `SECTKN` for `ACCSEC`, if the mechanism sends one.
@@ -338,13 +329,13 @@ pub enum Proof {
 
 impl Server {
     /// Answer `ACCSEC` for `mech` with the requester's token.
-    pub fn new(mech: Mechanism, requester_token: Option<Vec<u8>>) -> Self {
-        Self {
+    pub fn new(mech: Mechanism, requester_token: Option<Vec<u8>>) -> Result<Self, Error> {
+        Ok(Self {
             mech,
-            keys: mech.uses_dh().then(KeyPair::generate),
-            seed: random::<8>(),
+            keys: mech.uses_dh().then(KeyPair::generate).transpose()?,
+            seed: random::<8>()?,
             requester_token,
-        }
+        })
     }
 
     /// The `SECTKN` for `ACCSECRD`.
@@ -428,8 +419,8 @@ mod tests {
     #[test]
     fn every_mechanism_round_trips() {
         for mech in Mechanism::ALL {
-            let r = Requester::new(mech);
-            let s = Server::new(mech, r.accsec_token());
+            let r = Requester::new(mech).unwrap();
+            let s = Server::new(mech, r.accsec_token()).unwrap();
             let d = r
                 .secchk("qsuser", "Secret9", s.accsecrd_token().as_deref(), false)
                 .unwrap();

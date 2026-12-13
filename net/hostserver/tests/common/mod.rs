@@ -81,8 +81,8 @@ impl Auth for TraceAuth {
     fn password_level(&mut self) -> u8 {
         0
     }
-    fn seed(&mut self) -> [u8; 8] {
-        self.seeds.borrow_mut().pop_front().unwrap_or([7; 8])
+    fn seed(&mut self) -> Option<[u8; 8]> {
+        Some(self.seeds.borrow_mut().pop_front().unwrap_or([7; 8]))
     }
     fn start(&mut self, _user: &str, _proof: Proof<'_>) -> Result<(), u32> {
         Ok(())

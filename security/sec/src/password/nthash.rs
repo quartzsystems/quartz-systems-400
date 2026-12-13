@@ -141,7 +141,7 @@ impl NtSealer for TestSealer {
     }
 
     fn seal(&self, aad: &[u8], plain: &[u8]) -> Option<Vec<u8>> {
-        let nonce = super::fresh_salt();
+        let nonce = super::fresh_salt().ok()?;
         let mut out = nonce.to_vec();
         out.extend(ntlm::cipher::rc4(&Self::stream(&nonce), plain));
         let tag = Self::tag(aad, &out);

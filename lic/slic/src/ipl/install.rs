@@ -411,7 +411,8 @@ fn set_qsecofr(system: &mut System, pw: &str) -> Result<(), String> {
             .map_err(fail("Setting the QSECOFR password"))?;
         let (id, mut p) = sec::profile::objects::read(&mut t, qsys, "QSECOFR")
             .map_err(fail("Setting the QSECOFR password"))?;
-        sec::password::set_hashes(&mut p, pw, pwdlvl);
+        sec::password::set_hashes(&mut p, pw, pwdlvl)
+            .map_err(fail("Setting the QSECOFR password"))?;
         p.pwd_none = false;
         p.pwdexp = false;
         p.pwd_changed = now;

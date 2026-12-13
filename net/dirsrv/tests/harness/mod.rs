@@ -34,7 +34,7 @@ impl Env for Clock {
     fn now_micros(&self) -> u64 {
         self.0.load(Ordering::SeqCst)
     }
-    fn random(&self, buf: &mut [u8]) {
+    fn random(&self, buf: &mut [u8]) -> dirsrv::ops::OpResult<()> {
         let mut x = self.1.fetch_add(0x9e37_79b9, Ordering::SeqCst) | 1;
         for b in buf.iter_mut() {
             x ^= x << 13;
@@ -42,6 +42,7 @@ impl Env for Clock {
             x ^= x << 17;
             *b = x.to_le_bytes()[0];
         }
+        Ok(())
     }
 }
 

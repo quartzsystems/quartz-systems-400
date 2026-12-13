@@ -128,7 +128,7 @@ impl<S: Read + Write> Connection<S> {
                 .collect(),
         };
         let first = o.mechanisms.first().copied().unwrap_or(Mechanism::UsrIdPwd);
-        let mut req = Requester::new(first);
+        let mut req = Requester::new(first)?;
         let corr = c.next_corr();
         let replies = c.exchange(vec![
             Dss::request(corr, ask.to_excsat()),
@@ -161,7 +161,7 @@ impl<S: Read + Write> Connection<S> {
                     ),
                     svrcod: svrcod::ERROR,
                 })?;
-            req = Requester::new(pick);
+            req = Requester::new(pick)?;
             let corr = c.next_corr();
             let r = c.exchange(vec![Dss::request(corr, c.accsec(&req, o))])?;
             let obj = r

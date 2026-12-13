@@ -160,7 +160,10 @@ impl<H: SignonHost, X: Exits> Signon<H, X> {
     fn exchange(&mut self, f: &Frame) -> Outcome {
         let a = Attributes::from_params(&f.params).unwrap_or_default();
         self.client_seed = a.seed;
-        self.server_seed = self.host.seed();
+        let Some(server) = self.host.seed() else {
+            return Outcome::close();
+        };
+        self.server_seed = server;
         let attrs = Attributes {
             version: Some(SERVER_VRM),
             level: Some(SERVER_LEVEL),

@@ -198,9 +198,8 @@ fn store_err(e: impl std::fmt::Display) -> DirError {
 }
 
 /// A server ID for a file without one: 16 random bytes as a UUID.
-fn server_id() -> String {
-    let mut b = [0u8; 16];
-    dirsrv::ops::Env::random(&SystemEnv, &mut b);
+fn server_id() -> Result<String, DirError> {
+    let mut b = sec::random::bytes::<16>().map_err(|e| failed(e.to_string()))?;
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     let h: String = b.iter().fold(String::new(), |mut acc, x| {
@@ -208,14 +207,14 @@ fn server_id() -> String {
         let _ = write!(acc, "{x:02x}");
         acc
     });
-    format!(
+    Ok(format!(
         "{}-{}-{}-{}-{}",
         &h[0..8],
         &h[8..12],
         &h[12..16],
         &h[16..20],
         &h[20..32]
-    )
+    ))
 }
 
 /// The instance's `V3.modifiedschema`: `ibm-slapdSchemaAdditions`, or
@@ -346,7 +345,7 @@ impl Instance {
             conf.set(
                 dirsrv::config::slapd::CONFIGURATION,
                 "ibm-slapdServerId",
-                &[&server_id()],
+                &[&server_id()?],
             )
             .map_err(|e| refused(&e))?;
             host.write(&path, conf.text()).map_err(failed)?;

@@ -149,7 +149,7 @@ impl<R: Read, W: Write> Client<R, W> {
     }
 
     fn send(&mut self, payload: &[u8]) -> SshResult<()> {
-        let b = self.sealer.seal(payload);
+        let b = self.sealer.seal(payload)?;
         self.w.write_all(&b)?;
         self.w.flush()?;
         Ok(())
@@ -203,7 +203,7 @@ impl<R: Read, W: Write> Client<R, W> {
         let mut kexes: Vec<&str> = opts.kex.iter().map(String::as_str).collect();
         kexes.extend([algo::EXT_INFO_C, algo::STRICT_C]);
         let hk: Vec<&str> = opts.host_key.iter().map(String::as_str).collect();
-        let ours = KexInit::offer(&kexes, &hk);
+        let ours = KexInit::offer(&kexes, &hk)?;
         let i_c = ours.encode();
         self.send(&i_c)?;
         let i_s = self.read_raw()?;

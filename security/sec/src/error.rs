@@ -45,5 +45,14 @@ impl SecError {
     }
 }
 
+impl From<crate::random::NoRandom> for SecError {
+    fn from(_: crate::random::NoRandom) -> Self {
+        Self::msg(
+            "CPF2225",
+            "No random numbers are available; the change was not made.",
+        )
+    }
+}
+
 /// A security result.
 pub type Result<T, E = SecError> = std::result::Result<T, E>;

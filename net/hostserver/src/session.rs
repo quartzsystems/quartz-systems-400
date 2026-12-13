@@ -32,8 +32,9 @@ pub enum Proof<'a> {
 pub trait Auth {
     /// `QPWDLVL`.
     fn password_level(&mut self) -> u8;
-    /// Eight random bytes.
-    fn seed(&mut self) -> [u8; 8];
+    /// Eight random bytes; `None` with no random source, and the
+    /// connection closes.
+    fn seed(&mut self) -> Option<[u8; 8]>;
     /// Prove `user` and make the job run as that user (`QSYGETPH` and
     /// `QWTSETP`); an error is a sign-on return code (`common::rc`).
     fn start(&mut self, user: &str, proof: Proof<'_>) -> Result<(), u32>;
@@ -90,7 +91,10 @@ impl Session {
                 let mut seed = [0u8; 8];
                 seed.copy_from_slice(reply::slice(&f.template, 0, 8));
                 self.client_seed = Some(seed);
-                self.server_seed = a.seed();
+                let Some(server) = a.seed() else {
+                    return Some(Outcome::close());
+                };
+                self.server_seed = server;
                 let mut t = rc::OK.to_be_bytes().to_vec();
                 t.extend_from_slice(&self.server_seed);
                 Some(Outcome::one(reply::frame(

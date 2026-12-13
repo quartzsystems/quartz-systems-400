@@ -316,8 +316,8 @@ impl Auth for Host {
     fn password_level(&mut self) -> u8 {
         self.level
     }
-    fn seed(&mut self) -> [u8; 8] {
-        self.seed
+    fn seed(&mut self) -> Option<[u8; 8]> {
+        Some(self.seed)
     }
     fn start(&mut self, user: &str, proof: Proof<'_>) -> Result<(), u32> {
         self.check(user, proof)

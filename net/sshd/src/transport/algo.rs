@@ -73,6 +73,11 @@ pub struct KexInit {
     pub first_follows: bool,
 }
 
+/// No random source for a cookie or padding: the connection ends.
+pub(crate) fn no_random() -> SshError {
+    SshError::Kex("no random source".into())
+}
+
 fn owned(v: &[&str]) -> Vec<String> {
     v.iter().map(|s| (*s).to_string()).collect()
 }
@@ -80,11 +85,10 @@ fn owned(v: &[&str]) -> Vec<String> {
 impl KexInit {
     /// What this side offers: `kex` with any pseudo-algorithms already
     /// added, `host_key` the signature algorithms of the keys held.
-    #[must_use]
-    pub fn offer(kex: &[&str], host_key: &[&str]) -> Self {
+    pub fn offer(kex: &[&str], host_key: &[&str]) -> SshResult<Self> {
         let mut cookie = [0u8; 16];
-        let _ = graviola::random::fill(&mut cookie);
-        Self {
+        graviola::random::fill(&mut cookie).map_err(|_| no_random())?;
+        Ok(Self {
             cookie,
             kex: owned(kex),
             host_key: owned(host_key),
@@ -95,7 +99,7 @@ impl KexInit {
             comp_cs: owned(COMPRESSION),
             comp_sc: owned(COMPRESSION),
             first_follows: false,
-        }
+        })
     }
 
     /// The message.
@@ -214,11 +218,13 @@ mod tests {
         let mut c = KexInit::offer(
             &[CURVE25519, ECDH_P256, EXT_INFO_C, STRICT_C],
             &["ssh-ed25519"],
-        );
+        )
+        .unwrap();
         let s = KexInit::offer(
             &[MLKEM768X25519, ECDH_P256, CURVE25519, STRICT_S],
             &["rsa-sha2-256", "ssh-ed25519"],
-        );
+        )
+        .unwrap();
         let n = negotiate(&KexInit::decode(&c.encode()).unwrap(), &s).unwrap();
         assert_eq!(n.kex, CURVE25519);
         assert_eq!(n.host_key, "ssh-ed25519");

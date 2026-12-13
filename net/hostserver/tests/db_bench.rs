@@ -41,8 +41,8 @@ impl Auth for Yes {
     fn password_level(&mut self) -> u8 {
         0
     }
-    fn seed(&mut self) -> [u8; 8] {
-        [7; 8]
+    fn seed(&mut self) -> Option<[u8; 8]> {
+        Some([7; 8])
     }
     fn start(&mut self, _user: &str, _proof: Proof<'_>) -> Result<(), u32> {
         Ok(())

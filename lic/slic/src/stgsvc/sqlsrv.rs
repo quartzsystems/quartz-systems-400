@@ -47,10 +47,13 @@ pub fn qualified(job: &stg::JobInfo) -> String {
     format!("{:06}/{}/{}", job.number, job.user.trim(), job.name.trim())
 }
 
-/// `sqlsrv_ticket`: a ticket for the calling job and its current user.
+/// `sqlsrv_ticket`: a ticket for the calling job and its current user;
+/// empty (and none kept) with no random source.
 pub fn ticket(ctx: &JobCtx) -> Vec<u8> {
-    let mut t = sec::password::fresh_salt().to_vec();
-    t.extend(sec::password::fresh_salt());
+    let Ok(t) = sec::random::bytes::<32>() else {
+        return Vec::new();
+    };
+    let t = t.to_vec();
     let mut all = tickets().lock().unwrap_or_else(PoisonError::into_inner);
     let at = now();
     all.retain(|_, x| x.until > at);

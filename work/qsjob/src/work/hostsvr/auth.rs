@@ -63,10 +63,8 @@ impl Auth for JobAuth {
             .unwrap_or(0)
     }
 
-    fn seed(&mut self) -> [u8; 8] {
-        let mut s = [0u8; 8];
-        s.copy_from_slice(&sec::password::fresh_salt()[..8]);
-        s
+    fn seed(&mut self) -> Option<[u8; 8]> {
+        sec::random::bytes().ok()
     }
 
     fn start(&mut self, user: &str, proof: Proof<'_>) -> Result<(), u32> {

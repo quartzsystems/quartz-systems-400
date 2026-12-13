@@ -463,8 +463,10 @@ pub struct Installed {
 }
 
 /// The profile a shipped entry starts as.
-#[must_use]
-pub fn profile_of(s: &Shipped, qsecurity: u8, pwdlvl: u8, now: u64) -> UsrPrf {
+/// # Errors
+///
+/// No random source for `QSECOFR`'s password salts.
+pub fn profile_of(s: &Shipped, qsecurity: u8, pwdlvl: u8, now: u64) -> Result<UsrPrf> {
     let mut u = UsrPrf::new(s.name, qsecurity);
     let pair = |(n, l): (&str, &str)| (n.to_string(), l.to_string());
     u.usrcls = s.class;
@@ -502,10 +504,10 @@ pub fn profile_of(s: &Shipped, qsecurity: u8, pwdlvl: u8, now: u64) -> UsrPrf {
     if s.name == "QSECOFR" {
         u.pwd_none = false;
         u.pwdexp = true;
-        password::set_hashes(&mut u, "QSECOFR", pwdlvl);
+        password::set_hashes(&mut u, "QSECOFR", pwdlvl)?;
         u.pwd_changed = now;
     }
-    u
+    Ok(u)
 }
 
 /// Create the shipped profiles that are missing. The first time (no
@@ -523,7 +525,7 @@ pub fn install(
         if objects::exists(txn, qsys, s.name) {
             continue;
         }
-        let mut u = profile_of(s, qsecurity, pwdlvl, now);
+        let mut u = profile_of(s, qsecurity, pwdlvl, now)?;
         // `number` gives it its UID unless another profile holds it.
         u.uid = 0;
         objects::create(txn, qsys, &u, "QSYS", Authority::EXCLUDE, now)?;

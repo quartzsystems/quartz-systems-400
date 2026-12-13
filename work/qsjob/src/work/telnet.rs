@@ -838,7 +838,8 @@ fn serve(s: Stream, at: &Conn<'_>, link: &mut Link, host: &str) -> Result<(), St
         std::thread::spawn(move || io_thread(s, &out_rx, &ev_tx));
     }
     let tr = Transport { out: out_tx };
-    let seed = seed();
+    let seed = sec::random::bytes::<8>()
+        .map_err(|e| format!("{peer}: no seed for password substitutes: {e}"))?;
     let mut server = Server::new(seed);
     tr.send(server.opening())?;
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -1175,23 +1176,6 @@ fn start_writer(link: &mut Link, device: &str) -> Result<(), String> {
         }
         std::thread::sleep(Duration::from_millis(250));
     }
-}
-
-fn seed() -> [u8; 8] {
-    let t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos());
-    let mut s = [0u8; 8];
-    let mut x = u64::try_from(t & u128::from(u64::MAX)).unwrap_or(0)
-        ^ u64::from(std::process::id()).rotate_left(32)
-        ^ 0x9E37_79B9_7F4A_7C15;
-    for b in &mut s {
-        x ^= x << 13;
-        x ^= x >> 7;
-        x ^= x << 17;
-        *b = (x & 0xFF) as u8;
-    }
-    s
 }
 
 /// Whether the client sent `USER` with an RFC 4777 substitute that is

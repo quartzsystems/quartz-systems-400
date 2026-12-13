@@ -534,6 +534,8 @@ pub mod secchkcd {
         OK = 0x00,
         /// The security mechanism is not supported.
         SECMEC_NOT_SUPPORTED = 0x01,
+        /// The local security service failed and cannot be retried.
+        LOCAL_SECURITY_ERROR = 0x0A,
         /// The security token is missing or not valid.
         SECTKN_MISSING = 0x0B,
         /// The password has expired.
