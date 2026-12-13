@@ -205,6 +205,8 @@ sha2 = "0.11.0"
 hex = "0.4.3"
 crc = "3.4.0"
 uuid = "1.28.0"
+# Constant-time comparison of MACs, proofs and hashes (docs/SECURITY.md §12.4).
+subtle = "2.6.1"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

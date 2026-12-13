@@ -27,6 +27,7 @@ rc2 = "0.9.0"
 sha1 = "0.11.0"
 hmac = "0.13.0"
 zeroize = "1.9.1"
+subtle.workspace = true
 
 [dev-dependencies]
 hex.workspace = true

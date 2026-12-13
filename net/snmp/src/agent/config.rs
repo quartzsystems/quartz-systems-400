@@ -9,6 +9,8 @@
 
 use std::net::{IpAddr, SocketAddr};
 
+use subtle::ConstantTimeEq;
+
 use crate::client::{KeySource, UsmCredentials};
 use crate::msg::Version;
 use crate::usm::{AuthProtocol, PrivProtocol, SecurityLevel, UsmUser};
@@ -257,7 +259,7 @@ impl AgentConfig {
     pub fn community(&self, name: &[u8], peer: IpAddr) -> Option<&CommunityCfg> {
         self.communities
             .iter()
-            .find(|c| c.name == name && c.admits(peer))
+            .find(|c| bool::from(c.name.as_slice().ct_eq(name)) && c.admits(peer))
     }
 
     /// A v3 user by name.

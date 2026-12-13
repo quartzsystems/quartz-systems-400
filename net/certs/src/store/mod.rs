@@ -9,6 +9,7 @@ pub mod entry;
 pub mod format;
 mod io;
 
+use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
 use crate::crypto::kdf::Argon2Params;
@@ -161,7 +162,7 @@ impl CertStore {
     pub fn stash(&self, files: &dyn StoreFiles, password: &str, sealer: &dyn Sealer) -> Result<()> {
         // The password must be the one that opens this store.
         let key = format::derive(&self.header, password)?;
-        if *key != *self.key {
+        if !bool::from(key[..].ct_eq(&self.key[..])) {
             return Err(CertError::BadPassword);
         }
         stash::write(files, &self.path, password, sealer)
@@ -170,7 +171,7 @@ impl CertStore {
     /// Change the password: a new salt, the body resealed on the next save.
     pub fn change_password(&mut self, old: &str, new: &str, now: u64) -> Result<()> {
         check_password(new)?;
-        if *format::derive(&self.header, old)? != *self.key {
+        if !bool::from(format::derive(&self.header, old)?[..].ct_eq(&self.key[..])) {
             return Err(CertError::BadPassword);
         }
         let params = Argon2Params {

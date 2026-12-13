@@ -498,6 +498,7 @@ dependencies = [
  "sha2 0.11.0",
  "signature",
  "spki",
+ "subtle",
  "thiserror 2.0.21",
  "x509-cert",
  "x509kit",
@@ -2594,6 +2595,9 @@ dependencies = [
 [[package]]
 name = "ntlm"
 version = "0.1.0"
+dependencies = [
+ "subtle",
+]
 
 [[package]]
 name = "ntp"
@@ -4159,6 +4163,7 @@ dependencies = [
  "netlink",
  "sha1",
  "sha2 0.11.0",
+ "subtle",
  "thiserror 2.0.21",
  "tracing",
 ]
@@ -5262,6 +5267,7 @@ dependencies = [
  "sha2 0.11.0",
  "signature",
  "spki",
+ "subtle",
  "thiserror 2.0.21",
  "x509-cert",
  "zeroize",

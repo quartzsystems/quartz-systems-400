@@ -299,7 +299,8 @@ fn verify_mac(mac: &MacData, data: &[u8], password: &str) -> Result<()> {
 }
 
 fn constant_eq(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+    use subtle::ConstantTimeEq;
+    bool::from(a.ct_eq(b))
 }
 
 fn bmp_attr(oid: der::asn1::ObjectIdentifier, value: Any) -> Result<Attribute> {

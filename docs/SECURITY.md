@@ -1264,7 +1264,81 @@ finding. Each subsection is one part of the work.
 
 ### 12.4 Constant-time comparisons
 
-(Section 4: the sites checked.)
+Every place a value from a peer is compared with a value derived from a
+secret was looked at. A comparison by hand now goes through
+`subtle::ConstantTimeEq` (a workspace dependency); `ntlm::ct_eq`, which
+the directory server and the NT hash's seal also use, is a wrapper over
+it. A length is not secret: a slice of the wrong length is refused at
+once. A check made by a library (Argon2's `verify_password`, an HMAC's
+`verify`, an Ed25519 verify, an AEAD open) is constant time already.
+
+Lookups of a random 32-byte token in a `HashMap` (profile tokens, QAP
+tickets and sessions, web sessions, profile handles) were left as they
+are: the map's hash is keyed at random per process, so a client cannot
+aim at a bucket, and what is found is the whole token or nothing.
+
+| Crate | Where | What is compared | Status |
+|---|---|---|---|
+| `ntlm` | `lib.rs` `ct_eq` | the shared constant-time compare | changed: over `subtle` |
+| `ntlm` | `auth/v2.rs` `verify_ntlmv2` | the NTLMv2 proof against `HMAC-MD5(NTOWFv2, …)` | constant time (`ct_eq`) |
+| `ntlm` | `auth/keys.rs` `verify_mic` | the MIC | constant time (`ct_eq`) |
+| `sec` | `password/nthash.rs` `NtSealer::open` | the seal's tag | constant time (`ct_eq`) |
+| `sec` | `password/mod.rs` `verify_substitute` | an RFC 4777 substitute (DES, SHA-1, SHA-512) | done by §12.1 |
+| `sec` | `password/mod.rs` `verify`; `signon.rs`; `policy.rs` history | a password against its Argon2id hash | constant time (Argon2 `verify_password`) |
+| `sec` | `netsvr/logon.rs` | the NetServer sign-on | constant time (`verify_ntlmv2`) |
+| `netserver` | `signon.rs` `verify_from` | passes the response to the service | not secret-derived (no compare) |
+| `slic` | `stgsvc/nslogon.rs` | the NetServer sign-on in the service | constant time (`sec::netsvr`) |
+| `smb-server` (vendored) | `proto/auth/ntlm.rs` `ct_eq_16` (NT proof, MIC, NTLM message signature); `proto/crypto/sign.rs` `constant_time_eq` (SMB2/3 signatures) | MACs and proofs | constant time (upstream XOR fold); not patched |
+| `smb-server` (vendored) | `proto/crypto` encryption | AES-CCM/GCM tags | constant time (AEAD open) |
+| `snmp` | `usm/process.rs` `same` | the USM HMAC of an incoming message | changed: over `subtle` |
+| `snmp` | `agent/config.rs` `community` | the community name of a v1 or v2c message | changed: over `subtle` (the name crosses the wire in the clear, but an off-path guesser learns nothing from timing) |
+| `snmp` | `usm/privacy.rs` | DES and AES decryption | not secret-derived (no compare; a wrong key is a wrong digest first) |
+| `x509kit` | `pkcs12/mod.rs` `constant_eq` | a PKCS#12 file's MAC | changed: over `subtle` |
+| `certs` | `store/mod.rs` `stash`, `change_password` | the key derived from the password typed against the store's key | changed: over `subtle` (was `!=`) |
+| `certs` | `store/format.rs` | opening the store body | constant time (AES-GCM open) |
+| `dirsrv` | `pwd/scheme.rs` `verify`, `check_salted` | `{SHA}`, `{SSHA*}`, clear `userPassword` values | constant time (`ct_eq`) |
+| `dirsrv` | `pwd/crypt.rs` `verify` | `{CRYPT}` MD5 and SHA crypt | constant time (`ct_eq`) |
+| `dirsrv` | `ops/bind.rs` simple bind, administrator DN | a bind password | constant time (`pwd::verify`) |
+| `dirsrv` | `ops/write.rs` modify delete of a `userPassword` value | the value named against the stored one | changed: `ct_eq` (was `==` after the scheme check) |
+| `dirsrv` | `pwd/policy.rs` history | a new password against `pwdHistory` | constant time (`scheme::verify`) |
+| `dirsrv` | `ops/compare.rs` | an LDAP compare on any attribute | not changed: the answer itself says whether the value matched, under the ACL's compare right |
+| `dirsrv` | projected profiles (`os400-sys=`) | the bind | constant time (the QS/400 sign-on) |
+| `dirsrv` | SASL | only `EXTERNAL` (the TLS client certificate); others refused | not secret-derived |
+| `ldap` | client | sends credentials, compares none | not secret-derived |
+| `ddm` | `sec/mod.rs` | parses `USRIDPWD`, `USRENCPWD`, `EUSRIDPWD` and the substitutes; the proof goes to the authenticator | not secret-derived (no compare) |
+| `qsjob` | `work/ddm/backend.rs` `JobAuth` | a DDM password or substitute | through the service's sign-on (Argon2, or `verify_substitute`) |
+| `drdar` | client | sends credentials | not secret-derived |
+| `hostserver` | `signon.rs` `proof`, `session.rs` `start` | passes the substitute or token to the job | not secret-derived (no compare) |
+| `hostsvr` | `crypt/mod.rs` | makes substitutes and protects a new password; compares none | not secret-derived |
+| `slic` | `stgsvc/hostsvr.rs` `check`, `chgpwd` | a host server substitute | through `sec::signon` (`verify_substitute`, §12.1) |
+| `slic` | `stgsvc/hostsvr.rs` `redeem` | a profile token | map lookup (see above) |
+| `slic` | `stgsvc/ddm.rs` `signon` | a DDM clear password | constant time (Argon2) |
+| `slic` | `stgsvc/qap.rs` `telnet_verify` | a Telnet substitute (`INIT0100`) | done by §12.1 (`verify_substitute`) |
+| `slic` | `stgsvc/qap.rs` `signon`, `ticket`, `telnet_ticket` | a QAP password; QAP tickets | constant time (Argon2); map lookup |
+| `qapd` | `tickets.rs` `Tickets::redeem`; `sessions.rs` | tickets and session tokens | map lookup (see above) |
+| `pwdsub` | the whole crate | computes RFC 4777 tokens and substitutes; compares none | not secret-derived |
+| `tn5250` | `telnet/client.rs` | the client side of `IBMRSEED`/`IBMSUBSPW` | not secret-derived |
+| `sshd` | `auth/userauth.rs` password | passed to the QS/400 sign-on | constant time (Argon2) |
+| `sshd` | `auth/userauth.rs` public key | the offered key against `authorized_keys`; the signature | not secret-derived (public keys); signature verify |
+| `sshd` | `transport/packet.rs` | AES-GCM packet tags | constant time (AEAD open) |
+| `qsitrust` | `pair/mod.rs` `verify` | the SPAKE2 key confirmations | constant time (HMAC `verify`) |
+| `qsitrust` | `pair/otp.rs` | the one-time password is SPAKE2's password; compared nowhere | not secret-derived |
+| `qsitrust` | `tls/verify.rs` | pinned certificates by fingerprint; TLS 1.3 signatures | not secret-derived (public); signature verify |
+| `qsisvr`, `slic` | `stgsvc/qsi/keep.rs` | console pins by fingerprint; the pairing password's attempts | not secret-derived (public fingerprints; the password is never compared) |
+| `svcusers` | `lib.rs` `verify_password` | a service tools password | constant time (Argon2) |
+| `qsweb` | `session.rs` `csrf_ok` | the CSRF token of every form and tokened link (Navigator, HTTP admin, Access for Web, the fixture) | constant time (XOR fold); left as it is |
+| `qsweb` | `session.rs` sessions | the session cookie | map lookup (see above) |
+| `tls`, `certs` | `gsk/`, `ssl/` | handshakes and certificates in rustls | constant time (library) |
+| `mail` | `smtp.rs` | SMTP `AUTH PLAIN`/`LOGIN` as a client only | not secret-derived |
+| `ftp` | `session/login.rs` | passes the password to the job's sign-on | constant time (Argon2) |
+| `ftp` | `memhost.rs` `sign_on` | the in-memory test host's passwords | not changed: test and transcript host only |
+| `nfs` | `rpc/server.rs` | `AUTH_NONE` and `AUTH_SYS` only; `RPCSEC_GSS` refused | not secret-derived |
+| `nfs` | `v4/ops/client.rs` `setclientid_confirm` | the confirm verifier the server handed out | not secret-derived (sent in the clear; the principal is checked) |
+| `ntp` | `packet/` | a MAC after the header is ignored; no symmetric keys | not present |
+| `sysapi` | `security.rs` `QSYGETPH`, `QSYCHGPW` | passed to the service's sign-on | constant time (Argon2) |
+| `ptf/update`, `updcat`, `ptf`, `saverst`, `instmedia`, `licpgm` | catalog, package, save and media signatures; download digests; key IDs | not secret-derived (public data); Ed25519 verify |
+| `licpgm` | `license/key.rs` | a license key's check characters and signature | not secret-derived; Ed25519 verify |
+| — | REXEC, POP3, Kerberos, TSIG | — | not present (DDM's and the host servers' Kerberos mechanisms are refused) |
 
 ### 12.5 Randomness
 

@@ -744,7 +744,7 @@ impl Directory {
                                 attrs[i]
                                     .vals
                                     .iter()
-                                    .position(|x| scheme::verify(x, v) || x == v)
+                                    .position(|x| scheme::verify(x, v) || ntlm::ct_eq(x, v))
                             } else {
                                 let k = ek(v);
                                 attrs[i].vals.iter().position(|x| ek(x) == k)
