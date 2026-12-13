@@ -1245,6 +1245,47 @@ of the eight `QIBM_QWT_PREATTNPGMS` (and `SREQ0100`) programs a
 profile's jobs call (`QUSRSYS/QWTPRFEXIT`); the Attention key calls the
 ones turned on before the attention program.
 
+## 12. Hardening, December 2026
+
+What the December 2026 security scan found and what was done about each
+finding. Each subsection is one part of the work.
+
+### 12.1 Password tokens
+
+(Section 1: the sealed RFC 4777 tokens.)
+
+### 12.2 Remote command parameters
+
+(Section 2: the bounds on a program call's parameters.)
+
+### 12.3 Web console headers
+
+(Section 3: the headers every web page carries.)
+
+### 12.4 Constant-time comparisons
+
+(Section 4: the sites checked.)
+
+### 12.5 Randomness
+
+(Section 5: the random sources.)
+
+### 12.6 Dependencies and trust anchors
+
+(Section 6: the advisories, the lockfiles checked, the root bundle.)
+
+### 12.7 Build, release and the vendored SMB crate
+
+(Section 7: CI, development signing, the upstream watch.)
+
+### 12.8 Shipped defaults and exposure checks
+
+(Section 8: the default password on every path, the `QSSECCHK` findings.)
+
+### 12.9 Review coverage
+
+(Section 9: parsers, `unsafe`, pre-authentication panics.)
+
 ## Frozen at V1R1M0
 
 Frozen: the `*USRPRF` payload (`profile/payload.rs`), the stored authority structures (private authorities in the object store, authority bits, authorization lists; `auth::FORMAT_VERSION`) and the `QAUDJRN` entry-specific layouts of section 7 (`audit::layout::FORMAT_VERSION`).
