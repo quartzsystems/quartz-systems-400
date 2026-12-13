@@ -164,7 +164,10 @@ and the old password protected with the new token (`0x110C`): the
 password bytes XORed with substitutes at sequence numbers 2, 3, ... (8,
 20 or 64 bytes per block; DES protects the first eight characters and
 the last two left justified in blanks), with the byte lengths in
-`0x111C`/`0x111D` and CCSID 13488 in `0x111E` for the SHA forms.
+`0x111C`/`0x111D` and CCSID 13488 in `0x111E` for the SHA forms. One
+sequence counter runs through both: the old password's blocks follow
+the new password's (JTOpen's `AS400ImplRemote` passes the same sequence
+array to both).
 
 The primary oracle runs `QPWDLVL` 0, so its traces carry DES
 substitutes; the recording proxy recomputes each one with
@@ -1345,8 +1348,12 @@ verify_substitute` gained the 64-byte form). Profile tokens are 32
 random bytes the service keeps with the user, kind and expiry (at most
 an hour); a single-use token is gone once used. A change password
 request is proved by the old password's substitute; the service reads
-the new password with the old one's token (`hostsvr::crypt::
-recover_new_password`) and changes it as `CHGPWD` does. A server job
+the new password with the old one's sealed token (`hostsvr::crypt::
+recover_new_password`), reads the old password back with the new one's
+token (`recover_old_password`), checks it against the Argon2id hash
+(`CPF22E2`, return code `PASSWORD_INCORRECT`, when it does not match)
+and changes it as `CHGPWD` does. No password is kept to do it
+(`SECURITY.md` §2, "The sign-on tokens"). A server job
 then runs as the user: the session's principal is the user's (what
 `QWTSETP` does, a `PS` audit entry), the job keeps its name and job
 user (`QUSER`), and `host_reset` gives it back its own between

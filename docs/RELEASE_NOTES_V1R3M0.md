@@ -18,6 +18,14 @@ tree (`cargo run -p kcbuild -- notes --update`).
   for temporal tables and for row and column access control
   (`DB_FORMAT.md` §8.1), which an older system never meets because it
   never opens a V1R3M0 ASP.
+- The user profile payload is at version 3 (`usrprf`, `SECURITY.md`
+  §1 and §12.1): the RFC 4777 sign-on tokens are kept sealed (forms 5
+  to 7) and forms 2 and 3, which held the password, are never written.
+  The first IPL after the upgrade converts every profile, sends
+  `CPI22B0` with the count to `QHST`, and does nothing at later IPLs;
+  `RSTUSRPRF`, `SAVSECDTA` and `SAVSYS` media from V1R2M0 or earlier are
+  converted as they are restored. V1R2M0's code does not read a version
+  3 profile.
 - QAP is at version 14: version 13 a draft giving an `Sql` failure its
   place in the statement, version 14 a draft adding the `Snmp` service
   (`QAP.md`).

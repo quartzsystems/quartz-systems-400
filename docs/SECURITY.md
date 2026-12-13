@@ -30,13 +30,19 @@ The form bytes of tags 6 and 7:
 |---|---|---|
 | 0 | Argon2id PHC string of the short form (`QPWDLVL` 0 and 1) | version 1 |
 | 1 | Argon2id PHC string of the long form (2 to 4) | version 1 |
-| 2 | the RFC 4777 DES token's password, hex (TN5250E and host server substitutes at 0 and 1) | version 1 |
-| 3 | the RFC 4777 SHA token's password, hex (2 to 4) | version 1 |
+| 2 | versions 1 and 2 only, never written since: the password in EBCDIC, hex (it read back; §12.1) | version 1, read only from version 3 |
+| 3 | versions 1 and 2 only, never written since: the password in UTF-16, hex (it read back; §12.1) | version 1, read only from version 3 |
 | 4 | an NT hash for `NetServer`: the stash key's generation, `$`, then hex of the AES-256-GCM nonce, ciphertext and tag sealed with the LIC partition's stash key, the profile name the additional data (§2, "The NT hash") | version 2 |
+| 5 | the RFC 4777 DES token (8 bytes), sealed as form 4 is, `QSTOKEN5:` and the profile name the additional data (TN5250E and host server substitutes at 0 and 1; §2, "The sign-on tokens") | version 3 |
+| 6 | the RFC 4777 SHA-1 token (20 bytes), sealed, `QSTOKEN6:` and the name the additional data (2 and 3) | version 3 |
+| 7 | the SHA-512 token (64 bytes), sealed, `QSTOKEN7:` and the name the additional data (4) | version 3 |
 
 A form byte the release does not know is kept as read and matches
 nothing (version 1 readers took any byte above 3 as the long form;
 none was ever written). Previous passwords keep forms 0 and 1 only.
+No form holds the password or anything it can be read back from
+without the stash key: forms 0 and 1 are one-way, forms 4 to 7 are
+password-equivalent and sealed.
 
 Three of the profile object's tree root slots hold its indexes, B+trees
 keyed by object ID: slot 0 the objects it owns, slot 1 the objects it
@@ -50,13 +56,13 @@ and `DLTUSRPRF` never scan the system.
 | Offset | Size | Field | Notes |
 |---|---|---|---|
 | 0 | 8 | Magic | `QSSECUSR` |
-| 8 | 2 | Version | 2 (V1R2M0: form 4, the NT hash); 1 (V1R1M0) reads unchanged |
+| 8 | 2 | Version | 3 (V1R3M0: forms 5 to 7, the sealed tokens; forms 2 and 3 converted when read); 2 (V1R2M0: form 4, the NT hash) and 1 (V1R1M0) read |
 | 10 | 1 | Status | 0 `*ENABLED`, 1 `*DISABLED` |
 | 11 | 1 | UsrCls | 0 `*USER`, 1 `*SYSOPR`, 2 `*PGMR`, 3 `*SECADM`, 4 `*SECOFR` |
 | 12 | 4 | SpcAut | bits: 0x01 `*ALLOBJ`, 0x02 `*SECADM`, 0x04 `*JOBCTL`, 0x08 `*SPLCTL`, 0x10 `*SAVSYS`, 0x20 `*SERVICE`, 0x40 `*AUDIT`, 0x80 `*IOSYSCFG` |
 | 16 | 1 | PwdExp | 1 `PWDEXP(*YES)` |
 | 17 | 1 | PwdNone | 1 `PASSWORD(*NONE)` |
-| 18 | 1 | PwdForms | bit 0 short form kept, bit 1 long form kept, bit 2 DES token, bit 3 SHA token, bit 4 NT hash |
+| 18 | 1 | PwdForms | bit 0 short form kept, bit 1 long form kept, bits 2 and 3 forms 2 and 3 (versions 1 and 2), bit 4 NT hash, bit 5 DES token, bit 6 SHA-1 token, bit 7 SHA-512 token |
 | 19 | 1 | LmtCpb | 0 `*NO`, 1 `*PARTIAL`, 2 `*YES` |
 | 20 | 1 | DspSgnInf | 0 `*SYSVAL`, 1 `*NO`, 2 `*YES` |
 | 21 | 1 | LclPwdMgt | 1 `*YES` |
@@ -189,8 +195,62 @@ it; the next password change makes the hash for the new level
 service installs the sealer over the LIC stash key at start
 (`password::nthash::install`); a password set with no sealer installed
 gets no NT hash. `RSTUSRPRF` restores it with the payload: on the
-system that saved it, it opens; on another it does not, and the user
-changes the password once.
+system that saved it, it opens; on another it does not, until the user
+next signs on with the password in the clear (below, "Healing").
+
+### The sign-on tokens
+
+A TN5250E client, the host servers and QAP prove a password with an RFC
+4777 substitute computed from a token of the user and the password. The
+profile keeps those tokens (forms 5 to 7), never the password:
+
+| Form | Token | Of | Proves |
+|---|---|---|---|
+| 5 | DES, `pwdsub::des_token` | the profile name and the password upper case in EBCDIC, blank padded to ten; only when the password fits the short rules | 8-byte substitutes at `QPWDLVL` 0 and 1 |
+| 6 | SHA-1, `pwdsub::sha_token` | the name and the password in UTF-16 without trailing blanks (folded to upper case when set at 0 or 1) | 20-byte substitutes at 2 and 3 |
+| 7 | SHA-512, `pwdsub::sha512::token` | the name and the same password text | 64-byte substitutes at 4 |
+
+These are the inputs clients compute (`tests` of `password` check RFC
+4777's own examples against them). A token is password-equivalent for
+the substitute protocol, so each is sealed with the credential sealer
+the NT hash uses (`password::nthash::NtSealer`, the LIC stash key;
+`password::tokens`), in the same text shape as form 4. The additional
+data is `QSTOKEN`, the form number, `:` and the profile name (a name
+never holds `:`, so it cannot be an NT hash's), so a sealed token opens
+only as the form and for the profile it was sealed for. The NT hash
+keeps the bare name as V1R2M0 sealed it, and its values open unchanged.
+
+`password::set_hashes` writes them wherever a password is set, beside
+the hashes and the NT hash; `PASSWORD(*NONE)` drops them; previous
+passwords keep none. `verify_substitute` opens the token of the
+substitute's length and level and compares the substitute it gives
+with `subtle::ConstantTimeEq`; nothing rebuilds a password. Without a
+sealer, or with a token that does not open (another system's key,
+another name), a substitute is refused as a wrong password, as the
+`NetServer` sign-on refuses with `NoNtHash`; a password typed in the
+clear still signs on against the Argon2id hash.
+
+The host servers' change password (`0x7005`) needs no stored password:
+the service opens the old password's token, reads the new password with
+it (`0x110D`), reads the old password back with the new password's
+token (`0x110C`, its sequence numbers following the new password's
+blocks, as JTOpen sends them), checks the old one against the Argon2id
+hash and makes the change as `CHGPWD` does
+(`hostsvr::crypt::recover_new_password`, `recover_old_password`).
+
+**Healing.** Each sign-on with the password in the clear that succeeds
+(`signon::sign_on`: a display, FTP, a web console, QAP, the directory
+server's bind; `QSYGETPH`) seals again each token form and the NT hash
+that is missing or does not open here (`password::heal`), from the
+password just proved at the current level. A profile restored from
+another system, converted without a sealer or set before V1R2M0 has
+its substitutes and NT hash back after one such sign-on. A token that
+opens is left as it is.
+
+`QSYRUPWD` returns the hashes and the sealed tokens (never the NT
+hash); on another system the tokens do not open and heal as above.
+`QSYSUPWD` data with an older release's forms 2 and 3 is converted as
+it is set.
 
 ### Rules
 
@@ -1281,7 +1341,56 @@ finding. Each subsection is one part of the work.
 
 ### 12.1 Password tokens
 
-(Section 1: the sealed RFC 4777 tokens.)
+**Found.** Beside the Argon2id hashes, payload versions 1 and 2 kept
+forms 2 and 3: the password in EBCDIC and in UTF-16, hex, from which
+the server rebuilt the RFC 4777 tokens at each substitute sign-on and
+the host servers' change password took the old password. Anyone who
+could read a profile payload (the disk, a save, a backup, `QSYRUPWD`
+data) read every password.
+
+**Done.** The profile keeps the tokens themselves, sealed (forms 5 to
+7, §1 and §2 "The sign-on tokens"), with the credential sealer the NT
+hash already used: one installed sealer, the additional data naming
+the form and the profile. Substitutes are checked against the opened
+token in constant time; the host servers' change password reads both
+passwords with tokens and checks the old one against its hash, with no
+stored password (`stored_password` is gone). Payload version 3 never
+writes forms 2 and 3.
+
+- Migration: the first IPL of V1R3M0, once the sealer is installed,
+  converts every profile that still has forms 2 or 3 (they hold the
+  password, so the tokens come out the same) and removes them; one
+  `CPI22B0` to `QHST` gives the count. A profile read through
+  `profile::objects` is converted in memory the same way, so nothing
+  older is ever written back. Idempotent: a converted profile has
+  neither form.
+- Restore and save: `RSTUSRPRF` and the restore of `SAVSECDTA` or
+  `SAVSYS` media convert each profile as it lands (the `profile_current`
+  hook of `saverst`); `SAVSECDTA` and `SAVSYS` convert a profile before
+  its image is written, so nothing saved by V1R3M0 carries a password.
+  `QSYSUPWD` data with forms 2 and 3 is converted as it is set.
+- Saved media and other systems: tokens and NT hashes on media are
+  sealed under the saving system's stash key. They do not open on
+  another system (or after the LIC partition is made again); there
+  substitutes are refused as a wrong password until the user signs on
+  once with the password in the clear, which seals them again
+  ("Healing", §2). Without a sealer forms 2 and 3 are dropped and heal
+  the same way.
+- Media written before V1R3M0: saves, `SAVSYS` media and backups made
+  by V1R1M0 or V1R2M0 hold every password in a readable form. Keep them
+  protected or destroy them; if any left the owner's control, change the
+  passwords of the profiles on it.
+
+**Proof.** `cargo test -p sec`: `password` (RFC 4777's DES and SHA-1
+examples against sealed tokens; a payload holds the password neither
+in EBCDIC nor UTF-16, raw or hex, at any level), `password::tokens`
+(bound to the form and the name), `tests/tokens.rs` (the V1R2M0 payload
+`tests/fixtures/usrprf-v1r2m0.bin` converted with substitutes at every
+level, the NT hash still opening, without a sealer, the V1R1M0 payload,
+the store's pass once and healing after a restore from another key);
+`cargo test -p hostsvr` and `-p hostserver --test replay_signon` (both
+passwords of a change read with tokens at every level, the server
+checking the old one); `cargo run -p fmtcheck` (`usrprf` version 3).
 
 ### 12.2 Remote command parameters
 
@@ -1790,5 +1899,10 @@ its operation; `AuditQI`, `QI` selected by `*SECCFG`, a refused pairing by
 `*AUTFAIL`); the entries of version 1 are unchanged. All three were
 added inside version 2 before V1R2M0 shipped, `fmtcheck update --force`
 re-locking the hash.
+
+Since V1R2M0: the `*USRPRF` payload is version 3 (forms 5 to 7, the
+sealed tokens; forms 2 and 3 read and converted, never written;
+§12.1); versions 1 and 2 read, `tests/tokens.rs` converting a payload
+V1R2M0 wrote (`tests/fixtures/usrprf-v1r2m0.bin`).
 
 Changes require a format version bump and a migration: a reader of the old version kept beside the new one, or a conversion run at IPL or on restore, and a row in the release notes. `tools/fmtcheck` holds the frozen definitions (`tools/fmtcheck/formats.toml`) and their hashes (`formats.lock`); `cargo test -p fmtcheck` and `build test` fail when a definition changes and its version does not.

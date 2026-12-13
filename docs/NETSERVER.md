@@ -503,8 +503,12 @@ never kept for a previous password, never returned by `QSYRUPWD` and
 never taken from `QSYSUPWD` data. `RSTUSRPRF` restores the payload as
 saved: on the system that sealed it the hash opens; on another (another
 stash key) it does not, which reads as `NoNtHash`. A profile with no NT
-hash cannot sign on to NetServer (`CPIB68D`); after an upgrade from
-V1R1M0 each user changes the password once.
+hash cannot sign on to NetServer (`CPIB68D`). **Changed** (V1R3M0): the
+next sign-on with the password in the clear (a display, FTP, a web
+console, QAP, `QSYGETPH`) seals the NT hash again where none opens
+(`password::heal`, `docs/SECURITY.md` section 2), so after an upgrade
+from V1R1M0 or a restore from another system each user signs on once
+that way, or changes the password.
 
 `QPWDLVL` and the NetServer password, from IBM's documentation:
 
