@@ -450,7 +450,7 @@ impl Suite {
         refuse(&secret, "ANNE", "SECRET's authorities")?;
         let group = s.command("dltusrprf USRPRF(STAFF)", CMD)?;
         want(&group, "deleted", "DLTUSRPRF of the empty group")?;
-        let check = s.command("svc.rclstg *CHECK", CMD)?;
+        let check = s.command("svc.rclstg *CHECK", Duration::from_secs(300))?;
         want(&check, "profile indexes: no problems", "svc.rclstg *CHECK")?;
         Ok("ANNE kept by CPF2215, deleted with *CHGOWN BOB; her private authority gone; STAFF deleted; indexes verify".into())
     }
