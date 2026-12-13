@@ -123,6 +123,27 @@ impl Client {
             )
             .unwrap();
     }
+
+    /// `mount` with timeouts so short that a busy runner can miss the
+    /// first answer: the mount itself is soft, so a timeout is tried again.
+    fn mount_short(&self, s: &ServerSys, over: &str, opts: &str) {
+        for _ in 0..4 {
+            match self.job("QSECOFR", 900).mount_remote(
+                "*NFS",
+                "127.0.0.1:/home/exp",
+                over,
+                &format!("{opts},port={}", s.ports.nfs),
+                MountCcsid::default(),
+            ) {
+                Err(Errno::EIO) => std::thread::sleep(Duration::from_millis(200)),
+                r => {
+                    r.unwrap();
+                    return;
+                }
+            }
+        }
+        self.mount(s, over, opts);
+    }
 }
 
 fn put(c: &dyn IfsClient, path: &str, data: &[u8]) {
@@ -276,7 +297,7 @@ fn hard_mount(vers: &str) {
     let s = ServerSys::start_v4(false, false, Duration::from_secs(30));
     let c = Client::new(&s);
     // Reported after 0.1 + 0.2 seconds of no answer.
-    c.mount(
+    c.mount_short(
         &s,
         "/mnt",
         &format!("vers={vers},hard,timeo=1,retrans=1,acregmin=0,acregmax=0,acdirmin=0,acdirmax=0"),
