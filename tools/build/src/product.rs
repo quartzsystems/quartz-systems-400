@@ -74,23 +74,23 @@ pub fn qs400() -> Result<Product> {
         esp_volume_id: diskimg::fat::VOLUME_ID,
         media: Some(crate::image::media::media),
         doctor,
+        // Every lockfile outside the workspace gets the same full check as
+        // the root (advisories, licenses, bans, sources) under a copy of
+        // deny.toml. An advisory that cannot be fixed is ignored here, for
+        // that graph only, with where it is reached and why it stays.
         deny: &[
             Standalone {
                 manifest: "tools/smbtest/Cargo.toml",
-                // `rsa` comes only through the `smb` client's sspi/picky, which pin a
-                // release candidate; the host test client signs on with NTLM only.
-                ignore: &[
-                    (
-                        "RUSTSEC-2023-0071",
-                        "rsa only via sspi/picky in the host test client tools/smbtest (NTLM, no RSA use)",
-                    ),
-                    (
-                        // sspi pins curve25519-dalek =5.0.0-rc.1, whose AVX-512 backend needs
-                        // an unstable cfg on nightly; the test client builds on stable.
-                        "RUSTSEC-2026-0620",
-                        "dalek 5.0.0-rc.1 via sspi in the host test client tools/smbtest; AVX-512 backend needs nightly",
-                    ),
-                ],
+                // Marvin (RSA timing). sspi 0.23.1 and picky 7.0.0-rc.27, under
+                // smb 0.12.3 (and 0.13.0, the newest), pin rsa =0.10.0-rc.18;
+                // only sspi 0.24 takes rsa 0.10.0 and no smb release uses it. The
+                // host test client signs on with NTLM and never uses RSA.
+                // pin-utils (RUSTSEC-2026-0441, unmaintained) is in this lockfile
+                // through async-dnssd, macOS only: outside deny.toml's targets.
+                ignore: &[(
+                    "RUSTSEC-2023-0071",
+                    "rsa =0.10.0-rc.18 pinned by sspi/picky under smb in the host test client tools/smbtest; NTLM only, no RSA use",
+                )],
             },
             Standalone {
                 // The NFS test client: its own lockfile, the server only in its tests.
@@ -105,11 +105,12 @@ pub fn qs400() -> Result<Product> {
             Standalone {
                 // The SNMP test manager: its own lockfile, no workspace crate at all.
                 manifest: "tools/snmptest/Cargo.toml",
-                // rasn and rasn-smi depend on chrono unconditionally (ASN.1 time
-                // types); the host test manager never decodes a time.
+                // Unmaintained, no fix. rasn and rasn-smi 0.30.0 (the newest)
+                // depend on chrono unconditionally for ASN.1 time types; the
+                // host test manager never decodes a time.
                 ignore: &[(
                     "RUSTSEC-2026-0543",
-                    "chrono (unmaintained) only via rasn in the host test manager tools/snmptest; no time types used",
+                    "chrono (unmaintained) required by rasn 0.30.0 in the host test manager tools/snmptest; no time types used",
                 )],
             },
         ],

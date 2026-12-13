@@ -1,0 +1,68 @@
+# Copyright (C), 2026 Quartz Systems. Some rights reserved. This work is
+# licensed under the terms of the MIT license which can be found in the
+# root directory of this project.
+#
+# Weekly update proposals for every lockfile and for the pinned actions
+# (docs/SECURITY.md §12.6, §12.7). Each is a pull request reviewed like any
+# other: nothing merges on its own. Security updates come through the
+# repository's Dependabot alerts as well.
+#
+# net/smb-server is not listed: it is vendored (a path crate, no lockfile
+# of its own), so no registry update applies to it. Its upstream is watched
+# by hand (net/smb-server/QS400-PATCHES.md).
+
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      cargo-root:
+        patterns: ["*"]
+
+  # The test clients, each outside the workspace with its own Cargo.lock.
+  - package-ecosystem: cargo
+    directory: /tools/ldaptest
+    schedule:
+      interval: weekly
+    groups:
+      cargo-ldaptest:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /tools/nfstest
+    schedule:
+      interval: weekly
+    groups:
+      cargo-nfstest:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /tools/smbtest
+    schedule:
+      interval: weekly
+    groups:
+      cargo-smbtest:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /tools/snmptest
+    schedule:
+      interval: weekly
+    groups:
+      cargo-snmptest:
+        patterns: ["*"]
+
+  # The workflows' and the qs400-host action's `uses:`, pinned by SHA: the
+  # proposals keep the SHA and its version comment together.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/qs400-host
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
