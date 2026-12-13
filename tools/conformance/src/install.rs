@@ -114,23 +114,33 @@ pub(crate) const OLD_PW: &str = "OLDPW26X";
 pub(crate) const NEW_PW: &str = "NEWPW26X";
 
 /// `VxRyMz` after `created by` in `svc.asp`.
-/// From V1R2M0: the install added NFS's routing entries 2120 to 2127
-/// to the system's `QSYSWRK`, and the shipped profiles have IBM's UIDs
-/// (`QNFSANON` 4294770710, `QSYS` 101).
-fn nfs_after_upgrade(s: &mut Session) -> Result<String, String> {
-    let added = s
-        .log
-        .lines()
-        .find(|l| l.contains("QSYS/QSYSWRK: NFS: added"))
-        .and_then(|l| l.split("slic: install: ").nth(1))
-        .map(|l| l.trim().to_string())
-        .ok_or("the install added no QSYSWRK entries for NFS")?;
-    if let Some(n) = (2120..=2127).find(|n| !added.contains(&format!("routing entry {n}"))) {
-        return Err(format!("routing entry {n} not added: {added}"));
-    }
-    if added.contains("not added") {
-        return Err(added);
-    }
+/// From V1R2M0: over V1R1M0 the install added NFS's routing entries
+/// 2120 to 2127 to the system's `QSYSWRK` (a V1R2M0 system has them),
+/// and the shipped profiles have IBM's UIDs (`QNFSANON` 4294770710,
+/// `QSYS` 101).
+fn nfs_after_upgrade(s: &mut Session, old: &str) -> Result<String, String> {
+    let added = if release_at_least(old, (1, 2, 0)) {
+        let sbs = s.command("DSPSBSD SBSD(QSYS/QSYSWRK) OPTION(*RTGE)", CMD)?;
+        if !sbs.contains("2120") {
+            return Err(format!("QSYSWRK has no routing entry 2120:\n{sbs}"));
+        }
+        format!("QSYSWRK's NFS entries kept from {old}")
+    } else {
+        let added = s
+            .log
+            .lines()
+            .find(|l| l.contains("QSYS/QSYSWRK: NFS: added"))
+            .and_then(|l| l.split("slic: install: ").nth(1))
+            .map(|l| l.trim().to_string())
+            .ok_or("the install added no QSYSWRK entries for NFS")?;
+        if let Some(n) = (2120..=2127).find(|n| !added.contains(&format!("routing entry {n}"))) {
+            return Err(format!("routing entry {n} not added: {added}"));
+        }
+        if added.contains("not added") {
+            return Err(added);
+        }
+        added
+    };
     let mut uids = Vec::new();
     for (p, uid) in [("QNFSANON", "4294770710"), ("QSYS", "101")] {
         let out = s.command(&format!("DSPUSRPRF USRPRF({p})"), CMD)?;
@@ -732,17 +742,20 @@ impl Suite {
             }
             let mut detail = upgraded_checks(&mut s, &old, &new, &spooled)?;
             if release_at_least(&new, (1, 2, 0)) {
-                // The install added NetServer's entries to the system's QSERVER.
-                let added = s
-                    .log
-                    .lines()
-                    .find(|l| l.contains("QSYS/QSERVER: NetServer: added"))
-                    .and_then(|l| l.split("slic: install: ").nth(1))
-                    .map(|l| l.trim().to_string())
-                    .ok_or("the install added no QSERVER entries")?;
+                // Over V1R1M0 the install added NetServer's entries to the
+                // system's QSERVER; a V1R2M0 system has them.
                 detail.push_str("; ");
-                detail.push_str(&added);
-                detail.push_str("; ");
+                if !release_at_least(&old, (1, 2, 0)) {
+                    let added = s
+                        .log
+                        .lines()
+                        .find(|l| l.contains("QSYS/QSERVER: NetServer: added"))
+                        .and_then(|l| l.split("slic: install: ").nth(1))
+                        .map(|l| l.trim().to_string())
+                        .ok_or("the install added no QSERVER entries")?;
+                    detail.push_str(&added);
+                    detail.push_str("; ");
+                }
                 if release_at_least(&new, (1, 3, 0)) {
                     // Before the clear password at 5250, which would heal.
                     detail.push_str(&self.tokens_after_upgrade(&mut s, &old)?);
@@ -750,7 +763,7 @@ impl Suite {
                 }
                 detail.push_str(&self.netserver_after_upgrade(&mut s, &old, &new)?);
                 detail.push_str("; ");
-                detail.push_str(&nfs_after_upgrade(&mut s)?);
+                detail.push_str(&nfs_after_upgrade(&mut s, &old)?);
                 detail.push_str("; ");
                 detail.push_str(&self.dir_after_upgrade(&mut s)?);
             }
