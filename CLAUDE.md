@@ -765,8 +765,8 @@ cargo run -p build -- uki
 cargo run -p build -- disk
 cargo run -p build -- manifest
 cargo run -p build -- lp          # signed product loads from licpgm/products/ into target/images/lp/
-cargo run -p build -- ptf ptf/fixes/QS00001.toml   # a signed PTF into target/images/ptf/ (docs/PTF.md section 8)
-cargo run -p build -- ptf-catalog DIR [--hiper QSnnnnn]   # the update service's directory over DIR/ptf/*.savf
+cargo run -p build -- ptf ptf/fixes/QS00001.toml [--dev-signed]   # a signed PTF into target/images/ptf/ (docs/PTF.md section 8); without the keys only with --dev-signed
+cargo run -p build -- ptf-catalog DIR [--hiper QSnnnnn] [--dev-signed]   # the update service's directory over DIR/ptf/*.savf
 cargo run -p conformance -- --only 164   # a LIC PTF end to end: update service, slot B, back to A (own guest)
 cargo test -p savfmt -p saverst   # the save stream and the save/restore engine
 cargo test -p tape -p optical -p imgclg   # tape, optical, image catalogs
@@ -782,7 +782,7 @@ cargo run -p build -- all         # the whole pipeline (dev: service console on)
 cargo run -p build -- all --release       # no qs400.svc=1 on the cmdline
 cargo run -p build -- iso         # UEFI-bootable installation media (carries images/kc and images/ptf-baseline when built)
 cargo run -p build -- kc          # the Knowledge Center (tools/kcbuild) into images/kc
-cargo run -p build -- release     # release build, KC and PTF baseline on the media, target/release/VRM/ with SHA256SUMS(.sig)
+cargo run -p build -- release [--dev-signed]   # release build, KC and PTF baseline on the media, target/release/VRM/ with SHA256SUMS(.sig); refuses without QS400_SIGNING_KEY and QS400_SB_KEY/CERT unless --dev-signed (docs/releasing.md)
 cargo run -p build -- test        # the QEMU disk suite: 157 steps, about an hour on GitHub (83 hardware resources in a guest of its own)
 cargo run -p conformance -- --only 71,75   # some steps only (the boot step always runs)
 cargo run -p build -- test --media iso    # the media steps
@@ -799,7 +799,7 @@ ci/version.sh [release|check [TAG]|notes|prepare X.Y.Z]   # VERSION, the release
 gh workflow run qemu.yml --ref BRANCH -f suite=disk -f only=153,154   # chosen QEMU steps on GitHub's runners
 gh workflow run release-check.yml --ref main   # a release built from scratch on GitHub; its SHA256SUMS
 cargo run -p fmtcheck [-- update] # the format freeze; update only after a version bump
-cargo run -p build -- fuzz [--target NAME] [--secs N] [--jobs N]   # every fuzz target, instrumented (3 min each, 6 at once)
+cargo run -p build -- fuzz [--target NAME] [--secs N] [--jobs N]   # every fuzz target, instrumented (3 min each, 6 at once); smbconn and smbmsg the SMB pre-authentication surface, hostsvr-rmtcmd the program call parameters
 cargo run -p build -- soak [--secs N]   # an hour of load under QEMU; leaks, new SRCs, orphaned jobs fail it
 cargo clippy --workspace --all-targets    # must be warning-free
 cargo clippy -p slic -p console --all-targets --target x86_64-unknown-linux-musl
@@ -862,6 +862,8 @@ cargo test -p snmp -p snmpmgr             # SNMP: BER, USM, VACM, the agent and 
 cargo test --manifest-path tools/snmptest/Cargo.toml   # the independent SNMP test manager against the agent in process; --test interop -- --ignored for Net-SNMP
 cargo run -p conformance -- --only 211,212,213,214,215,216,217,218   # SNMP under QEMU: start, snmptest's suites, a SET kept, traps and the trap manager (host UDP 162), QTOMEAPI and QSH, Navigator and QAP, ports and end, the bench (docs/SNMP.md §17)
 cargo run -p conformance -- --only 219   # statement and INSTEAD OF triggers in a guest
+cargo run -p conformance -- --only 220   # the shipped QSECOFR password on every network path: refused or a forced change (docs/SECURITY.md §12.8)
+ci/smb-upstream.sh                        # fails when crates.io has an smb-server newer than QS400-PATCHES.md's "Compared through" (weekly smb-upstream.yml)
 QS400_RELEASE=V1R2M0 QS400_OLD_ISO=<V1R1M0 dev ISO> cargo run -p conformance -- --media iso --install --only 10   # the slip install from V1R1M0 (docs/INSTALL.md §4 builds the old media)
 cargo test -p licpgm -p lpstore -p lpbuild -p osobjects   # products, payloads, APIs, keys; the store; build lp
 cargo test -p uim --test licpgm_panels    # GO LICPGM panels; QS400_UPDATE_GOLDEN=1 rewrites tests/golden/licpgm/
