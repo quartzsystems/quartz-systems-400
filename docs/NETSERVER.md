@@ -1401,14 +1401,15 @@ anything only if IBM checks the length first), and IBM's checks of
 
 ### The test client (`tools/smbtest`)
 
-The client is the published pure-Rust `smb` crate 0.12.1 (afiffon/smb-rs,
+The client is the published pure-Rust `smb` crate 0.12.3 (afiffon/smb-rs,
 MIT), other authors than the vendored server library, so one misreading of
 [MS-SMB2] cannot hide in both; `smbtest` does not depend on
 `net/netserver`. The crate sits **outside the workspace with its own
-`Cargo.lock`** (root `Cargo.toml` `exclude`): `smb` pulls `sspi` 0.21.3,
-which pins `curve25519-dalek` `=5.0.0-rc.1` for macOS targets, and that
-cannot share a lockfile with `tools/build`'s `ed25519-dalek` 3.0.0.
-`cargo run -p build -- deny` checks its graph as well as the workspace's.
+`Cargo.lock`** (root `Cargo.toml` `exclude`): `smb` pulls `sspi` 0.23.1
+and `picky` 7.0.0-rc.27, which pin `rsa` `=0.10.0-rc.18`, a release
+candidate the workspace's graph is kept apart from.
+`cargo run -p build -- deny` checks its graph as well as the workspace's
+(the one advisory it ignores, and why: `docs/SECURITY.md` §12.6).
 
 ```
 cargo test  --manifest-path tools/smbtest/Cargo.toml        # unit tests and tests/loopback.rs
@@ -1440,7 +1441,7 @@ any scenario failed. Every writing scenario works under a run directory
 | `copy` | `--copy-bytes` (64 MiB by default) written and read with 8 requests of up to 1 MiB in flight; `in:` and `out:` in MB/s (10^6 bytes) |
 | `small-files` | 200 files of 4 KiB made (CREATE, WRITE, CLOSE), their directory listed five times, each opened for its size and closed, each deleted, one request at a time; milliseconds per operation of each (`make:`, `list:`, `open:`, `delete:`) |
 
-What smb 0.12.1 cannot express, printed as `skip`: byte-range locks
+What smb 0.12.3 cannot express, printed as `skip`: byte-range locks
 (`lock-conflict`: no LOCK request), leases and oplocks (`lease-break`,
 `oplock-break`: every CREATE asks for none), one cipher at a time
 (`encrypt-each-cipher`: all four are offered together), print shares

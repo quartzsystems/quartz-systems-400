@@ -1,7 +1,7 @@
 # Outside the workspace (the root Cargo.toml's `exclude`), with its own
-# Cargo.lock: sspi, under the smb client crate, pins curve25519-dalek
-# 5.0.0-rc.1 for macOS, which cannot share a lockfile with tools/build's
-# ed25519-dalek 3.0.0. `cargo run -p build -- deny` checks this graph too.
+# Cargo.lock: sspi and picky, under the smb client crate, pin release
+# candidates (rsa =0.10.0-rc.18) the workspace's graph is kept apart from.
+# `cargo run -p build -- deny` checks this graph too.
 [package]
 name = "smbtest"
 description = "An SMB2/3 test client for QS/400 NetServer, written apart from the server, and its scenarios"
@@ -19,7 +19,7 @@ path = "src/main.rs"
 anyhow = "=1.0.104"
 thiserror = "=2.0.21"
 # The client: afiffon/smb-rs (MIT), other authors than the server library.
-smb = { version = "=0.12.1", default-features = false, features = ["async", "sign", "encrypt"] }
+smb = { version = "=0.12.3", default-features = false, features = ["async", "sign", "encrypt"] }
 futures-util = "=0.3.34"
 tokio = { version = "=1.53.3", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process"] }
 

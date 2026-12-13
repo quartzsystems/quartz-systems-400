@@ -13,7 +13,7 @@ use crate::{Error, Target};
 pub const LOGON_FAILURE: u32 = 0xC000_006D;
 
 /// Why `share-enum` is skipped against a server without NDR64.
-pub const NDR64_ONLY: &str = "smb 0.12.1 binds srvsvc offering only NDR64 (and bind time feature negotiation); \
+pub const NDR64_ONLY: &str = "smb 0.12.3 binds srvsvc offering only NDR64 (and bind time feature negotiation); \
 the server accepts only NDR 2.0, which Windows, macOS and Samba clients offer; covered by tests/interop.rs (smbclient -L)";
 
 /// The right password signs on and connects the share.
@@ -56,7 +56,7 @@ pub async fn share_enum(t: &Target) -> Lines {
         .await?;
     let shares = match s.client.list_shares(&t.host).await {
         Ok(v) => v,
-        // smb 0.12.1 binds srvsvc with NDR64 only; a server that speaks only
+        // smb 0.12.3 binds srvsvc with NDR64 only; a server that speaks only
         // NDR 2.0 (the vendored one) refuses the syntax.
         Err(e)
             if e.to_string()
