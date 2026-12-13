@@ -32,7 +32,7 @@ The form bytes of tags 6 and 7:
 | 1 | Argon2id PHC string of the long form (2 to 4) | version 1 |
 | 2 | the RFC 4777 DES token's password, hex (TN5250E and host server substitutes at 0 and 1) | version 1 |
 | 3 | the RFC 4777 SHA token's password, hex (2 to 4) | version 1 |
-| 4 | an NT hash for `NetServer`: the stash key's generation, `$`, then hex of the AES-256-GCM nonce, ciphertext and tag sealed with the LIC partition's stash key, the profile name the additional data (ง2, "The NT hash") | version 2 |
+| 4 | an NT hash for `NetServer`: the stash key's generation, `$`, then hex of the AES-256-GCM nonce, ciphertext and tag sealed with the LIC partition's stash key, the profile name the additional data (ยง2, "The NT hash") | version 2 |
 
 A form byte the release does not know is kept as read and matches
 nothing (version 1 readers took any byte above 3 as the long form;
@@ -257,7 +257,7 @@ four-byte CCSID and the characters.
 
 ## 3. Authorities
 
-An authority set is the header's 32-bit field (`STORE_FORMAT.md` ง8):
+An authority set is the header's 32-bit field (`STORE_FORMAT.md` ยง8):
 
 | Bit | Authority | Kind |
 |---|---|---|
@@ -485,7 +485,7 @@ not `*SECOFR`.
 | Level | Sign-on | Authority | Domain and state |
 |---|---|---|---|
 | 20 | user and password | everyone has `*ALLOBJ` and `*SAVSYS` | not enforced |
-| 30 | as 20 | the search of ง4 | not enforced |
+| 30 | as 20 | the search of ยง4 | not enforced |
 | 40 | as 20 | as 30 | enforced |
 | 50 | as 20 | as 30 | enforced, and API parameters checked |
 
@@ -594,7 +594,7 @@ as IBM's table of `QAUDLVL` values does; every other operation is
 path are tail items (tag 3 the bound DN `DIUSRN`, 4 the entry's DN
 `DIOBJN`, 5 the old owner or value `DIOOWN`, 6 the new owner or DN
 `DINEWN`, 1 the path `DIPNAM`), their lengths in the fixed part. A bind
-as an OS profile that fails also writes `PW` (ง9), through the sign-on
+as an OS profile that fails also writes `PW` (ยง9), through the sign-on
 check every server uses.
 
 The field names, types and lengths are IBM's `QASYDIJ4` and `QASYDIJ5`
@@ -754,7 +754,7 @@ is `QASYDIJ5`'s. Version 2.
 | Offset | Size | Field | Notes |
 |---|---|---|---|
 | 0 | 1 | DIETYP | `L` an LDAP operation |
-| 1 | 2 | DIOPER | the operation (`BN`, `PW`, `CO` ..., ง7) |
+| 1 | 2 | DIOPER | the operation (`BN`, `PW`, `CO` ..., ยง7) |
 | 3 | 1 | DIACOD | authority failure code (`AF`): `A` anonymous, `B` bound (QS/400's) |
 | 4 | 1 | DICCHG | configuration change (`CF`): `A` the administrator, `C` the configuration file (QS/400's) |
 | 5 | 1 | DICCOD | change code (`CA`, `CP`, `OW`, `CF`): `A` added, `D` deleted, `R` replaced (QS/400's) |
@@ -1049,14 +1049,14 @@ writes an `SV` entry and `CPF1806` in `QHST` with the old and new value.
 
 | Value | Behavior |
 |---|---|
-| `QSECURITY` | ง6; takes effect at the next IPL |
+| `QSECURITY` | ยง6; takes effect at the next IPL |
 | `QALWUSRDMN` | user spaces and indexes created in a library it does not list are system domain |
-| `QAUDCTL`, `QAUDLVL`, `QAUDLVL2`, `QAUDENDACN`, `QCRTOBJAUD` | ง7; `QAUDCTL` other than `*NONE` needs `QSYS/QAUDJRN` (`CPF2283`); the lists take only their tokens (`CPF1028`) |
+| `QAUDCTL`, `QAUDLVL`, `QAUDLVL2`, `QAUDENDACN`, `QCRTOBJAUD` | ยง7; `QAUDCTL` other than `*NONE` needs `QSYS/QAUDJRN` (`CPF2283`); the lists take only their tokens (`CPF1028`) |
 | `QAUDFRCLVL` | stored; every audit entry is written before the request answers |
 | `QCRTAUT` | `*PUBLIC` of new objects in a library whose `CRTAUT` is `*SYSVAL` |
-| `QDSPSGNINF`, `QINACTITV`, `QINACTMSGQ`, `QDSCJOBITV`, `QLMTDEVSSN`, `QLMTSECOFR`, `QMAXSIGN`, `QMAXSGNACN` | ง9, sign-on |
-| `QPWD*`, `QPWDRULES` | ง2; `QPWDRULES` takes only its tokens; `QPWDLVL` takes effect at the next IPL |
-| `QUSEADPAUT` | ง5 |
+| `QDSPSGNINF`, `QINACTITV`, `QINACTMSGQ`, `QDSCJOBITV`, `QLMTDEVSSN`, `QLMTSECOFR`, `QMAXSIGN`, `QMAXSGNACN` | ยง9, sign-on |
+| `QPWD*`, `QPWDRULES` | ยง2; `QPWDRULES` takes only its tokens; `QPWDLVL` takes effect at the next IPL |
+| `QUSEADPAUT` | ยง5 |
 | `QALWOBJRST`, `QVFYOBJRST`, `QFRCCVNRST` | stored until restore (Phase 11) |
 | `QAUTOCFG`, `QAUTOVRT`, `QRMTSIGN`, `QRETSVRSEC`, `QSHRMEMCTL`, `QSCANFS`, `QSCANFSCTL`, `QSSLCSL`, `QSSLCSLCTL`, `QSSLPCL` | stored; their subjects (devices, servers, file system scans, TLS) come later |
 
@@ -1132,15 +1132,15 @@ agent's configuration (`QUSRSYS/QATOSCFG`, as the agent reads it).
 
 | Area | Checked | Fails | Warns |
 |---|---|---|---|
-| `SYSVAL` | `QSECURITY` and the values of ง8, against Quartz's recommendation | `QSECURITY` below 30, `QCRTAUT(*ALL)`, `QMAXSIGN(*NOMAX)`, `QPWDMINLEN` below 6 | `QSECURITY` 30; `QALWUSRDMN` with `*ALL`; `QCRTAUT(*CHANGE)`; `QDSPSGNINF(0)`; `QINACTITV(*NONE)`; `QLMTDEVSSN(0)`; `QLMTSECOFR(0)`; `QMAXSIGN` above 5; `QPWDEXPITV` `*NOMAX` or above 90; `QPWDLVL` 0 or 1; `QPWDMINLEN` 6 or 7; `QPWDRQDDIF(0)`; `QPWDRQDDGT(0)`; `QRETSVRSEC(1)`; `QRMTSIGN(*SAMEPRF)`; `QVFYOBJRST(1)` |
+| `SYSVAL` | `QSECURITY` and the values of ยง8, against Quartz's recommendation | `QSECURITY` below 30, `QCRTAUT(*ALL)`, `QMAXSIGN(*NOMAX)`, `QPWDMINLEN` below 6 | `QSECURITY` 30; `QALWUSRDMN` with `*ALL`; `QCRTAUT(*CHANGE)`; `QDSPSGNINF(0)`; `QINACTITV(*NONE)`; `QLMTDEVSSN(0)`; `QLMTSECOFR(0)`; `QMAXSIGN` above 5; `QPWDEXPITV` `*NOMAX` or above 90; `QPWDLVL` 0 or 1; `QPWDMINLEN` 6 or 7; `QPWDRQDDIF(0)`; `QPWDRQDDGT(0)`; `QRETSVRSEC(1)`; `QRMTSIGN(*SAMEPRF)`; `QVFYOBJRST(1)` |
 | `PROFILE` | passwords equal to the profile name (`ANZDFTPWD`'s test) | one that can sign on | one that is expired (the next sign-on must change it) or disabled |
-| `PUBLIC` | `*PUBLIC` of every object in `QSYS` and of the system libraries | more than the system ships it with: `shipped::public_for` (ง1), `*EXCLUDE` for the commands `sys_cpps::inventory::PUBLIC_EXCLUDE` names, `*CHANGE` for device, controller and line descriptions (automatic configuration makes them so, as IBM's: using a device needs it) | |
+| `PUBLIC` | `*PUBLIC` of every object in `QSYS` and of the system libraries | more than the system ships it with: `shipped::public_for` (ยง1), `*EXCLUDE` for the commands `sys_cpps::inventory::PUBLIC_EXCLUDE` names, `*CHANGE` for device, controller and line descriptions (automatic configuration makes them so, as IBM's: using a device needs it) | |
 | `ADOPT` | programs and service programs created `USRPRF(*OWNER)` | one `*PUBLIC` may change (`*OBJMGT`, `*OBJEXIST`, `*OBJALTER` or `*UPD`) | one owned by an `*ALLOBJ` profile that `*PUBLIC` may use |
 | `EXITPNT` | every program the registration facility has registered | one that does not exist (whoever may add to its library can create it), or one `*PUBLIC` may change | |
 | `AUDIT` | `QAUDCTL`, `QAUDJRN`, `QAUDLVL` | auditing on and no `QSYS/QAUDJRN` | `QAUDCTL(*NONE)`; `QAUDLVL` without `*AUTFAIL` and `*SECURITY`; `QAUDCTL` without `*AUDLVL` |
 | `TLS` | `QSSLPCL`, `QSSLCSL`, `QSSLCSLCTL` through the TLS policy | an enabled protocol below TLS 1.2; a usable suite with RC4, DES, NULL, export, MD5 or CBC with SHA-1 | no protocol enabled; protocols listed that are never enabled; suites listed that are not implemented |
 | `DIRSRV` | each instance of the directory server's instance list: `ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | an administrator password that verifies as a well-known one: `secret`, `password`, `admin`, `administrator`, `root`, `qsecofr` or the instance's name, each in lower, upper and capitalized case | anonymous binds allowed (`TRUE`); `ibm-slapdSecurity: none` (no TLS on 389 or 636, so simple binds send passwords in the clear); no administrator password; a configuration that cannot be read |
-| `SNMP` | the SNMP agent's communities, SNMPv3 users and attributes (docs/SNMP.md ง8), whether or not the agent runs | a community whose object access is `*WRITE` (its own, or the attributes' through `*SNMPATR`) from `*ANY` manager: whoever knows the name may set values | the community `public`; `ALWSNMPV3` taking v1 and v2c while SNMPv3 users exist (communities cross in the clear); each user with `PVYPCL(*NONE)`; `SNDAUTTRP(*NO)`; a configuration that cannot be read |
+| `SNMP` | the SNMP agent's communities, SNMPv3 users and attributes (docs/SNMP.md ยง8), whether or not the agent runs | a community whose object access is `*WRITE` (its own, or the attributes' through `*SNMPATR`) from `*ANY` manager: whoever knows the name may set values | the community `public`; `ALWSNMPV3` taking v1 and v2c while SNMPv3 users exist (communities cross in the clear); each user with `PVYPCL(*NONE)`; `SNDAUTTRP(*NO)`; a configuration that cannot be read |
 
 An unset administrator password is a warning, not a failure: with none
 the server refuses every bind as the administrator (49), so nothing is
@@ -1172,10 +1172,10 @@ one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
 | `QALWUSRDMN(*ALL)` | IBM's default; restricting user-domain spaces breaks applications that make user spaces and indexes in their own libraries |
 | `QCRTAUT(*CHANGE)` | IBM's default; `*EXCLUDE` changes what every new object in a library with `CRTAUT(*SYSVAL)` allows |
 | `QDSPSGNINF(0)`, `QINACTITV(*NONE)`, `QLMTDEVSSN(0)` | IBM's defaults; they change how every sign-on behaves |
-| `QAUDCTL(*NONE)` | IBM ships auditing off, and `QSYS/QAUDJRN` is not shipped (ง7) |
-| `DIRSRV QUSRDIR ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | IBM ships `QUSRDIR` so: anonymous reads allowed, no certificate (so no TLS), no administrator password (`docs/DIRSRV.md` ง9, ง10) |
-| `SNMP COM public` | IBM ships the community `public`, read-only from any manager (docs/SNMP.md ง3.1); the agent does not run until started, and `RMVCOMSNMP` or `CHGCOMSNMP INTNETADR()` closes it |
-| `PROFILE QSECOFR` | the shipped `QSECOFR` password is `QSECOFR`, expired, as IBM's (ง1): the first sign-on must set another; an install with a response file sets it |
+| `QAUDCTL(*NONE)` | IBM ships auditing off, and `QSYS/QAUDJRN` is not shipped (ยง7) |
+| `DIRSRV QUSRDIR ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | IBM ships `QUSRDIR` so: anonymous reads allowed, no certificate (so no TLS), no administrator password (`docs/DIRSRV.md` ยง9, ยง10) |
+| `SNMP COM public` | IBM ships the community `public`, read-only from any manager (docs/SNMP.md ยง3.1); the agent does not run until started, and `RMVCOMSNMP` or `CHGCOMSNMP INTNETADR()` closes it |
+| `PROFILE QSECOFR` | the shipped `QSECOFR` password is `QSECOFR`, expired, as IBM's (ยง1): the first sign-on must set another; an install with a response file sets it |
 
 ## 11. Function usage, security attributes and the profile exit points
 
@@ -1213,7 +1213,7 @@ control; V7R1M0's registry has no such function, so the `*SECADM`
 special authority stands for it. Creating, changing or dropping a row
 permission or column mask, `ACTIVATE` or `DEACTIVATE ROW|COLUMN ACCESS
 CONTROL`, and a `SECURED` function or trigger need it (`SQL0552`);
-`*ALLOBJ` alone is not enough, as on IBM i (docs/SQL.md ง9a).
+`*ALLOBJ` alone is not enough, as on IBM i (docs/SQL.md ยง9a).
 
 ### Security attributes
 
@@ -1230,7 +1230,7 @@ changing an expired default password).
 
 The profile commands call the programs of IBM's points in the job that
 ran them (`work/qsjob/src/command/exits.rs`; formats and their tables
-in `docs/HOSTSVR.md` ง Security and work management points):
+in `docs/HOSTSVR.md` ยง Security and work management points):
 `QIBM_QSY_CRT_PROFILE` after `CRTUSRPRF`, `QIBM_QSY_CHG_PROFILE`
 before (`CHGP0200`) and after (`CHGP0100`) `CHGUSRPRF`, `CHGUSRAUD`,
 `CHGPRF`, `CHGPWD` and `QSYCHGPW`, `QIBM_QSY_DLT_PROFILE` before
@@ -1417,7 +1417,7 @@ QuoVadis Root CA 1 G3 and 3 G3, Certigna Root CA).
 
 The bundle is compiled into `slic` and the job program (`include_str!` in
 `certs::roots`), so it reaches an installed system in the UKI: a LIC PTF
-(`docs/PTF.md` ง5 and ง8, `lic = "*BUILD"`) or a new release. After the IPL that
+(`docs/PTF.md` ยง5 and ยง8, `lic = "*BUILD"`) or a new release. After the IPL that
 activates it, what reads the bundle directly takes the new set at once:
 the update service client (`SNDPTFORD`, `QSCHKUPD`) and the install
 response fetch. The `*SYSTEM` certificate store is seeded from the bundle
@@ -1430,7 +1430,7 @@ dropped.
 **Update proposals.** `.github/dependabot.yml` proposes weekly, grouped
 updates for the five lockfiles and the pinned actions; each is a pull
 request reviewed like any other, nothing merges on its own. The vendored
-`net/smb-server` is not in it (a path crate; ง12.7).
+`net/smb-server` is not in it (a path crate; ยง12.7).
 
 ### 12.7 Build, release and the vendored SMB crate
 
