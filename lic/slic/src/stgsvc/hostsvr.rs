@@ -207,12 +207,9 @@ pub fn token(
     }
     let (who, _) = check(system, user, proof, token)?;
     let t = sec::random::bytes::<32>()
-        .map_err(|_| {
-            refused(
-                rc::GENERAL,
-                "CPF9898",
-                "No random numbers for a profile token.",
-            )
+        .map_err(|e| {
+            let e = sec::SecError::from(e);
+            refused(rc::GENERAL, e.msgid().unwrap_or("CPF2225"), &e.to_string())
         })?
         .to_vec();
     let timeout = if timeout == 0 {
