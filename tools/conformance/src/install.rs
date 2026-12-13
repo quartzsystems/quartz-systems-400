@@ -9,7 +9,7 @@
 //! |---|---|
 //! | 8 | a response file on a FAT32 copy of the media: no prompts, two disks mirrored, the answers applied, every licensed program installed, signatures clean |
 //! | 9 | `SAVSYS` to a virtual tape, the system disk wiped, the recovery from the tape: LIC, operating system, profiles, configuration |
-//! | 10 | an older release's media (`QS400_OLD_ISO`: V1R0M0 under V1R1M0, V1R1M0 under V1R2M0) installed, user data made (a journaled SQL table, spooled files, a SAVLIB with an SQL table in a save file, the audit journal and a profile), upgraded with option 1 to the suite's media: the data kept (the spooled files on their queue too), the release recorded, the older table selected, inserted into, indexed and viewed by SQL, RSTLIB of the older save; from V1R2M0, the older profile at 5250 and through `NetServer` (refused until its password changes), a `VP` entry, `STRTCPSVR *NETSVR` and a file round trip; the downgrade refused |
+//! | 10 | an older release's media (`QS400_OLD_ISO`: V1R0M0 under V1R1M0, V1R1M0 under V1R2M0, V1R2M0 under V1R3M0) installed, user data made (a journaled SQL table, spooled files, a SAVLIB with an SQL table in a save file, the audit journal and a profile), upgraded with option 1 to the suite's media: the data kept (the spooled files on their queue too), the release recorded, the older table selected, inserted into, indexed and viewed by SQL, RSTLIB of the older save; from V1R2M0, the older profile at 5250 and through `NetServer` (refused until its password changes), a `VP` entry, `STRTCPSVR *NETSVR` and a file round trip; from V1R3M0 the older profile by substitute at `QPWDLVL` 0, 2, 3 and 4 (TN5250E and the host sign-on server), its tokens sealed once and the host change password from them; the downgrade refused |
 //! | 11 | a power pull in the middle of a LIC install, then a clean reinstall |
 //! | 14 | option 1, Restore Licensed Internal Code, over step 1's disk with user data: the data kept, the new slot booted |
 //! | 15 | a network boot (PXE over QEMU's TFTP): the response file beside the boot file, the payload from the CD; `QSTRUP` starts the `*IP4DHCP` interface and it gets a lease, again after an IPL from the disk alone |
@@ -109,9 +109,9 @@ pub(crate) fn signatures_clean(s: &mut Session) -> Result<String, String> {
 
 /// The profile the older release makes, its password there and after
 /// the upgrade's change (upper case: one case at every `QPWDLVL`).
-const OLD_USER: &str = "NSOLD";
-const OLD_PW: &str = "OLDPW26X";
-const NEW_PW: &str = "NEWPW26X";
+pub(crate) const OLD_USER: &str = "NSOLD";
+pub(crate) const OLD_PW: &str = "OLDPW26X";
+pub(crate) const NEW_PW: &str = "NEWPW26X";
 
 /// `VxRyMz` after `created by` in `svc.asp`.
 /// From V1R2M0: the install added NFS's routing entries 2120 to 2127
@@ -743,7 +743,12 @@ impl Suite {
                 detail.push_str("; ");
                 detail.push_str(&added);
                 detail.push_str("; ");
-                detail.push_str(&self.netserver_after_upgrade(&mut s, &old)?);
+                if release_at_least(&new, (1, 3, 0)) {
+                    // Before the clear password at 5250, which would heal.
+                    detail.push_str(&self.tokens_after_upgrade(&mut s, &old)?);
+                    detail.push_str("; ");
+                }
+                detail.push_str(&self.netserver_after_upgrade(&mut s, &old, &new)?);
                 detail.push_str("; ");
                 detail.push_str(&nfs_after_upgrade(&mut s)?);
                 detail.push_str("; ");
@@ -795,11 +800,17 @@ impl Suite {
     }
 
     /// After an upgrade to a release with `NetServer`: the older
-    /// release's profile signs on at the console's 5250 display and is
-    /// refused by `NetServer` (`CPIB68D`) until its password is changed;
+    /// release's profile signs on at the console's 5250 display; before
+    /// V1R3M0 it is refused by `NetServer` (`CPIB68D`) until its password
+    /// is changed, from V1R3M0 that sign-on sealed its NT hash;
     /// a wrong password writes a `VP` entry; `STRTCPSVR` starts the
     /// server jobs and a file goes in and out through the share.
-    fn netserver_after_upgrade(&self, s: &mut Session, old: &str) -> Result<String, String> {
+    fn netserver_after_upgrade(
+        &self,
+        s: &mut Session,
+        old: &str,
+        new: &str,
+    ) -> Result<String, String> {
         use crate::netsvrstep::{share_for, smbtest_as};
         // The profile from the older release signs on at 5250.
         let screen = crate::phase5::console_sign_on_as(s, OLD_USER, OLD_PW, OLD_PW)?;
@@ -820,15 +831,21 @@ impl Suite {
         let started = self.netsvr_start(s)?;
         let port = crate::tcp::forward_port(self, crate::tcp::GUEST, 445)?;
         let good = ["--only", "signon-good", "--no-bad-signon"];
-        // No NT hash in an older release's profile: refused, CPIB68D.
-        match smbtest_as(port, OLD_USER, OLD_PW, &good) {
-            Ok(out) => return Err(format!("{OLD_USER} signed on with no NT hash:\n{out}")),
-            Err(e) if e.contains("fail signon-good") => {}
-            Err(e) => return Err(e),
-        }
-        let opr = s.command("DSPMSG MSGQ(QSYSOPR)", CMD)?;
-        if !opr.contains("CPIB68D") && !opr.contains("has no password NetServer can check") {
-            return Err(format!("QSYSOPR has no CPIB68D:\n{opr}"));
+        let healed = release_at_least(new, (1, 3, 0));
+        if healed {
+            // The 5250 sign-on with the clear password sealed its NT hash.
+            smbtest_as(port, OLD_USER, OLD_PW, &good)?;
+        } else {
+            // No NT hash in an older release's profile: refused, CPIB68D.
+            match smbtest_as(port, OLD_USER, OLD_PW, &good) {
+                Ok(out) => return Err(format!("{OLD_USER} signed on with no NT hash:\n{out}")),
+                Err(e) if e.contains("fail signon-good") => {}
+                Err(e) => return Err(e),
+            }
+            let opr = s.command("DSPMSG MSGQ(QSYSOPR)", CMD)?;
+            if !opr.contains("CPIB68D") && !opr.contains("has no password NetServer can check") {
+                return Err(format!("QSYSOPR has no CPIB68D:\n{opr}"));
+            }
         }
         let chg = s.command(
             &format!("CHGUSRPRF USRPRF({OLD_USER}) PASSWORD({NEW_PW})"),
@@ -860,10 +877,15 @@ impl Suite {
         if !files.contains("ok file-round-trip") {
             return Err(format!("file-round-trip did not run:\n{files}"));
         }
+        let netsvr = if healed {
+            "signed on by NetServer with the password it had (healed at 5250), again after \
+             CHGUSRPRF PASSWORD()"
+        } else {
+            "refused by NetServer (CPIB68D) until CHGUSRPRF PASSWORD(), then signed on"
+        };
         Ok(format!(
-            "{OLD_USER} from {old} signed on at 5250, refused by NetServer (CPIB68D) until \
-             CHGUSRPRF PASSWORD(), then signed on; a wrong password a VP entry; {old}'s CP \
-             entries displayed; {started}; a file round trip through the share"
+            "{OLD_USER} from {old} signed on at 5250, {netsvr}; a wrong password a VP entry; \
+             {old}'s CP entries displayed; {started}; a file round trip through the share"
         ))
     }
 

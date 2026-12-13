@@ -78,9 +78,21 @@ fn telnet(
     auto: bool,
     want: &[&str],
 ) -> Result<(usize, String), String> {
+    telnet_as(port, user, password, auto, Encoding::Sha, want)
+}
+
+/// [`telnet`] with the substitute's encoding.
+pub(crate) fn telnet_as(
+    port: u16,
+    user: &str,
+    password: &str,
+    auto: bool,
+    encoding: Encoding,
+    want: &[&str],
+) -> Result<(usize, String), String> {
     let mut c = Connect::qs400(port, user, password);
     c.auto_signon = auto;
-    c.encoding = Encoding::Sha;
+    c.encoding = encoding;
     let end = Instant::now() + Duration::from_secs(60);
     let mut d = loop {
         match Display::connect(&c) {

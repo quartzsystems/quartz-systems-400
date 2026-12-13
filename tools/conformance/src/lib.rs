@@ -94,6 +94,7 @@ mod secacg;
 mod servers;
 mod service;
 mod slowreq;
+mod sliptok;
 mod smallsvr;
 mod snmpstep;
 pub mod soak;

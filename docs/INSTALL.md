@@ -414,6 +414,7 @@ older media refused. The releases come from the systems themselves
 |---|---|---|
 | V1R0M0: a `QS400_RELEASE=V1R0M0` build of `becee24b`, the last tree with object header and save stream version 1 | the V1R1M0 tree | the V1R0M0 table has no `*SQLINF` |
 | V1R1M0: a development build of tag `v1.1.0` | the current tree built with `QS400_RELEASE=V1R2M0` | NetServer on the upgraded system (below) |
+| V1R2M0: a development build of tag `v1.2.0` | the current tree built with `QS400_RELEASE=V1R3M0` | NetServer, and the sign-on tokens (below) |
 
 From V1R2M0 on, the step also proves NetServer on the upgraded system:
 the V1R1M0 profile (payload version 1) signs on at the console's 5250
@@ -424,6 +425,19 @@ and `QZLSFILE` (`PJ`) through the `QSERVER` entries the upgrade added;
 `smbtest` as that profile is refused (no NT hash) and `QSYSOPR` has
 `CPIB68D`; after `CHGUSRPRF PASSWORD()` it signs on; a wrong password
 writes a `VP` entry; a file goes in and out through the share.
+
+From V1R3M0 on, before any sign-on with the clear password (which
+would heal a missing token), the step proves the sign-on tokens
+(SECURITY.md §12.1, `tools/conformance/src/sliptok.rs`): slic's
+`password tokens sealed for N user profile(s)` at the upgrade's first
+IPL and `CPI22B0` in `QHST`; the older profile signs on by password
+substitute through the host sign-on server at `QPWDLVL` 3, 0, 2 and 4
+(each set with an IPL) and through TN5250E at 3, 0 and 2 (the driver
+has no SHA-512 substitute); the host server's change password with a
+wrong old password is refused and with the right one changes it, from
+the converted tokens alone; `QPWDLVL` goes back to 3, and the later
+IPLs sealed nothing. NetServer then signs the older profile on with
+the password it had: the 5250 sign-on sealed its NT hash.
 
 The old media must be a development build (the service console,
 `qs400.svc=1`): the published release ISO has none, and the harness
@@ -443,6 +457,10 @@ QS400_RELEASE=V1R2M0 cargo run -p build -- iso
 QS400_RELEASE=V1R2M0 QS400_OLD_ISO=~/QS400-V1R1M0-dev.iso cargo run -p conformance -- --media iso --install --only 10
 ```
 
+The V1R2M0 one the same way from tag `v1.2.0` (`~/QS400-V1R2M0-dev.iso`),
+with `QS400_RELEASE=V1R3M0` for the current tree. A worktree's `.git`
+names a Windows path WSL cannot follow: clone the main checkout.
+
 ## 5. QEMU
 
 `cargo run -p build -- test --media iso --install` runs the install
@@ -455,7 +473,7 @@ matrix:
 | 3 interactive install | every panel of §2 over serial, `Specify Install Options` included |
 | 8 response file mirrored | a FAT32 copy of the media with `QS400/INSTALL.RSP`: no prompts, two disks mirrored, the answers applied, every licensed program installed, signatures clean |
 | 9 SAVSYS and recovery | `CRTDEVTAP`, `CRTIMGCLG`, `ADDIMGCLGE`, `LODIMGCLG`, then `SAVSYS DEV(TAPVRT01)`, `CHKTAP` (a system save), `SAVLIB LIB(*NONSYS)` and `SAV` after it; the volume copied onto a disk (`svc.vrtout`), the system disk wiped, option 4: LIC and operating system from the tape, RSTUSRPRF, RSTCFG, RSTAUT, then the storage service's RSTLIB, RST and RSTAUT; the profile, the library and the IFS file made before the save are back |
-| 10 slip install | option 1 with the suite's media over an older release's system (`QS400_OLD_ISO`, §4: V1R0M0 under V1R1M0, V1R1M0 under V1R2M0), the upgrade's panels, user data kept, the store at the new release; the older SQL table selected, inserted into, indexed and viewed; the older `SAVLIB` restored with its SQL table; from V1R2M0 the older profile at 5250 and through NetServer, the older audit entries, a `VP` entry, `STRTCPSVR *NETSVR` and a file round trip, NFS's `QSYSWRK` routing entries 2120 to 2127 added and the shipped UIDs (`QNFSANON`, `QSYS`); then the older media refused |
+| 10 slip install | option 1 with the suite's media over an older release's system (`QS400_OLD_ISO`, §4: V1R0M0 under V1R1M0, V1R1M0 under V1R2M0, V1R2M0 under V1R3M0), the upgrade's panels, user data kept, the store at the new release; the older SQL table selected, inserted into, indexed and viewed; the older `SAVLIB` restored with its SQL table; from V1R2M0 the older profile at 5250 and through NetServer, the older audit entries, a `VP` entry, `STRTCPSVR *NETSVR` and a file round trip, NFS's `QSYSWRK` routing entries 2120 to 2127 added and the shipped UIDs (`QNFSANON`, `QSYS`); from V1R3M0 the older profile by substitute at `QPWDLVL` 0, 2, 3 and 4 (host sign-on server and TN5250E), its tokens sealed once (`CPI22B0`) and the host change password from them; then the older media refused |
 | 11 power pull mid-install | killed during the LIC install; the reinstall reaches sign-on, `chkstg` clean |
 | 12 four-unit mirror | step 1's disk with three blank disks: added to ASP 1 in DST, `svc.obj fill` puts data on every unit, Start mirrored protection pairs 1 with 4 and 2 with 3 (the data of 3 and 4 moved first), the copies at the re-IPL, the data intact; disk 4 pulled: A6001255, its unit Missing, the IPL completes |
 | 13 device parity RAID 5 | the same four units, RAID 5 started over all of them in DST and synchronized at the IPL; disk 4 pulled: A6001257, `DPY/Failed`, every page read and written through parity; disk 4 back: rebuilt at the IPL, `DPY/Active`, data intact, `chkstg` clean |

@@ -174,7 +174,7 @@ fn build(s: &mut Session, name: &str, text: &str, extra: &str) -> Result<(), Str
 
 impl Suite {
     /// `pwrdwn restart` from the service console; the time of the IPL.
-    fn reipl(&self, s: &mut Session) -> Result<Duration, String> {
+    pub(crate) fn reipl(&self, s: &mut Session) -> Result<Duration, String> {
         s.send("pwrdwn restart")?;
         s.expect("SRC D1001000", CMD)?;
         s.expect("SRC D1001090", Duration::from_secs(60))?;
