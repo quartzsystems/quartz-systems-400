@@ -524,6 +524,7 @@ pub fn answer(
             )?;
             let (id, mut p) = objects::read(txn, qsys, user)?;
             p.hashes = blob_hashes(data)?;
+            crate::password::convert_legacy(&mut p);
             p.pwd_none = p.hashes.is_empty();
             objects::write(txn, id, &p)?;
             Answer::Done
@@ -616,9 +617,9 @@ fn blob_hashes(b: &[u8]) -> Result<Vec<crate::profile::PwdHash>> {
         let phc = rest.get(at + 3..at + 3 + n).ok_or_else(bad)?;
         at += 3 + n;
         // Hashes and tokens only: an NT hash, or a form not known here,
-        // is dropped.
+        // is dropped. An older release's forms 2 and 3 are converted.
         let form = crate::profile::PwdForm::from_code(form);
-        if form.in_history() || form.is_token() {
+        if form.in_history() || form.is_token() || form.is_legacy() {
             out.push(crate::profile::PwdHash {
                 form,
                 phc: String::from_utf8_lossy(phc).into_owned(),
@@ -642,7 +643,7 @@ mod tests {
         let back: Query = ipc::decode(&ipc::encode(&q)).unwrap();
         assert_eq!(back, q);
         let mut p = crate::profile::UsrPrf::new("BOB", 40);
-        p.hashes = crate::password::hashes_for("Secret12", 3).unwrap();
+        p.hashes = crate::password::hashes_for("BOB", "Secret12", 3).unwrap();
         let blob = password_blob(&p);
         assert_eq!(blob_hashes(&blob).unwrap(), p.hashes);
         assert!(blob_hashes(b"nope").is_err());

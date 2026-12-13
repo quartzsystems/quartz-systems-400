@@ -41,8 +41,9 @@ pub fn exists(txn: &mut Txn<'_>, qsys: ObjectId, name: &str) -> bool {
     matches!(find(txn, qsys, name), Ok(Some(_)))
 }
 
-/// Read a profile's payload.
-pub fn read_id(txn: &mut Txn<'_>, id: ObjectId) -> Result<UsrPrf> {
+/// Read a profile's payload as stored: forms 2 and 3 of an older
+/// payload still there.
+fn read_stored(txn: &mut Txn<'_>, id: ObjectId) -> Result<UsrPrf> {
     let (space, _) = Space::load(txn, id)?;
     let head = space.read(txn, 0, 4)?;
     let n = u32::from_le_bytes(head[..4].try_into().expect("4")) as usize;
@@ -52,6 +53,36 @@ pub fn read_id(txn: &mut Txn<'_>, id: ObjectId) -> Result<UsrPrf> {
         ));
     }
     UsrPrf::decode(&space.read(txn, 4, n)?)
+}
+
+/// Read a profile's payload. Forms 2 and 3 of an older payload come
+/// back as the sealed tokens they give (`password::convert_legacy`).
+pub fn read_id(txn: &mut Txn<'_>, id: ObjectId) -> Result<UsrPrf> {
+    let mut p = read_stored(txn, id)?;
+    crate::password::convert_legacy(&mut p);
+    Ok(p)
+}
+
+/// Rewrite profile `id` when it still holds forms 2 or 3 (an older
+/// release's, or restored from older media); whether it did.
+pub fn convert(txn: &mut Txn<'_>, id: ObjectId) -> Result<bool> {
+    let mut p = read_stored(txn, id)?;
+    if !crate::password::convert_legacy(&mut p) {
+        return Ok(false);
+    }
+    write(txn, id, &p)?;
+    Ok(true)
+}
+
+/// [`convert`] every profile: the first IPL of a release that seals the
+/// tokens. Idempotent; the count converted.
+pub fn convert_all(txn: &mut Txn<'_>, qsys: ObjectId) -> Result<usize> {
+    let lib = store::obj::library::Library::load(txn, qsys)?;
+    let mut n = 0;
+    for (_, id) in lib.list(txn, Some(types::USRPRF))? {
+        n += usize::from(convert(txn, id)?);
+    }
+    Ok(n)
 }
 
 /// Read profile `name`: its object and payload.

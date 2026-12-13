@@ -221,8 +221,8 @@ hash = "051a9c22e8a93533de6a3d1831eb95cf82d536857c2099ab4732457992fb1afb"
 
 [format.usrprf]
 frozen_at = "V1R1M0"
-version = "2"
-hash = "82e00c54f6f46955f46c384103deed92a21b719236d403b7a2a3a0ecfac12b4f"
+version = "3"
+hash = "5484a81ba5ba1f89b14191bd589e83d75f9616d8f6925e9d1b9f361b6f50e3a6"
 
 [format.virtual-tape]
 frozen_at = "V1R1M0"

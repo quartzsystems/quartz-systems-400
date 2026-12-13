@@ -101,7 +101,7 @@ fn values() -> Values {
 }
 
 #[test]
-fn v1r1m0_payload_reads_under_version_2() {
+fn v1r1m0_payload_reads_under_version_3() {
     let b = include_bytes!("fixtures/usrprf-v1r1m0.bin");
     assert_eq!(&b[8..10], &[1, 0], "the fixture is a version 1 payload");
     let p = UsrPrf::decode(b).unwrap();
@@ -111,20 +111,23 @@ fn v1r1m0_payload_reads_under_version_2() {
     assert_eq!(p.hashes.len(), 3);
     assert!(p.hash(PwdForm::Long).is_some());
     assert!(p.hash(PwdForm::Short).is_some());
-    assert!(p.hash(PwdForm::ShaToken).is_some());
+    assert!(p.hash(PwdForm::LegacySha).is_some());
     assert!(!nthash::has(&p), "no NT hash before V1R2M0");
     assert_eq!(p.history.len(), 1);
-    // Written back it is version 2 and reads the same.
+    // Written back it is version 3 without form 3 (`tests/tokens.rs`
+    // converts it first) and otherwise reads the same.
     let again = p.encode();
-    assert_eq!(&again[8..10], &[2, 0]);
-    assert_eq!(UsrPrf::decode(&again).unwrap(), p);
+    assert_eq!(&again[8..10], &[3, 0]);
+    let mut want = p.clone();
+    want.hashes.retain(|h| !h.form.is_legacy());
+    assert_eq!(UsrPrf::decode(&again).unwrap(), want);
 }
 
 #[test]
 fn unknown_forms_are_kept_and_never_match() {
     let mut p = UsrPrf::new("BOB", 40);
     p.pwd_none = false;
-    p.hashes = sec::password::hashes_for("Secret1", 3).unwrap();
+    p.hashes = sec::password::hashes_for("BOB", "Secret1", 3).unwrap();
     p.hashes.push(PwdHash {
         form: PwdForm::Unknown(9),
         phc: p.hash(PwdForm::Long).unwrap().phc.clone(),

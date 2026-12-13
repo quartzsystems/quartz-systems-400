@@ -87,9 +87,14 @@ pub const LAYOUT: Layout = Layout {
 };
 
 const MAGIC: &[u8; 8] = b"QSSECUSR";
-/// Version 2 (V1R2M0) adds the NT hash form; version 1 (V1R1M0) reads
-/// unchanged, with no NT hash.
-const VERSION: u64 = 2;
+/// Version 3 (V1R3M0) keeps the RFC 4777 tokens sealed (forms 5 to 7)
+/// and never writes forms 2 and 3; version 2 (V1R2M0) added the NT hash
+/// form; version 1 (V1R1M0) reads unchanged, with no NT hash. The forms
+/// 2 and 3 of versions 1 and 2 are converted where profiles are read
+/// (`profile::objects`, `password::convert_legacy`).
+const VERSION: u64 = 3;
+/// The V1R2M0 payload.
+const VERSION_2: u64 = 2;
 /// The V1R1M0 payload.
 const VERSION_1: u64 = 1;
 
@@ -120,24 +125,39 @@ pub enum PwdForm {
     Short,
     /// Levels 2 and 3: at most 128 characters, case-sensitive.
     Long,
-    /// The RFC 4777 DES token of the short form (hex), for the telnet
-    /// auto-signon of levels 0 and 1.
-    DesToken,
-    /// The RFC 4777 SHA-1 token of the long form (hex), for levels 2
-    /// and 3.
-    ShaToken,
+    /// Form 2, versions 1 and 2 only: the short password in EBCDIC,
+    /// hex. Converted to [`Self::DesToken`] where read; never written.
+    LegacyDes,
+    /// Form 3, versions 1 and 2 only: the long password in UTF-16, hex.
+    /// Converted to [`Self::ShaToken`] and [`Self::Sha512Token`] where
+    /// read; never written.
+    LegacySha,
     /// An NT hash for `NetServer`, sealed with the LIC stash key
     /// (`password::nthash`). Version 2.
     NtHash,
+    /// The RFC 4777 DES token (8 bytes), sealed, for substitutes at
+    /// levels 0 and 1 (`password::tokens`). Version 3.
+    DesToken,
+    /// The RFC 4777 SHA-1 token (20 bytes), sealed, for levels 2 and 3.
+    /// Version 3.
+    ShaToken,
+    /// The SHA-512 token (64 bytes), sealed, for level 4. Version 3.
+    Sha512Token,
     /// A form this release does not know: kept as read, never matched.
     Unknown(u8),
 }
 
 impl PwdForm {
-    /// Whether the form is a sign-on token rather than a hash.
+    /// Whether the form is a sealed sign-on token rather than a hash.
     #[must_use]
     pub fn is_token(self) -> bool {
-        matches!(self, Self::DesToken | Self::ShaToken)
+        matches!(self, Self::DesToken | Self::ShaToken | Self::Sha512Token)
+    }
+
+    /// Whether the form is one of the old password texts (forms 2, 3).
+    #[must_use]
+    pub fn is_legacy(self) -> bool {
+        matches!(self, Self::LegacyDes | Self::LegacySha)
     }
 
     /// Whether a previous password keeps it (`QPWDRQDDIF`): only the
@@ -153,9 +173,12 @@ impl PwdForm {
         match self {
             Self::Short => 0,
             Self::Long => 1,
-            Self::DesToken => 2,
-            Self::ShaToken => 3,
+            Self::LegacyDes => 2,
+            Self::LegacySha => 3,
             Self::NtHash => 4,
+            Self::DesToken => 5,
+            Self::ShaToken => 6,
+            Self::Sha512Token => 7,
             Self::Unknown(c) => c,
         }
     }
@@ -166,9 +189,12 @@ impl PwdForm {
         match c {
             0 => Self::Short,
             1 => Self::Long,
-            2 => Self::DesToken,
-            3 => Self::ShaToken,
+            2 => Self::LegacyDes,
+            3 => Self::LegacySha,
             4 => Self::NtHash,
+            5 => Self::DesToken,
+            6 => Self::ShaToken,
+            7 => Self::Sha512Token,
             c => Self::Unknown(c),
         }
     }
@@ -178,9 +204,12 @@ impl PwdForm {
         match self {
             Self::Short => 1,
             Self::Long => 2,
-            Self::DesToken => 4,
-            Self::ShaToken => 8,
+            Self::LegacyDes => 4,
+            Self::LegacySha => 8,
             Self::NtHash => 16,
+            Self::DesToken => 32,
+            Self::ShaToken => 64,
+            Self::Sha512Token => 128,
             Self::Unknown(_) => 0,
         }
     }
@@ -542,7 +571,12 @@ impl UsrPrf {
         r.set_uint("SpcAut", u64::from(self.spcaut.0));
         r.set_flag("PwdExp", self.pwdexp);
         r.set_flag("PwdNone", self.pwd_none);
-        let forms = self.hashes.iter().fold(0u64, |a, h| a | h.form.bit());
+        // Forms 2 and 3 are never written.
+        let forms = self
+            .hashes
+            .iter()
+            .filter(|h| !h.form.is_legacy())
+            .fold(0u64, |a, h| a | h.form.bit());
         r.set_uint("PwdForms", forms);
         r.set_uint(
             "LmtCpb",
@@ -634,10 +668,10 @@ impl UsrPrf {
         for v in &self.audlvl {
             t.put_str(tag::AUDLVL, v);
         }
-        for h in &self.hashes {
+        for h in self.hashes.iter().filter(|h| !h.form.is_legacy()) {
             t.put(tag::PASSWORD, &h.encode());
         }
-        for h in &self.history {
+        for h in self.history.iter().filter(|h| h.form.in_history()) {
             t.put(tag::HISTORY, &h.encode());
         }
         r.buf.extend(t.encode());
@@ -648,7 +682,9 @@ impl UsrPrf {
     #[allow(clippy::too_many_lines)]
     pub fn decode(b: &[u8]) -> Result<Self> {
         let r = Rec::read(&LAYOUT, b)?;
-        if r.bytes("Magic") != MAGIC || !matches!(r.uint("Version"), VERSION | VERSION_1) {
+        if r.bytes("Magic") != MAGIC
+            || !matches!(r.uint("Version"), VERSION | VERSION_2 | VERSION_1)
+        {
             return Err(SecError::Corrupt("not a user profile payload".into()));
         }
         let t = Tail::decode(r.tail())?;

@@ -286,6 +286,11 @@ pub fn sign_on(
             format!("User profile {user} is signed on at another device already."),
         )));
     }
+    // A password typed in the clear seals again what does not open here
+    // (a restored profile's tokens and NT hash); written below.
+    if !a.ticket && a.proof.is_none() {
+        crate::password::heal(&mut p, &a.password, v.policy.pwdlvl);
+    }
     let invalid = p.signon_invalid;
     let previous = p.last_signon;
     p.signon_invalid = 0;

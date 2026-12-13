@@ -5,12 +5,16 @@
 //! Passwords: the forms `QPWDLVL` accepts, Argon2id hashes of them with a
 //! salt per hash, and checking one at sign-on. Beside the hashes a
 //! profile keeps the RFC 4777 tokens of its password (DES of the short
-//! form, SHA-1 of the long form) so a TN5250E client can sign on with a
-//! substitute; `docs/SECURITY.md` says what is stored.
+//! form, SHA-1 and SHA-512 of the long form), sealed ([`tokens`]), so a
+//! client can sign on with a substitute; never the password itself.
+//! `docs/SECURITY.md` says what is stored.
 
 pub mod nthash;
 pub mod policy;
 pub mod rules;
+pub mod tokens;
+
+pub use nthash::NtSealer as Sealer;
 
 use argon2::Argon2;
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
@@ -49,8 +53,8 @@ pub fn short_ok(p: &str) -> bool {
 #[must_use]
 pub fn canonical(p: &str, form: PwdForm) -> String {
     match form {
-        PwdForm::Short | PwdForm::DesToken => p.to_ascii_uppercase(),
-        PwdForm::Long | PwdForm::ShaToken | PwdForm::NtHash | PwdForm::Unknown(_) => p.to_string(),
+        PwdForm::Short | PwdForm::LegacyDes => p.to_ascii_uppercase(),
+        _ => p.to_string(),
     }
 }
 
@@ -68,32 +72,18 @@ fn unhex(s: &str) -> Vec<u8> {
         .collect()
 }
 
-/// The RFC 4777 tokens of a new password: the DES token when the
-/// password has a short form, the SHA-1 token of the form the level
-/// signs on with.
+/// The sealed RFC 4777 tokens of a new password of `user`, with the
+/// installed sealer ([`tokens::sealed`]); none without one.
 #[must_use]
-pub fn tokens_for(p: &str, pwdlvl: u8) -> Vec<PwdHash> {
-    let mut v = Vec::new();
-    if short_ok(p) {
-        let name = pwdsub::ebcdic_name(p);
-        // The token is of the password alone: the user folds in at
-        // sign-on through the substitute.
-        v.push(PwdHash {
-            form: PwdForm::DesToken,
-            phc: hex(&name),
-        });
-    }
-    let long = canonical(p, form_for(pwdlvl));
-    v.push(PwdHash {
-        form: PwdForm::ShaToken,
-        phc: hex(&pwdsub::utf16_password(&long)),
-    });
-    v
+pub fn tokens_for(user: &str, p: &str, pwdlvl: u8) -> Vec<PwdHash> {
+    tokens::sealed(nthash::sealer().as_deref(), user, p, pwdlvl)
 }
 
 /// Whether an RFC 4777 substitute proves the profile's password: the
 /// sixty-four-byte SHA-512 form at level 4, the twenty-byte SHA-1 form
-/// at levels 2 and 3, the eight-byte DES form at 0 and 1.
+/// at levels 2 and 3, the eight-byte DES form at 0 and 1. The token is
+/// unsealed with the installed sealer; one that does not open proves
+/// nothing.
 #[must_use]
 pub fn verify_substitute(
     prf: &UsrPrf,
@@ -101,54 +91,73 @@ pub fn verify_substitute(
     s: &crate::signon::Substitute,
     pwdlvl: u8,
 ) -> bool {
+    verify_substitute_with(nthash::sealer().as_deref(), prf, user, s, pwdlvl)
+}
+
+/// [`verify_substitute`] with `sealer`.
+#[must_use]
+pub fn verify_substitute_with(
+    sealer: Option<&dyn nthash::NtSealer>,
+    prf: &UsrPrf,
+    user: &str,
+    s: &crate::signon::Substitute,
+    pwdlvl: u8,
+) -> bool {
+    use subtle::ConstantTimeEq;
     if prf.pwd_none {
         return false;
     }
-    match s.substitute.len() {
+    let token = |form| tokens::open_form(sealer, prf, form);
+    let got = &s.substitute[..];
+    match got.len() {
         20 if pwdlvl >= 2 => {
-            let Some(h) = prf.hash(PwdForm::ShaToken) else {
+            let Some(t) = token(PwdForm::ShaToken).and_then(|t| <[u8; 20]>::try_from(t).ok())
+            else {
                 return false;
             };
             let u = pwdsub::utf16_name(user);
-            let token = pwdsub::sha_token(&u, &unhex(&h.phc));
-            pwdsub::sha_substitute(&token, &u, &s.server_seed, &s.client_seed)[..]
-                == s.substitute[..]
+            let want = pwdsub::sha_substitute(&t, &u, &s.server_seed, &s.client_seed);
+            want[..].ct_eq(got).into()
         }
         64 if pwdlvl >= 4 => {
-            let Some(h) = prf.hash(PwdForm::ShaToken) else {
+            let Some(t) = token(PwdForm::Sha512Token).and_then(|t| <[u8; 64]>::try_from(t).ok())
+            else {
                 return false;
             };
-            let units: Vec<u16> = unhex(&h.phc)
-                .chunks(2)
-                .map(|c| u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)]))
-                .collect();
-            let Ok(pw) = String::from_utf16(&units) else {
-                return false;
-            };
-            let token = pwdsub::sha512::token(user, pw.trim_end());
-            pwdsub::sha512::substitute(
-                &token,
+            let want = pwdsub::sha512::substitute(
+                &t,
                 user,
                 &s.server_seed,
                 &s.client_seed,
                 [0, 0, 0, 0, 0, 0, 0, 1],
-            )[..]
-                == s.substitute[..]
+            );
+            want[..].ct_eq(got).into()
         }
         8 if pwdlvl <= 1 => {
-            let Some(h) = prf.hash(PwdForm::DesToken) else {
+            let Some(t) = token(PwdForm::DesToken).and_then(|t| <[u8; 8]>::try_from(t).ok()) else {
                 return false;
             };
             let u = pwdsub::ebcdic_name(user);
-            let mut pw = [0x40u8; 10];
-            let stored = unhex(&h.phc);
-            pw[..stored.len().min(10)].copy_from_slice(&stored[..stored.len().min(10)]);
-            let token = pwdsub::des_token(&u, &pw);
-            pwdsub::des_substitute(&token, &u, &s.server_seed, &s.client_seed)[..]
-                == s.substitute[..]
+            let want = pwdsub::des_substitute(&t, &u, &s.server_seed, &s.client_seed);
+            want[..].ct_eq(got).into()
         }
         _ => false,
     }
+}
+
+/// After `p` proved the profile's password (a sign-on, `QSYGETPH`):
+/// the tokens and NT hashes that are missing or do not open here sealed
+/// again with the installed sealer ([`tokens::heal`]). Whether the
+/// profile changed and wants writing.
+pub fn heal(prf: &mut UsrPrf, p: &str, pwdlvl: u8) -> bool {
+    tokens::heal(nthash::sealer().as_deref(), prf, p, pwdlvl)
+}
+
+/// Forms 2 and 3 of an older profile replaced with the sealed tokens
+/// they give, with the installed sealer ([`tokens::convert`]). Whether
+/// any was there.
+pub fn convert_legacy(prf: &mut UsrPrf) -> bool {
+    tokens::convert(nthash::sealer().as_deref(), prf)
 }
 
 /// Sixteen salt bytes from the kernel; no fallback.
@@ -180,10 +189,11 @@ pub fn verify(h: &PwdHash, p: &str) -> bool {
 /// The hashes to keep for a new password at `pwdlvl`: level 0 and 1
 /// keep both forms (the long one of the folded password, so a move to
 /// level 2 keeps working); level 2 keeps the long form and the short one
-/// when the password fits it; level 3 keeps only the long form.
-pub fn hashes_for(p: &str, pwdlvl: u8) -> Result<Vec<PwdHash>, NoRandom> {
+/// when the password fits it; level 3 keeps only the long form. Then the sealed tokens of `user`
+/// ([`tokens_for`]).
+pub fn hashes_for(user: &str, p: &str, pwdlvl: u8) -> Result<Vec<PwdHash>, NoRandom> {
     let mut v = hashes_only(p, pwdlvl)?;
-    v.extend(tokens_for(p, pwdlvl));
+    v.extend(tokens_for(user, p, pwdlvl));
     Ok(v)
 }
 
@@ -208,7 +218,7 @@ fn hashes_only(p: &str, pwdlvl: u8) -> Result<Vec<PwdHash>, NoRandom> {
 /// and the sealed NT hashes (`nthash`, with the installed sealer). With
 /// no random source the profile is left as it was.
 pub fn set_hashes(prf: &mut UsrPrf, p: &str, pwdlvl: u8) -> Result<(), NoRandom> {
-    prf.hashes = hashes_for(p, pwdlvl)?;
+    prf.hashes = hashes_for(&prf.name, p, pwdlvl)?;
     prf.hashes.extend(nthash::hashes(&prf.name, p, pwdlvl));
     Ok(())
 }
@@ -221,7 +231,24 @@ pub fn matches(prf: &UsrPrf, p: &str, pwdlvl: u8) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::nthash::TestSealer;
     use super::*;
+
+    /// The hashes and the tokens sealed with the test sealer.
+    fn hashes_for(p: &str, pwdlvl: u8) -> Result<Vec<PwdHash>, NoRandom> {
+        let mut v = hashes_only(p, pwdlvl)?;
+        v.extend(tokens::sealed(Some(&TestSealer), "BOB", p, pwdlvl));
+        Ok(v)
+    }
+
+    fn verify_substitute(
+        prf: &UsrPrf,
+        user: &str,
+        s: &crate::signon::Substitute,
+        pwdlvl: u8,
+    ) -> bool {
+        verify_substitute_with(Some(&TestSealer), prf, user, s, pwdlvl)
+    }
 
     #[test]
     fn forms_and_levels() {
@@ -291,6 +318,64 @@ mod tests {
             },
             0
         ));
+    }
+
+    fn bytes(h: &str) -> Vec<u8> {
+        unhex(h)
+    }
+
+    /// RFC 4777's examples (sections 5.1 and 5.2) against tokens kept
+    /// sealed: the substitute the RFC gives proves the profile.
+    #[test]
+    fn rfc_4777_examples() {
+        let mut p = UsrPrf::new("USER123", 40);
+        p.pwd_none = false;
+        p.hashes = tokens::sealed(Some(&TestSealer), "USER123", "ABCDEFG", 0);
+        let des = crate::signon::Substitute {
+            server_seed: bytes("7D4C2319F28004B2").try_into().unwrap(),
+            client_seed: bytes("08BEF662D851F4B1").try_into().unwrap(),
+            substitute: bytes("5A58BD50E4DD9B5F"),
+        };
+        assert!(verify_substitute(&p, "USER123", &des, 0));
+        p.hashes = tokens::sealed(Some(&TestSealer), "USER123", "AbCdEfGh123?+", 2);
+        let sha = crate::signon::Substitute {
+            server_seed: bytes("3E3A71C78795E5F5").try_into().unwrap(),
+            client_seed: bytes("B1C806D5D377D994").try_into().unwrap(),
+            substitute: bytes("E7FAB5F034BEDA42E91F439DD07532A24140E3DD"),
+        };
+        assert!(verify_substitute(&p, "USER123", &sha, 2));
+        // Without the sealer nothing opens: refused as a wrong password.
+        assert!(!verify_substitute_with(None, &p, "USER123", &sha, 2));
+        // Sealed for another profile, the token proves nothing.
+        let mut q = p.clone();
+        q.name = "USER124".into();
+        assert!(!verify_substitute(&q, "USER123", &sha, 2));
+    }
+
+    /// No serialized profile holds the password, in EBCDIC or UTF-16,
+    /// raw or as hex, whatever the level it was set at.
+    #[test]
+    fn no_password_in_the_payload() {
+        let pw = "Secret1";
+        let ebcdic = pwdsub::ebcdic_name(pw);
+        let ebcdic = &ebcdic[..pw.len()];
+        let utf16 = pwdsub::utf16_password(pw);
+        let upper16 = pwdsub::utf16_password(&pw.to_ascii_uppercase());
+        for lvl in 0..=4 {
+            let mut p = UsrPrf::new("BOB", 40);
+            p.pwd_none = false;
+            p.hashes = hashes_for(pw, lvl).unwrap();
+            p.hashes
+                .extend(nthash::hashes_with(Some(&TestSealer), "BOB", pw, lvl));
+            assert!(p.hashes.iter().any(|h| h.form.is_token()));
+            let b = p.encode();
+            for needle in [ebcdic, &utf16[..], &upper16[..], pw.as_bytes()] {
+                let text = hex(needle);
+                assert!(!b.windows(needle.len()).any(|w| w == needle));
+                let lower = String::from_utf8_lossy(&b).to_ascii_lowercase();
+                assert!(!lower.contains(&text), "hex at level {lvl}");
+            }
+        }
     }
 
     #[test]

@@ -18,6 +18,7 @@ sysval = { path = "../../lic/sysval", version = "0.1.0" }
 thiserror.workspace = true
 getrandom = "0.4.3"
 tracing.workspace = true
+subtle.workspace = true
 serde.workspace = true
 toml = { version = "1.1.8", default-features = false, features = ["parse", "serde"] }
 # Pinned: the stored password hashes are this crate's PHC strings.

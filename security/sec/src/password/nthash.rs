@@ -19,7 +19,9 @@ use std::sync::{Arc, PoisonError, RwLock};
 
 use crate::profile::payload::{PwdForm, PwdHash, UsrPrf};
 
-/// Seals and unseals an NT hash. The service's holds the LIC stash key.
+/// The credential sealer: seals and unseals the NT hash and the RFC 4777
+/// tokens (`password::tokens`), one installed instance for both. The
+/// service's holds the LIC stash key.
 pub trait NtSealer: Send + Sync {
     /// The key's generation, stored beside what it sealed.
     fn generation(&self) -> u32;
@@ -43,11 +45,6 @@ pub fn sealer() -> Option<Arc<dyn NtSealer>> {
         .read()
         .unwrap_or_else(PoisonError::into_inner)
         .clone()
-}
-
-/// The additional data: the profile name.
-fn aad(user: &str) -> Vec<u8> {
-    user.trim().to_ascii_uppercase().into_bytes()
 }
 
 /// The password texts that get an NT hash at `pwdlvl`.
@@ -76,13 +73,7 @@ pub fn hashes_with(
     };
     variants(password, pwdlvl)
         .iter()
-        .filter_map(|v| {
-            let ct = s.seal(&aad(user), &ntlm::nt_hash(v))?;
-            Some(PwdHash {
-                form: PwdForm::NtHash,
-                phc: format!("{}${}", s.generation(), super::hex(&ct)),
-            })
-        })
+        .filter_map(|v| super::tokens::seal(s, PwdForm::NtHash, user, &ntlm::nt_hash(v)))
         .collect()
 }
 
@@ -109,11 +100,7 @@ pub fn open_with(sealer: Option<&dyn NtSealer>, p: &UsrPrf) -> Vec<[u8; 16]> {
         .iter()
         .filter(|h| h.form == PwdForm::NtHash)
         .filter_map(|h| {
-            let (generation, hex) = h.phc.split_once('$')?;
-            if generation.parse::<u32>().ok()? != s.generation() {
-                return None;
-            }
-            let plain = s.unseal(&aad(&p.name), &super::unhex(hex))?;
+            let plain = super::tokens::open(s, &p.name, h)?;
             <[u8; 16]>::try_from(plain.as_slice()).ok()
         })
         .collect()

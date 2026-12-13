@@ -3771,6 +3771,7 @@ dependencies = [
  "qsname",
  "serde",
  "store",
+ "subtle",
  "sysval",
  "thiserror 2.0.21",
  "toml",
