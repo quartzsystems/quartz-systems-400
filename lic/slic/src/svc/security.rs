@@ -642,6 +642,19 @@ fn chgsecaud(system: &mut System, k: &Keywords) -> Result<String, String> {
     Ok(out)
 }
 
+/// An automatic install's `security-audit`: the shipped profiles, then
+/// `CHGSECAUD QAUDCTL(*AUDLVL) QAUDLVL(*AUTFAIL *SECURITY)` as the
+/// system runs it (`QAUDJRN` and its first receiver made when missing).
+pub fn install_auditing(system: &mut System) -> Result<String, String> {
+    crate::stgsvc::security::install(system)?;
+    let k = Keywords::new(&[("QAUDCTL", "*AUDLVL"), ("QAUDLVL", "*AUTFAIL *SECURITY")]);
+    let out = sec::guard::as_system(|| chgsecaud(system, &k))?;
+    let on = sysvals(system)
+        .get("QAUDCTL")
+        .is_some_and(|v| v.contains("*AUDLVL"));
+    if on { Ok(out) } else { Err(out) }
+}
+
 /// `CPYAUDJRNE ENTTYP() OUTFILE(LIB/PREFIX)`: one output file per type,
 /// `PREFIX` and the type's code, in the model format.
 fn cpyaudjrne(system: &mut System, p: &Params, k: &Keywords) -> Result<String, String> {

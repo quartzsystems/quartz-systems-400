@@ -302,7 +302,8 @@ pub fn drive_panel(
 
 /// An automatic install's IPL options, from the kept answers: the
 /// clock, the IPL and major options, `QSTRUPPGM`, the system name, the
-/// TCP/IP interface and route, and QSECOFR's password.
+/// TCP/IP interface and route, telnet's `ALWSSL`, security auditing,
+/// and QSECOFR's password.
 pub fn apply_answers(system: &mut System) {
     let Some(rsp) = kept_answers(system) else {
         return;
@@ -347,6 +348,7 @@ pub fn apply_answers(system: &mut System) {
         let _ = crate::ipl::sysvals::save(system);
     }
     apply_network(system, &rsp);
+    apply_security(system, &rsp);
     if let instmedia::rsp::QsecofrPolicy::Set(pw) = &rsp.qsecofr {
         match set_qsecofr(system, pw) {
             Ok(()) => system
@@ -393,6 +395,25 @@ fn apply_network(system: &mut System, rsp: &instmedia::Response) {
             }
         }
         Err(e) => system.out.serial(&format!("slic: install: TCP/IP: {e}\n")),
+    }
+}
+
+/// The response file's `telnet-alwssl` and `security-audit`, each as
+/// its command would set it; absent, nothing changes.
+fn apply_security(system: &mut System, rsp: &instmedia::Response) {
+    if rsp.telnet_alwssl != "*YES" {
+        match crate::stgsvc::tcp::store::install_telnet_ssl(system, &rsp.telnet_alwssl) {
+            Ok(Some(c)) => system.out.serial(&format!("slic: install: {c}\n")),
+            Ok(None) => {}
+            Err(e) => system.out.serial(&format!("slic: install: telnet: {e}\n")),
+        }
+    }
+    if rsp.security_audit {
+        let line = "CHGSECAUD QAUDCTL(*AUDLVL) QAUDLVL(*AUTFAIL *SECURITY)";
+        match crate::svc::security::install_auditing(system) {
+            Ok(_) => system.out.serial(&format!("slic: install: {line}\n")),
+            Err(e) => system.out.serial(&format!("slic: install: {line}: {e}\n")),
+        }
     }
 }
 

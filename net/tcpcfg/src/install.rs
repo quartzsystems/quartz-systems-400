@@ -68,6 +68,19 @@ pub fn apply(cfg: &mut Config, ip: &str, gateway: Option<&str>, line: &str) -> R
     Ok(changed)
 }
 
+/// The response file's `telnet-alwssl` (`*YES`, `*NO` or `*ONLY`) put
+/// in the server table as `CHGTELNA ALWSSL()` does: that command, or
+/// `None` when the table holds the value already (`*YES` as shipped).
+pub fn telnet_alwssl(cfg: &mut Config, alwssl: &str) -> Option<String> {
+    let v = alwssl.trim().to_ascii_uppercase();
+    let a = cfg.servers.get_mut("*TELNET");
+    if a.get("ALWSSL").unwrap_or("*YES").eq_ignore_ascii_case(&v) {
+        return None;
+    }
+    a.set("ALWSSL", &v);
+    Some(format!("CHGTELNA ALWSSL({v})"))
+}
+
 /// `*IP4DHCP` (or `dhcp`, as the IPL's `qs400.ip=` says it).
 pub fn is_dhcp(ip: &str) -> bool {
     let t = ip.trim();
@@ -147,5 +160,23 @@ mod tests {
             [Table::Ifc]
         );
         assert!(cfg.ifcs.get(&IfcAddr::Dhcp4).is_some_and(|i| i.autostart));
+    }
+
+    #[test]
+    fn telnet_tls_only() {
+        let mut cfg = Config::default();
+        // *YES is what ships: nothing to do.
+        assert_eq!(telnet_alwssl(&mut cfg, "*YES"), None);
+        assert_eq!(
+            telnet_alwssl(&mut cfg, "*only").as_deref(),
+            Some("CHGTELNA ALWSSL(*ONLY)")
+        );
+        assert_eq!(
+            cfg.servers.get("*TELNET").unwrap().get("ALWSSL"),
+            Some("*ONLY")
+        );
+        assert_eq!(telnet_alwssl(&mut cfg, "*ONLY"), None);
+        // The other servers keep their attributes.
+        assert_eq!(cfg.servers.get("*FTP").unwrap().get("ALWSSL"), None);
     }
 }

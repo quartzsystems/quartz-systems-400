@@ -204,3 +204,32 @@ fn a_direct_commands_failure_is_an_escape() {
     assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
     assert!(r.messages.iter().any(|m| m.kind == 4), "a completion");
 }
+
+/// An install response file's `telnet-alwssl` and `security-audit`
+/// over a store in memory: as `CHGTELNA` and `CHGSECAUD` set them.
+#[test]
+fn install_answers_telnet_tls_and_auditing() {
+    use crate::stgsvc::tcp::store::{install_telnet_ssl, load};
+    let mut s = system();
+    let c = install_telnet_ssl(&mut s, "*ONLY").unwrap();
+    assert_eq!(c.as_deref(), Some("CHGTELNA ALWSSL(*ONLY)"));
+    let cfg = load(&mut s).unwrap();
+    let telnet = cfg.servers.get("*TELNET").unwrap();
+    assert_eq!(telnet.get("ALWSSL"), Some("*ONLY"));
+    assert!(telnet.autostart);
+    assert!(!cfg.servers.get("*FTP").unwrap().autostart);
+    assert_eq!(install_telnet_ssl(&mut s, "*ONLY").unwrap(), None);
+
+    s.sysvals = Some(sysval::SysVals::empty(&crate::ipl::sysvals::host_info()).unwrap());
+    assert!(!crate::stgsvc::security::audit_journal_exists(&mut s));
+    let out = crate::svc::security::install_auditing(&mut s).unwrap();
+    assert!(out.contains("QAUDJRN"), "{out}");
+    assert!(crate::stgsvc::security::audit_journal_exists(&mut s));
+    let v = crate::svc::security::sysvals(&s);
+    assert!(v["QAUDCTL"].contains("*AUDLVL"), "{v:?}");
+    assert!(
+        v["QAUDLVL"].contains("*AUTFAIL") && v["QAUDLVL"].contains("*SECURITY"),
+        "{}",
+        v["QAUDLVL"]
+    );
+}

@@ -264,6 +264,8 @@ apply.
 | `start-print-writers`, `clear-job-queues`, `clear-output-queues`, `clear-job-logs`, `restricted-state` | `Y`, `N` | `Y`, `N`, `N`, `N`, `N` | `IPL Options` |
 | `qstrup` | `LIB/PGM`, `*NONE` | `QSYS/QSTRUP` | `QSTRUPPGM`, written as program and library (`QSYS/QSTRUP` is stored as `QSTRUP    QSYS`) |
 | `auto-configure`, `device-naming`, `special-environment` | `Y`/`N`, `*NORMAL`/`*S36`/`*DEVADR`, `*NONE`/`*S36` | `Y`, `*NORMAL`, `*NONE` | `Set Major System Options` |
+| `telnet-alwssl` | `*YES`, `*NO`, `*ONLY` | `*YES` | the telnet server's `ALWSSL`, set at the first IPL as `CHGTELNA ALWSSL()` would (`SECURITY.md` §12.8): `*ONLY` takes TLS on 992 and nothing on 23, so no network display signs on until a certificate is assigned to `QS400_TELNET_SERVER` (`CERTS.md`); the console is not a network session and is not affected |
+| `security-audit` | `Y`, `N` | `N` | `Y` turns security auditing on at the first IPL as `CHGSECAUD QAUDCTL(*AUDLVL) QAUDLVL(*AUTFAIL *SECURITY)` would: `QSYS/QAUDJRN` and its first receiver made, then the two system values (`SECURITY.md` §7) |
 
 The harness's two-disk file (`tools/conformance/src/install.rs`):
 

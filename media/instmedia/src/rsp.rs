@@ -113,6 +113,12 @@ pub struct Response {
     pub device_naming: String,
     /// `QSPCENV`.
     pub special_environment: String,
+    /// The telnet server's `ALWSSL`: `*YES` (as shipped), `*NO` or
+    /// `*ONLY`.
+    pub telnet_alwssl: String,
+    /// Security auditing on: `QAUDJRN`, `QAUDCTL(*AUDLVL)` and
+    /// `QAUDLVL(*AUTFAIL *SECURITY)`, as `CHGSECAUD` sets them.
+    pub security_audit: bool,
 }
 
 impl Default for Response {
@@ -140,6 +146,8 @@ impl Default for Response {
             auto_configure: true,
             device_naming: "*NORMAL".into(),
             special_environment: "*NONE".into(),
+            telnet_alwssl: "*YES".into(),
+            security_audit: false,
         }
     }
 }
@@ -171,6 +179,8 @@ pub const KEYS: &[&str] = &[
     "auto-configure",
     "device-naming",
     "special-environment",
+    "telnet-alwssl",
+    "security-audit",
 ];
 
 fn yn(line: usize, v: &str) -> Result<bool> {
@@ -390,6 +400,16 @@ impl Response {
                     }
                     r.special_environment = up;
                 }
+                "telnet-alwssl" => {
+                    if !["*YES", "*NO", "*ONLY"].contains(&up.as_str()) {
+                        return Err(bad(
+                            n,
+                            format!("telnet-alwssl '{v}' is not *YES, *NO or *ONLY"),
+                        ));
+                    }
+                    r.telnet_alwssl = up;
+                }
+                "security-audit" => r.security_audit = yn(n, v)?,
                 other => return Err(bad(n, format!("unknown key '{other}'"))),
             }
         }
@@ -447,6 +467,8 @@ impl Response {
         let _ = writeln!(s, "auto-configure = {}", yn(self.auto_configure));
         let _ = writeln!(s, "device-naming = {}", self.device_naming);
         let _ = writeln!(s, "special-environment = {}", self.special_environment);
+        let _ = writeln!(s, "telnet-alwssl = {}", self.telnet_alwssl);
+        let _ = writeln!(s, "security-audit = {}", yn(self.security_audit));
         s
     }
 
@@ -496,6 +518,10 @@ mod tests {
     #[test]
     fn an_empty_file_is_the_defaults() {
         assert_eq!(Response::parse("").unwrap(), Response::default());
+        // Telnet as shipped, auditing off.
+        let d = Response::default();
+        assert_eq!(d.telnet_alwssl, "*YES");
+        assert!(!d.security_audit);
         assert_eq!(
             Response::parse(&Response::default().to_text()).unwrap(),
             Response::default()
@@ -528,6 +554,8 @@ qstrup = QGPL/MYSTRUP
 auto-configure = N
 device-naming = *devadr
 special-environment = *S36
+telnet-alwssl = *only
+security-audit = Y
 ";
         let r = Response::parse(text).unwrap();
         assert_eq!(r.load_source.as_deref(), Some("DD001"));
@@ -546,6 +574,8 @@ special-environment = *S36
         );
         assert!(!r.start_print_writers && r.clear_job_queues && r.clear_output_queues);
         assert_eq!(r.device_naming, "*DEVADR");
+        assert_eq!(r.telnet_alwssl, "*ONLY");
+        assert!(r.security_audit);
         assert_eq!(Response::parse(&r.to_text()).unwrap(), r);
         // Every key is in the table, in the written order.
         let written: Vec<String> = r
@@ -574,6 +604,8 @@ special-environment = *S36
             ("lic-option = 9", 1),
             ("mirror = DD001 dd001", 1),
             ("qstrup = MYSTRUP", 1),
+            ("telnet-alwssl = *TLS", 1),
+            ("\n\nsecurity-audit = maybe", 3),
         ] {
             match Response::parse(text) {
                 Err(Error::Response { line: l, .. }) => assert_eq!(l, line, "{text}"),

@@ -175,6 +175,24 @@ pub fn install_answers(
     Ok(cmds)
 }
 
+/// An automatic install's `telnet-alwssl`: the TCP/IP files made if
+/// missing, then the telnet server's `ALWSSL` set as `CHGTELNA` sets
+/// it. The command applied, or `None` when nothing changed.
+pub fn install_telnet_ssl(system: &mut System, alwssl: &str) -> Result<Option<String>, String> {
+    let stamp = wm::obj::Stamp {
+        owner: "QSYS".into(),
+        system: system.system_name(),
+        now: crate::ipl::system::now_unix(),
+    };
+    with_store(system, |txn, qsys| install(txn, qsys, &stamp))?;
+    let mut cfg = load(system)?;
+    let Some(cmd) = tcpcfg::install::telnet_alwssl(&mut cfg, alwssl) else {
+        return Ok(None);
+    };
+    save(system, &cfg, Table::Servers)?;
+    Ok(Some(cmd))
+}
+
 /// Run `f` in a transaction on ASP 1, as the system.
 fn with_store<T>(
     system: &mut System,
