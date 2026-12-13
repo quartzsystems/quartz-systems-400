@@ -4,8 +4,11 @@
 `certdata.txt` with `mk-ca-bundle.pl`.
 
 - Origin: https://curl.se/ca/cacert.pem (https://curl.se/docs/caextract.html)
-- Taken: 2026-10-24; "Certificate data from Mozilla as of: Tue Oct 20 13:32:40 2026 GMT"
-- SHA-256 of the file: 796f1389bfea13c0ed78f663b765baaff54a508e5483786bd6ece73c5e3e3cbe
+- Taken: 2026-12-12; "Certificate data from Mozilla as of: Thu Dec  3 04:12:02 2026 GMT"
+  (five roots fewer than the extract of 2026-10-20: Buypass Class 2 and Class 3,
+  QuoVadis Root CA 1 G3 and 3 G3, Certigna Root CA)
+- SHA-256 of the file: e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12 (as published
+  in `cacert.pem.sha256`, of the file with LF line ends as git stores it)
 - License: the bundle is distributed under the Mozilla Public License 2.0
   (MPL-2.0), as noted on the extract page; `deny.toml` allows MPL-2.0.
 
@@ -25,4 +28,5 @@ store on its creation.
    on the next first-IPL seeding or when a PTF runs it; existing entries
    are kept (matched by SHA-256 fingerprint), new roots are added, and
    roots Mozilla dropped are not removed automatically (the administrator
-   removes them, since a site may rely on one).
+   removes them, since a site may rely on one). How the bundle reaches an
+   installed system is `docs/SECURITY.md` §12.6.
