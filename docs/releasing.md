@@ -54,11 +54,28 @@ base64 -w0 /media/keys/qs400-db.cer | gh secret set QS400_SB_CERT_B64 --env rele
 Keep the files offline as well (an encrypted stick, or a password
 manager's file vault): a release key that exists only as a GitHub secret
 is lost with the repository, and PTFs for installed systems can never be
-signed again. Without the variables, `build`
-signs with the development keys (an ed25519 key generated under
+signed again.
+
+What is published refuses to be signed with anything else. Without the
+variables `build release` (both keys), `build ptf` (the ed25519 key, and
+the Secure Boot pair for a LIC PTF) and `build ptf-catalog` (the ed25519
+key) stop with the missing variables named, unless `--dev-signed` is
+passed: then the development keys sign (an ed25519 key generated under
 `target/keys/`, and the checked-in Secure Boot pair
-`tools/pesign/keys/qs400-db-DEV-ONLY.*`), and says so; CI and the
-nightly build always do.
+`tools/pesign/keys/qs400-db-DEV-ONLY.*`), and the build says so. CI's
+nightly release and `release-check.yml` pass `--dev-signed` explicitly;
+`release.yml`, `ptf.yml`, `ptf-rebuild.yml` and `ptf-republish.yml` have
+the keys and never do. `--dev-signed` permits the development keys, it
+does not force them: with both keys set the build is release-signed.
+
+A build knows how it was signed: `build` hands the userland
+`QS400_SIGNING=release` only when both keys are set (the PTF workflows'
+`build all --release` gets both for that reason), and the system reads it
+back as `release::signing()`. A development-signed system says so at IPL,
+in its firmware boot entries and in DST, and its release media carry
+`DEVELOPMENT-SIGNED.txt` (`docs/INSTALL.md`, "Secure Boot"). Plain
+development commands (`build all`, `iso`, `lp`, `test`) need no flag:
+they publish nothing and are always development-signed.
 
 ## Cutting a release
 
@@ -122,7 +139,8 @@ a new release. Code in the UKI needs a LIC PTF (`lic = "*BUILD"`).
 1. Write `ptf/fixes/QSnnnnn.toml` on main: the next free number, the
    product, `kind`, the objects or `lic = "*BUILD"`, the cover letter
    (its first line is the catalog's text). Build it once by hand to see
-   it package: `cargo run -p build -- ptf ptf/fixes/QSnnnnn.toml`.
+   it package: `cargo run -p build -- ptf ptf/fixes/QSnnnnn.toml
+   --dev-signed` (without the keys).
 2. Commit, tag and push:
 
    ```sh

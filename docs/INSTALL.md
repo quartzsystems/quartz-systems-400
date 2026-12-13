@@ -485,10 +485,32 @@ the media) with an Authenticode signature (PKCS#7, SHA-256, RSA-2048) by
 the QS/400 Secure Boot db key (`tools/pesign`). The release key comes
 from `QS400_SB_KEY` (PKCS#8, PEM or DER) and `QS400_SB_CERT` (X.509,
 PEM or DER); `cargo run -p pesign -- keygen DIR` makes one. Without them
-the development pair checked in as `tools/pesign/keys/qs400-db-DEV-ONLY.*`
-signs, and the build says so: a release that leaves the building is
-never signed with it. `cargo run -p pesign -- verify FILE CERT` checks a
-signed UKI as the firmware does.
+`build release` (and `build ptf` of a LIC PTF) stops, unless
+`--dev-signed` is given: then the development pair checked in as
+`tools/pesign/keys/qs400-db-DEV-ONLY.*` signs. That pair is public, so
+firmware that enrols its certificate boots anything anyone signs with
+it; enrol it only on a test machine. A release that leaves the building
+is never signed with it. `cargo run -p pesign -- verify FILE CERT`
+checks a signed UKI as the firmware does.
+
+**Development-signed media say so.** A build is release-signed only
+when both release keys (`QS400_SIGNING_KEY` and the Secure Boot pair)
+were set; anything else is development-signed. Such a build:
+
+- prints `This build is signed with development keys: not for
+  production use` under the banner at every IPL;
+- names its firmware boot entries `QS/400 slot A (development-signed)`
+  and `QS/400 slot B (development-signed)`;
+- shows `Signed with . . : Development keys` in DST's Work with Licensed
+  Internal Code;
+- and, from `build release --dev-signed`, carries `DEVELOPMENT-SIGNED.txt`
+  at the root of the media and of `target/release/VxRyMz/`.
+
+At run time `release::signing()` (`lic/release`) answers it: the build
+captured `QS400_SIGNING` (`release` from `build` with both keys set,
+else development), so `QSSECCHK` can report a development-signed system.
+A plain `build all`, `build iso` or `cargo build` is development-signed;
+its UKIs are not Secure Boot signed at all.
 
 The media carry the certificate: `QS400/EFI/keys/qs400-db.cer` (DER)
 and `qs400-db.esl` (an `EFI_SIGNATURE_LIST`) in the ISO tree, and the

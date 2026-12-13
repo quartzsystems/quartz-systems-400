@@ -5,6 +5,7 @@
 //! QS/400's image steps: what goes on the installation media, product
 //! loads, PTFs, the release and the kernel source offer.
 
+pub mod keys;
 pub mod lp;
 pub mod media;
 pub mod ptf;

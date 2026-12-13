@@ -90,10 +90,13 @@ jobs:
           printf '%s' "$SB_CERT_B64" | base64 -d > "$dir/qs400-db.cer"
           echo "KEYDIR=$dir" >> "$GITHUB_ENV"
       # The UKIs without the service console, as a release ships them; the
-      # initramfs trusts the release key.
+      # initramfs trusts the release key. With both keys set the LIC knows
+      # it is release-signed (release::signing()).
       - name: build all --release
         run: |
           QS400_SIGNING_KEY="$KEYDIR/release.ed25519" \
+          QS400_SB_KEY="$KEYDIR/qs400-db.key" \
+          QS400_SB_CERT="$KEYDIR/qs400-db.cer" \
             cargo run -q -p build -- all --release
       - name: build ptf (signed)
         run: |

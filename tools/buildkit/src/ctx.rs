@@ -21,6 +21,9 @@ pub struct Ctx {
     pub verbose: bool,
     /// Parallel jobs for `make`.
     pub jobs: usize,
+    /// Extra environment for the userland's cargo build (a build script
+    /// that captures how the build is signed, say).
+    pub build_env: Vec<(String, String)>,
 }
 
 impl Ctx {
@@ -39,6 +42,7 @@ impl Ctx {
             paths,
             verbose,
             jobs,
+            build_env: Vec::new(),
         })
     }
 }

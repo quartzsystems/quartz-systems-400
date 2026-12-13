@@ -258,7 +258,8 @@ this build's slot A and B UKIs. Code that runs in the UKI (`slic`, every
 job's program, the web products compiled into it) can only reach an
 installed system as a LIC PTF.
 
-- `cargo run -p build -- ptf ptf/fixes/QSnnnnn.toml` builds it
+- `cargo run -p build -- ptf ptf/fixes/QSnnnnn.toml` builds it (with
+  the release keys set, else with `--dev-signed`; `docs/releasing.md`)
   (`ptf/ptfbuild`): replacement objects come from a store in memory
   holding what the product ships (as `build lp` makes it), the UKIs are
   signed for Secure Boot with the db key, and the whole PTF with the
@@ -277,7 +278,8 @@ SELECT(QSnnnnn)` and `APYPTF`. `INSPTF DEV(*SAVF)` takes the same save
 files. A PTF does not load from a stream file directly; copy it into the
 save file first (`CPYFRMSTMF` to `/QSYS.LIB/QGPL.LIB/QSnnnnn.FILE`, from
 the PTF that brings that copy).
-- `cargo run -p build -- ptf-catalog DIR` publishes every PTF under
+- `cargo run -p build -- ptf-catalog DIR` (the release key set, else
+  `--dev-signed`) publishes every PTF under
   `DIR/ptf/` as the update service's directory
   (`docs/UPDATE_PROTOCOL.md` §7): the signed catalog one sequence past
   the one already in `DIR` (the release's baseline is 1), the HIPER marks

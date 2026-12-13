@@ -34,6 +34,9 @@ pub fn userland(ctx: &Ctx) -> Result<Vec<PathBuf>> {
     let mut cmd = Cmd::new(cargo, "userland");
     cmd.cwd(&ctx.paths.repo)
         .args(["build", "--release", "--locked"]);
+    for (k, v) in &ctx.build_env {
+        cmd.env(k, v);
+    }
     for name in &names {
         cmd.args(["-p", name]);
     }

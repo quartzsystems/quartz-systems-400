@@ -82,6 +82,11 @@ pub fn run() -> ! {
     procs::qsid::start(&mut system, &tx);
     system.emit(&src::IPL_STARTED);
     system.out.both(&format!("{}\n", release::banner()));
+    if release::development_signed() {
+        system
+            .out
+            .both("This build is signed with development keys: not for production use\n");
+    }
     if !files {
         system.out.serial("slic: open-file limit not raised\n");
     }

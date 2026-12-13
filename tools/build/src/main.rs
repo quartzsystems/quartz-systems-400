@@ -64,6 +64,10 @@ enum Command {
     Ptf {
         /// The manifest.
         manifest: std::path::PathBuf,
+        /// Sign with the development keys when the release keys are not
+        /// set (`docs/releasing.md`, "The keys"); without it, that fails.
+        #[arg(long)]
+        dev_signed: bool,
     },
     /// Publish the PTFs under `DIR/ptf/` as the update service's
     /// directory: the signed catalog and a cumulative package.
@@ -73,6 +77,10 @@ enum Command {
         /// PTFs marked high impact or pervasive.
         #[arg(long)]
         hiper: Vec<String>,
+        /// Sign with a development key when `QS400_SIGNING_KEY` is not
+        /// set; without it, that fails.
+        #[arg(long)]
+        dev_signed: bool,
     },
     /// Pad every `QSnnnnn.savf` in `DIR` to whole 528-byte records, its
     /// objects and signatures unchanged, and write its `.sha256` and its
@@ -140,7 +148,13 @@ enum Command {
     /// The release: the pipeline without the service console, the
     /// Knowledge Center and PTF baseline on the media, and
     /// `target/release/<VRM>/` with `SHA256SUMS` and its signature.
-    Release,
+    Release {
+        /// Sign with the development keys when the release keys are not
+        /// set (`docs/releasing.md`, "The keys"): the media say so.
+        /// Without it, a release without the keys fails.
+        #[arg(long)]
+        dev_signed: bool,
+    },
     /// Fuzz every parser of outside bytes (`tools/fuzz`), instrumented.
     Fuzz {
         /// One target (`qsfuzz list` names them); all when absent.
@@ -164,7 +178,12 @@ fn main() -> Result<()> {
         .init();
 
     let cli = Cli::parse();
-    let ctx = Ctx::new(product::qs400()?, cli.verbose)?;
+    let mut ctx = Ctx::new(product::qs400()?, cli.verbose)?;
+    let release_flag = match cli.command {
+        Command::Release { dev_signed } => Some(dev_signed),
+        _ => None,
+    };
+    let signing = image::keys::for_build(&mut ctx, release_flag)?;
     if !cfg!(target_os = "linux")
         && !matches!(
             cli.command,
@@ -207,14 +226,21 @@ fn main() -> Result<()> {
         Command::Lp => {
             image::lp::lp(&ctx)?;
         }
-        Command::Ptf { manifest } => {
-            image::ptf::ptf(&ctx, &manifest)?;
+        Command::Ptf {
+            manifest,
+            dev_signed,
+        } => {
+            image::ptf::ptf(&ctx, &manifest, dev_signed)?;
         }
         Command::PtfRepad { dir } => {
             image::ptf::repad(&dir)?;
         }
-        Command::PtfCatalog { dir, hiper } => {
-            image::ptf::catalog(&ctx, &dir, &hiper)?;
+        Command::PtfCatalog {
+            dir,
+            hiper,
+            dev_signed,
+        } => {
+            image::ptf::catalog(&ctx, &dir, &hiper, dev_signed)?;
         }
         Command::All { release } => buildkit::all(&ctx, !release)?,
         Command::Test {
@@ -239,8 +265,8 @@ fn main() -> Result<()> {
         Command::Kc => {
             image::release::kc(&ctx)?;
         }
-        Command::Release => {
-            image::release::release(&ctx)?;
+        Command::Release { .. } => {
+            image::release::release(&ctx, signing)?;
         }
     }
     Ok(())

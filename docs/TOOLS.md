@@ -313,7 +313,7 @@ GitHub's own Ubuntu runners; there is no self-hosted runner:
 | `test` | `ubuntu-24.04` | `cargo test --workspace` (host tests) |
 | `fuzz` | `ubuntu-24.04` | `build fuzz --secs 60 --jobs 4`; crashes kept as an artifact |
 | `qemu` | `ubuntu-24.04` with KVM, three at once | `build all`, then `build test` (disk), `build test --media iso` and `build test --media iso --install`, after `clippy`, `deny` and `test` pass; install step 10 skips (no V1R0M0 media there) |
-| `nightly` | `ubuntu-24.04` with KVM | 02:00 UTC: `build all`, `build soak --secs 3600`, `build release` with the development keys; the ISO, `SHA256SUMS`, `MANIFEST.json`, `NOTICES.txt` and `SOURCE-OFFER.txt` uploaded for 14 days |
+| `nightly` | `ubuntu-24.04` with KVM | 02:00 UTC: `build all`, `build soak --secs 3600`, `build release --dev-signed` (the development keys); the ISO, `SHA256SUMS`, `MANIFEST.json`, `NOTICES.txt` and `SOURCE-OFFER.txt` uploaded for 14 days |
 
 Every job takes the toolchain from `rust-toolchain.toml` (rustup
 installs the pinned channel, rustfmt, clippy and the musl target on the
@@ -337,7 +337,8 @@ The same list makes a local build host (WSL Ubuntu here): KVM, 8 cores
 or more, 16 GB, the target directory on ext4 or xfs, never a Windows
 drive mounted into WSL.
 
-The nightly release is signed with the development keys only: the
+The nightly release is signed with the development keys only
+(`--dev-signed`, without which `build release` refuses): the
 ed25519 build key generated under `target/keys/` and the checked-in
 Secure Boot development pair. A release for distribution sets
 `QS400_SIGNING_KEY`, `QS400_SB_KEY` and `QS400_SB_CERT`: `release.yml`

@@ -73,10 +73,17 @@ fn build_ukis(ctx: &Ctx) -> Result<(Vec<u8>, Vec<u8>)> {
 }
 
 /// `build ptf MANIFEST`: the PTF's save file. Its path.
-pub fn ptf(ctx: &Ctx, manifest: &Path) -> Result<PathBuf> {
+pub fn ptf(ctx: &Ctx, manifest: &Path, dev_signed: bool) -> Result<PathBuf> {
     let text = fs::read_to_string(manifest)
         .with_context(|| format!("cannot read {}", manifest.display()))?;
     let m = ptf::manifest::Manifest::parse(&text).map_err(|e| anyhow::anyhow!("{e}"))?;
+    crate::image::keys::require(
+        "build ptf",
+        &ctx.product.env_name("SIGNING_KEY"),
+        crate::image::keys::Have::from_env(ctx),
+        m.lic == FROM_BUILD,
+        dev_signed,
+    )?;
     let cover = if m.cover_file.is_empty() {
         m.cover.clone()
     } else {
@@ -150,7 +157,14 @@ pub fn ptf(ctx: &Ctx, manifest: &Path) -> Result<PathBuf> {
 /// PTFs in `DIR/ptf/`. `hiper` names the high-impact ones. The catalog
 /// holds every release's PTFs; this build's release gets a new
 /// cumulative package, the others keep the groups they had.
-pub fn catalog(ctx: &Ctx, dir: &Path, hiper: &[String]) -> Result<()> {
+pub fn catalog(ctx: &Ctx, dir: &Path, hiper: &[String], dev_signed: bool) -> Result<()> {
+    crate::image::keys::require(
+        "build ptf-catalog",
+        &ctx.product.env_name("SIGNING_KEY"),
+        crate::image::keys::Have::from_env(ctx),
+        false,
+        dev_signed,
+    )?;
     let mut files: Vec<PathBuf> = fs::read_dir(dir.join("ptf"))
         .with_context(|| format!("cannot read {}", dir.join("ptf").display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))

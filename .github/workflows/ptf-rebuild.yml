@@ -79,6 +79,8 @@ jobs:
       - name: build all --release, build ptf (signed)
         run: |
           QS400_SIGNING_KEY="$KEYDIR/release.ed25519" \
+          QS400_SB_KEY="$KEYDIR/qs400-db.key" \
+          QS400_SB_CERT="$KEYDIR/qs400-db.cer" \
             cargo run -q -p build -- all --release
           QS400_SIGNING_KEY="$KEYDIR/release.ed25519" \
           QS400_SB_KEY="$KEYDIR/qs400-db.key" \

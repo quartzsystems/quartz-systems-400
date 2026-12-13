@@ -117,6 +117,34 @@ pub fn full() -> String {
     RELEASE.full(build_id())
 }
 
+/// The keys a build was signed with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Signing {
+    /// The release keys: the Secure Boot db key and the ed25519 release
+    /// key, both from the release environment.
+    Release,
+    /// A development key for either: the checked-in Secure Boot pair
+    /// (public) or an ed25519 key that is not the release's.
+    Development,
+}
+
+/// How this build was signed, as `build` told it (`QS400_SIGNING` at
+/// build time; docs/releasing.md, "The keys").
+#[must_use]
+pub fn signing() -> Signing {
+    if env!("QS400_SIGNING_KIND") == "release" {
+        Signing::Release
+    } else {
+        Signing::Development
+    }
+}
+
+/// Whether this system runs development-signed code.
+#[must_use]
+pub fn development_signed() -> bool {
+    signing() == Signing::Development
+}
+
 /// `QS/400 V1R1M0 build a1b2c3d`, the line slic prints at IPL.
 pub fn banner() -> String {
     format!("QS/400 {}", full())
@@ -133,6 +161,10 @@ mod tests {
         assert!(full().starts_with(&format!("{r} build ")));
         assert!(banner().starts_with(&format!("QS/400 {r} build ")));
         assert!(!build_id().is_empty());
+        // A plain cargo build is never release-signed.
+        if option_env!("QS400_SIGNING").is_none() {
+            assert!(development_signed());
+        }
         for word in ["alpha", "beta", "rc"] {
             assert!(!full().to_lowercase().contains(word));
         }

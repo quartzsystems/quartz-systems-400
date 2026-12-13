@@ -10,7 +10,9 @@
 //! the db certificate, `SHA256SUMS` and its detached ed25519 signature
 //! `SHA256SUMS.sig`. The media also carry the notices, the release notes,
 //! the kernel's source offer (`QS400/SRC/`) and the db key
-//! (`QS400/EFI/keys/`).
+//! (`QS400/EFI/keys/`). Without the release keys it stops unless
+//! `--dev-signed` is given (`image::keys`); development-signed media and
+//! release directories carry [`DEV_NOTICE`] at their root.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -137,7 +139,7 @@ pub fn sign_ukis(ctx: &Ctx) -> Result<pesign::DbKey> {
 /// `QS400/`, into `images/media-root` (the ISO takes the tree): the
 /// notices, the release notes, the kernel's source offer and the db
 /// key's certificate. The text of `SOURCE-OFFER.txt`.
-fn media_root(ctx: &Ctx, key: &pesign::DbKey) -> Result<String> {
+fn media_root(ctx: &Ctx, key: &pesign::DbKey, signing: release::Signing) -> Result<String> {
     let dir = ctx.paths.images().join("media-root");
     if dir.exists() {
         fs::remove_dir_all(&dir)?;
@@ -160,6 +162,9 @@ fn media_root(ctx: &Ctx, key: &pesign::DbKey) -> Result<String> {
             pesign::keys::esl::list(&key.cert),
         ),
     ];
+    if signing == release::Signing::Development {
+        files.push((DEV_NOTICE.to_string(), DEV_TEXT.as_bytes().to_vec()));
+    }
     let (src, offer) = crate::image::srcoffer::files(ctx)?;
     files.extend(src);
     for (rel, data) in files {
@@ -178,11 +183,24 @@ fn media_root(ctx: &Ctx, key: &pesign::DbKey) -> Result<String> {
 pub const NOTES: &str = "RELEASE_NOTES_V1R3M0.md";
 /// The db key's certificate and signature list on the media.
 pub const KEYS: &str = "QS400/EFI/keys";
+/// At the root of development-signed media and release directories.
+pub const DEV_NOTICE: &str = "DEVELOPMENT-SIGNED.txt";
+/// What it says.
+const DEV_TEXT: &str = "This QS/400 build is signed with development keys (build release \
+--dev-signed).\nIts Secure Boot certificate and its signing key are not Quartz Systems' \
+release keys:\nthe Secure Boot pair is public in the source tree. Do not install it on a \
+system\nthat matters, and do not enrol its certificate in firmware you rely on.\n";
 
-/// `build release`.
-pub fn release(ctx: &Ctx) -> Result<PathBuf> {
+/// `build release`, signed as `signing` says (`image::keys::require`
+/// decided it).
+pub fn release(ctx: &Ctx, signing: release::Signing) -> Result<PathBuf> {
     let vrm = release::RELEASE.to_string();
-    info!("release: {}", release::full());
+    let dev = signing == release::Signing::Development;
+    info!(
+        "release: {}{}",
+        release::full(),
+        if dev { " (DEVELOPMENT-SIGNED)" } else { "" }
+    );
     // Stale notices or release notes stop the release before it builds.
     buildkit::notices::notices(ctx, true)?;
     let problems = kcbuild::notes::problems(&ctx.paths.repo, kcbuild::notes::legacy_from_env())?;
@@ -198,10 +216,13 @@ pub fn release(ctx: &Ctx) -> Result<PathBuf> {
     buildkit::image::initramfs::initramfs(ctx)?;
     buildkit::kernel::uki(ctx, false)?;
     let key = sign_ukis(ctx)?;
+    if !dev && key.development {
+        bail!("release: the release keys are set but the development pair signed");
+    }
     buildkit::image::disk::disk(ctx, None)?;
     kc(ctx)?;
     let baseline = ptf_baseline(ctx)?;
-    let offer = media_root(ctx, &key)?;
+    let offer = media_root(ctx, &key, signing)?;
     let iso = buildkit::image::iso::iso(ctx)?;
     let manifest = buildkit::image::manifest::manifest(ctx)?;
 
@@ -228,15 +249,18 @@ pub fn release(ctx: &Ctx) -> Result<PathBuf> {
         out.join("MANIFEST.sig"),
     )?;
     fs::write(out.join("qs400-db.cer"), &key.cert)?;
-    files.extend(
-        [
-            "SOURCE-OFFER.txt",
-            "NOTICES.txt",
-            "MANIFEST.json",
-            "qs400-db.cer",
-        ]
-        .map(str::to_string),
-    );
+    if dev {
+        fs::write(out.join(DEV_NOTICE), DEV_TEXT)?;
+        files.push(DEV_NOTICE.to_string());
+    }
+    for f in [
+        "SOURCE-OFFER.txt",
+        "NOTICES.txt",
+        "MANIFEST.json",
+        "qs400-db.cer",
+    ] {
+        files.push(f.to_string());
+    }
     let base_dir = out.join("ptf-baseline");
     fs::create_dir_all(base_dir.join("group"))?;
     let src = ctx.paths.images().join("ptf-baseline");

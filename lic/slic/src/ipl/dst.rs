@@ -930,6 +930,15 @@ impl DstEnv for Env<'_> {
                     .to_string(),
             ),
             ("Build".to_string(), release::build_id().to_string()),
+            (
+                "Signed with".to_string(),
+                if release::development_signed() {
+                    "Development keys"
+                } else {
+                    "Release keys"
+                }
+                .to_string(),
+            ),
         ];
         if let Some((_, r)) = self.system.lic.as_ref() {
             let h = &r.header;

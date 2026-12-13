@@ -35,6 +35,18 @@ pub fn entry(s: Slot) -> (u16, &'static str) {
     }
 }
 
+/// A slot's entry in the firmware's boot menu; a development-signed
+/// build says so there.
+#[must_use]
+pub fn entry_title(s: Slot) -> String {
+    let letter = if s == Slot::A { 'A' } else { 'B' };
+    if release::development_signed() {
+        format!("QS/400 slot {letter} (development-signed)")
+    } else {
+        format!("QS/400 slot {letter}")
+    }
+}
+
 /// The firmware of this machine.
 pub struct EfiFirmware {
     dir: PathBuf,
@@ -111,11 +123,7 @@ impl EfiFirmware {
         for s in [Slot::A, Slot::B] {
             let (n, path) = entry(s);
             let name = efi::boot_name(n);
-            let want = efi::load_option(
-                &format!("QS/400 slot {}", if s == Slot::A { 'A' } else { 'B' }),
-                &self.esp,
-                path,
-            );
+            let want = efi::load_option(&entry_title(s), &self.esp, path);
             let have = fs::read(var(&self.dir, &name)).ok();
             if have.as_deref().and_then(|h| h.get(4..)) != Some(want.as_slice()) {
                 self.write(&name, &want)?;
@@ -190,5 +198,15 @@ mod boot_path_tests {
         o.extend([9, 9]);
         assert_eq!(super::load_option_path(&o), Some(vec![0x7f, 0xff, 4, 0]));
         assert_eq!(super::load_option_path(&[1, 0, 0]), None);
+    }
+
+    #[test]
+    fn a_development_build_says_so_in_the_boot_menu() {
+        let t = super::entry_title(licpart::Slot::B);
+        assert!(t.starts_with("QS/400 slot B"));
+        assert_eq!(
+            t.ends_with("(development-signed)"),
+            release::development_signed()
+        );
     }
 }

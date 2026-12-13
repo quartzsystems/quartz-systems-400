@@ -260,8 +260,9 @@ jobs:
       - uses: ./.github/actions/qs400-host
       - run: cargo run -q -p build -- all
       - run: cargo run -q -p build -- soak --secs 3600
-      # No QS400_SIGNING_KEY or QS400_SB_KEY here: the development keys.
-      - run: cargo run -q -p build -- release
+      # No QS400_SIGNING_KEY or QS400_SB_KEY here: the development keys,
+      # which build release refuses without --dev-signed.
+      - run: cargo run -q -p build -- release --dev-signed
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qs400-release-dev

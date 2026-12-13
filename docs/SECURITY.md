@@ -1511,7 +1511,30 @@ publish (`release.yml` and `ptf.yml`'s `publish`, `ptf-rebuild.yml` and
 `ptf-republish.yml`) do it with `gh` and `GH_TOKEN` in the step's or
 job's environment, with `contents: write` only where they publish.
 
-(7.7 and 7.8 follow.)
+**No release signed by accident.** `pesign` still falls back to the
+checked-in development pair (`tools/pesign/keys/qs400-db-DEV-ONLY.*`,
+public by design) when `QS400_SB_KEY` is unset, and `build` to a
+generated ed25519 key when `QS400_SIGNING_KEY` is; but what is published
+refuses it. `build release` stops without both keys, `build ptf` without
+the ed25519 key (and the Secure Boot pair for a LIC PTF), `build
+ptf-catalog` without the ed25519 key, each naming what is missing,
+unless `--dev-signed` is passed (`tools/build/src/image/keys.rs`, with
+the test that a release without the keys or the flag fails). CI's
+nightly release and `release-check.yml` pass the flag; the release and
+PTF workflows have the keys. `docs/releasing.md`, "The keys".
+
+**A development-signed system says so.** `build` hands the userland
+`QS400_SIGNING=release` only with both keys set; `lic/release` captures
+it, and `release::signing()` (`release::development_signed()`) answers
+at run time, which is what `QSSECCHK` reads (§12.8). Such a system prints
+a line saying so under the banner at each IPL, names its firmware boot
+entries `QS/400 slot A (development-signed)` and `... slot B ...`, shows
+`Signed with: Development keys` in DST's Work with Licensed Internal
+Code, and its `build release --dev-signed` media and release directory
+carry `DEVELOPMENT-SIGNED.txt`. No IBM panel changed: `DSPSFWRSC` and
+About have no field for it. `docs/INSTALL.md`, "Secure Boot".
+
+(7.8 follows.)
 
 ### 12.8 Shipped defaults and exposure checks
 
