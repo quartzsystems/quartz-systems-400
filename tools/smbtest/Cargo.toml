@@ -16,19 +16,19 @@ name = "smbtest"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = "=1.0.104"
+anyhow = "=1.0.105"
 thiserror = "=2.0.21"
 # The client: afiffon/smb-rs (MIT), other authors than the server library.
-smb = { version = "=0.12.3", default-features = false, features = ["async", "sign", "encrypt"] }
+smb = { version = "=0.13.0", default-features = false, features = ["async", "sign", "encrypt"] }
 futures-util = "=0.3.34"
-tokio = { version = "=1.53.3", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process"] }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process"] }
 
 [dev-dependencies]
 # The vendored server, with its local-directory backend, for the loopback test.
 smb-server = { path = "../../net/smb-server", version = "=0.10.0", features = ["localfs"] }
-hmac = "=0.12.1"
-md4 = "=0.10.2"
-md-5 = "=0.10.6"
+hmac = "=0.13.0"
+md4 = "=0.11.0"
+md-5 = "=0.11.0"
 
 # The workspace's lints, repeated (an excluded crate cannot inherit them).
 [lints.rust]
