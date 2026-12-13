@@ -25,10 +25,14 @@
 //! A large download is a [`Body::Stream`] (chunked) or a
 //! [`Body::Sized`] (with `Content-Length`): either is read from the
 //! handler's reader a piece at a time.
+//!
+//! Every response the loop writes carries the security headers
+//! ([`headers`]), so each product served this way has them.
 
 pub mod date;
 pub mod form;
 pub mod guard;
+pub mod headers;
 pub mod multipart;
 pub mod range;
 pub mod request;
@@ -123,6 +127,7 @@ pub fn serve_guarded_timed<C: Read + Write>(
 /// carry another.
 trait Respond {
     fn server(&self) -> &str;
+    fn secure(&self) -> bool;
     fn streams(&self, req: &Request) -> bool;
     fn respond(&mut self, req: Request) -> (Response, bool);
     fn respond_stream(&mut self, req: Request, body: &mut BodyStream<'_>) -> (Response, bool);
@@ -137,6 +142,9 @@ struct Direct<'a> {
 impl Respond for Direct<'_> {
     fn server(&self) -> &str {
         &self.server
+    }
+    fn secure(&self) -> bool {
+        self.peer.secure
     }
     fn streams(&self, req: &Request) -> bool {
         self.handler.streams(req, self.peer)
@@ -171,6 +179,9 @@ impl Respond for Guarded<'_> {
     fn server(&self) -> &str {
         &self.server
     }
+    fn secure(&self) -> bool {
+        self.peer.secure
+    }
     fn streams(&self, req: &Request) -> bool {
         self.handler.streams(req, &self.peer)
     }
@@ -194,6 +205,7 @@ fn serve_with<C: Read + Write>(
 ) {
     let mut pending = Vec::new();
     let server = respond.server().to_string();
+    let secure = respond.secure();
     for n in 1..=MAX_REQUESTS {
         let refuse = |conn: &mut C, e: ReadError| {
             let (status, says) = match e {
@@ -201,7 +213,9 @@ fn serve_with<C: Read + Write>(
                 ReadError::BodyTooLarge => (413, "The request body was too large."),
                 _ => (400, "The request was not understood."),
             };
-            let _ = plain(status, says).write(conn, &server, false, false);
+            let mut r = plain(status, says);
+            headers::apply(&mut r, secure);
+            let _ = r.write(conn, &server, false, false);
         };
         let mut req = match request::read_head(conn, &mut pending) {
             Ok(r) => r,
@@ -216,8 +230,9 @@ fn serve_with<C: Read + Write>(
             return;
         }
         if req.version != "HTTP/1.1" && req.version != "HTTP/1.0" {
-            let _ = plain(505, "This server speaks HTTP/1.1 and HTTP/1.0.")
-                .write(conn, &server, false, false);
+            let mut r = plain(505, "This server speaks HTTP/1.1 and HTTP/1.0.");
+            headers::apply(&mut r, secure);
+            let _ = r.write(conn, &server, false, false);
             return;
         }
         let keep = req.keep_alive() && n < MAX_REQUESTS;
@@ -262,6 +277,7 @@ fn serve_with<C: Read + Write>(
             }
             return;
         }
+        headers::apply(&mut resp, secure);
         let keep = keep && more;
         if resp.write(conn, &server, head_only, keep).is_err() || !keep {
             return;
@@ -371,6 +387,35 @@ mod tests {
         assert!(!out.contains("HEAD /b") && !out.contains("/c"));
         assert!(out.contains("Connection: close"));
         assert!(out.contains("Server: Echo/1\r\n"));
+    }
+
+    #[test]
+    fn security_headers_and_hsts_over_tls_only() {
+        for secure in [false, true] {
+            let mut d = Duplex {
+                input: io::Cursor::new(b"GET /a HTTP/1.1\r\n\r\nGET /b HTTP/2.0\r\n\r\n".to_vec()),
+                output: Vec::new(),
+            };
+            let peer = Peer {
+                addr: "127.0.0.1:1".parse().unwrap(),
+                secure,
+            };
+            serve(&mut d, &peer, &Echo);
+            let out = String::from_utf8(d.output).unwrap();
+            // The page and the loop's own refusal (505) alike.
+            for h in [
+                "X-Frame-Options: DENY\r\n",
+                "X-Content-Type-Options: nosniff\r\n",
+                "Referrer-Policy: no-referrer\r\n",
+                "Cache-Control: no-store\r\n",
+            ] {
+                assert_eq!(out.matches(h).count(), 2, "{h}: {out}");
+            }
+            let csp = format!("Content-Security-Policy: {}\r\n", headers::CSP);
+            assert_eq!(out.matches(&csp).count(), 2, "{out}");
+            let hsts = out.matches("Strict-Transport-Security: max-age=31536000\r\n");
+            assert_eq!(hsts.count(), if secure { 2 } else { 0 }, "{out}");
+        }
     }
 
     #[test]

@@ -119,6 +119,23 @@ QS/MC reuses the frame and all four patterns unchanged and adds **no lines to `s
 
 **A terminal window** (handoff 23). A screen of 5250 cells, or a partition's console, is drawn by `net/termlook`, which names no product and takes `qsipart` alone of this repository: the console's 9x16 font and palette, its cell rules, integer scaling, the status row below the grid (`X SYSTEM`, `INS`, `TLS`, the system, `RR/CCC`), greyed when the session is off; `screen.png` and Print Screen's PDF drawn on the server for a browser without script (`termlook::screen::Screen::png`, `print_screen` with the product's name as the PDF's producer). Fed from a 5250 screen (`screen::s5250`, Access for Web) or from a `qsipart::console::Grid` (`screen::grid`, QS/MC), cell for cell as the framebuffer draws it; `docs/ACCESSWEB.md` ("The look for a product outside QS/400") maps each console attribute and says where the two cannot look the same. With script, the page's `<script>` is `termlook::script::text(keypad)`; its element names the socket (`data-socket`), the picture it replaces (`data-image`), the scale and scheme, the keypad the toolbar's Keypad shows and hides (`data-keypad`), and switches on what only a 5250 session has (`data-5250`, `data-keymap`); Copy of a selection works on both (`ACCESSWEB.md`, "The toolbar on a console's screen"). The exchange on the socket is documented in `termlook::exchange` and in `ACCESSWEB.md`: `screen`, `delta`, `status`, `closed`, `message` out, keys by name and typed text in; `Input::console_keys` turns them into `qsipart::console::Key`s. Without script the page posts its keypad, `k=` one of `exchange::keys::KEYPAD`'s labels. The fixture's terminal page (`init/src/term.rs`) is the worked example: its menu sent as console frames, received into a grid, served as `screen.png` and checked against `init/golden/terminal.png`, the keypad's F3 decoded as the console's F3.
 
+## Security headers
+
+`qsweb`'s serving loop (`http::serve`, `serve_guarded`; `http/headers.rs`) adds these to every response it writes, the loop's own refusals (400, 413, 431, 505) included, so every product served by it has them without a line of its own:
+
+| Header | Value |
+|---|---|
+| `X-Frame-Options` | `DENY` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` |
+| `Cache-Control` | `no-store` |
+| `Strict-Transport-Security` | `max-age=31536000`, on a TLS connection only |
+
+A header the handler set itself is kept: a static asset's `Cache-Control: max-age=3600`, and Access for Web's stored files opened inline with `Content-Security-Policy: sandbox`. No product frames its own pages (help opens in a new window), so framing is refused everywhere. The pages load nothing from another origin and no `data:` images or fonts, so `default-src 'self'` covers images and fonts; `connect-src 'self'` is the 5250 page's WebSocket and `qsnav.js`'s fetches. The HTTP Server's own instances (`net/httpd`) serve users' content and do not add these.
+
+**No inline script.** A page carries script only as `<script src>` of a static file of the product (`qsnav.js`, the 5250 page's `script.js`): never a `<script>` with a body, an `on*=` attribute or a `javascript:` URL, since the policy blocks them. Behaviour goes in the static file, keyed by a `data-` attribute (the help window's Close window is `<a href="#" data-qsclose="1">`, handled by `qsnav.js`, which the help window then loads). `golden::inline_script` finds what the policy would block; each product's crawl test asserts it finds nothing on any page. Inline `style=` attributes are still allowed (`style-src 'unsafe-inline'`): they are in the approved golden pages and the file tree's indentation is computed; a new page should use a class in the stylesheet instead.
+
 ## What not to do
 
 - No modals, no pop-up layers, no inline editing, no spinners, no toasts. Confirmation is a page; feedback is a message row after a reload.

@@ -377,9 +377,9 @@ struct HelpT<'a> {
     footer: String,
     /// Close window's link.
     close: String,
-    /// Whether Close window carries its script (back, or close a
-    /// window of its own).
-    script: bool,
+    /// The navigation script, which also makes Close window go back or
+    /// close a window of its own (`data-qsclose`).
+    nav_script: Option<&'a str>,
 }
 
 /// The help window for `topic`, its body HTML. Close window goes back
@@ -397,7 +397,7 @@ pub fn help(product: &Product, topic: &str, body: &str) -> String {
         body,
         footer: footer(product),
         close: if script { "#".into() } else { product.url("/") },
-        script,
+        nav_script: script.then_some(product.brand.nav_path),
     }
     .render()
     .expect("help renders")
@@ -473,10 +473,10 @@ mod tests {
             plain.contains("<a href=\"/mc/\">Close window</a>"),
             "{plain}"
         );
-        assert!(!plain.contains("onclick"));
+        assert!(!plain.contains("data-qsclose") && !plain.contains("<script"));
         let scripted = help(&S, "Topic", "<p>x</p>");
-        assert!(scripted.contains(
-            "<a href=\"#\" onclick=\"if (history.length > 1) { history.back(); } else { window.close(); } return false;\">Close window</a>"
-        ));
+        assert!(scripted.contains("<a href=\"#\" data-qsclose=\"1\">Close window</a>"));
+        assert!(scripted.contains("<script type=\"text/javascript\" src=\"/s/nav.js\""));
+        assert!(!scripted.contains("onclick"));
     }
 }

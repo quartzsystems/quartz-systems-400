@@ -411,9 +411,122 @@ pub fn crawl(
     out
 }
 
+/// What the content policy would block in `html`: a `<script>` without
+/// `src` or with a body, an `on*=` attribute, a `javascript:` URL.
+pub fn inline_script(html: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut in_script = false;
+    for t in tokens(html) {
+        match t {
+            Tok::Open(name, attrs) => {
+                if name == "script" {
+                    in_script = true;
+                    if !attrs.contains_key("src") {
+                        out.push("<script> without src".into());
+                    }
+                }
+                for (k, v) in &attrs {
+                    if k.starts_with("on") {
+                        out.push(format!("<{name} {k}>"));
+                    }
+                    if v.trim_start()
+                        .to_ascii_lowercase()
+                        .starts_with("javascript:")
+                    {
+                        out.push(format!("<{name} {k}=\"{v}\">"));
+                    }
+                }
+            }
+            Tok::Close(name) if name == "script" => in_script = false,
+            Tok::Text(t) if in_script => out.push(format!("script body {t:?}")),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The head of the response the serving loop writes for `GET path`
+/// with `cookie` (`name=value`), `secure` a TLS connection.
+pub fn served_head(
+    handler: &dyn crate::http::Handler,
+    path: &str,
+    cookie: Option<&str>,
+    secure: bool,
+) -> String {
+    struct Pipe(std::io::Cursor<Vec<u8>>, Vec<u8>);
+    impl std::io::Read for Pipe {
+        fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
+            self.0.read(b)
+        }
+    }
+    impl std::io::Write for Pipe {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.1.extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let cookie = cookie
+        .map(|c| format!("Cookie: {c}\r\n"))
+        .unwrap_or_default();
+    let wire = format!("GET {path} HTTP/1.1\r\nHost: x\r\n{cookie}Connection: close\r\n\r\n");
+    let mut p = Pipe(std::io::Cursor::new(wire.into_bytes()), Vec::new());
+    let peer = crate::http::Peer {
+        addr: "10.0.10.55:50000".parse().expect("address"),
+        secure,
+    };
+    crate::http::serve(&mut p, &peer, handler);
+    let out = String::from_utf8_lossy(&p.1).into_owned();
+    out.split("\r\n\r\n").next().unwrap_or("").to_string()
+}
+
+/// What `head` lacks of the security headers (`docs/WEB_STYLE.md`):
+/// `csp` the policy expected, `None` the shipped one.
+pub fn header_problems(head: &str, secure: bool, csp: Option<&str>) -> Vec<String> {
+    use crate::http::headers::{CSP, HSTS};
+    let get = |name: &str| {
+        head.lines().find_map(|l| {
+            let (k, v) = l.split_once(':')?;
+            k.eq_ignore_ascii_case(name).then(|| v.trim().to_string())
+        })
+    };
+    let mut want = vec![
+        ("X-Frame-Options", Some("DENY")),
+        ("X-Content-Type-Options", Some("nosniff")),
+        ("Referrer-Policy", Some("no-referrer")),
+        ("Content-Security-Policy", Some(csp.unwrap_or(CSP))),
+        ("Cache-Control", None),
+    ];
+    want.push(("Strict-Transport-Security", secure.then_some(HSTS)));
+    let mut out = Vec::new();
+    for (name, value) in want {
+        match (get(name), value) {
+            (None, Some(_)) => out.push(format!("{name} missing")),
+            (None, None) if name == "Cache-Control" => out.push(format!("{name} missing")),
+            (Some(got), Some(v)) if got != v => out.push(format!("{name}: {got}, not {v}")),
+            (Some(_), None) if name != "Cache-Control" => {
+                out.push(format!("{name} sent over plain HTTP"));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_inline_script() {
+        let bad = inline_script(
+            "<script>x()</script><script src=\"/a.js\"></script><a href=\"javascript:x()\" onclick=\"y()\">a</a>",
+        );
+        assert_eq!(bad.len(), 4, "{bad:?}");
+        assert!(inline_script("<script src=\"/a.js\" defer></script><div style=\"x\">").is_empty());
+    }
 
     #[test]
     fn crawls_and_resolves() {

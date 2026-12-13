@@ -9,6 +9,13 @@
 // HTML, and any failure fall back to the browser's own navigation.
 (function () {
   "use strict";
+  // A help window's Close window: back, or close a window of its own.
+  window.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[data-qsclose]") : null;
+    if (!a) { return; }
+    e.preventDefault();
+    if (history.length > 1) { history.back(); } else { window.close(); }
+  });
   if (!window.fetch || !window.history || !history.pushState || !window.DOMParser) { return; }
   var me = document.currentScript;
   var mine = me ? new URL(me.src, location.href).pathname : "";

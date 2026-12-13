@@ -156,6 +156,9 @@ fn crawl() {
         if url == httpadmin::BRAND.css_path {
             continue;
         }
+        // No page carries script the content policy would block.
+        let inline = qsweb::golden::inline_script(&r.text());
+        assert!(inline.is_empty(), "{url}: {inline:?}");
         let page = url.split('?').next().unwrap_or("").to_string();
         for (method, href) in page_links(&r.text()) {
             let abs = if href.is_empty() {

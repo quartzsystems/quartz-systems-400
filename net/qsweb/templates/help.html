@@ -4,7 +4,8 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <title>Help: {{ topic }} - {{ name }}</title>
 <link rel="stylesheet" type="text/css" href="{{ css }}" />
-</head>
+{% if let Some(js) = nav_script %}<script type="text/javascript" src="{{ js }}" defer="defer"></script>
+{% endif %}</head>
 <body>
 
 <table width="100%" cellspacing="0" cellpadding="0"><tr><td class="hdr">
@@ -15,7 +16,7 @@
 <h1>{{ topic }}</h1>
 {{ body|safe }}
 <hr>
-<div class="small grey">{{ footer }} &middot; <a href="{{ close }}"{% if script %} onclick="if (history.length > 1) { history.back(); } else { window.close(); } return false;"{% endif %}>Close window</a></div>
+<div class="small grey">{{ footer }} &middot; <a href="{{ close }}"{% if nav_script.is_some() %} data-qsclose="1"{% endif %}>Close window</a></div>
 </div>
 
 </body>

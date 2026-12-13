@@ -1260,7 +1260,33 @@ finding. Each subsection is one part of the work.
 
 ### 12.3 Web console headers
 
-(Section 3: the headers every web page carries.)
+No page of the web consoles set a framing or content policy. `qsweb`'s serving loop now adds the header set to every response it writes (`net/qsweb/src/http/headers.rs`, called from `http/mod.rs`), so HTTP Server Administration, Navigator, Access for Web and any other product served by `qsweb::http::serve` (the build kit's fixture) inherit it; `docs/WEB_STYLE.md` "Security headers" is the reference.
+
+| Header | Value |
+|---|---|
+| `X-Frame-Options` | `DENY` (no product frames its own pages) |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` |
+| `Cache-Control` | `no-store` unless the response sets its own (static assets `max-age=3600`, downloads `private, no-cache`) |
+| `Strict-Transport-Security` | `max-age=31536000`, over TLS only |
+
+A response that sets its own `Content-Security-Policy` keeps it: Access for Web's stored files opened inline (`sandbox`). `img-src` and `font-src` need nothing beyond `default-src 'self'`: the pages load no other origin and no `data:` URLs.
+
+Inline code before and after, as served (templates, partials, pages and assets of `net/qsweb`, `net/httpadmin`, `net/navigator`, `net/accessweb`; `net/termlook`'s script is served as Access for Web's `/5250/script.js`, never inline):
+
+| Product, file | `<script>` with a body | `on*=` | `<style>` | `style=` attributes before | after |
+|---|---|---|---|---|---|
+| qsweb `templates/help.html` (every product's help window) | 0 | 1 (Close window) | 0 | 1 | 1 |
+| qsweb `templates/frame.html` | 0 (`<script src>` only) | 0 | 0 | 0 | 0 |
+| httpadmin `routes/create.rs` | 0 | 0 | 0 | 1 | 1 |
+| navigator `routes/config/sysval.rs`, `db/schemas.rs`, `perf/mod.rs` | 0 | 0 | 0 | 6 | 6 |
+| accessweb `routes/cmd/mod.rs`, `files/browse.rs`, `home.rs` | 0 | 0 | 0 | 5 | 5 |
+| accessweb `routes/s5250/session.rs` (5250 page and keypad; `<script src>` only) | 0 | 0 | 0 | 12 | 12 |
+
+The one `on*=` attribute, Close window's `onclick`, became `data-qsclose="1"` handled in `qsweb/assets/qsnav.js`, which the help window now loads when the product serves script; no inline script remains and the policy allows none. The 25 `style=` attributes (in 10 files) stay, allowed by `style-src 'self' 'unsafe-inline'`: they appear in the approved golden pages of all three products (moving them to classes would change every one of those goldens), and Access for Web's file tree indents by a computed `margin-left`. Script-set styles (`element.style`) are not affected by the policy.
+
+Tests: `qsweb` `http::headers` and `http::tests::security_headers_and_hsts_over_tls_only` (the loop, HSTS over TLS only, the loop's own refusals); `tests/headers.rs` in each of `httpadmin`, `navigator` and `accessweb` (a signed-on page, the sign-on page, a 404 page, the stylesheet and the script, plain and TLS; in Access for Web the sandboxed open keeps its policy); each product's `behavior.rs` crawl asserts `golden::inline_script` finds nothing on any reachable page. The golden comparisons are unchanged.
 
 ### 12.4 Constant-time comparisons
 
