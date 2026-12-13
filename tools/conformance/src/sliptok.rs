@@ -20,7 +20,7 @@ use tn5250_driver::Encoding;
 
 use crate::install::{NEW_PW, OLD_PW, OLD_USER};
 use crate::qemu::session::Session;
-use crate::steps::{CMD, Suite};
+use crate::steps::{CMD, SRC_IPL_COMPLETE, Suite};
 
 /// slic's line when the first IPL sealed an older release's tokens.
 const SEALED: &str = "qsstg: password tokens sealed for ";
@@ -162,6 +162,17 @@ fn servers_up(s: &mut Session) -> Result<(), String> {
 }
 
 impl Suite {
+    /// `pwrdwn restart` in normal mode (the upgrade left the keylock
+    /// manual, which stops at the IPL menu), to the prompt.
+    fn slip_restart(&self, s: &mut Session) -> Result<(), String> {
+        let _ = s.command("mode normal", CMD);
+        s.send("pwrdwn restart")?;
+        s.expect("SRC D1001090", Duration::from_secs(90))?;
+        s.expect(SRC_IPL_COMPLETE, self.boot_timeout * 3)?;
+        s.expect(crate::PROMPT, CMD)?;
+        Ok(())
+    }
+
     /// The older release's profile by substitute at `level`, which is
     /// set (with an IPL) when it is not the system's.
     fn tokens_at(&self, s: &mut Session, level: u8) -> Result<String, String> {
@@ -174,7 +185,7 @@ impl Suite {
                 return Err(format!("QPWDLVL {level}:\n{out}"));
             }
             drop(c);
-            self.reipl(s)?;
+            self.slip_restart(s)?;
             servers_up(s)?;
             c = HostSignon::connect(host)?;
             if c.level != level {
@@ -265,7 +276,7 @@ impl Suite {
         if out.contains("CPF") {
             return Err(format!("QPWDLVL 3:\n{out}"));
         }
-        self.reipl(s)?;
+        self.slip_restart(s)?;
         // Converted once: the later IPLs found nothing to seal.
         let times = s.log.matches(SEALED).count();
         if times != 1 {
