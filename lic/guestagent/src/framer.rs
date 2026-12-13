@@ -10,6 +10,10 @@
 /// The longest request kept; past it the partial request is dropped.
 pub const MAX_REQUEST: usize = 64 * 1024;
 
+/// The deepest nesting kept; deeper, the request is dropped before
+/// `serde_json` sees it. QEMU's requests nest a few levels.
+pub const MAX_DEPTH: u32 = 32;
+
 /// What came out of the stream.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Piece {
@@ -77,7 +81,15 @@ impl Framer {
             } else {
                 match b {
                     b'"' => self.in_string = true,
-                    b'{' | b'[' => self.depth += 1,
+                    b'{' | b'[' => {
+                        self.depth += 1;
+                        if self.depth > MAX_DEPTH {
+                            self.reset();
+                            self.junk = true;
+                            out.push(Piece::Junk);
+                            continue;
+                        }
+                    }
                     b'}' | b']' => {
                         self.depth -= 1;
                         if self.depth == 0 {
@@ -155,5 +167,21 @@ mod tests {
         big.resize(MAX_REQUEST + 10, b'x');
         assert_eq!(f.push(&big), [Piece::Junk]);
         assert_eq!(objects(f.push(b"\"}{\"ok\":1}")).len(), 1);
+    }
+
+    #[test]
+    fn too_deep_is_dropped() {
+        let mut f = Framer::new();
+        let mut deep = b"{\"a\":".to_vec();
+        deep.extend(std::iter::repeat_n(b'[', 10_000));
+        let p = f.push(&deep);
+        assert!(!p.is_empty() && p.iter().all(|x| *x == Piece::Junk));
+        assert!(objects(p).is_empty());
+        // Resynchronised by 0xFF, a request at the limit still frames.
+        let mut ok = b"\xff{\"a\":".to_vec();
+        ok.extend(std::iter::repeat_n(b'[', MAX_DEPTH as usize - 1));
+        ok.extend(std::iter::repeat_n(b']', MAX_DEPTH as usize - 1));
+        ok.push(b'}');
+        assert_eq!(objects(f.push(&ok)).len(), 1);
     }
 }

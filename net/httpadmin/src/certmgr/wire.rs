@@ -155,11 +155,21 @@ impl CertCall {
         serde_json::to_vec(self).unwrap_or_default()
     }
 
-    /// From the bytes sent.
+    /// From the bytes sent; `None` past [`MAX_CALL`] (any job can send
+    /// one, so the size is checked before parsing). Nesting is bounded by
+    /// `serde_json`'s recursion limit, which stays on.
     pub fn decode(b: &[u8]) -> Option<Self> {
+        if b.len() > MAX_CALL {
+            return None;
+        }
         serde_json::from_slice(b).ok()
     }
 }
+
+/// The largest call decoded: an upload at the web layer's body limit
+/// (8 MiB), each byte up to four characters as a JSON number, and room.
+pub const MAX_CALL: usize = 40 << 20;
+const _: () = assert!(MAX_CALL > 4 * qsweb::http::request::BODY_MAX + (1 << 20));
 
 /// One answer.
 #[derive(Clone, Serialize, Deserialize)]
@@ -458,5 +468,23 @@ impl<T: Transport> Certs for Remote<T> {
             Some(CertReply::Refused(f)) => Err(f),
             _ => Err(silent()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CertCall, MAX_CALL};
+
+    #[test]
+    fn oversized_and_deep_calls_are_refused() {
+        let ok = CertCall::Stores.encode();
+        assert!(CertCall::decode(&ok).is_some());
+        let mut big = br#"{"Entries":{"store":""#.to_vec();
+        big.resize(MAX_CALL + 1, b'x');
+        big.extend_from_slice(br#""}}"#);
+        assert!(CertCall::decode(&big).is_none());
+        let mut deep = br#"{"Entries":{"store":"a","x":"#.to_vec();
+        deep.extend(std::iter::repeat_n(b'[', 100_000));
+        assert!(CertCall::decode(&deep).is_none());
     }
 }
