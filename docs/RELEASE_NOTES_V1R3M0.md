@@ -41,6 +41,75 @@ tree (`cargo run -p kcbuild -- notes --update`).
   `QSYSINC` members of `QTOMEAPI`. The agent does not start until
   `STRTCPSVR SERVER(*SNMP)`.
 
+## Security
+
+V1R3M0 fixes the findings of the December 2026 security review
+(`SECURITY.md` §12 has each one in full).
+
+- **Passwords are no longer stored in a recoverable form.** Earlier
+  releases kept, beside each profile's password hash, values from which
+  the password itself could be recovered, for the RFC 4777 password
+  substitutes used by TN5250E, the host servers and QAP. V1R3M0 keeps
+  only the substitute tokens, sealed under the system's LIC key.
+  Profiles are converted at the first IPL after the upgrade (message
+  `CPI22B0` in `QHST` gives the count), and profiles restored from
+  older saves are converted as they are restored. The host servers'
+  change password now works from the sealed tokens alone. Save media,
+  `SAVSECDTA` output and backups written before V1R3M0 still hold the
+  recoverable values: protect them or destroy them. If such media has
+  left your control, have users change their passwords.
+- A remote command program call is checked before anything is
+  allocated: at most 35 parameters, and declared lengths within the
+  limit the primary enforces; a parameter list that cannot be read is
+  refused instead of calling the program without parameters. The
+  refusals carry IBM's return codes (`HOSTSVR.md`, "Program call
+  limits").
+- The web consoles (HTTP Administration, Navigator, Access for Web)
+  send `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
+  a `Content-Security-Policy` that allows no inline script, `Cache-Control:
+  no-store` and, over TLS, `Strict-Transport-Security` (`WEB_STYLE.md`).
+- Proofs and MACs from a peer are compared in constant time: password
+  substitutes, the SNMPv3 USM digest and community, PKCS#12 MACs, the
+  certificate store's key, NTLM (`SECURITY.md` §12.4).
+- Salts, seeds, tokens and keys come from the kernel's random source;
+  where it is unavailable the request fails (`CPF2225`) instead of
+  using the clock. This covers password salts, host-server and telnet
+  seeds, DDM seeds and keys, directory server salts, SSH and the IFS's
+  `/dev/random`.
+- Dependencies: `serde_json` 1.0.157, `webpki-root-certs` 1.0.10, the
+  Mozilla root extract of 2026-12-03 (five roots removed); JSON from a
+  client is bounded in size and depth.
+- FTP no longer starts with TCP/IP on a new install: the server ships
+  `AUTOSTART(*NO)`, a deliberate departure from IBM i, because FTP sends
+  passwords in the clear. A system installed before V1R3M0 keeps the
+  autostart setting it had. `STRTCPSVR SERVER(*FTP)` starts the server;
+  `CHGFTPA AUTOSTART(*YES)` restores IBM's behaviour.
+- The install response file has two new answers. `telnet-alwssl =
+  *ONLY` sets the telnet server's `ALWSSL(*ONLY)` at installation (TLS on
+  port 992 only; assign a certificate to `QS400_TELNET_SERVER` before
+  signing on over the network). `security-audit = Y` turns security
+  auditing on as `CHGSECAUD QAUDCTL(*AUDLVL) QAUDLVL(*AUTFAIL *SECURITY)`
+  does, creating `QSYS/QAUDJRN` and its first receiver. Without them
+  nothing changes (`INSTALL.md`).
+- `QSSECCHK` checks network exposure: Telnet and FTP autostarted without
+  `ALWSSL(*ONLY)`, NetServer message signing not required, SSH password
+  authentication, an update service URL that is not `https://`, a mail
+  router with credentials or without TLS, and code signed with the
+  development key. A fresh install from release media reports 33
+  checks, 20 passed and 13 warnings (`SECURITY.md` §10, §12.8).
+- An HTTP Server instance protected with Basic authentication no
+  longer accepts a user whose password has expired; the request is
+  refused as with a wrong password.
+- Release media and PTFs are refused by the build without the release
+  signing keys unless `--dev-signed` is given; development-signed media
+  says so at IPL, in its firmware boot entries and in DST
+  (`releasing.md`, `INSTALL.md`).
+- New QEMU step 220 signs on with the shipped QSECOFR password over
+  every network path (TN5250, FTP, the host servers, DDM, the HTTP
+  administration, Navigator and Access for Web, NetServer, the
+  directory server, QAP and SSH) and checks that each one refuses it or
+  requires a new password.
+
 ## What is new in V1R3M0
 
 **SNMP** (`SNMP.md`, `SNMP_GUIDE.md`). A monitoring system polls QS/400
@@ -551,8 +620,13 @@ the security administrator's authority, so the create path of row
 permissions and column masks, `SQ20528` and the code IBM gives for a
 function not `SECURED` in a rule are QS/400's reading (`SQL.md` §9a).
 
-Also: the slip install from V1R2M0 media under QEMU (install step 10
-with `QS400_RELEASE=V1R3M0`); whether `sql-info` may stay re-locked
+The security review's items (`SECURITY.md` §12): the judgement on
+each `smb-server` release since 0.10.0 and whether to take 0.12.2's
+`unlink_open` (`net/smb-server/QS400-PATCHES.md`); the procedure
+pointer a program can forge (§12.9, `runtime/mi/src/act.rs`), for a
+later release.
+
+Also: whether `sql-info` may stay re-locked
 without a version bump (its additions are new tags an older system never
 reads).
 
