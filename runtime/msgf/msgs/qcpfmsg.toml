@@ -7061,6 +7061,13 @@ help = "Correct what the message names and try the request again."
 vars = ["*CHAR *VARY 2"]
 
 [[msg]]
+id = "CPF2225"
+sev = 40
+text = "No random numbers are available; the request was not done."
+help = "The system could not get random numbers from the kernel for a salt, seed or token, so nothing was changed. Try the request again; if it keeps failing, report the problem."
+vars = []
+
+[[msg]]
 id = "CPF2227"
 sev = 40
 text = "You cannot grant authorities you do not have: &1."
