@@ -59,6 +59,39 @@ pub fn install(system: &mut System) -> Result<sec::profile::shipped::Installed, 
     Ok(d)
 }
 
+/// The profiles an older release left with forms 2 and 3 (passwords
+/// that could be read back) given sealed tokens instead, once the
+/// sealer is installed; `CPI22B0` to the history log with the count.
+/// Idempotent: a converted profile has neither form. The count.
+pub fn convert_passwords(system: &mut System) -> usize {
+    let n = sec::guard::as_system(|| {
+        let s = system.storage.as_mut()?;
+        let qsys = s.qsys?;
+        let mut txn = s.store.begin().ok()?;
+        match sec::profile::objects::convert_all(&mut txn, qsys) {
+            Ok(n) => txn.commit().ok().map(|()| n),
+            Err(e) => {
+                txn.abort();
+                eprintln!("qsstg: password tokens: {e}");
+                None
+            }
+        }
+    })
+    .unwrap_or(0);
+    if n > 0 {
+        eprintln!("qsstg: password tokens sealed for {n} user profile(s)");
+        let data = u32::try_from(n).unwrap_or(u32::MAX).to_be_bytes();
+        super::hist::system_message(
+            system,
+            "CPI22B0",
+            &data,
+            "04",
+            ("SCPF".into(), "QSYS".into(), 0),
+        );
+    }
+    n
+}
+
 /// Put the guard on ASP 1. The temporary ASP has none: `QTEMP` is one
 /// job's.
 pub fn guard(system: &mut System) {
@@ -961,6 +994,11 @@ fn handle_check(
             "CPF22E2",
             format!("The password is not correct for user profile {user}."),
         ));
+    }
+    // The password proved: seal again what does not open here.
+    if sec::password::heal(&mut p, password, values.policy.pwdlvl) {
+        sec::profile::objects::write(&mut txn, id, &p)?;
+        txn.commit()?;
     }
     if values.policy.expired(&p, crate::ipl::system::now_unix()) {
         return Err(sec::SecError::msg(

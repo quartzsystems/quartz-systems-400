@@ -236,6 +236,8 @@ fn open(system: &mut System, start: &Start) -> Result<String, String> {
         Ok(_) => text,
         Err(e) => format!("{text}; user profiles: {e}"),
     };
+    // An older release's readable passwords become sealed tokens.
+    security::convert_passwords(system);
     security::guard(system);
     let text = format!("{text}; {}", ifs_line(system));
     let text =

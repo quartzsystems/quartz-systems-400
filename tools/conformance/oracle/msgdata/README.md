@@ -60,3 +60,7 @@ themselves carry IBM's second-level help and stay out of the tree.
   `CPC6770`, `CPC6772`, `CPC6773` and `CPC6774` are unused, as are
   `CPI9BB0` to `CPI9BBF` and `OPT1203`; V7R1M0 has no completion for
   `INZOPT`, `CHKOPT` or `DUPOPT`.
+- `dspmsgd8.s` (2026-12-12, security hardening): `CPI22A0` to `CPI22A5`
+  and most of `CPI2201` to `CPI229F` are used; `CPI22A6` to `CPI22FF` are
+  unused, so QS/400 sends `CPI22B0` for the profiles converted to sealed
+  tokens.

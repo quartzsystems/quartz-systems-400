@@ -334,6 +334,14 @@ impl Hooks for SvcHooks {
         })
     }
 
+    fn profile_current(&self, txn: &mut Txn<'_>, id: ObjectId) -> store::Result<()> {
+        sec::profile::objects::convert(txn, id)
+            .map(|_| ())
+            .map_err(|e| store::StoreError::BadValue {
+                what: e.to_string(),
+            })
+    }
+
     fn secure(&self, txn: &mut Txn<'_>, autl: &str, id: ObjectId) -> store::Result<()> {
         // A list that is gone leaves the object unsecured.
         let _ = sec::auth::autl::secure(txn, self.qsys, autl, id);

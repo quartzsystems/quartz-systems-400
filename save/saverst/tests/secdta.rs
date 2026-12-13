@@ -22,6 +22,18 @@ use store::{FormatParams, Store, StoreConfig};
 
 const NOW: u64 = 1_767_225_600;
 
+/// Counts the profiles the security layer is asked to bring current.
+#[derive(Default)]
+struct Profiles(std::cell::Cell<u32>);
+
+impl saverst::Hooks for Profiles {
+    fn profile_current(&self, _txn: &mut store::txn::Txn<'_>, id: ObjectId) -> store::Result<()> {
+        assert_eq!(id.type_code, types::USRPRF);
+        self.0.set(self.0.get() + 1);
+        Ok(())
+    }
+}
+
 fn params(lib: ObjectId, n: &str, type_code: u16) -> CreateParams {
     CreateParams {
         library: lib,
@@ -104,8 +116,10 @@ fn authorities_follow_the_profile() {
     t.commit().unwrap();
 
     let mut w = Writer::new(Vec::new(), &header(SaveKind::Security)).unwrap();
-    let rep = save_security(&mut a, &AllowAll, qa, NOW, &mut w).unwrap();
+    let seen = Profiles::default();
+    let rep = save_security(&mut a, &seen, qa, NOW, &mut w).unwrap();
     assert_eq!(rep.saved(), 1);
+    assert_eq!(seen.0.get(), 1, "brought current before it is saved");
     let (_, sec) = w.finish(0).unwrap();
     let mut w = Writer::new(Vec::new(), &header(SaveKind::Library)).unwrap();
     save_library(
@@ -137,13 +151,14 @@ fn authorities_follow_the_profile() {
     let pr = restore_profiles(
         &mut b,
         JobHandle(1),
-        &AllowAll,
+        &seen,
         qb,
         &mut r,
         &ProfileOptions::default(),
     )
     .unwrap();
     assert_eq!(pr.profiles(), 1);
+    assert_eq!(seen.0.get(), 2, "and again once restored");
     // Nothing granted until RSTAUT.
     let mut t = b.begin().unwrap();
     let qstest = ops::find_library(&mut t, qb, Name::parse("QSTEST").unwrap())

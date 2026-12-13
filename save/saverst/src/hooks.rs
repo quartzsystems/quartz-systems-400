@@ -82,6 +82,14 @@ pub trait Hooks {
     /// The object was saved.
     fn saved(&self, _txn: &mut Txn<'_>, _h: &ObjectHeader) {}
 
+    /// Profile `id` brought to the current payload before it is saved
+    /// and after it is restored: an older release's forms 2 and 3
+    /// (passwords that read back) never reach media or storage. The
+    /// security layer's; nothing without one.
+    fn profile_current(&self, _txn: &mut Txn<'_>, _id: ObjectId) -> store::Result<()> {
+        Ok(())
+    }
+
     /// Convert restored program object `id` (`QFRCCVNRST`, `FRCOBJCVN`):
     /// its native code translated again from the creation data it
     /// keeps, every module when `all`, else those an older code

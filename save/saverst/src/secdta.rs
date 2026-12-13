@@ -145,6 +145,9 @@ pub fn save_security<W: Write>(
             report.objects.push(result);
             continue;
         }
+        if id.type_code == types::USRPRF {
+            hooks.profile_current(&mut txn, id)?;
+        }
         let mut e = image::export(&mut txn, id, true)?;
         let auths = if id.type_code == types::USRPRF {
             let mut b = Vec::new();
@@ -393,6 +396,7 @@ fn one_profile(
             .unlock(job, id, store::obj::LockState::Exclusive);
     }
     if d.type_code == types::USRPRF {
+        hooks.profile_current(txn, id)?;
         let mut p = load_pending(txn, qsys)?;
         p.insert(d.object_name(), decode_table(&rows));
         store_pending(txn, qsys, &p)?;

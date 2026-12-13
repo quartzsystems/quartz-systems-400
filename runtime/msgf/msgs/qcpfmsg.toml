@@ -10795,6 +10795,16 @@ text = "The locks on &1 were released."
 help = "The file system locks held on &1 are released. The messages before this one in the job log say which."
 vars = ["*CHAR *VARY 4"]
 
+# QS/400's own: CPI22B0 is unused on the primary (V7R1M0,
+# tools/conformance/oracle/msgdata/dspmsgd8.s); docs/SECURITY.md 12.1.
+
+[[msg]]
+id = "CPI22B0"
+sev = 0
+text = "&1 user profiles now keep sealed sign-on tokens."
+help = "These profiles were made by an earlier release, which kept their passwords in a form that could be read back. At this IPL each was given sealed sign-on tokens and the old form was removed. Save media and backups written by the earlier release still hold the old form: keep them protected or destroy them, and change the passwords if such media left your control."
+vars = ["*BIN 4"]
+
 # QS/400's own NFS messages (docs/NFS.md sections 4 and 10).
 
 [[msg]]
