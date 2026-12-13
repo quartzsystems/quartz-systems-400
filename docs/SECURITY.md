@@ -1601,19 +1601,21 @@ since nothing points at QS/400's code.
 
 The shipped `QSECOFR` password (`QSECOFR`, expired) on every network
 path is QEMU step 220 (`tools/conformance/src/dftpwd.rs`); the new
-`QSSECCHK` findings are §10. The defaults below match IBM i and stay as
-they are until Cody decides; each is a `QSSECCHK` warning on a fresh
-install except the update mirror, which ships `https://`.
+`QSSECCHK` findings are §10. The defaults below are IBM i's; Cody
+decided each on 2026-12-12. FTP's autostart changed; the others stay
+IBM's, two of them with an install response file answer
+(`docs/INSTALL.md`). Each kept default is a `QSSECCHK` warning on a
+fresh install except the update mirror, which ships `https://`.
 
-| Default | IBM i | QS/400 today | Safer | Recommendation |
+| Default | IBM i | QS/400 | Safer | Decision |
 |---|---|---|---|---|
-| `*TELNET` autostart | `AUTOSTART(*YES)`, `ALWSSL(*YES)` | the same (`tcpcfg` `STANDARD`, `TelnetAttrs::default`) | `ALWSSL(*ONLY)` with a certificate, or `AUTOSTART(*NO)` | `NEEDS-CODY`: keep IBM's; have the install's response file offer `ALWSSL(*ONLY)` |
-| `*FTP` autostart | `AUTOSTART(*YES)`, `ALWSSL(*YES)` | the same (`tcpcfg` `STANDARD`, `FtpAttrs::default`) | `AUTOSTART(*NO)`, or `ALWSSL(*ONLY)` | `NEEDS-CODY`: ship FTP `AUTOSTART(*NO)`; few new systems need plain FTP at IPL |
-| SSH password authentication | OpenSSH's `PasswordAuthentication yes` (the shipped `sshd_config` leaves it commented) | the same in the `sshd_config` written at first start; `*SSHD` itself cannot start in this release | `PasswordAuthentication no`, keys only | `NEEDS-CODY`: keep `yes` (IBM's) and let `QSSECCHK` warn; decide again when `*SSHD` ships |
-| SMB signing required | not required (message authentication offered) | not required (`netsvrcfg` `message_auth` 0; SMB2 always offers signing) | required (2), or encryption required | `NEEDS-CODY`: keep IBM's; every SMB2/3 client signs when asked, so requiring it costs little and could be the default at a minor release |
-| `QAUDCTL` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | `*AUDLVL` with `QAUDLVL(*AUTFAIL *SECURITY)` and `QSYS/QAUDJRN` | `NEEDS-CODY`: keep IBM's; offer auditing in the install's response file |
-| `QINACTITV` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | 60 minutes with `QINACTMSGQ(*DSCJOB)` | `NEEDS-CODY`: keep IBM's; it changes every interactive job |
-| `http://` update mirrors | none: IBM's fix service is reached over HTTPS only | `QSCHGUPDA URL()` takes `http://` (`ptf/update` `Url`); shipped `https://ptfs.quartzsystems.net/qs400` | refuse `http://` except for a loopback or private mirror | `NEEDS-CODY`: keep accepting it (catalog and PTFs are signed) and let `QSSECCHK` warn |
+| `*TELNET` autostart | `AUTOSTART(*YES)`, `ALWSSL(*YES)` | the same (`tcpcfg` `STANDARD`, `TelnetAttrs::default`) | `ALWSSL(*ONLY)` with a certificate, or `AUTOSTART(*NO)` | Decided 2026-12-12 (Cody): IBM's kept; the response file's `telnet-alwssl = *ONLY` sets `ALWSSL(*ONLY)` at install |
+| `*FTP` autostart | `AUTOSTART(*YES)`, `ALWSSL(*YES)` | `AUTOSTART(*NO)` since V1R3M0, `ALWSSL(*YES)` (`tcpcfg` `STANDARD`, `FtpAttrs::default`) | `AUTOSTART(*NO)`, or `ALWSSL(*ONLY)` | Decided 2026-12-12 (Cody): changed; FTP ships `AUTOSTART(*NO)`, a deliberate departure from IBM i. An installed system keeps the `*FTP` record its `QATOCSTART` holds, so an upgrade changes nothing; `STRTCPSVR SERVER(*FTP)` starts it, `CHGFTPA AUTOSTART(*YES)` brings back IBM's behaviour. The `QSSECCHK` finding stays for a system that turns it on |
+| SSH password authentication | OpenSSH's `PasswordAuthentication yes` (the shipped `sshd_config` leaves it commented) | the same in the `sshd_config` written at first start; `*SSHD` itself cannot start in this release | `PasswordAuthentication no`, keys only | Decided 2026-12-12 (Cody): `yes` kept (IBM's), `QSSECCHK` warns; revisited when `*SSHD` ships |
+| SMB signing required | not required (message authentication offered) | not required (`netsvrcfg` `message_auth` 0; SMB2 always offers signing) | required (2), or encryption required | Decided 2026-12-12 (Cody): IBM's kept; every SMB2/3 client signs when asked, so requiring it may become the default at a later minor release |
+| `QAUDCTL` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | `*AUDLVL` with `QAUDLVL(*AUTFAIL *SECURITY)` and `QSYS/QAUDJRN` | Decided 2026-12-12 (Cody): IBM's kept; the response file's `security-audit = Y` turns auditing on at install as `CHGSECAUD QAUDCTL(*AUDLVL) QAUDLVL(*AUTFAIL *SECURITY)` would |
+| `QINACTITV` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | 60 minutes with `QINACTMSGQ(*DSCJOB)` | Decided 2026-12-12 (Cody): IBM's kept; it changes every interactive job |
+| `http://` update mirrors | none: IBM's fix service is reached over HTTPS only | `QSCHGUPDA URL()` takes `http://` (`ptf/update` `Url`); shipped `https://ptfs.quartzsystems.net/qs400` | refuse `http://` except for a loopback or private mirror | Decided 2026-12-12 (Cody): kept as today, `http://` accepted (catalog and PTFs are signed); `QSSECCHK` warns |
 
 ### 12.9 Review coverage
 
