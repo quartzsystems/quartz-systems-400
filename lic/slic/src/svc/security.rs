@@ -556,7 +556,7 @@ fn net_facts(system: &mut System) -> NetFacts {
         ssh,
         update_url,
         smtp,
-        dev_signed: dev_signed(system),
+        dev_signed: Some(release::development_signed()),
     }
 }
 
@@ -566,12 +566,6 @@ const SSHD_CONFIG: &str = "/QOpenSys/QIBM/UserData/SC1/OpenSSH/etc/sshd_config";
 /// The implicit-TLS submission port (RFC 8314), where the mail client
 /// takes TLS from the first byte and checks the certificate.
 const MAIL_TLS_PORT: u16 = 465;
-
-/// Whether this system was installed from development-signed media.
-// BLOCKED(sechard): waits for 7.7's dev-signed flag
-fn dev_signed(_system: &mut System) -> Option<bool> {
-    None
-}
 
 /// What `QSSECCHK` needs from outside `sec`: the registered exit
 /// programs, the TLS policy the system values make, the commands

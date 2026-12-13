@@ -1155,9 +1155,9 @@ router (`CHGSMTPA`).
 `QAUDCTL(*NONE)` and `QINACTITV(*NONE)` are the `AUDIT` and `SYSVAL`
 warnings above. `QSYS2.HTTP_*` accepts any certificate only when the
 statement itself asks (`sslTolerate` in its options); no system setting
-makes it so, so there is nothing for `QSSECCHK` to find. Until the
-development-signed flag of §12.7 is on the system, `SYSTEM` gives no
-line. The first-level text of each finding is its `Detail`; this table
+makes it so, so there is nothing for `QSSECCHK` to find. `SYSTEM` reads
+`release::development_signed()`, fixed when the code was built
+(`QS400_SIGNING`, §12.7). The first-level text of each finding is its `Detail`; this table
 and §12.8 are its second level (why, and what to change).
 
 An unset administrator password is a warning, not a failure: with none
@@ -1182,8 +1182,10 @@ directory server instance `QUSRDIR`, and the shipped SNMP community
 `public`). The network checks of December 2026 add six: four warnings
 (`*TELNET` and `*FTP` autostart without TLS required, NetServer signing
 not required, SSH passwords) and two passes (the update service over
-`https://`, no mail router), so 33 checks, 19 passed and 14 warnings;
-QEMU step 107 asserts no failure.
+`https://`, no mail router), and a development build a fifth warning
+(`SYSTEM Code signing`): 33 checks, 19 passed and 14 warnings from
+release media, 34 and 15 from a development build; QEMU step 107
+asserts no failure.
 Its warnings are IBM's shipped values,
 kept so that applications and operators find what they expect; each is
 one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
@@ -1595,7 +1597,21 @@ since nothing points at QS/400's code.
 
 ### 12.8 Shipped defaults and exposure checks
 
-(Section 8: the default password on every path, the `QSSECCHK` findings.)
+The shipped `QSECOFR` password (`QSECOFR`, expired) on every network
+path is QEMU step 220 (`tools/conformance/src/dftpwd.rs`); the new
+`QSSECCHK` findings are §10. The defaults below match IBM i and stay as
+they are until Cody decides; each is a `QSSECCHK` warning on a fresh
+install except the update mirror, which ships `https://`.
+
+| Default | IBM i | QS/400 today | Safer | Recommendation |
+|---|---|---|---|---|
+| `*TELNET` autostart | `AUTOSTART(*YES)`, `ALWSSL(*YES)` | the same (`tcpcfg` `STANDARD`, `TelnetAttrs::default`) | `ALWSSL(*ONLY)` with a certificate, or `AUTOSTART(*NO)` | `NEEDS-CODY`: keep IBM's; have the install's response file offer `ALWSSL(*ONLY)` |
+| `*FTP` autostart | `AUTOSTART(*YES)`, `ALWSSL(*YES)` | the same (`tcpcfg` `STANDARD`, `FtpAttrs::default`) | `AUTOSTART(*NO)`, or `ALWSSL(*ONLY)` | `NEEDS-CODY`: ship FTP `AUTOSTART(*NO)`; few new systems need plain FTP at IPL |
+| SSH password authentication | OpenSSH's `PasswordAuthentication yes` (the shipped `sshd_config` leaves it commented) | the same in the `sshd_config` written at first start; `*SSHD` itself cannot start in this release | `PasswordAuthentication no`, keys only | `NEEDS-CODY`: keep `yes` (IBM's) and let `QSSECCHK` warn; decide again when `*SSHD` ships |
+| SMB signing required | not required (message authentication offered) | not required (`netsvrcfg` `message_auth` 0; SMB2 always offers signing) | required (2), or encryption required | `NEEDS-CODY`: keep IBM's; every SMB2/3 client signs when asked, so requiring it costs little and could be the default at a minor release |
+| `QAUDCTL` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | `*AUDLVL` with `QAUDLVL(*AUTFAIL *SECURITY)` and `QSYS/QAUDJRN` | `NEEDS-CODY`: keep IBM's; offer auditing in the install's response file |
+| `QINACTITV` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | 60 minutes with `QINACTMSGQ(*DSCJOB)` | `NEEDS-CODY`: keep IBM's; it changes every interactive job |
+| `http://` update mirrors | none: IBM's fix service is reached over HTTPS only | `QSCHGUPDA URL()` takes `http://` (`ptf/update` `Url`); shipped `https://ptfs.quartzsystems.net/qs400` | refuse `http://` except for a loopback or private mirror | `NEEDS-CODY`: keep accepting it (catalog and PTFs are signed) and let `QSSECCHK` warn |
 
 ### 12.9 Review coverage
 
