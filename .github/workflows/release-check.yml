@@ -22,7 +22,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/qs400-host
       # A fixed, public test key: without one each build makes a random
       # development key, whose public half is in the image (the trust
@@ -38,8 +40,8 @@ jobs:
         run: |
           out=$(ls -d target/release/V*)
           cat "$out/SHA256SUMS"
-          cp "$out/SHA256SUMS" "SHA256SUMS-${{ github.run_id }}"
-      - uses: actions/upload-artifact@v4
+          cp "$out/SHA256SUMS" "SHA256SUMS-$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sha256sums-${{ github.run_id }}
           path: SHA256SUMS-${{ github.run_id }}

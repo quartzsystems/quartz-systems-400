@@ -33,7 +33,9 @@ jobs:
       ptfs: ${{ steps.l.outputs.ptfs }}
       matrix: ${{ steps.l.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: l
         run: |
           rows=$(grep -E '^QS[0-9]{5} ' ptf/rebuild.txt)
@@ -51,10 +53,12 @@ jobs:
       matrix:
         p: ${{ fromJSON(needs.list.outputs.matrix) }}
     env:
+      PTF: ${{ matrix.p.ptf }}
       QS400_TARGET_DIR: ${{ github.workspace }}/target
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ matrix.p.ref }}
       - uses: ./.github/actions/qs400-host
       - name: Release keys from the release environment
@@ -80,14 +84,14 @@ jobs:
           QS400_SB_KEY="$KEYDIR/qs400-db.key" \
           QS400_SB_CERT="$KEYDIR/qs400-db.cer" \
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" \
-            cargo run -q -p build -- ptf "ptf/fixes/${{ matrix.p.ptf }}.toml"
+            cargo run -q -p build -- ptf "ptf/fixes/$PTF.toml"
       - name: Remove the keys
         if: always()
         run: '[ -z "${KEYDIR:-}" ] || rm -rf "$KEYDIR"'
       - run: |
           mkdir -p built
-          cp "$QS400_TARGET_DIR/images/ptf/${{ matrix.p.ptf }}.savf" built/
-      - uses: actions/upload-artifact@v4
+          cp "$QS400_TARGET_DIR/images/ptf/$PTF.savf" built/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: built-${{ matrix.p.ptf }}
           path: built/
@@ -99,8 +103,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: built-*
           path: dist
@@ -113,7 +119,7 @@ jobs:
       - run: |
           cargo run -q -p build -- ptf-repad dist
           cargo run -q -p fmtcheck -- savf dist/*.savf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rebuilt
           path: dist/
@@ -128,11 +134,14 @@ jobs:
       matrix:
         ptf: ${{ fromJSON(needs.list.outputs.ptfs) }}
     env:
+      PTF: ${{ matrix.ptf }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/qs400-host
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: rebuilt
           path: dist
@@ -141,10 +150,10 @@ jobs:
       - name: The gate
         run: |
           cargo run -q --release -p conformance -- --media iso \
-            --iso media/QS400-*.iso --ptf-gate "dist/${{ matrix.ptf }}.savf"
+            --iso media/QS400-*.iso --ptf-gate "dist/$PTF.savf"
       - name: Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: gate-logs-${{ matrix.ptf }}
           path: target/conformance/
@@ -156,10 +165,13 @@ jobs:
     runs-on: ubuntu-24.04
     environment: release
     env:
+      PTFS: ${{ needs.list.outputs.ptfs }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: rebuilt
           path: dist
@@ -170,7 +182,7 @@ jobs:
           mv prev/*.savf pub/ptf/ 2>/dev/null || true
           mv prev/C*.toml pub/group/ 2>/dev/null || true
           [ ! -f prev/catalog.toml ] || mv prev/catalog.toml pub/
-          for p in $(echo '${{ needs.list.outputs.ptfs }}' | jq -r '.[]'); do cp "dist/$p.savf" pub/ptf/; done
+          for p in $(jq -r '.[]' <<<"$PTFS"); do cp "dist/$p.savf" pub/ptf/; done
       - uses: ./.github/actions/qs400-host
       - name: Release key from the release environment
         env:
@@ -192,7 +204,7 @@ jobs:
       - run: |
           mkdir -p catalog
           cp pub/catalog.toml pub/ptf/*.savf pub/group/*.toml catalog/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: catalog
           path: catalog/
@@ -204,20 +216,23 @@ jobs:
     permissions:
       contents: write
     env:
+      PTFS: ${{ needs.list.outputs.ptfs }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: rebuilt
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: catalog
           path: catalog
       - name: Each PTF's release, under its own ID
         run: |
-          for p in $(echo '${{ needs.list.outputs.ptfs }}' | jq -r '.[]'); do
+          for p in $(jq -r '.[]' <<<"$PTFS"); do
             gh release upload "ptf-$p" "dist/$p.savf" "dist/$p.savf.sha256" "dist/$p.txt" --clobber
             gh release edit "ptf-$p" --notes-file "dist/$p.txt"
           done

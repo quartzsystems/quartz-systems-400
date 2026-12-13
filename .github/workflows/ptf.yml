@@ -35,8 +35,9 @@ jobs:
       ptf: ${{ steps.m.outputs.ptf }}
       release: ${{ steps.m.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - id: m
         run: |
@@ -67,7 +68,9 @@ jobs:
       PTF: ${{ needs.manifest.outputs.ptf }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/qs400-host
       # As release.yml: the keys only for the signing steps, removed
       # whatever happens; without all three the job stops.
@@ -127,7 +130,7 @@ jobs:
           cp "$QS400_TARGET_DIR/images/ptf/$PTF.savf" "$QS400_TARGET_DIR/images/ptf/$PTF.txt" dist/ptf/
           ( cd dist/ptf && sha256sum "$PTF.savf" > "$PTF.savf.sha256" )
           cp pub/catalog.toml pub/ptf/*.savf pub/group/*.toml dist/catalog/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ptf
           path: dist/
@@ -145,9 +148,11 @@ jobs:
       PTF: ${{ needs.manifest.outputs.ptf }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/qs400-host
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ptf
           path: dist
@@ -167,7 +172,7 @@ jobs:
             --iso media/QS400-*.iso --ptf-gate "dist/ptf/$PTF.savf"
       - name: Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: gate-logs
           path: target/conformance/
@@ -184,8 +189,10 @@ jobs:
       RELEASE: ${{ needs.manifest.outputs.release }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ptf
           path: dist

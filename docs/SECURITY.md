@@ -1434,7 +1434,48 @@ request reviewed like any other, nothing merges on its own. The vendored
 
 ### 12.7 Build, release and the vendored SMB crate
 
-(Section 7: CI, development signing, the upstream watch.)
+**Actions by commit.** Every `uses:` in `.github/workflows/` and
+`.github/actions/qs400-host` names a full commit SHA, the version in a
+trailing comment; Dependabot proposes the next. Resolved on 2026-12-12
+from the tags then in use (`gh api repos/OWNER/REPO/git/ref/tags/TAG`,
+annotated tags dereferenced):
+
+| Action | Tag | Commit |
+|---|---|---|
+| `actions/checkout` | v4.4.0 | `11d5960a326750d5838078e36cf38b85af677262` |
+| `actions/cache` (and `/restore`, `/save`) | v4.3.0 | `0057852bfaa89a56745cba8c7296529d2fc39830` |
+| `actions/upload-artifact` | v4.6.2 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
+| `actions/download-artifact` | v4.3.0 | `d3f86a106a0bac45b974a628896c90dbdf5c8093` |
+| `actions/setup-java` | v4.9.1 | `cf277c60eb25467037889841efdb72551f06f6c3` |
+| `taiki-e/install-action` | v2.91.1 | `062d82859d20a0f57c83c675991076a8024f2d02` |
+
+**No download piped to a shell.** The build host no longer runs
+apt.llvm.org's `llvm.sh` (it ran as root, in the job that holds the
+release keys too). It fetches the repository's signing key, refuses it
+unless it is one key with fingerprint
+`6084 F3CF 814B 57C1 CF12 EFD5 15CF 4D18 AF4F 7421` (the one apt.llvm.org
+publishes), installs it as the `signed-by` key of an explicit
+`llvm-toolchain-<codename>-21` source, and installs the packages
+`llvm.sh 21` did. `jt400-20.0.7.jar` must have SHA-256
+`29c8e345aba17f94ad4b7f05e90f18f91ebef7c3fc752863840647dec9c8566d`
+(hashed on download here; Maven Central publishes a SHA-1 only,
+`2128ba5f0e55ea493615d73af5ee872d921d2de8`, which agrees). cargo-deny is
+pinned to 0.22.3, built (`ci.yml`) or prebuilt (`qs400-host`).
+
+**Inputs as data.** No `run:` expands an expression. `qemu.yml`'s
+`suite` and `only` reach the shell as `SUITE` and `ONLY` (an unknown
+suite, or `only` with anything but step prefixes and commas, stops the
+job); the matrix values, job outputs and PTF lists of `ci.yml`,
+`release.yml`, `release-check.yml`, `ptf-rebuild.yml` and
+`ptf-republish.yml` go through `env:` the same way.
+
+**No stored token.** Every `actions/checkout` sets
+`persist-credentials: false`: no job pushes with git. The jobs that
+publish (`release.yml` and `ptf.yml`'s `publish`, `ptf-rebuild.yml` and
+`ptf-republish.yml`) do it with `gh` and `GH_TOKEN` in the step's or
+job's environment, with `contents: write` only where they publish.
+
+(7.7 and 7.8 follow.)
 
 ### 12.8 Shipped defaults and exposure checks
 

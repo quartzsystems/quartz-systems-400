@@ -49,7 +49,9 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Toolchain (rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
       - run: cargo fmt --all -- --check
@@ -59,12 +61,14 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Host packages (clang links the host tools)
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - name: Toolchain (rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -80,13 +84,16 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Host packages
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - name: Toolchain (rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
+      # Pinned; the same version as the qs400-host action's prebuilt one.
       - name: cargo-deny
-        run: cargo install cargo-deny --locked
+        run: cargo install cargo-deny --version 0.22.3 --locked
       - name: VERSION, the release and CHANGELOG.md agree
         run: ci/version.sh check
       - run: cargo run -q -p build -- deny
@@ -112,23 +119,31 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Host packages (clang links the host's build scripts)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - name: Toolchain (rust-toolchain.toml)
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           rustup show active-toolchain || rustup toolchain install
-          rustup target add ${{ matrix.target }}
+          rustup target add "$TARGET"
       - name: Build each front end alone
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           for c in rpgfront cl dds sql cmd; do
-            cargo build --locked -p "$c" --no-default-features --features front --target ${{ matrix.target }}
+            cargo build --locked -p "$c" --no-default-features --features front --target "$TARGET"
           done
       - name: Their tests
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
           for c in rpgfront cl dds sql cmd; do
-            cargo test --locked -p "$c" --no-default-features --features front --target ${{ matrix.target }}
+            cargo test --locked -p "$c" --no-default-features --features front --target "$TARGET"
           done
 
   test:
@@ -137,12 +152,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Host packages
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - name: Toolchain (rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -157,7 +174,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Host packages
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - name: Toolchain (rust-toolchain.toml)
@@ -165,7 +184,7 @@ jobs:
       - run: cargo run -q -p build -- fuzz --secs 60 --jobs 4
       - name: Crashes
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: fuzz-crashes
           path: tools/fuzz/crashes/
@@ -195,12 +214,14 @@ jobs:
           - suite: install
             args: "--media iso --install"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/qs400-host
       - run: cargo run -q -p build -- all
       - name: Build cache (save, main only)
         if: github.ref == 'refs/heads/main' && matrix.suite == 'disk'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
@@ -212,14 +233,16 @@ jobs:
           key: qs400-build-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'kernel/VERSION', 'kernel/config/**') }}-${{ github.run_id }}
       - if: matrix.suite != 'disk'
         run: cargo run -q -p build -- iso
-      - run: cargo run -q -p build -- test ${{ matrix.args }}
+      # ARGS is the matrix's own words, split on purpose.
+      - run: cargo run -q -p build -- test $ARGS
         env:
+          ARGS: ${{ matrix.args }}
           # After every other step the 4 GiB disk has no room for 100 000
           # entries; DIRSRV.md's 100 000 are measured with --only 193,186,194.
           QS400_DIRSRV_BENCH_ENTRIES: "10000"
       - name: Logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qemu-logs-${{ matrix.suite }}
           path: target/logs/
@@ -231,13 +254,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/qs400-host
       - run: cargo run -q -p build -- all
       - run: cargo run -q -p build -- soak --secs 3600
       # No QS400_SIGNING_KEY or QS400_SB_KEY here: the development keys.
       - run: cargo run -q -p build -- release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qs400-release-dev
           path: |

@@ -326,7 +326,8 @@ with the older marker forms; it goes once only `BLOCKED(rel)` and
 into a QS/400 build host: it removes preinstalled toolchains QS/400 does
 not use (room for the kernel and the images), opens `/dev/kvm` to the
 runner's user, installs LLVM 21 from apt.llvm.org (the kernel's `LLVM=1`
-build), QEMU and OVMF (the Secure Boot check of `INSTALL.md` §6 uses
+build; the repository's signing key checked against a pinned fingerprint,
+no script piped to a shell: `SECURITY.md` §12.7), QEMU and OVMF (the Secure Boot check of `INSTALL.md` §6 uses
 `OVMF_CODE_4M.secboot.fd` and `OVMF_VARS_4M.snakeoil.fd`), make, flex,
 bison, bc, perl, xz and the pinned Rust toolchain, then runs `build
 doctor`. A job may run six hours; a suite that outgrows that is split

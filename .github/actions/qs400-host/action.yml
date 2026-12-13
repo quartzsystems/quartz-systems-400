@@ -44,8 +44,24 @@ runs:
           make flex bison bc perl xz-utils gpg gzip tar git libelf-dev libssl-dev \
           qemu-system-x86 qemu-utils ovmf lsb-release wget software-properties-common gnupg \
           smbclient cifs-utils
-        wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
-        sudo bash /tmp/llvm.sh 21
+        # LLVM 21 from apt.llvm.org, as its llvm.sh would add it, but no
+        # script runs: the signing key must have the fingerprint pinned here
+        # (apt.llvm.org's front page) before apt trusts it.
+        llvm_fpr=6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+        key=$(mktemp)
+        curl -fsSL --retry 5 -o "$key" https://apt.llvm.org/llvm-snapshot.gpg.key
+        keys=$(gpg --show-keys --with-colons "$key" | grep -c '^pub:')
+        got=$(gpg --show-keys --with-colons "$key" | awk -F: '$1 == "fpr" {print $10; exit}')
+        if [ "$keys" != 1 ] || [ "$got" != "$llvm_fpr" ]; then
+          echo "apt.llvm.org signing key: $keys keys, fingerprint $got; want one, $llvm_fpr" >&2
+          exit 1
+        fi
+        sudo install -D -m 0644 "$key" /etc/apt/keyrings/apt.llvm.org.asc
+        codename=$(lsb_release -cs)
+        echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.asc] https://apt.llvm.org/$codename/ llvm-toolchain-$codename-21 main" \
+          | sudo tee /etc/apt/sources.list.d/apt.llvm.org-21.list
+        sudo apt-get update
+        sudo apt-get install -y clang-21 lldb-21 lld-21 clangd-21
         sudo apt-get install -y --no-install-recommends lld-21 llvm-21
         echo /usr/lib/llvm-21/bin >> "$GITHUB_PATH"
 
@@ -54,14 +70,14 @@ runs:
       run: rustup show active-toolchain || rustup toolchain install
 
     - name: cargo-deny (prebuilt)
-      uses: taiki-e/install-action@v2
+      uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
       with:
-        tool: cargo-deny
+        tool: cargo-deny@0.22.3
 
     # The JDBC steps (132, 137) and the host-server steps drive QS/400
     # with JTOpen, the same release the oracle captures used.
     - name: JDK for the JTOpen steps
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
       with:
         distribution: temurin
         java-version: "25"
@@ -74,6 +90,9 @@ runs:
         curl -fsSL --retry 8 --retry-delay 15 --retry-all-errors \
           -o "$RUNNER_TEMP/jtopen/jt400.jar" \
           https://repo1.maven.org/maven2/net/sf/jt400/jt400/20.0.7/jt400-20.0.7.jar
+        # Pinned: hashed here on download (Maven Central's .sha1 agrees).
+        echo "29c8e345aba17f94ad4b7f05e90f18f91ebef7c3fc752863840647dec9c8566d  $RUNNER_TEMP/jtopen/jt400.jar" \
+          | sha256sum -c -
         echo "QS_JT400_JAR=$RUNNER_TEMP/jtopen/jt400.jar" >> "$GITHUB_ENV"
         echo "QS_JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
 
@@ -82,7 +101,7 @@ runs:
     # workflows' last step). A branch's own crates still rebuild, as their
     # sources are new to the runner.
     - name: Build cache (restore)
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: |
           ~/.cargo/registry
