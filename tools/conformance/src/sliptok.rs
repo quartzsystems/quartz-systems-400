@@ -266,6 +266,12 @@ impl Suite {
         if r != rc::OK {
             return Err(format!("the changed password returned {r:#010x}"));
         }
+        // The IPLs filled the older release's 64 KB audit receiver
+        // (`MNGRCV(*USER)`: nothing more written): a new one for the rest.
+        let out = s.command("CHGJRN JRN(QSYS/QAUDJRN) JRNRCV(*GEN)", CMD)?;
+        if out.contains("CPF") {
+            return Err(format!("CHGJRN QAUDJRN:\n{out}"));
+        }
         // Back to the older password and the shipped QPWDLVL for the rest.
         let out = s.command(
             &format!("CHGUSRPRF USRPRF({OLD_USER}) PASSWORD({OLD_PW})"),
@@ -273,6 +279,10 @@ impl Suite {
         )?;
         if out.contains("CPF") {
             return Err(format!("CHGUSRPRF:\n{out}"));
+        }
+        let cp = s.command("dspaudjrne ENTTYP(CP)", CMD)?;
+        if !cp.contains("CHGUSRPRF") {
+            return Err(format!("no CP entry for CHGUSRPRF in the new receiver:\n{cp}"));
         }
         let out = s.command("CHGSYSVAL SYSVAL(QPWDLVL) VALUE(3)", CMD)?;
         if out.contains("CPF") {
