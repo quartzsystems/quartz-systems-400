@@ -1128,7 +1128,11 @@ are `sec::cmd::seccheck`; the service adds the exit points and the TLS
 policy, the directory server's instances
 (`lic/slic/src/svc/security.rs`, each instance's `ibmslapd.conf` read
 through the service's IFS as `CHGDIRSVRA` reads it) and the SNMP
-agent's configuration (`QUSRSYS/QATOSCFG`, as the agent reads it).
+agent's configuration (`QUSRSYS/QATOSCFG`, as the agent reads it), and
+the network exposures: `*TELNET` and `*FTP` from the server table,
+NetServer's attributes in effect, the SSH server's `sshd_config`
+(through the IFS), the update service's URL (`QSCHGUPDA`) and the mail
+router (`CHGSMTPA`).
 
 | Area | Checked | Fails | Warns |
 |---|---|---|---|
@@ -1141,6 +1145,20 @@ agent's configuration (`QUSRSYS/QATOSCFG`, as the agent reads it).
 | `TLS` | `QSSLPCL`, `QSSLCSL`, `QSSLCSLCTL` through the TLS policy | an enabled protocol below TLS 1.2; a usable suite with RC4, DES, NULL, export, MD5 or CBC with SHA-1 | no protocol enabled; protocols listed that are never enabled; suites listed that are not implemented |
 | `DIRSRV` | each instance of the directory server's instance list: `ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | an administrator password that verifies as a well-known one: `secret`, `password`, `admin`, `administrator`, `root`, `qsecofr` or the instance's name, each in lower, upper and capitalized case | anonymous binds allowed (`TRUE`); `ibm-slapdSecurity: none` (no TLS on 389 or 636, so simple binds send passwords in the clear); no administrator password; a configuration that cannot be read |
 | `SNMP` | the SNMP agent's communities, SNMPv3 users and attributes (docs/SNMP.md §8), whether or not the agent runs | a community whose object access is `*WRITE` (its own, or the attributes' through `*SNMPATR`) from `*ANY` manager: whoever knows the name may set values | the community `public`; `ALWSNMPV3` taking v1 and v2c while SNMPv3 users exist (communities cross in the clear); each user with `PVYPCL(*NONE)`; `SNDAUTTRP(*NO)`; a configuration that cannot be read |
+| `SERVER` | `*TELNET` and `*FTP`: `AUTOSTART` and `ALWSSL` | | one that starts with TCP/IP and listens on its plain port (`ALWSSL` `*YES` or `*NO`): sign-on passwords may cross 23 or 21 in the clear |
+| `NETSVR` | NetServer's message signing and encryption in effect | | neither required (`QZLSCHSN`'s message authentication below 2, no encryption): a client may work unsigned; a configuration that cannot be read |
+| `SSH` | `PasswordAuthentication` in `sshd_config` as the server reads it (the first value, nothing after `Match`, `yes` when absent or when there is no file yet) | | `yes`: passwords may be guessed from the network; a configuration that cannot be read |
+| `UPDATE` | the update service's URL | | `http://`: what the system orders is seen in transit and an attacker in the path may hold updates back (catalog and PTFs are still checked against their signatures) |
+| `SMTP` | the mail router `CHGSMTPA` names (`FWDHUBSVR`, else `MAILROUTER`) and `SMTPTLS` | a router whose certificate is not checked (`STARTTLS` when offered, or `*NONE`) with a `*HOSTAUTH` entry: its password goes to whoever answers | the same without a `*HOSTAUTH` entry: mail may be read or changed in transit |
+| `SYSTEM` | whether the system was installed from development-signed media (§12.7) | | development-signed: the signing key is public, so anyone can sign code it accepts |
+
+`QAUDCTL(*NONE)` and `QINACTITV(*NONE)` are the `AUDIT` and `SYSVAL`
+warnings above. `QSYS2.HTTP_*` accepts any certificate only when the
+statement itself asks (`sslTolerate` in its options); no system setting
+makes it so, so there is nothing for `QSSECCHK` to find. Until the
+development-signed flag of §12.7 is on the system, `SYSTEM` gives no
+line. The first-level text of each finding is its `Detail`; this table
+and §12.8 are its second level (why, and what to change).
 
 An unset administrator password is a warning, not a failure: with none
 the server refuses every bind as the administrator (49), so nothing is
@@ -1158,10 +1176,14 @@ history log files (`QHST...`) took `QCRTAUT`'s `*CHANGE`, so any user
 could change the job counter, the recorded security level or the
 history. The system now makes them `*USE` (`shipped::system_kept`, in the
 guard's creation hook) and narrows existing ones at each IPL.
-At V1R2M0 a fresh install gives 27 checks, 17 passed and 10 warnings
+At V1R2M0 a fresh install gave 27 checks, 17 passed and 10 warnings
 (V1R1M0's 23 checks and 6 warnings, the three of the shipped
 directory server instance `QUSRDIR`, and the shipped SNMP community
-`public`); QEMU step 107 asserts no failure.
+`public`). The network checks of December 2026 add six: four warnings
+(`*TELNET` and `*FTP` autostart without TLS required, NetServer signing
+not required, SSH passwords) and two passes (the update service over
+`https://`, no mail router), so 33 checks, 19 passed and 14 warnings;
+QEMU step 107 asserts no failure.
 Its warnings are IBM's shipped values,
 kept so that applications and operators find what they expect; each is
 one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
@@ -1175,6 +1197,9 @@ one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
 | `QAUDCTL(*NONE)` | IBM ships auditing off, and `QSYS/QAUDJRN` is not shipped (§7) |
 | `DIRSRV QUSRDIR ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | IBM ships `QUSRDIR` so: anonymous reads allowed, no certificate (so no TLS), no administrator password (`docs/DIRSRV.md` §9, §10) |
 | `SNMP COM public` | IBM ships the community `public`, read-only from any manager (docs/SNMP.md §3.1); the agent does not run until started, and `RMVCOMSNMP` or `CHGCOMSNMP INTNETADR()` closes it |
+| `SERVER *TELNET AUTOSTART`, `SERVER *FTP AUTOSTART` | IBM ships both to start with TCP/IP and to take plain and TLS connections; `CHGTELNA`/`CHGFTPA` `ALWSSL(*ONLY)` (with a certificate assigned) or `AUTOSTART(*NO)` closes it (§12.8) |
+| `NETSVR NetServer message signing` | IBM ships signing offered, not required; requiring it refuses clients that cannot sign (§12.8) |
+| `SSH sshd_config PasswordAuthentication` | OpenSSH's default, as IBM's product ships it; `*SSHD` does not start until asked (§12.8) |
 | `PROFILE QSECOFR` | the shipped `QSECOFR` password is `QSECOFR`, expired, as IBM's (§1): the first sign-on must set another; an install with a response file sets it |
 
 ## 11. Function usage, security attributes and the profile exit points

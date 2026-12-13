@@ -303,8 +303,10 @@ pub fn audit_command(system: &mut System, cmd: &str, line: &str) -> Option<super
             let product = format!("{} {}", release::PRODUCT_ID, release::RELEASE);
             let dir = dirsrv_facts(system);
             let snmp = snmp_facts(system);
+            let net = net_facts(system);
             let lines = in_store(system, |txn, env| {
-                let inputs = seccheck_inputs(txn, env, dir, snmp);
+                let mut inputs = seccheck_inputs(txn, env, dir, snmp);
+                net.fill(&mut inputs);
                 let found = sec::cmd::seccheck::run(txn, env, &inputs)?;
                 Ok(sec::cmd::seccheck::report(
                     &found,
@@ -445,6 +447,132 @@ fn snmp_facts(system: &mut System) -> sec::cmd::seccheck::SnmpFacts {
     }
 }
 
+/// The network exposures `QSSECCHK` reports, read before the store's
+/// transaction.
+struct NetFacts {
+    plain: Vec<sec::cmd::seccheck::PlainServer>,
+    netsvr: sec::cmd::seccheck::NetSvrFacts,
+    ssh: sec::cmd::seccheck::SshFacts,
+    update_url: String,
+    smtp: sec::cmd::seccheck::SmtpFacts,
+    dev_signed: Option<bool>,
+}
+
+impl NetFacts {
+    fn fill(self, i: &mut sec::cmd::seccheck::Inputs<'_>) {
+        i.plain = self.plain;
+        i.netsvr = self.netsvr;
+        i.ssh = self.ssh;
+        i.update_url = self.update_url;
+        i.smtp = self.smtp;
+        i.dev_signed = self.dev_signed;
+    }
+}
+
+/// `*TELNET` and `*FTP` from the server table, `NetServer`'s attributes,
+/// `sshd_config`, the update service's URL and the mail router.
+fn net_facts(system: &mut System) -> NetFacts {
+    use sec::cmd::seccheck::{NetSvrFacts, PlainServer, RouterTls, SmtpFacts, SshFacts};
+    use servers::attrs::ftp::FtpAttrs;
+    use servers::attrs::smtp::{SmtpAttrs, SmtpTls};
+    use servers::attrs::telnet::TelnetAttrs;
+    let cfg = crate::stgsvc::tcp::config(system);
+    let bag = |name: &str| {
+        cfg.as_ref()
+            .ok()
+            .and_then(|c| c.servers.get(name))
+            .map(|a| (a.autostart, a.bag.clone()))
+    };
+    let mut plain = Vec::new();
+    if let Some((autostart, b)) = bag("*TELNET") {
+        let a = TelnetAttrs::from_bag(&b);
+        plain.push(PlainServer {
+            server: "*TELNET".into(),
+            port: a.port,
+            autostart,
+            alwssl: a.alwssl,
+        });
+    }
+    if let Some((autostart, b)) = bag("*FTP") {
+        let a = FtpAttrs::from_bag(&b);
+        plain.push(PlainServer {
+            server: "*FTP".into(),
+            port: a.port,
+            autostart,
+            alwssl: a.alwssl,
+        });
+    }
+    let netsvr = match crate::stgsvc::netsvr::load(system) {
+        Ok(c) => NetSvrFacts {
+            unreadable: None,
+            signing_required: c.attrs.current.signing_required(),
+            encryption_required: c.attrs.current.encryption_required(),
+        },
+        Err(e) => NetSvrFacts {
+            unreadable: Some(e),
+            ..NetSvrFacts::default()
+        },
+    };
+    let ssh = match crate::stgsvc::dirconf::read(system, SSHD_CONFIG) {
+        Ok(config) => SshFacts {
+            unreadable: None,
+            config,
+        },
+        Err(e) => SshFacts {
+            unreadable: Some(e),
+            config: None,
+        },
+    };
+    let update_url = crate::cpp::updcmd::attrs(system)
+        .get("url")
+        .map_or(crate::cpp::updcmd::DEFAULT_URL, String::as_str)
+        .to_string();
+    let smtp = match &cfg {
+        Err(e) => SmtpFacts {
+            unreadable: Some(e.clone()),
+            ..SmtpFacts::default()
+        },
+        Ok(c) => {
+            let a = SmtpAttrs::from_bag(c.servers.get("*SMTP").map_or(&[][..], |s| &s.bag));
+            match a.smart_host() {
+                None => SmtpFacts::default(),
+                Some(h) => SmtpFacts {
+                    unreadable: None,
+                    tls: match a.tls() {
+                        SmtpTls::Required | SmtpTls::Implicit => RouterTls::Checked,
+                        SmtpTls::Offered if h.port == MAIL_TLS_PORT => RouterTls::Checked,
+                        SmtpTls::Offered => RouterTls::Opportunistic,
+                        SmtpTls::Never => RouterTls::Never,
+                    },
+                    credentials: a.host_auth(&h.host).is_some(),
+                    router: Some(h.host),
+                },
+            }
+        }
+    };
+    NetFacts {
+        plain,
+        netsvr,
+        ssh,
+        update_url,
+        smtp,
+        dev_signed: dev_signed(system),
+    }
+}
+
+/// The SSH server's configuration file (`sshd::config::paths`).
+const SSHD_CONFIG: &str = "/QOpenSys/QIBM/UserData/SC1/OpenSSH/etc/sshd_config";
+
+/// The implicit-TLS submission port (RFC 8314), where the mail client
+/// takes TLS from the first byte and checks the certificate.
+const MAIL_TLS_PORT: u16 = 465;
+
+/// Whether this system was installed from development-signed media.
+// BLOCKED(sechard): waits for 7.7's dev-signed flag
+fn dev_signed(_system: &mut System) -> Option<bool> {
+    None
+}
+
 /// What `QSSECCHK` needs from outside `sec`: the registered exit
 /// programs, the TLS policy the system values make, the commands
 /// shipped `*PUBLIC *EXCLUDE`, the directory server's instances and the
@@ -505,6 +633,7 @@ fn seccheck_inputs(
         exclude_cmds: sys_cpps::inventory::PUBLIC_EXCLUDE,
         dirsrv,
         snmp,
+        ..Inputs::default()
     }
 }
 

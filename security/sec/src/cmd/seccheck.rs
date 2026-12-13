@@ -191,6 +191,66 @@ pub struct SnmpFacts {
     pub auth_traps: bool,
 }
 
+/// A server that takes passwords in plain text unless TLS is required:
+/// `*TELNET` or `*FTP`, from the server table.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlainServer {
+    /// `*TELNET` or `*FTP`.
+    pub server: String,
+    /// Its plain port.
+    pub port: u16,
+    /// Started by `STRTCP`.
+    pub autostart: bool,
+    /// `ALWSSL`: `*YES`, `*NO` or `*ONLY`.
+    pub alwssl: String,
+}
+
+/// `NetServer`'s attributes in effect.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NetSvrFacts {
+    /// Why the configuration could not be read; the rest is then unset.
+    pub unreadable: Option<String>,
+    /// Message signing required.
+    pub signing_required: bool,
+    /// Encryption required (which signs too).
+    pub encryption_required: bool,
+}
+
+/// The SSH server's `sshd_config`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SshFacts {
+    /// Why the file could not be read.
+    pub unreadable: Option<String>,
+    /// The file's text; `None` when there is none yet (the server
+    /// writes one at its first start).
+    pub config: Option<String>,
+}
+
+/// How the mail router's certificate is checked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RouterTls {
+    /// TLS required and the certificate checked by name.
+    #[default]
+    Checked,
+    /// `STARTTLS` when offered: any certificate, or none.
+    Opportunistic,
+    /// `SMTPTLS(*NONE)`: never TLS.
+    Never,
+}
+
+/// The mail router `CHGSMTPA` names.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SmtpFacts {
+    /// Why the attributes could not be read.
+    pub unreadable: Option<String>,
+    /// The router (`FWDHUBSVR`, else `MAILROUTER`); `None` for none.
+    pub router: Option<String>,
+    /// TLS with it.
+    pub tls: RouterTls,
+    /// A `*HOSTAUTH` entry for it: a password is sent.
+    pub credentials: bool,
+}
+
 /// What the caller supplies besides the store.
 #[derive(Clone, Debug, Default)]
 pub struct Inputs<'a> {
@@ -204,6 +264,18 @@ pub struct Inputs<'a> {
     pub dirsrv: Vec<DirFacts>,
     /// The SNMP agent's configuration.
     pub snmp: SnmpFacts,
+    /// `*TELNET` and `*FTP`.
+    pub plain: Vec<PlainServer>,
+    /// `NetServer`.
+    pub netsvr: NetSvrFacts,
+    /// The SSH server.
+    pub ssh: SshFacts,
+    /// The update service's URL (`QSCHGUPDA URL`).
+    pub update_url: String,
+    /// The mail router.
+    pub smtp: SmtpFacts,
+    /// Installed from development-signed media; `None` when not known.
+    pub dev_signed: Option<bool>,
 }
 
 /// A value's judge.
@@ -284,7 +356,215 @@ pub fn run(txn: &mut Txn<'_>, env: &Env<'_>, inputs: &Inputs<'_>) -> Result<Vec<
     out.extend(tls(&inputs.tls));
     out.extend(dirsrv(&inputs.dirsrv));
     out.extend(snmp(&inputs.snmp));
+    out.extend(exposure(inputs));
     Ok(out)
+}
+
+/// The network exposures: plain-text servers that start by themselves,
+/// `NetServer` signing, SSH passwords, the update service, the mail
+/// router, the signing of the installed code.
+#[must_use]
+pub fn exposure(i: &Inputs<'_>) -> Vec<Finding> {
+    let mut out: Vec<Finding> = i.plain.iter().map(plain_server).collect();
+    out.push(netsvr(&i.netsvr));
+    out.push(ssh(&i.ssh));
+    out.push(update(&i.update_url));
+    out.push(smtp(&i.smtp));
+    if let Some(dev) = i.dev_signed {
+        out.push(signed(dev));
+    }
+    out
+}
+
+/// `*TELNET` or `*FTP`: one that starts with TCP/IP and listens on its
+/// plain port takes passwords in the clear.
+#[must_use]
+pub fn plain_server(s: &PlainServer) -> Finding {
+    let item = format!("{} AUTOSTART", s.server);
+    let ssl = s.alwssl.trim();
+    if !s.autostart {
+        f("SERVER", item, Status::Pass, "*NO")
+    } else if ssl.eq_ignore_ascii_case("*ONLY") {
+        f(
+            "SERVER",
+            item,
+            Status::Pass,
+            "*YES, ALWSSL(*ONLY): TLS only",
+        )
+    } else {
+        f(
+            "SERVER",
+            item,
+            Status::Warn,
+            format!(
+                "*YES with ALWSSL({ssl}): passwords may cross port {} in the clear",
+                s.port
+            ),
+        )
+    }
+}
+
+/// `NetServer`: signing (or encryption) required.
+#[must_use]
+pub fn netsvr(n: &NetSvrFacts) -> Finding {
+    let item = "NetServer message signing";
+    if let Some(why) = &n.unreadable {
+        f(
+            "NETSVR",
+            item,
+            Status::Warn,
+            format!("configuration not read: {why}"),
+        )
+    } else if n.encryption_required {
+        f("NETSVR", item, Status::Pass, "encryption required")
+    } else if n.signing_required {
+        f("NETSVR", item, Status::Pass, "required")
+    } else {
+        f(
+            "NETSVR",
+            item,
+            Status::Warn,
+            "not required: a client may work unsigned, open to tampering in transit",
+        )
+    }
+}
+
+/// `PasswordAuthentication` as the SSH server reads it: the first
+/// value given counts, a `Match` block ends what it reads, and without
+/// one it is `yes`.
+#[must_use]
+pub fn ssh_password_auth(config: &str) -> bool {
+    for raw in config.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (kw, rest) = match line.find(|c: char| c.is_whitespace() || c == '=') {
+            Some(p) => (&line[..p], line[p..].trim_start()),
+            None => (line, ""),
+        };
+        let rest = rest.strip_prefix('=').unwrap_or(rest).trim();
+        if kw.eq_ignore_ascii_case("match") {
+            break;
+        }
+        if kw.eq_ignore_ascii_case("passwordauthentication") {
+            let v = rest.split_whitespace().next().unwrap_or("");
+            if v.eq_ignore_ascii_case("yes") {
+                return true;
+            }
+            if v.eq_ignore_ascii_case("no") {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// The SSH server: password sign-on.
+#[must_use]
+pub fn ssh(s: &SshFacts) -> Finding {
+    let item = "sshd_config PasswordAuthentication";
+    if let Some(why) = &s.unreadable {
+        return f(
+            "SSH",
+            item,
+            Status::Warn,
+            format!("configuration not read: {why}"),
+        );
+    }
+    let yes = s.config.as_deref().is_none_or(ssh_password_auth);
+    if !yes {
+        return f("SSH", item, Status::Pass, "no: keys only");
+    }
+    let given = if s.config.is_some() {
+        "yes"
+    } else {
+        "yes (no sshd_config yet: the default)"
+    };
+    f(
+        "SSH",
+        item,
+        Status::Warn,
+        format!("{given}: passwords may be guessed from the network; keys only is stronger"),
+    )
+}
+
+/// The update service's URL: plain HTTP.
+#[must_use]
+pub fn update(url: &str) -> Finding {
+    let u = url.trim();
+    let plain = u
+        .get(..7)
+        .is_some_and(|p| p.eq_ignore_ascii_case("http://"));
+    if plain {
+        f(
+            "UPDATE",
+            "QSCHGUPDA URL",
+            Status::Warn,
+            "http://: what the system orders is seen in transit and may be held back; signatures are still checked",
+        )
+    } else {
+        f("UPDATE", "QSCHGUPDA URL", Status::Pass, u)
+    }
+}
+
+/// The mail router: its certificate checked.
+#[must_use]
+pub fn smtp(s: &SmtpFacts) -> Finding {
+    let item = "CHGSMTPA mail router";
+    if let Some(why) = &s.unreadable {
+        return f(
+            "SMTP",
+            item,
+            Status::Warn,
+            format!("attributes not read: {why}"),
+        );
+    }
+    let Some(router) = &s.router else {
+        return f("SMTP", item, Status::Pass, "none");
+    };
+    let how = match s.tls {
+        RouterTls::Checked => {
+            return f(
+                "SMTP",
+                item,
+                Status::Pass,
+                format!("{router}: TLS required, certificate checked"),
+            );
+        }
+        RouterTls::Opportunistic => "TLS when offered, any certificate taken",
+        RouterTls::Never => "never TLS",
+    };
+    if s.credentials {
+        f(
+            "SMTP",
+            item,
+            Status::Fail,
+            format!("{router}: {how}; its *HOSTAUTH password goes to whoever answers"),
+        )
+    } else {
+        f(
+            "SMTP",
+            item,
+            Status::Warn,
+            format!("{router}: {how}; mail may be read or changed in transit"),
+        )
+    }
+}
+
+/// The installed code's signing.
+#[must_use]
+pub fn signed(dev: bool) -> Finding {
+    if dev {
+        f(
+            "SYSTEM",
+            "Code signing",
+            Status::Warn,
+            "installed from development-signed media: its signing key is public",
+        )
+    } else {
+        f("SYSTEM", "Code signing", Status::Pass, "release-signed")
+    }
 }
 
 /// The security system values.
@@ -533,6 +813,11 @@ fn exits(txn: &mut Txn<'_>, env: &Env<'_>, regs: &[ExitReg]) -> Result<Vec<Findi
     Ok(out)
 }
 
+/// Whether `QAUDCTL` turns security auditing off.
+fn auditing_off(ctl: &str) -> bool {
+    ctl.split_whitespace().all(|w| w == "*NONE")
+}
+
 /// `QAUDCTL`, `QAUDLVL` and the audit journal.
 fn audit(txn: &mut Txn<'_>, env: &Env<'_>) -> Result<Vec<Finding>> {
     let ctl = (env.sysval)("QAUDCTL");
@@ -542,7 +827,7 @@ fn audit(txn: &mut Txn<'_>, env: &Env<'_>) -> Result<Vec<Finding>> {
     let lvl_w = words(&lvl);
     let journal = crate::audit::write::journal(txn, env.qsys)?.is_some();
     let mut out = Vec::new();
-    if ctl_w.is_empty() || ctl_w.iter().all(|w| w == "*NONE") {
+    if auditing_off(&ctl) {
         out.push(f(
             "AUDIT",
             "QAUDCTL",
@@ -932,6 +1217,136 @@ mod tests {
                 .status,
             Status::Pass
         );
+    }
+
+    #[test]
+    fn plain_servers() {
+        let telnet = PlainServer {
+            server: "*TELNET".into(),
+            port: 23,
+            autostart: true,
+            alwssl: "*YES".into(),
+        };
+        let r = plain_server(&telnet);
+        assert_eq!(
+            (r.status, r.item.as_str()),
+            (Status::Warn, "*TELNET AUTOSTART")
+        );
+        assert!(r.detail.contains("port 23"));
+        let only = PlainServer {
+            alwssl: "*ONLY".into(),
+            ..telnet.clone()
+        };
+        assert_eq!(plain_server(&only).status, Status::Pass);
+        let off = PlainServer {
+            autostart: false,
+            alwssl: "*NO".into(),
+            ..telnet
+        };
+        assert_eq!(plain_server(&off).status, Status::Pass);
+    }
+
+    #[test]
+    fn netserver_signing() {
+        assert_eq!(netsvr(&NetSvrFacts::default()).status, Status::Warn);
+        for n in [
+            NetSvrFacts {
+                signing_required: true,
+                ..NetSvrFacts::default()
+            },
+            NetSvrFacts {
+                encryption_required: true,
+                ..NetSvrFacts::default()
+            },
+        ] {
+            assert_eq!(netsvr(&n).status, Status::Pass);
+        }
+        let bad = NetSvrFacts {
+            unreadable: Some("x".into()),
+            signing_required: true,
+            ..NetSvrFacts::default()
+        };
+        assert_eq!(netsvr(&bad).status, Status::Warn);
+    }
+
+    #[test]
+    fn ssh_passwords() {
+        assert!(ssh_password_auth(""));
+        assert!(ssh_password_auth("#PasswordAuthentication no\n"));
+        assert!(!ssh_password_auth("PasswordAuthentication no\n"));
+        assert!(!ssh_password_auth(
+            "passwordauthentication=No\nPasswordAuthentication yes\n"
+        ));
+        assert!(ssh_password_auth(
+            "PasswordAuthentication yes\nPasswordAuthentication no\n"
+        ));
+        assert!(ssh_password_auth(
+            "Match User x\nPasswordAuthentication no\n"
+        ));
+        assert_eq!(ssh(&SshFacts::default()).status, Status::Warn);
+        assert!(ssh(&SshFacts::default()).detail.contains("default"));
+        let no = SshFacts {
+            config: Some("PasswordAuthentication no\n".into()),
+            ..SshFacts::default()
+        };
+        assert_eq!(ssh(&no).status, Status::Pass);
+        let yes = SshFacts {
+            config: Some("PasswordAuthentication yes\n".into()),
+            ..SshFacts::default()
+        };
+        assert_eq!(ssh(&yes).status, Status::Warn);
+    }
+
+    #[test]
+    fn update_url() {
+        assert_eq!(update("http://mirror.example/qs400").status, Status::Warn);
+        assert_eq!(update("HTTP://mirror.example").status, Status::Warn);
+        assert_eq!(
+            update("https://ptfs.quartzsystems.net/qs400").status,
+            Status::Pass
+        );
+    }
+
+    #[test]
+    fn mail_router() {
+        assert_eq!(smtp(&SmtpFacts::default()).status, Status::Pass);
+        let checked = SmtpFacts {
+            router: Some("mail.example".into()),
+            credentials: true,
+            ..SmtpFacts::default()
+        };
+        assert_eq!(smtp(&checked).status, Status::Pass);
+        let open = SmtpFacts {
+            tls: RouterTls::Opportunistic,
+            credentials: false,
+            ..checked.clone()
+        };
+        assert_eq!(smtp(&open).status, Status::Warn);
+        let never = SmtpFacts {
+            tls: RouterTls::Never,
+            ..checked
+        };
+        assert_eq!(smtp(&never).status, Status::Fail);
+    }
+
+    #[test]
+    fn code_signing() {
+        assert_eq!(signed(true).status, Status::Warn);
+        assert_eq!(signed(false).status, Status::Pass);
+        let i = Inputs::default();
+        assert!(!exposure(&i).iter().any(|x| x.area == "SYSTEM"));
+        let i = Inputs {
+            dev_signed: Some(true),
+            ..Inputs::default()
+        };
+        assert!(exposure(&i).iter().any(|x| x.area == "SYSTEM"));
+    }
+
+    #[test]
+    fn audit_and_inactivity_values() {
+        let judge = |n: &str, v: &str| VALUES.iter().find(|x| x.0 == n).map(|x| (x.2)(v)).unwrap();
+        assert_eq!(judge("QINACTITV", "*NONE"), Status::Warn);
+        assert_eq!(judge("QINACTITV", "60"), Status::Pass);
     }
 
     #[test]
