@@ -282,7 +282,9 @@ impl Suite {
         }
         let cp = s.command("dspaudjrne ENTTYP(CP)", CMD)?;
         if !cp.contains("CHGUSRPRF") {
-            return Err(format!("no CP entry for CHGUSRPRF in the new receiver:\n{cp}"));
+            return Err(format!(
+                "no CP entry for CHGUSRPRF in the new receiver:\n{cp}"
+            ));
         }
         let out = s.command("CHGSYSVAL SYSVAL(QPWDLVL) VALUE(3)", CMD)?;
         if out.contains("CPF") {
