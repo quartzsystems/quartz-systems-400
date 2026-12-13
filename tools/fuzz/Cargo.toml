@@ -39,6 +39,8 @@ ftp = { path = "../../net/ftp", version = "0.1.0" }
 servers = { path = "../../net/servers", version = "0.1.0" }
 sshd = { path = "../../net/sshd", version = "0.1.0" }
 netserver = { path = "../../net/netserver", version = "0.1.0", features = ["fuzzing"] }
+ntlm = { path = "../../security/ntlm", version = "0.1.0" }
+ifs = { path = "../../ifs/ifs", version = "0.1.0" }
 tls = { path = "../../net/tls", version = "0.1.0" }
 x509kit = { path = "../../net/x509kit", version = "0.1.0" }
 ccsid = { path = "../../storage/ccsid", version = "0.1.0" }

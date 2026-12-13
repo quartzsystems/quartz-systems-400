@@ -611,6 +611,16 @@ impl NetServer {
     pub fn shutdown(&self) {
         self.smb.shutdown();
     }
+
+    /// Serves `data` as the bytes one client sends on a fresh connection
+    /// to this server (`smb_server::fuzzing::frames`), on the calling
+    /// thread so a panic reaches the caller: `tools/fuzz`'s `smbconn`. The
+    /// status of each response.
+    #[cfg(feature = "fuzzing")]
+    pub fn fuzz_connection(&self, data: &[u8]) -> Vec<u32> {
+        self.handle
+            .block_on(smb_server::fuzzing::frames(&self.smb, data))
+    }
 }
 
 impl Drop for NetServer {

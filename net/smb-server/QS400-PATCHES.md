@@ -27,7 +27,7 @@ net/smb-server` shows all of them. They are candidates for upstream.
 | Tree changes from a backend watch | `src/files/watch.rs` (`deep_change`, `WatchTable::hear_deep`), `src/backend.rs` (`Handle::watch` docs) | QS/400's IFS reports changes below a watched directory made by other jobs (`docs/NETSERVER.md` section 6), so a client's tree watch hears them; upstream drops a reported name that is not one component |
 | Tree admission and the sessions' view | `src/admission.rs` (new: `TreeAdmission`, `TreeRequest`, `SessionView`, `TreeView`), `src/builder.rs` (`tree_admission`), `src/server.rs` (`ServerConfig::admission`, `ShareBindings::share_type`, `SmbServer::sessions`, `SmbServer::end_session`), `src/handlers/tree_connect.rs`, `src/lib.rs` | NetServer counts a share's users across the `QZLSFILE` jobs (the storage service's session table), so the application admits each tree connect (a refusal is `STATUS_REQUEST_NOT_ACCEPTED`), reads the sessions, trees and open counts it reports, and ends a session `QZLSENSS` names |
 | 8.3 short names | `src/short_name.rs` (new: `is_8dot3`, `needs_short_name`, `candidate`, `assign`, `resolve`), `src/backend.rs` (`FileInfo::short_name`, `Handle::short_name`), `src/info_class.rs` (ShortName of FileBothDirectoryInformation and FileIdBothDirectoryInformation), `src/handlers/query_info.rs` (FileAlternateNameInformation), the `FileInfo` literals in `src/`, `src/lib.rs` | Windows clients ask for short names (`dir /x`, older programs, FileAlternateNameInformation); the IFS stores none, so the backend gives each entry one made by `short_name::assign` from its file number (Windows' hash form, stable while the directory keeps it unique; `docs/NETSERVER.md` section 6) and opens a file by it. Without them every listing carries an empty ShortName and the query fails with STATUS_OBJECT_NAME_NOT_FOUND, as upstream |
-| Fuzzing feature | `Cargo.toml` (`fuzzing`), every `cfg(fuzzing)` | `smb_server::fuzzing` for `tools/fuzz`, which builds without `--cfg fuzzing` |
+| Fuzzing feature | `Cargo.toml` (`fuzzing`), every `cfg(fuzzing)`, `src/lib.rs` (`fuzzing::frames`, `fuzzing::messages`) | `smb_server::fuzzing` for `tools/fuzz`, which builds without `--cfg fuzzing`; `frames` serves a client's bytes on a fresh connection as the reader does and `messages` runs the pre-authentication parsers (`tools/fuzz` targets `smbconn` and `smbmsg`) |
 | spoolss | `src/print.rs` (new: `PrintService`, `PrintJob`, `PrinterInfo`, `DriverFiles`, `DocInfo`, `JobInfo`, `PrintError`), `src/rpc/spoolss/` (new: the MS-RPRN calls, custom-marshaled INFO structures, forms, handles, a print service in memory for tests and fuzzing), `src/rpc/mod.rs` (`Interface`), `src/rpc/pdu.rs` (`SPOOLSS`), `src/rpc/association.rs` (the interface a pipe binds, its request size limit), `src/rpc/ndr.rs` (u16, handles, byte arrays, longer strings), `src/rpc/pipe.rs` (the pipe's interface and handles), `src/handlers/pipe.rs` (CREATE and FSCTL_PIPE_WAIT of `spoolss`), `src/builder.rs` (`print_service`), `src/server.rs` (`ServerConfig::print_service`), `src/lib.rs` (`print`, `fuzzing::spoolss_request`) | Point and print (`docs/NETSERVER.md` section 7): `\pipe\spoolss` on IPC$ serves the print spooler calls Windows uses to connect a printer and print through it, over a `PrintService` the application implements. Without one the pipe does not exist, as upstream |
 | Tests | `tests/qs400_hooks.rs`, `tests/qs400_patches.rs`, `tests/qs400_spoolss.rs`, `tests/qs400_leases.rs`, `tests/qs400_notify.rs`, `tests/qs400_short_names.rs`, `Cargo.toml` (`[[test]]` entries) | the hooks and patches above; spoolss over a connection; leases observed, capped and broken from outside; tree changes from a backend; short names in listings, the alternate name and opens |
 
@@ -38,8 +38,63 @@ and one upstream Windows-host test fails
 (`files_eas_windows::listings_report_reparse_points_as_their_opens_do`:
 its `mklink` call fails under Git Bash), with and without the patches.
 
-## Updating
+## Upstream watch
 
-Copy the new release over this directory, keep this file and the
-`QS/400:` changes, run the tests, and update the version in
-`net/netserver/Cargo.toml` and above.
+This crate is a path dependency, so no advisory database or Dependabot
+will ever name it, and it is the largest parser of bytes from the network
+before sign-on in the system. Its upstream is watched instead.
+
+Vendored: 0.10.0 (crates.io, published 2026-11-09).
+
+Compared through: 0.12.2 (2026-12-12)
+
+The line above is machine-read: `ci/smb-upstream.sh`, run weekly by
+`.github/workflows/smb-upstream.yml` (read-only, no secrets), asks
+crates.io for the newest `smb-server` and fails when it is newer than
+the version recorded there. Moving it on records that a release was
+compared, not that it was taken.
+
+Releases after 0.10.0, compared on 2026-12-12 (`diff -r` of the
+published crates; upstream keeps no changelog in the crate):
+
+| Release | Published | What changed |
+|---|---|---|
+| 0.11.0 | 2026-11-13 | an `s3` feature (an S3 bucket as a share), `src/host.rs` split out of `localfs`; protocol code unchanged |
+| 0.12.0 | 2026-11-17 | an `encryption` feature (an encrypted backend, `aes-siv`), `aes-gcm` raised to 0.10.3, rename documentation (MS-FSA 2.1.5.15.12), more `s3`; protocol code unchanged |
+| 0.12.1 | 2026-11-18 | `localfs` and `s3` only: name spelling on create and rename, Windows directory and trash handling |
+| 0.12.2 | 2026-12-03 | delete on close removes the file the open was on: `ShareBackend::unlink_open(path, file_index)`, called from `src/files/table.rs`, so a file renamed onto the name while the delete was pending survives; the default falls back to `unlink(path)` |
+
+From 0.10.0 to 0.12.2 nothing under `src/proto/`, `src/conn/`,
+`src/dispatch.rs`, `src/handlers/` or `src/rpc/` changed: the
+pre-authentication surface QS/400 compiles is the same. First reading of
+the security-relevant changes: 0.12.2's delete on close by file identity
+closes a race in which one client's pending delete removes another
+file; for QS/400 it takes the `files/table.rs` change and an
+`unlink_open` in `net/netserver`'s IFS backend that checks the xfs file
+ID (`ifs/fhandle`) before it removes. `aes-gcm` 0.10.3 is the release
+that fixed RUSTSEC-2023-0096; QS/400's `Cargo.lock` already resolves
+0.10.3. NEEDS-CODY: the security judgement on each change above and
+whether to take 0.12.2's delete-on-close fix now.
+
+### Taking an upstream release
+
+1. Download the release from crates.io (`curl -sL -A <client name>
+   https://static.crates.io/crates/smb-server/smb-server-X.Y.Z.crate`)
+   into an empty directory outside the tree and unpack it there.
+2. Read upstream's changes since the vendored version (`diff -r` of the
+   two published crates, and the repository's commits); note each one
+   that touches parsing, authentication, signing, encryption, limits or
+   path handling in the table above.
+3. On a branch, copy the release over this directory, keeping this file;
+   reapply the `QS/400:` changes (`git diff 8c1a0bdc4 -- net/smb-server`
+   lists them, the table above says why each exists) and keep upstream's
+   Windows, macOS and discovery code even though QS/400 does not compile
+   it.
+4. Raise the version here, in `Cargo.toml` and in `net/netserver` and
+   `tools/smbtest` (`=X.Y.Z`), and move `Compared through:`.
+5. Run this directory's tests, `cargo test -p netserver`, `tools/smbtest`
+   (loopback), `tools/smbprobe`, the `smb`, `smbconn`, `smbmsg` and `nbss`
+   fuzz targets and QEMU steps 166 to 171.
+
+A release only compared, not taken, moves `Compared through:` and adds
+its row to the table.

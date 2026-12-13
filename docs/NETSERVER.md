@@ -1389,7 +1389,18 @@ anything only if IBM checks the length first), and IBM's checks of
   parser and a name service holding its names), datagram service
   (`nbdgm`: datagrams, mailslot writes, an announcer hearing them),
   DCE/RPC, the spoolss request
-  decoder (`smb_server::fuzzing::spoolss_request`).
+  decoder (`smb_server::fuzzing::spoolss_request`). Before sign-on as
+  QS/400 builds the library (no `localfs`, no `discovery`): `smbconn`
+  serves a client's bytes on one fresh connection of a `NetServer` built
+  as `QZLSFILE` builds it (frames and keepalives, SMB1 and SMB2 NEGOTIATE
+  with contexts, SESSION_SETUP with SPNEGO and NTLM checked by
+  `security/ntlm`, compounds, transform messages; `NetServer::fuzz_connection`,
+  `smb_server::fuzzing::frames`), and `smbmsg` the parsers one by one
+  (NEGOTIATE bodies and context lists, SESSION_SETUP and its tokens,
+  compound chains on each dialect, transform messages under each cipher,
+  NTLMv2 responses). `tools/fuzz/tests/smb_seeds.rs` checks what
+  NetServer answers each seed with. The library's upstream is watched
+  weekly (`net/smb-server/QS400-PATCHES.md`, "Upstream watch").
 - `NEEDS-CODY`: Windows 11, macOS and a Linux kernel client map a share,
   open and save with Notepad, Word and Excel, print to a print share; a
   wrong password `QMAXSIGN` times disables the user for NetServer.
@@ -1638,7 +1649,7 @@ oracle change the rules forbid.
 | 1 GB copy | QEMU 168: 146.7-212.8 MB/s in, 88.7-114.6 MB/s out (2026-11-10; lower when the host's disk is busy, section 11) | built |
 | Print shares, spoolss point and print, `print$` | `cargo test -p netserver --test shares`; library `qs400_spoolss` | built; Windows 11 `NEEDS-CODY` |
 | Navigator NetServer pages, QAP v10 NetServer service | `cargo test -p navigator --test netsvr`, `-p qapd --test netserver`, `-p qap-proto --test version10` | built |
-| Fuzz targets: NetBIOS session service, the library's parsers, spoolss | `tools/fuzz` targets `nbss`, `smb`; `smb_server::fuzzing::spoolss_request` | built |
+| Fuzz targets: NetBIOS session service, the library's parsers, spoolss, one connection before sign-on | `tools/fuzz` targets `nbss`, `smb`, `smbconn`, `smbmsg`; `smb_server::fuzzing::spoolss_request` | built |
 | 8.3 short names | `cargo test -p netserver --test shares short_names`; library `--test qs400_short_names` | built |
 | NetBIOS name service (UDP 137) | `cargo test -p netserver --test nbns`, `--lib nbns`; fuzz target `nbns` | built (loopback; no QEMU step) |
 | NetBIOS datagram service (UDP 138): host announcements | `cargo test -p netserver --test nbdgm`, `--lib nbdgm`; fuzz target `nbdgm` | built (loopback; no QEMU step) |

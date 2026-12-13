@@ -1534,7 +1534,39 @@ Code, and its `build release --dev-signed` media and release directory
 carry `DEVELOPMENT-SIGNED.txt`. No IBM panel changed: `DSPSFWRSC` and
 About have no field for it. `docs/INSTALL.md`, "Secure Boot".
 
-(7.8 follows.)
+**The vendored SMB server is watched.** `net/smb-server` is
+rust-smb-server 0.10.0; `QS400-PATCHES.md`, "Upstream watch", records
+the release compared through (`Compared through: 0.12.2`, checked
+against crates.io on 2026-12-12), the releases since with their dates,
+and the steps to take one. `.github/workflows/smb-upstream.yml` runs
+`ci/smb-upstream.sh` weekly (contents read, no secrets) and fails when
+crates.io has a newer release than that line. Releases 0.11.0 to 0.12.2
+changed no protocol, connection, dispatch, handler or RPC code; the
+security judgement on them is NEEDS-CODY.
+
+**Its pre-authentication surface is fuzzed.** `tools/fuzz` adds
+`smbconn` (raw bytes into one NetServer connection: NetBIOS framing,
+the SMB2 header, NEGOTIATE with contexts, SESSION_SETUP with SPNEGO
+and NTLM through `security/ntlm`, compounds, transform headers, the
+credit window) and `smbmsg` (the same parsers called directly, every
+dialect's compound split and every cipher's decryption), through the
+library's `fuzzing::frames` and `fuzzing::messages` (a `QS/400:`
+patch). Seeds are built and checked by `tools/fuzz/tests/smb_seeds.rs`.
+Run 180 s each at handoff 14: `smbconn` 777,222 executions, 2,152
+edges, `smbmsg` 755,716 executions, 1,074 edges, no crash; the
+corpora are committed (`tools/fuzz/corpus/smbconn`, `smbmsg`).
+
+**The SignVerify flake in `tools/smbtest`'s loopback test was not
+reproduced** (16 runs on Windows, 8 of `every_scenario` and 8 of the
+whole test, all passed, under load from other builds). Ruled out on the
+server's side: responses are signed only when built and re-signed over
+a zeroed signature when stitched into a compound; LOGOFF's response is
+signed with the request's session; interim responses go unsigned as
+the protocol says. The client (smb 0.12.3) reports any failure to find
+the session or channel of an incoming message as `SignVerify`, and its
+handles, trees and sessions close from tasks spawned on drop, so a
+response arriving after its own LOGOFF is the likely cause; not fixed,
+since nothing points at QS/400's code.
 
 ### 12.8 Shipped defaults and exposure checks
 

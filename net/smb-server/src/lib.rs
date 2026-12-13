@@ -879,6 +879,126 @@ pub mod fuzzing {
         crate::discovery::wsd::fuzz_http(data);
     }
 
+    // QS/400: the pre-authentication surface as one connection sees it,
+    // and its parsers one by one (tools/fuzz `smbconn`, `smbmsg`).
+
+    /// Serves `data` as the bytes a client sends on one fresh connection to
+    /// `server`, as the connection's reader does: 4-byte frame headers (a
+    /// NetBIOS keepalive skipped, a frame over the connection's limit ends
+    /// it), each frame dispatched in turn until the server closes the
+    /// connection. Every response is an SMB2 or transform message; the
+    /// status of each SMB2 one (its first, in a compound) is returned.
+    /// Requests that would complete later are dropped.
+    pub async fn frames(server: &crate::SmbServer, mut data: &[u8]) -> Vec<u32> {
+        use crate::conn::limits::max_request_frame;
+        use crate::proto::crypto::encrypt::is_transform;
+        let state = server.state();
+        let conn = Arc::new(Connection::new(
+            state.config.server_guid,
+            state.config.max_read_size,
+            state.config.max_write_size,
+        ));
+        let mut statuses = Vec::new();
+        while let Some(hdr) = data.first_chunk::<{ framing::FRAME_HEADER_LEN }>() {
+            let rest = &data[framing::FRAME_HEADER_LEN..];
+            if *hdr == [0x85, 0, 0, 0] {
+                data = rest;
+                continue;
+            }
+            let Ok(len) = framing::decode_frame_header(hdr) else {
+                break;
+            };
+            let len = len as usize;
+            let limit = max_request_frame(
+                *conn.dialect.read().await,
+                *conn.max_read_size.read().await,
+                *conn.max_write_size.read().await,
+            );
+            if len > limit || rest.len() < len {
+                break;
+            }
+            let (frame, after) = rest.split_at(len);
+            data = after;
+            let out = crate::dispatch::dispatch_frame(&state, &conn, frame).await;
+            if conn.disconnect_requested() {
+                break;
+            }
+            if let Some(out) = out
+                && !is_transform(&out.bytes)
+            {
+                let (h, _) =
+                    Smb2Header::parse(&out.bytes).expect("a response that is not an SMB2 message");
+                statuses.push(h.channel_sequence_status);
+            }
+        }
+        conn.mark_closing();
+        conn.close_all(None).await;
+        statuses
+    }
+
+    /// Parses `data` as the body of a NEGOTIATE request and its 3.1.1
+    /// context list, as a SESSION_SETUP request and the security buffer in
+    /// it (SPNEGO, NTLM), as a frame of compound requests on each dialect
+    /// (with the checks made of a decrypted one), and as a transform
+    /// message under each cipher. A message encrypted under a cipher
+    /// decrypts to itself.
+    pub fn messages(data: &[u8]) {
+        use crate::proto::crypto::encrypt::{is_transform, transform_session_id};
+        use crate::proto::crypto::{Cipher, SessionCipher};
+        use crate::proto::messages::{
+            Dialect, NegotiateContext, NegotiateRequest, SessionSetupRequest,
+        };
+
+        let _ = NegotiateRequest::parse(data);
+        if let Some((&count, list)) = data.split_first() {
+            let _ = NegotiateContext::parse_list(list, u16::from(count & 0x0f));
+        }
+        if let Ok(req) = SessionSetupRequest::parse(data) {
+            let token = &req.security_buffer;
+            spnego(token);
+            ntlm(token);
+        }
+        for dialect in [
+            None,
+            Some(Dialect::Smb2Wildcard),
+            Some(Dialect::Smb202),
+            Some(Dialect::Smb210),
+            Some(Dialect::Smb300),
+            Some(Dialect::Smb302),
+            Some(Dialect::Smb311),
+        ] {
+            if let Ok(requests) = crate::conn::chain::split(data, dialect) {
+                assert!(!requests.is_empty());
+                let _ = crate::conn::chain::check_encrypted(&requests, 1);
+                for r in &requests {
+                    assert!(r.range.end <= data.len() && r.range.start < r.range.end);
+                    let body =
+                        &data[r.range.start + crate::proto::header::SMB2_HEADER_LEN..r.range.end];
+                    let _ = crate::conn::chain::body_is_well_formed(r.header.command, body);
+                    let _ = crate::conn::chain::payload_size(r.header.command, body);
+                }
+            }
+        }
+        let _ = is_transform(data);
+        let _ = transform_session_id(data);
+        for cipher in [
+            Cipher::Aes128Ccm,
+            Cipher::Aes128Gcm,
+            Cipher::Aes256Ccm,
+            Cipher::Aes256Gcm,
+        ] {
+            let key = [0x5a; 32];
+            let c = SessionCipher::new(cipher, &key[..cipher.key_len()], &key[..cipher.key_len()]);
+            let _ = c.decrypt(data);
+            if !data.is_empty()
+                && let Ok(sealed) = c.encrypt(7, data)
+            {
+                assert_eq!(transform_session_id(&sealed), Some(7));
+                assert_eq!(c.decrypt(&sealed).ok().as_deref(), Some(data));
+            }
+        }
+    }
+
     /// Dispatches one frame payload on a fresh connection to `server`.
     pub async fn dispatch(server: &crate::SmbServer, frame: &[u8]) -> Option<Vec<u8>> {
         let state = server.state();

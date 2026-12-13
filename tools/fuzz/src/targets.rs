@@ -357,6 +357,95 @@ fn smb(data: &[u8]) {
     f::spoolss_request(data);
 }
 
+/// An SMB 3.1.1 NEGOTIATE in its frame: five dialects, the preauth,
+/// encryption and signing contexts (`tests/smb_seeds.rs` has more).
+pub const SMB_NEGOTIATE_SEED: &[u8] =
+    b"\x00\x00\x00\xbc\xfe\x53\x4d\x42\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\
+      \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\
+      \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\
+      \x00\x00\x24\x00\x05\x00\x01\x00\x00\x00\x44\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\
+      \x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x70\x00\x00\x00\x03\x00\x00\x00\x02\x02\x10\x02\x00\x03\
+      \x02\x03\x11\x03\x00\x00\x01\x00\x26\x00\x00\x00\x00\x00\x01\x00\x20\x00\x01\x00\x11\x11\
+      \x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\x11\
+      \x11\x11\x11\x11\x11\x11\x11\x11\x00\x00\x02\x00\x06\x00\x00\x00\x00\x00\x02\x00\x02\x00\
+      \x01\x00\x00\x00\x08\x00\x04\x00\x00\x00\x00\x00\x01\x00\x01\x00";
+
+/// The one profile `smbconn`'s server knows: its name and password.
+const SMB_USER: (&str, &str) = ("QSFUZZ", "Fuzz-400");
+
+/// A profile sign-on as the storage service checks it: `NTLMv2` against
+/// the NT hash (`security/ntlm`).
+struct FuzzSignOn;
+
+impl netserver::signon::SignOn for FuzzSignOn {
+    fn sign_on(
+        &self,
+        r: &netserver::signon::SignOnRequest,
+    ) -> Result<netserver::signon::SignedOn, netserver::signon::Refusal> {
+        use netserver::signon::{Refusal, SignedOn};
+        let _ = ntlm::parse_blob(&r.nt_response);
+        if !r.user.eq_ignore_ascii_case(SMB_USER.0) {
+            return Err(Refusal::NoSuchUser);
+        }
+        let hash = ntlm::nt_hash(SMB_USER.1);
+        let key = ntlm::verify_ntlmv2(
+            &hash,
+            &r.user,
+            &r.domain,
+            &r.server_challenge,
+            &r.nt_response,
+        )
+        .ok_or(Refusal::WrongPassword {
+            disabled_now: false,
+        })?;
+        Ok(SignedOn {
+            profile: SMB_USER.0.into(),
+            guest: false,
+            session_base_key: Some(key),
+        })
+    }
+}
+
+/// No print shares, so nothing prints.
+struct NoPrinter;
+
+impl netserver::print::Printer for NoPrinter {
+    fn open(
+        &self,
+        _: &str,
+        _: &netserver::print::OutQueue,
+        _: &str,
+    ) -> Result<Box<dyn netserver::print::PrintJob>, netserver::print::PrintError> {
+        Err(netserver::print::PrintError::NoQueue)
+    }
+}
+
+/// `NetServer` built as `QZLSFILE` builds it, with the shipped attributes
+/// and no shares: everything before a tree connect.
+pub fn smb_server() -> &'static netserver::NetServer {
+    static SERVER: OnceLock<netserver::NetServer> = OnceLock::new();
+    SERVER.get_or_init(|| {
+        let printer: std::sync::Arc<dyn netserver::print::Printer> = std::sync::Arc::new(NoPrinter);
+        netserver::NetServer::build(
+            &netserver::NetServerConfig::default(),
+            Box::new(|| Box::new(ifs::client::Unavailable(ifs::errno::Errno::ENOTSUP))),
+            std::sync::Arc::new(FuzzSignOn),
+            &printer,
+        )
+        .expect("NetServer builds")
+    })
+}
+
+fn smbconn(data: &[u8]) {
+    let _ = smb_server().fuzz_connection(data);
+}
+
+fn smbmsg(data: &[u8]) {
+    netserver::fuzzing::messages(data);
+    let _ = ntlm::parse_blob(data);
+    let _ = ntlm::verify_ntlmv2(&[7; 16], "QSFUZZ", "WORKGROUP", &[1; 8], data);
+}
+
 fn nfsrpc(data: &[u8]) {
     nfs::fuzzing::rpc(data);
 }
@@ -612,6 +701,34 @@ pub const TARGETS: &[Target] = &[
         run: smb,
         seeds: &[b"\xfeSMB\x40\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", b"NTLMSSP\x00\x03\x00\x00\x00"],
         dict: &[b"\xfeSMB", b"NTLMSSP\x00", b"RqLs", b"DHnQ", b"DH2Q", b"\x05\x00\x0b\x03"],
+        max_len: 8192,
+    },
+    Target {
+        name: "smbconn",
+        what: "one NetServer connection before sign-on: frames, SMB1 and SMB2 NEGOTIATE with contexts, SESSION_SETUP with SPNEGO and NTLM, compounds, transform messages",
+        run: smbconn,
+        seeds: &[SMB_NEGOTIATE_SEED],
+        dict: &[
+            b"\xfeSMB",
+            b"\xfdSMB",
+            b"\xffSMB\x72",
+            b"\x00\x00\x00",
+            b"\x24\x00",
+            b"\x19\x00",
+            b"\x11\x03",
+            b"NTLMSSP\x00",
+            b"\x60\x48\x06\x06\x2b\x06\x01\x05\x05\x02",
+            b"\x2b\x06\x01\x04\x01\x82\x37\x02\x02\x0a",
+            b"\x85\x00\x00\x00",
+        ],
+        max_len: 16384,
+    },
+    Target {
+        name: "smbmsg",
+        what: "SMB2 NEGOTIATE bodies and context lists, SESSION_SETUP and its tokens, compound chains, transform messages under each cipher, NTLMv2 responses",
+        run: smbmsg,
+        seeds: &[SMB_NEGOTIATE_SEED],
+        dict: &[b"\xfeSMB", b"\xfdSMB", b"\x24\x00", b"\x19\x00", b"\x01\x00\x26\x00", b"NTLMSSP\x00", b"\x01\x01"],
         max_len: 8192,
     },
     Target {

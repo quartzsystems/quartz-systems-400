@@ -9,7 +9,8 @@
 #
 # net/smb-server is not listed: it is vendored (a path crate, no lockfile
 # of its own), so no registry update applies to it. Its upstream is watched
-# by hand (net/smb-server/QS400-PATCHES.md).
+# by .github/workflows/smb-upstream.yml (net/smb-server/QS400-PATCHES.md,
+# "Upstream watch").
 
 version: 2
 updates:
