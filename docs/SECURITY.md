@@ -1256,7 +1256,7 @@ finding. Each subsection is one part of the work.
 
 ### 12.2 Remote command parameters
 
-(Section 2: the bounds on a program call's parameters.)
+A program call (`0x1003` on 8475) declared each parameter's length as a client `u32`, and the server allocated that much per parameter before calling: a request of a few hundred bytes could ask for 35 outputs of 4 GiB. RLE input expanded without bound (five bytes become 131,070), and a parameter list that did not parse ran the program with no parameters at all. Now `hostsvr::rmtcmd::parameters` (every consumer) and `call_parameters` (the server's call) check the request before anything is sized by it, with the primary's return codes, captured from V7R1M0 (`tools/conformance/hostsvr/limits/rmtcmd-oracle.txt`, `docs/HOSTSVR.md` "Program call limits"): at most 35 parameters and declared lengths summing to at most 16,771,968 bytes (`0x0303`); the template's count equal to the parameters sent (`0x0301`); every parameter decoding with a known usage and RLE data cut neither short nor past its length, measured without expanding it (`0x0302`). A refused call answers `0x9003` and never reaches the job. Plain input longer than its declared length is cut to it: the primary accepts it and runs the call. Tests: `net/hostsvr/tests/rmtcmd_limits.rs`, `net/hostserver/tests/rmtcmd_limits.rs`, `hostsvr::rle` (bounded expansion); fuzz target `hostsvr-rmtcmd`.
 
 ### 12.3 Web console headers
 

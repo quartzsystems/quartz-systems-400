@@ -190,20 +190,40 @@ impl<A: Auth, C: Commands, X: Exits> RmtCmd<A, C, X> {
         let program = text::from_ebcdic(reply::slice(&f.template, 0, 10));
         let library = text::from_ebcdic(reply::slice(&f.template, 10, 10));
         let option = f.template.get(20).copied().unwrap_or(0);
+        // Checked before anything is sized by a declared length.
+        let refuse = |code: u16| {
+            let mut t = code.to_be_bytes().to_vec();
+            t.extend(0u16.to_be_bytes());
+            Outcome::one(reply::frame(
+                &f.header,
+                id::CALL_PROGRAM_FAILED,
+                t,
+                Vec::new(),
+            ))
+        };
         let parms: Vec<ProgramParameter> =
-            hostsvr::rmtcmd::parameters(&f.params).unwrap_or_default();
-        let mut bufs: Vec<Vec<u8>> = parms
+            match hostsvr::rmtcmd::call_parameters(&f.template, &f.params) {
+                Ok(p) => p,
+                Err(e) => {
+                    tracing::info!("{e}");
+                    return refuse(e.rc);
+                }
+            };
+        let bufs: Result<Vec<Vec<u8>>, _> = parms
             .iter()
             .map(|p| {
                 if p.usage == usage::NULL {
-                    Vec::new()
+                    Ok(Vec::new())
                 } else if p.usage % 10 == 2 {
-                    vec![0; p.length as usize]
+                    Ok(vec![0; p.length as usize])
                 } else {
-                    p.value().unwrap_or_else(|_| vec![0; p.length as usize])
+                    p.value()
                 }
             })
             .collect();
+        let Ok(mut bufs) = bufs else {
+            return refuse(rc::PARAMETER_NOT_VALID);
+        };
         let info: Vec<u8> = parms
             .iter()
             .flat_map(|p| {

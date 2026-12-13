@@ -60,6 +60,42 @@ pub mod rc {
     pub const COMMAND_FAILED: u16 = 0x0400;
     /// The program call failed (messages follow).
     pub const PROGRAM_FAILED: u16 = 0x0500;
+    /// The template's parameter count disagrees with the parameters sent
+    /// (the primary's answer; `docs/HOSTSVR.md`).
+    pub const PARAMETER_COUNT: u16 = 0x0301;
+    /// A parameter that does not decode: short, an unknown usage, RLE
+    /// data cut short or expanding past its length.
+    pub const PARAMETER_NOT_VALID: u16 = 0x0302;
+    /// More than [`super::MAX_PARAMETERS`] parameters, or declared
+    /// lengths summing past [`super::MAX_TOTAL_LENGTH`].
+    pub const PARAMETER_LIMIT: u16 = 0x0303;
+}
+
+/// The most parameters a program call takes.
+pub const MAX_PARAMETERS: usize = 35;
+
+/// The most the declared lengths of a call's parameters may sum to: the
+/// largest total the primary (V7R1M0) accepts, 5248 bytes under 16 MiB.
+pub const MAX_TOTAL_LENGTH: u64 = 16_771_968;
+
+/// A program call refused before it runs, with the return code the
+/// reply carries.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("program call refused (rc {rc:04X}): {reason}")]
+pub struct Refusal {
+    /// The return code (`rc`).
+    pub rc: u16,
+    /// Why, for the log.
+    pub reason: String,
+}
+
+impl Refusal {
+    fn new(rc: u16, reason: impl Into<String>) -> Self {
+        Self {
+            rc,
+            reason: reason.into(),
+        }
+    }
 }
 
 /// Parameter usage codes (`0x1103`): the base usage plus 10 for plain
@@ -82,6 +118,12 @@ pub mod usage {
     pub const INOUT_V5: u16 = 33;
     /// A null parameter.
     pub const NULL: u16 = 0xFF;
+
+    /// Whether the primary takes `u`: the bare bases 1 to 3 too, not
+    /// 31 or 32.
+    pub fn valid(u: u16) -> bool {
+        matches!(u, 1..=3 | 11..=13 | 21..=23 | INOUT_V5 | NULL)
+    }
 }
 
 template! {
@@ -194,9 +236,13 @@ impl ProgramParameter {
                 have: b.len(),
             });
         }
+        let usage = u16::from_be_bytes([b[4], b[5]]);
+        if !usage::valid(usage) {
+            return Err(Error::Invalid(format!("parameter usage {usage} not valid")));
+        }
         Ok(Self {
             length: u32::from_be_bytes([b[0], b[1], b[2], b[3]]),
-            usage: u16::from_be_bytes([b[4], b[5]]),
+            usage,
             data: b[6..].to_vec(),
         })
     }
@@ -215,17 +261,26 @@ impl ProgramParameter {
     }
 
     /// The data as the program sees it: expanded, padded with zeros to
-    /// `length`.
+    /// `length`. RLE data expanding past `length` is refused; plain data
+    /// longer than it is cut to it, as the primary does.
     pub fn value(&self) -> Result<Vec<u8>, Error> {
+        let len = self.length as usize;
         let mut v = if self.is_compressed() {
-            rle::decompress(&self.data)?
+            rle::decompress_max(&self.data, len)?
         } else {
-            self.data.clone()
+            self.data[..self.data.len().min(len)].to_vec()
         };
-        if v.len() < self.length as usize {
-            v.resize(self.length as usize, 0);
-        }
+        v.resize(len, 0);
         Ok(v)
+    }
+
+    /// The length the data expands to.
+    fn carried_len(&self) -> Result<u64, Error> {
+        if self.is_compressed() {
+            rle::expanded_len(&self.data)
+        } else {
+            Ok(self.data.len() as u64)
+        }
     }
 }
 
@@ -244,13 +299,63 @@ pub fn command(params: &[Param]) -> Option<(Option<u32>, Vec<u8>)> {
     })
 }
 
-/// The program parameters of a call or its reply.
-pub fn parameters(params: &[Param]) -> Result<Vec<ProgramParameter>, Error> {
-    params
-        .iter()
-        .filter(|p| p.cp == cp::PARAMETER)
-        .map(|p| ProgramParameter::decode(&p.data))
-        .collect()
+/// The program parameters of a call or its reply, checked against the
+/// primary's limits before anything is sized by a declared length: at
+/// most [`MAX_PARAMETERS`], each one decoding with a known usage and RLE
+/// data that fits its length, the lengths summing to at most
+/// [`MAX_TOTAL_LENGTH`].
+pub fn parameters(params: &[Param]) -> Result<Vec<ProgramParameter>, Refusal> {
+    let raw: Vec<&Param> = params.iter().filter(|p| p.cp == cp::PARAMETER).collect();
+    if raw.len() > MAX_PARAMETERS {
+        return Err(Refusal::new(
+            rc::PARAMETER_LIMIT,
+            format!("{} parameters, over {MAX_PARAMETERS}", raw.len()),
+        ));
+    }
+    let mut total = 0u64;
+    let mut out = Vec::with_capacity(raw.len());
+    for (i, p) in raw.iter().enumerate() {
+        let bad =
+            |e: Error| Refusal::new(rc::PARAMETER_NOT_VALID, format!("parameter {}: {e}", i + 1));
+        let pp = ProgramParameter::decode(&p.data).map_err(bad)?;
+        total += u64::from(pp.length);
+        if total > MAX_TOTAL_LENGTH {
+            return Err(Refusal::new(
+                rc::PARAMETER_LIMIT,
+                format!(
+                    "declared lengths pass {MAX_TOTAL_LENGTH} at parameter {}",
+                    i + 1
+                ),
+            ));
+        }
+        if pp.is_compressed() && pp.carried_len().map_err(bad)? > u64::from(pp.length) {
+            return Err(Refusal::new(
+                rc::PARAMETER_NOT_VALID,
+                format!("parameter {}: RLE data expands past its length", i + 1),
+            ));
+        }
+        out.push(pp);
+    }
+    Ok(out)
+}
+
+/// The parameters of a call program request: [`parameters`], and the
+/// template's count must match the parameters sent.
+pub fn call_parameters(
+    template: &[u8],
+    params: &[Param],
+) -> Result<Vec<ProgramParameter>, Refusal> {
+    let count = template
+        .get(21..23)
+        .map(|b| usize::from(u16::from_be_bytes([b[0], b[1]])));
+    let sent = params.iter().filter(|p| p.cp == cp::PARAMETER).count();
+    if count != Some(sent) {
+        return Err(Refusal::new(
+            rc::PARAMETER_COUNT,
+            format!("template says {count:?} parameters, {sent} sent"),
+        ));
+    }
+    parameters(params)
 }
 
 /// The extended messages of a reply.

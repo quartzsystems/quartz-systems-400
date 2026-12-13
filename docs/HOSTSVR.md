@@ -491,6 +491,34 @@ Parameter usage: base usage (1 input, 2 output, 3 both) plus 10 plain,
 | 40 | 1 | `message_option` |
 | 41 | 2 | `parameter_count` |
 
+### Program call limits
+
+What the primary (V7R1M0) answers to malformed program calls, sent to
+8475 by `tn5250-driver rmtcmd-probe` (frames JTOpen will not build) and
+recorded in `tools/conformance/hostsvr/limits/rmtcmd-oracle.txt`
+(2026-12-12). Each refusal is a `0x9003` reply with no messages; the
+program is not called.
+
+| Request | Primary's return code |
+|---|---|
+| the template's parameter count is not the number of `0x1103`s sent | `0x0301` |
+| a parameter under 6 bytes, a usage other than 1-3, 11-13, 21-23, 33 or `0xFF` (31 and 32 are refused), RLE data cut short or expanding past the parameter's length | `0x0302` |
+| more than 35 parameters | `0x0303` |
+| declared lengths summing past 16,771,968 bytes (5248 under 16 MiB; one output of 16 MiB - 1 is refused, a sum of exactly 16,771,968 over 10 parameters is accepted) | `0x0303` |
+| plain input data longer than its declared length | accepted, the call runs |
+| 35 parameters to a program taking 5 | the call is made: `0x0501` with `MCH0802` |
+
+QS/400 checks the same in `hostsvr::rmtcmd::call_parameters` (count) and
+`parameters` (everything else, for every consumer) before any buffer is
+sized by a declared length, with the same codes (`rc::PARAMETER_COUNT`,
+`PARAMETER_NOT_VALID`, `PARAMETER_LIMIT`). RLE data is measured before it
+is expanded. Plain input longer than its length is cut to the length, the
+call running as on the primary. The primary's bisection with several
+one-byte outputs beside one large one suggested it may not count lengths
+of 1; QS/400 counts every length, a difference of a few bytes at the
+limit only. The bound keeps a reply's output parameters well inside the
+server's 64 MiB frame.
+
 ## Database server
 
 Every request has the same 20-byte template; the header's request ID is

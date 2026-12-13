@@ -73,6 +73,22 @@ enum Cmd {
     HostsvrTrace(HostsvrArgs),
     /// Record DDM/DRDA traffic through a proxy of port 446.
     DdmTrace(DdmArgs),
+    /// Send malformed program calls to the remote command server.
+    RmtcmdProbe(ProbeArgs),
+}
+
+/// Arguments of `rmtcmd-probe`.
+#[derive(clap::Args, Debug, Clone)]
+struct ProbeArgs {
+    /// The system.
+    #[arg(long, value_enum, default_value_t = TargetArg::Oracle)]
+    target: TargetArg,
+    /// Host overriding the target's.
+    #[arg(long)]
+    host: Option<String>,
+    /// Where the report goes (standard output when absent).
+    #[arg(long)]
+    out: Option<PathBuf>,
 }
 
 /// Arguments of `ddm-trace`.
@@ -289,6 +305,16 @@ fn main() -> Result<()> {
                 command: args.command,
             };
             ddm::run(&run).map(|_| ())
+        }
+        Cmd::RmtcmdProbe(args) => {
+            let e = env::Env::load()?;
+            let creds = e.credentials(args.target.into(), args.host.as_deref())?;
+            let report = hostsvr::probe::run(&creds)?;
+            match args.out {
+                Some(p) => std::fs::write(p, report)?,
+                None => print!("{report}"),
+            }
+            Ok(())
         }
         Cmd::Env => {
             let e = env::Env::load()?;

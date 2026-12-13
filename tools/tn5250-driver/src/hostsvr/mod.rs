@@ -6,6 +6,7 @@
 //! and write one trace per server it talked to, as
 //! `OUT/<server>/<scenario>.trace`.
 
+pub mod probe;
 pub mod proxy;
 
 use std::path::{Path, PathBuf};

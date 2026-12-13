@@ -1,0 +1,28 @@
+# rmtcmd-probe: malformed program calls (QSYS/QWCRSVAL)
+control: QWCRSVAL, 5 parameters: reply 8003 rc 0000 [parameter, parameter]
+35 parameters: reply 9003 rc 0501 [MCH0802]
+36 parameters: reply 9003 rc 0303
+100 parameters: reply 9003 rc 0303
+output length 1 MiB: reply 8003 rc 0000 [parameter, parameter]
+output length 4 MiB: reply 8003 rc 0000 [parameter, parameter]
+output length 8 MiB: reply 8003 rc 0000 [parameter, parameter]
+output length 12 MiB: reply 8003 rc 0000 [parameter, parameter]
+output length 15 MiB: reply 8003 rc 0000 [parameter, parameter]
+output length 16 MiB - 1: reply 9003 rc 0303
+output length 16 MiB: reply 9003 rc 0303
+output length 16 MiB + 1: reply 9003 rc 0303
+output length 0xFFFFFFFF: reply 9003 rc 0303
+input data longer than its length: reply 8003 rc 0000 [parameter, parameter]
+parameter of 3 bytes: reply 9003 rc 0302
+count 5, 2 parameters sent: reply 9003 rc 0301
+usage 7: reply 9003 rc 0302
+usage 1: reply 8003 rc 0000 [parameter]
+usage 2: reply 8003 rc 0000 [parameter, parameter]
+usage 3: reply 8003 rc 0000 [parameter, parameter]
+usage 31: reply 9003 rc 0302
+usage 32: reply 9003 rc 0302
+usage 33: reply 8003 rc 0000 [parameter, parameter]
+RLE record cut short: reply 9003 rc 0302
+lengths summing to 16771968 over 10 parameters: reply 9003 rc 0501 [MCH0802]
+lengths summing to 16771969 over 6 parameters: reply 9003 rc 0303
+RLE input expanding past its length: reply 9003 rc 0302

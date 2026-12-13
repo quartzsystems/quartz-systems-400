@@ -165,6 +165,19 @@ fn hostsvr(data: &[u8]) {
     let _ = hostsvr::codec::decode(hostsvr::Dir::Reply, data);
 }
 
+fn hostsvr_rmtcmd(data: &[u8]) {
+    use hostsvr::rmtcmd::{call_parameters, parameters};
+    if let Ok(f) = hostsvr::Frame::decode(data)
+        && let Ok(ps) = call_parameters(&f.template, &f.params)
+    {
+        for p in ps.iter().filter(|p| p.length <= 1 << 20) {
+            let _ = p.value();
+        }
+    }
+    let (params, _) = hostsvr::frame::param::split(data);
+    let _ = parameters(&params);
+}
+
 fn save(data: &[u8]) {
     if let Ok(mut r) = savfmt::Reader::new(Cursor::new(data)) {
         for _ in 0..64 {
@@ -484,6 +497,14 @@ pub const TARGETS: &[Target] = &[
         run: hostsvr,
         seeds: &[b"\x00\x00\x00\x28\x00\x00\xE0\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x08\x70\x03\x00\x00\x00\x0A\x11\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"],
         dict: &[b"\xE0\x04", b"\xE0\x08", b"\xE0\x09", b"\x38\x01", b"\x11\x01"],
+        max_len: 4096,
+    },
+    Target {
+        name: "hostsvr-rmtcmd",
+        what: "remote command program call parameters and their limits",
+        run: hostsvr_rmtcmd,
+        seeds: &[b"\x00\x00\x00\x37\x00\x00\xE0\x08\x00\x00\x00\x00\x00\x00\x00\x01\x00\x17\x10\x03\xD8\xE6\xC3\xD9\xE2\xE5\xC1\xD3\x40\x40\xD8\xE2\xE8\xE2\x40\x40\x40\x40\x40\x40\x03\x00\x01\x00\x00\x00\x0C\x11\x03\x00\x00\x00\x04\x00\x0B"],
+        dict: &[b"\x11\x03", b"\x10\x03", b"\x1B", b"\x00\x0B", b"\x00\x0C", b"\x00\x15", b"\xFF\xFF\xFF\xFF"],
         max_len: 4096,
     },
     Target {

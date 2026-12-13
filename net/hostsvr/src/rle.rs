@@ -41,6 +41,38 @@ pub fn decompress(b: &[u8]) -> Result<Vec<u8>, Error> {
     Ok(out)
 }
 
+/// The length `b` expands to, without expanding it.
+pub fn expanded_len(b: &[u8]) -> Result<u64, Error> {
+    let mut n = 0u64;
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] != ESCAPE {
+            n += 1;
+            i += 1;
+        } else if b.get(i + 1) == Some(&ESCAPE) {
+            n += 1;
+            i += 2;
+        } else if i + 5 <= b.len() {
+            n += 2 * u64::from(u16::from_be_bytes([b[i + 3], b[i + 4]]));
+            i += 5;
+        } else {
+            return Err(Error::Invalid("RLE record cut short".into()));
+        }
+    }
+    Ok(n)
+}
+
+/// Expand `b`, refusing output longer than `max` before allocating it.
+pub fn decompress_max(b: &[u8], max: usize) -> Result<Vec<u8>, Error> {
+    let n = expanded_len(b)?;
+    if n > max as u64 {
+        return Err(Error::Invalid(format!(
+            "RLE data expands to {n} bytes, over {max}"
+        )));
+    }
+    decompress(b)
+}
+
 /// Compress `b`; `None` when that would not make it smaller.
 pub fn compress(b: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(b.len());
@@ -95,5 +127,14 @@ mod tests {
             decompress(&[ESCAPE, 0, 0, 0, 3, ESCAPE, ESCAPE]).unwrap(),
             vec![0, 0, 0, 0, 0, 0, ESCAPE]
         );
+    }
+
+    #[test]
+    fn bounded() {
+        let bomb = [ESCAPE, 1, 2, 0xFF, 0xFF];
+        assert_eq!(expanded_len(&bomb).unwrap(), 131_070);
+        assert!(decompress_max(&bomb, 131_069).is_err());
+        assert_eq!(decompress_max(&bomb, 131_070).unwrap().len(), 131_070);
+        assert!(expanded_len(&[ESCAPE, 1, 2]).is_err());
     }
 }
