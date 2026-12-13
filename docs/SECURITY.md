@@ -1179,13 +1179,15 @@ guard's creation hook) and narrows existing ones at each IPL.
 At V1R2M0 a fresh install gave 27 checks, 17 passed and 10 warnings
 (V1R1M0's 23 checks and 6 warnings, the three of the shipped
 directory server instance `QUSRDIR`, and the shipped SNMP community
-`public`). The network checks of December 2026 add six: four warnings
-(`*TELNET` and `*FTP` autostart without TLS required, NetServer signing
-not required, SSH passwords) and two passes (the update service over
-`https://`, no mail router), and a development build a fifth warning
-(`SYSTEM Code signing`): 33 checks, 19 passed and 14 warnings from
-release media, 34 and 15 from a development build; QEMU step 107
-asserts no failure.
+`public`). The network checks of December 2026 add six: three warnings
+(`*TELNET` autostart without TLS required, NetServer signing not
+required, SSH passwords) and three passes (`*FTP` autostart off as
+shipped since V1R3M0, the update service over `https://`, no mail
+router), and a development build a fourth warning (`SYSTEM Code
+signing`): 33 checks, 20 passed and 13 warnings from release media, 34
+checks, 20 passed and 14 warnings from a development build; QEMU step
+107 asserts no failure. A system installed before V1R3M0 keeps its
+`*FTP` autostart (§12.8) and so a fourteenth warning.
 Its warnings are IBM's shipped values,
 kept so that applications and operators find what they expect; each is
 one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
@@ -1199,7 +1201,7 @@ one `CHGSYSVAL` (or `CHGSECAUD`, or for the directory server
 | `QAUDCTL(*NONE)` | IBM ships auditing off, and `QSYS/QAUDJRN` is not shipped (§7) |
 | `DIRSRV QUSRDIR ibm-slapdAllowAnon`, `ibm-slapdSecurity`, `ibm-slapdAdminPW` | IBM ships `QUSRDIR` so: anonymous reads allowed, no certificate (so no TLS), no administrator password (`docs/DIRSRV.md` §9, §10) |
 | `SNMP COM public` | IBM ships the community `public`, read-only from any manager (docs/SNMP.md §3.1); the agent does not run until started, and `RMVCOMSNMP` or `CHGCOMSNMP INTNETADR()` closes it |
-| `SERVER *TELNET AUTOSTART`, `SERVER *FTP AUTOSTART` | IBM ships both to start with TCP/IP and to take plain and TLS connections; `CHGTELNA`/`CHGFTPA` `ALWSSL(*ONLY)` (with a certificate assigned) or `AUTOSTART(*NO)` closes it (§12.8) |
+| `SERVER *TELNET AUTOSTART` | IBM ships Telnet to start with TCP/IP and to take plain and TLS connections; `CHGTELNA ALWSSL(*ONLY)` (with a certificate assigned), the install response file's `telnet-alwssl = *ONLY`, or `AUTOSTART(*NO)` closes it (§12.8). `*FTP` ships with autostart off (§12.8) |
 | `NETSVR NetServer message signing` | IBM ships signing offered, not required; requiring it refuses clients that cannot sign (§12.8) |
 | `SSH sshd_config PasswordAuthentication` | OpenSSH's default, as IBM's product ships it; `*SSHD` does not start until asked (§12.8) |
 | `PROFILE QSECOFR` | the shipped `QSECOFR` password is `QSECOFR`, expired, as IBM's (§1): the first sign-on must set another; an install with a response file sets it |

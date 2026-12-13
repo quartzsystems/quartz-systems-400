@@ -3,7 +3,7 @@
 // root directory of this project.
 
 //! Phase 10 QEMU step 67: the FTP server and client. The server started
-//! with TCP/IP; `CHGFTPA`, `ENDTCPSVR` and `STRTCPSVR *FTP` restart
+//! (`AUTOSTART(*NO)` as shipped); `CHGFTPA`, `ENDTCPSVR` and `STRTCPSVR *FTP` restart
 //! `QTFTP00001`; a client on the host signs on through a port
 //! forward as a user made for it, stores a member into a file the
 //! server makes and a stream file into the home directory, reads both
@@ -188,6 +188,7 @@ fn job_shown(s: &mut Session, name: &str, present: bool) -> Result<(), String> {
 #[allow(clippy::unused_self)] // the steps share one signature
 impl Suite {
     /// Step 67: the FTP server and the `FTP` client.
+    #[allow(clippy::too_many_lines)] // one check after another
     pub(crate) fn ftp_server(&self, s: &mut Session) -> Result<String, String> {
         // A user of its own, with a library and a home directory.
         s.command("crtlib LIB(FTPLIB)", CMD)?;
@@ -197,8 +198,12 @@ impl Suite {
         )?;
         s.command(&format!("MKDIR DIR('/home/{USER}')"), CMD)?;
         s.command(&format!("CHGOWN OBJ('/home/{USER}') NEWOWN({USER})"), CMD)?;
-        // The server started with TCP/IP (AUTOSTART(*YES)); it ends and
-        // starts again with the attributes changed.
+        // Shipped AUTOSTART(*NO): started here (or already running); it
+        // ends and starts again with the attributes changed.
+        let first = s.command("STRTCPSVR SERVER(*FTP)", CMD)?;
+        (first.contains("TCP1A07") || first.contains("TCP1A08"))
+            .then_some(())
+            .ok_or(first)?;
         job_shown(s, "QTFTP00001", true)?;
         expect(s, "CHGFTPA INACTTIMO(600) AUTOSTART(*NO)", "TCP1A10")?;
         expect(s, "ENDTCPSVR SERVER(*FTP)", "TCP1A0A")?;

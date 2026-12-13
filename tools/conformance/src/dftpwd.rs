@@ -367,7 +367,9 @@ impl Suite {
         report.push(format!("TN5250 {}", telnet(port, false)?));
         report.push(format!("TN5250 {}", telnet(port, true)?));
 
-        // FTP (autostarted).
+        // FTP (shipped AUTOSTART(*NO)).
+        expect(s, "STRTCPSVR SERVER(*FTP)", &["TCP1A07", "TCP1A08"])?;
+        jobs_up(s, &["QTFTP00001"])?;
         let port = forward_port(self, GUEST, 21)?;
         report.push(format!("FTP {}", ftp(port)?));
 

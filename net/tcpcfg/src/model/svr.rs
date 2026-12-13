@@ -13,10 +13,11 @@ use crate::error::{Error, Result};
 use crate::msg;
 
 /// The standard servers and whether a new system starts each with
-/// TCP/IP.
+/// TCP/IP. `*FTP` is off, unlike IBM i (docs/SECURITY.md 12.8); a
+/// system installed before keeps the value its `QATOCSTART` holds.
 pub const STANDARD: &[(&str, bool)] = &[
     ("*TELNET", true),
-    ("*FTP", true),
+    ("*FTP", false),
     ("*SMTP", false),
     ("*LPD", false),
     ("*HTTP", false),
@@ -245,12 +246,10 @@ mod tests {
         let mut s = Servers::default();
         assert_eq!(
             s.autostart(),
-            vec![
-                "*TELNET".to_string(),
-                "*FTP".to_string(),
-                "*QSI".to_string()
-            ]
+            vec!["*TELNET".to_string(), "*QSI".to_string()]
         );
+        s.get_mut("*ftp").autostart = true;
+        assert!(s.autostart().contains(&"*FTP".to_string()));
         s.get_mut("*ftp").autostart = false;
         s.get_mut("*qsi").autostart = false;
         s.get_mut("*NEWSVR").set("port", "9999");

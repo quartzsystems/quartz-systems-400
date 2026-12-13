@@ -315,12 +315,13 @@ fn strtcp_and_endtcp_through_the_starter() {
     let fw = Framework::standard();
     let mut env = Fake::default();
     let autostart = env.cfg.autostart();
-    assert_eq!(autostart, ["*TELNET", "*FTP", "*QSI"]);
+    assert_eq!(autostart, ["*TELNET", "*QSI"]);
     {
         let mut s = servers::framework::Starter::new(&fw, &mut env);
         let r = start_all(&mut s, &autostart);
         assert_eq!(r[0].1, Ok("TCP1A07 TELNET server starting.".to_string()));
-        assert!(r[1].1.as_ref().unwrap_err().starts_with("TCP1A04 *FTP"));
+        // *FTP ships with autostart off: STRTCP does not try it.
+        assert!(r.iter().all(|(sv, _)| sv != "*FTP"));
     }
     // CHGTELNA AUTOSTART(*NO) keeps it down at the next STRTCP.
     env.running.clear();

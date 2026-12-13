@@ -199,7 +199,7 @@ mod tests {
                 user: "WEB".into(),
             })
             .unwrap();
-        cfg.servers.get_mut("*FTP").autostart = false;
+        cfg.servers.get_mut("*FTP").autostart = true;
         cfg.servers.get_mut("*SSHD").set("PORT", "2222");
         cfg.servers
             .add_user(crate::model::svr::UserServer {

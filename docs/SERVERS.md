@@ -77,7 +77,11 @@ once its hooks are registered; `Blocked` names what it waits for;
 - `STRTCP STRSVR(*YES)` asks the storage service for the autostart list
   (the server table's `QATOCSTART`) and starts each through
   `servers::framework::Starter`; `ENDTCP ENDSVR(*YES)` ends every
-  running server first.
+  running server first. As shipped the list is `*TELNET` and `*QSI`:
+  `*FTP` ships with autostart off, unlike IBM i (`SECURITY.md` §12.8).
+  The first IPL writes a `QATOCSTART` record for every standard server,
+  so an upgraded system keeps the `*FTP` value it had; only a new
+  install (or a lost `QATOCSTART`) takes the new default.
 
 One line per server; messages are `QTCPMSG`'s: `TCP1A07` starting,
 `TCP1A08` already started, `TCP1A0A` ending, `TCP1A09` not active,

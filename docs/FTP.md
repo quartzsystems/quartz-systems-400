@@ -62,7 +62,7 @@ The oracle's keywords, ranges and defaults (V7R5M0 `QCDRCMDD`, checked by
 
 | Keyword | Default | Effect |
 |---|---|---|
-| `AUTOSTART` | `*YES` | whether `STRTCP` starts the server (the table's `QATOCSTART`) |
+| `AUTOSTART` | `*NO` | whether `STRTCP` starts the server (the table's `QATOCSTART`); `*NO` as shipped, unlike IBM i, because FTP sends passwords in the clear (`SECURITY.md` §12.8); a system installed before V1R3M0 keeps the value its `QATOCSTART` holds |
 | `NBRSVR` | 3 | kept; a session job starts per connection |
 | `INACTTIMO` | 300 | a session silent this many seconds ends (`421`); 0 never |
 | `CCSID` | 819 | the ASCII CCSID of `TYPE A` |
