@@ -161,7 +161,9 @@ impl Job<'_> {
                     false,
                 )
             });
-            let _ = back.send(r.map(|s| s.user).map_err(|_| Refused::Bad));
+            // An expired password is refused, as QSYGETPH refuses it.
+            let r = r.ok().filter(|s| s.next != sec::signon::Next::ChangePassword);
+            let _ = back.send(r.map(|s| s.user).ok_or(Refused::Bad));
         }
     }
 

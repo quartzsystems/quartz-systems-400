@@ -686,6 +686,7 @@ dependencies = [
  "ed25519-dalek",
  "ftp",
  "hex",
+ "hostsvr",
  "hwqual",
  "ifs",
  "ile",

@@ -606,6 +606,12 @@ impl Suite {
         reports.push(self.step(&mut s, "21 history log", Self::history_log)?);
         reports.push(self.step(&mut s, "22 reply list", Self::reply_list)?);
         reports.push(self.step(&mut s, "23 subsystems", Self::subsystems)?);
+        // Before 24 changes QSECOFR's password (it puts the shipped one back if not).
+        reports.push(self.step(
+            &mut s,
+            "220 shipped QSECOFR password on every network path",
+            Self::shipped_password,
+        )?);
         reports.push(self.step(&mut s, "24 console sign-on", Self::console_sign_on)?);
         reports.push(self.step(&mut s, "25 job queues", Self::job_queues)?);
         reports.push(self.step(&mut s, "26 job scheduler", Self::job_scheduler)?);

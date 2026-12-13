@@ -154,6 +154,11 @@ fn setup(suite: &Suite, s: &mut Session) -> Result<Server, String> {
         &format!("CRTUSRPRF USRPRF({USER}) PASSWORD('{PASSWORD}') PWDEXP(*NO) TEXT('QAP step')"),
         &["QAPTEST created", "CPF2214", "exists"],
     )?;
+    serve(suite, s)
+}
+
+/// The certificate and `*QAP` started; the forwarded port.
+fn serve(suite: &Suite, s: &mut Session) -> Result<Server, String> {
     expect(
         s,
         "QSCRTCRTS KEYSTORE(*SYSTEM) PASSWORD('step89pw')",
@@ -175,6 +180,24 @@ fn setup(suite: &Suite, s: &mut Session) -> Result<Server, String> {
         port,
         pin: Vec::new(),
     })
+}
+
+/// `*QAP` started (`QSECOFR` left as it is) and `user` signing on with
+/// `password`: the refusal, or an error when it signed on. `*QAP` is
+/// ended after.
+pub(crate) fn sign_on_refused(
+    suite: &Suite,
+    s: &mut Session,
+    user: &str,
+    password: &str,
+) -> Result<String, String> {
+    let mut srv = serve(suite, s)?;
+    let r = srv.open().map(|mut c| c.sign_on(user, password));
+    let _ = s.command("ENDTCPSVR SERVER(*QAP)", CMD);
+    match r? {
+        Ok(_) => Err(format!("QAP signed {user} on")),
+        Err(e) => Ok(e),
+    }
 }
 
 /// A failure with the history log's last lines, which say how a

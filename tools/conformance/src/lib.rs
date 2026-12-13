@@ -23,6 +23,7 @@ pub mod compdiag;
 mod console;
 pub mod db;
 mod ddmstep;
+mod dftpwd;
 mod dirsrvstep;
 #[cfg(unix)]
 mod display;
