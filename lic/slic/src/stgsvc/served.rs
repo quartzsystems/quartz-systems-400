@@ -1214,8 +1214,18 @@ impl Service for Served<'_> {
         proof: sec::signon::Substitute,
         new_protected: Vec<u8>,
         new_len: u32,
+        old_protected: Vec<u8>,
+        old_len: u32,
     ) -> Result<(), stg::HostRefused> {
-        super::hostsvr::chgpwd(self.system, &user, &proof, &new_protected, new_len)
+        super::hostsvr::chgpwd(
+            self.system,
+            &user,
+            &proof,
+            &new_protected,
+            new_len,
+            &old_protected,
+            old_len,
+        )
     }
 
     fn host_reset(&mut self) {

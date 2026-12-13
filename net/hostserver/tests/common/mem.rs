@@ -358,15 +358,37 @@ impl SignonHost for Host {
             },
         )
         .map_err(|e| (e, Vec::new()))?;
+        // As the service does: the new password read with the old token,
+        // the old one read back with the new token and checked.
+        let level = Level::from_qpwdlvl(self.level);
+        let bad = |_| (rc::NEW_PASSWORD_NOT_VALID, Vec::new());
+        let token = hostsvr::crypt::Token::of(level, user, &self.password).map_err(bad)?;
         let new = hostsvr::crypt::recover_new_password(
-            Level::from_qpwdlvl(self.level),
             user,
-            &self.password,
+            token,
             &c.seeds,
             &c.new_protected,
             c.new_len,
         )
-        .map_err(|_| (rc::NEW_PASSWORD_NOT_VALID, Vec::new()))?;
+        .map_err(bad)?;
+        let old = hostsvr::crypt::recover_old_password(
+            level,
+            user,
+            &new,
+            &c.seeds,
+            &c.new_protected,
+            &c.old_protected,
+            c.old_len,
+        )
+        .map_err(bad)?;
+        let same = if level == Level::Des {
+            old.eq_ignore_ascii_case(&self.password)
+        } else {
+            old == self.password
+        };
+        if !same {
+            return Err((rc::PASSWORD_INCORRECT, Vec::new()));
+        }
         self.password = new;
         Ok(())
     }

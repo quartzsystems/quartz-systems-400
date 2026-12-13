@@ -121,7 +121,16 @@ impl SignonHost for JobAuth {
         };
         self.link
             .borrow_mut()
-            .with(|l| l.host_chgpwd(user.into(), sub, c.new_protected.clone(), c.new_len))
+            .with(|l| {
+                l.host_chgpwd(
+                    user.into(),
+                    sub,
+                    c.new_protected.clone(),
+                    c.new_len,
+                    c.old_protected.clone(),
+                    c.old_len,
+                )
+            })
             .map_err(|e| {
                 let code = if e.rc == 0 { rc::GENERAL } else { e.rc };
                 (code, vec![message(&e.msgid, &e.text)])

@@ -237,39 +237,22 @@ pub fn token(
     Ok(t)
 }
 
-/// The password a profile's tokens keep, for the level its substitute
-/// came at.
-fn stored_password(p: &sec::profile::UsrPrf, level: Level) -> Option<String> {
-    let unhex = |s: &str| -> Vec<u8> {
-        (0..s.len() / 2)
-            .filter_map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).ok())
-            .collect()
-    };
-    match level {
-        Level::Des => p
-            .hash(PwdForm::DesToken)
-            .map(|h| ccsid::from_ebcdic(&unhex(&h.phc)).trim_end().to_string()),
-        _ => p.hash(PwdForm::ShaToken).and_then(|h| {
-            let b = unhex(&h.phc);
-            let units: Vec<u16> = b
-                .chunks(2)
-                .map(|c| u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)]))
-                .collect();
-            String::from_utf16(&units).ok()
-        }),
-    }
-}
-
-/// `host_chgpwd`.
+/// `host_chgpwd`. The service keeps tokens, not passwords: the new
+/// password is read with the old one's token, the old password is read
+/// back with the new one's (`0x110C`) and checked as a sign-on checks
+/// it, then the change goes through as `CHGPWD`'s does.
 pub fn chgpwd(
     system: &mut System,
     user: &str,
     proof: &Substitute,
     new_protected: &[u8],
     new_len: u32,
+    old_protected: &[u8],
+    old_len: u32,
 ) -> Result<(), HostRefused> {
     let (who, _) = check(system, user, proof, &[])?;
-    let level = Level::from_qpwdlvl(sysval_text(system, "QPWDLVL").trim().parse().unwrap_or(0));
+    let pwdlvl = sysval_text(system, "QPWDLVL").trim().parse().unwrap_or(0);
+    let level = Level::from_qpwdlvl(pwdlvl);
     let p = read(system, &who).ok_or_else(|| {
         refused(
             rc::USER_UNKNOWN,
@@ -277,26 +260,54 @@ pub fn chgpwd(
             "The user profile was not found.",
         )
     })?;
-    let old = stored_password(&p, level).ok_or_else(|| {
-        refused(
-            rc::GENERAL,
-            "CPF22E5",
-            "The password cannot be changed here.",
-        )
-    })?;
+    let form = match level {
+        Level::Des => PwdForm::DesToken,
+        Level::Sha1 => PwdForm::ShaToken,
+        Level::Sha512 => PwdForm::Sha512Token,
+    };
+    let sealer = sec::password::nthash::sealer();
+    let token = sec::password::tokens::open_form(sealer.as_deref(), &p, form)
+        .and_then(|b| hostsvr::crypt::Token::from_bytes(level, &b))
+        .ok_or_else(|| {
+            refused(
+                rc::GENERAL,
+                "CPF22E5",
+                "The password cannot be changed here.",
+            )
+        })?;
     let seeds = Seeds {
         client: proof.client_seed,
         server: proof.server_seed,
     };
-    let new =
-        hostsvr::crypt::recover_new_password(level, &who, &old, &seeds, new_protected, new_len)
-            .map_err(|_| {
-                refused(
-                    rc::NEW_PASSWORD_NOT_VALID,
-                    "CPF22C2",
-                    "The new password could not be read.",
-                )
-            })?;
+    let unreadable = |_| {
+        refused(
+            rc::NEW_PASSWORD_NOT_VALID,
+            "CPF22C2",
+            "The new password could not be read.",
+        )
+    };
+    let new = hostsvr::crypt::recover_new_password(&who, token, &seeds, new_protected, new_len)
+        .map_err(unreadable)?;
+    let old = hostsvr::crypt::recover_old_password(
+        level,
+        &who,
+        &new,
+        &seeds,
+        new_protected,
+        old_protected,
+        old_len,
+    )
+    .map_err(unreadable)?;
+    if !sec::password::matches(&p, &old, pwdlvl) {
+        let name = ccsid::to_ebcdic(&who).unwrap_or_default();
+        let mut data = u16::try_from(name.len())
+            .unwrap_or(0)
+            .to_be_bytes()
+            .to_vec();
+        data.extend(name);
+        let text = super::hist::message_text("CPF22E2", &data);
+        return Err(refused(rc::PASSWORD_INCORRECT, "CPF22E2", &text));
+    }
     let me = principal(system, &who);
     super::security::chg_pwd(system, &me, &old, &new, true).map_err(|e| {
         let id = e.split_whitespace().next().unwrap_or("CPF22C2").to_string();

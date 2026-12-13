@@ -260,60 +260,133 @@ pub fn change_password(
     }
 }
 
-/// The new password of a change request, as the server recovers it
-/// with the old password it knows: the protected bytes `XORed` again
-/// with the old token's substitutes from sequence number 2. `new_len`
-/// is the byte length the SHA forms send (`0x111D`).
-pub fn recover_new_password(
-    level: Level,
+/// A password's token at a level: what a server keeps instead of the
+/// password, and all it needs to read a change request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Token {
+    /// DES (levels 0 and 1).
+    Des([u8; 8]),
+    /// SHA-1 (levels 2 and 3).
+    Sha1([u8; 20]),
+    /// SHA-512 (level 4).
+    Sha512([u8; 64]),
+}
+
+impl Token {
+    /// The token of `user`'s `password` at `level`.
+    pub fn of(level: Level, user: &str, password: &str) -> Result<Self, Error> {
+        Ok(match level {
+            Level::Des => Self::Des(pwdsub::des_token(
+                &pwdsub::ebcdic_name(user),
+                &des_password(password)?,
+            )),
+            Level::Sha1 => Self::Sha1(sha1_token(user, password)),
+            Level::Sha512 => Self::Sha512(sha512::token(user, password.trim_end())),
+        })
+    }
+
+    /// The token's bytes as kept for `level`: 8, 20 or 64.
+    pub fn from_bytes(level: Level, b: &[u8]) -> Option<Self> {
+        Some(match level {
+            Level::Des => Self::Des(b.try_into().ok()?),
+            Level::Sha1 => Self::Sha1(b.try_into().ok()?),
+            Level::Sha512 => Self::Sha512(b.try_into().ok()?),
+        })
+    }
+
+    fn block(self) -> usize {
+        match self {
+            Self::Des(_) => 8,
+            Self::Sha1(_) => 20,
+            Self::Sha512(_) => 64,
+        }
+    }
+
+    /// The substitute at sequence `seq`.
+    fn substitute(self, user: &str, seeds: &Seeds, seq: [u8; 8]) -> Vec<u8> {
+        match self {
+            Self::Des(t) => pwdsub::des_substitute_seq(
+                &t,
+                &pwdsub::ebcdic_name(user),
+                &seeds.server,
+                &seeds.client,
+                seq,
+            )
+            .to_vec(),
+            Self::Sha1(t) => pwdsub::sha_substitute_seq(
+                &t,
+                &pwdsub::utf16_name(user),
+                &seeds.server,
+                &seeds.client,
+                seq,
+            )
+            .to_vec(),
+            Self::Sha512(t) => {
+                sha512::substitute(&t, user, &seeds.server, &seeds.client, seq).to_vec()
+            }
+        }
+    }
+}
+
+/// One protected password read back with `token`, its blocks at the
+/// sequence numbers after `seq`: ten EBCDIC bytes for DES, `len` bytes
+/// of UTF-16 for the SHA forms.
+fn unprotect(
+    token: Token,
     user: &str,
-    old: &str,
+    seeds: &Seeds,
+    mut seq: u64,
+    bytes: &[u8],
+    len: u32,
+) -> Result<String, Error> {
+    let block = token.block();
+    let plain = protect(bytes, block, &mut seq, &|s| {
+        token.substitute(user, seeds, s)
+    });
+    if let Token::Des(_) = token {
+        let n = if bytes.len() >= 16 { 10 } else { 8 };
+        return Ok(ccsid::from_ebcdic(&plain[..n.min(plain.len())])
+            .trim_end()
+            .to_string());
+    }
+    let n = (len as usize).min(plain.len());
+    let units: Vec<u16> = plain[..n]
+        .chunks(2)
+        .map(|c| u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)]))
+        .collect();
+    String::from_utf16(&units).map_err(|_| Error::Invalid("the password is not UTF-16".into()))
+}
+
+/// The new password of a change request, read with the old password's
+/// token (`0x110D`, sequence numbers from 2). `new_len` is the byte
+/// length the SHA forms send (`0x111D`).
+pub fn recover_new_password(
+    user: &str,
+    old_token: Token,
     seeds: &Seeds,
     new_protected: &[u8],
     new_len: u32,
 ) -> Result<String, Error> {
-    let mut seq = 1u64;
-    match level {
-        Level::Des => {
-            let u = pwdsub::ebcdic_name(user);
-            let token = pwdsub::des_token(&u, &des_password(old)?);
-            let mut sub = || {
-                seq += 1;
-                pwdsub::des_substitute_seq(&token, &u, &seeds.server, &seeds.client, sequence(seq))
-            };
-            let mut pw: Vec<u8> = sub()
-                .iter()
-                .zip(new_protected.iter().take(8))
-                .map(|(a, b)| a ^ b)
-                .collect();
-            if new_protected.len() >= 16 {
-                let s = sub();
-                pw.extend(s.iter().zip(&new_protected[8..10]).map(|(a, b)| a ^ b));
-            }
-            Ok(ccsid::from_ebcdic(&pw).trim_end().to_string())
-        }
-        Level::Sha1 | Level::Sha512 => {
-            let plain = if level == Level::Sha1 {
-                let t = sha1_token(user, old);
-                let un = pwdsub::utf16_name(user);
-                protect(new_protected, 20, &mut seq, &|s| {
-                    pwdsub::sha_substitute_seq(&t, &un, &seeds.server, &seeds.client, s).to_vec()
-                })
-            } else {
-                let t = sha512::token(user, old.trim_end());
-                protect(new_protected, 64, &mut seq, &|s| {
-                    sha512::substitute(&t, user, &seeds.server, &seeds.client, s).to_vec()
-                })
-            };
-            let n = (new_len as usize).min(plain.len());
-            let units: Vec<u16> = plain[..n]
-                .chunks(2)
-                .map(|c| u16::from_be_bytes([c[0], *c.get(1).unwrap_or(&0)]))
-                .collect();
-            String::from_utf16(&units)
-                .map_err(|_| Error::Invalid("the new password is not UTF-16".into()))
-        }
-    }
+    unprotect(old_token, user, seeds, 1, new_protected, new_len)
+}
+
+/// The old password of a change request, read with the new password's
+/// token (`0x110C`): its sequence numbers follow the new password's
+/// blocks. `old_len` is `0x111C`. A server checks it against what it
+/// keeps before it takes the change.
+pub fn recover_old_password(
+    level: Level,
+    user: &str,
+    new: &str,
+    seeds: &Seeds,
+    new_protected: &[u8],
+    old_protected: &[u8],
+    old_len: u32,
+) -> Result<String, Error> {
+    let token = Token::of(level, user, new)?;
+    let blocks = new_protected.len().div_ceil(token.block()).max(1);
+    let seq = 1 + u64::try_from(blocks).unwrap_or(u64::MAX / 2);
+    unprotect(token, user, seeds, seq, old_protected, old_len)
 }
 
 fn len32(b: &[u8]) -> u32 {
@@ -381,6 +454,37 @@ mod tests {
             let mut seq = 1;
             let plain = protect(&c.new_protected, block, &mut seq, &sub);
             assert_eq!(&plain[..16], pwdsub::utf16_password("newpass1").as_slice());
+        }
+    }
+
+    #[test]
+    fn both_passwords_read_back_with_tokens() {
+        for (level, old, new) in [
+            (Level::Des, "OLDPW", "NEWPASSWD9"),
+            (Level::Des, "OLDPASSWD9", "NEW"),
+            (Level::Sha1, "old pass", "a new pass phrase that is long"),
+            (Level::Sha512, "Old pass 4", "New pass 4"),
+        ] {
+            let c = change_password(level, "USER1", old, new, &SEEDS).unwrap();
+            let ot = Token::of(level, "USER1", old).unwrap();
+            let got =
+                recover_new_password("USER1", ot, &SEEDS, &c.new_protected, c.new_len).unwrap();
+            assert_eq!(got, new);
+            let back = recover_old_password(
+                level,
+                "USER1",
+                &got,
+                &SEEDS,
+                &c.new_protected,
+                &c.old_protected,
+                c.old_len,
+            )
+            .unwrap();
+            assert_eq!(back, old);
+            // The wrong token reads something else.
+            let wrong = Token::of(level, "USER1", "OTHER").unwrap();
+            let bad = recover_new_password("USER1", wrong, &SEEDS, &c.new_protected, c.new_len);
+            assert_ne!(bad.ok().as_deref(), Some(new));
         }
     }
 

@@ -755,8 +755,8 @@ ipc::rpc! {
     721 => fn host_token / HostToken (user: String, proof: sec::signon::Substitute, token: Vec<u8>, kind: u8, timeout: u32) -> Result<Vec<u8>, HostRefused>;
     /// Change `user`'s password: the old one proved by the substitute,
     /// the new one protected with the old one's token (`new_len` bytes
-    /// for the SHA forms).
-    722 => fn host_chgpwd / HostChgPwd (user: String, proof: sec::signon::Substitute, new_protected: Vec<u8>, new_len: u32) -> Result<(), HostRefused>;
+    /// for the SHA forms), the old one with the new one's (`old_len`).
+    722 => fn host_chgpwd / HostChgPwd (user: String, proof: sec::signon::Substitute, new_protected: Vec<u8>, new_len: u32, old_protected: Vec<u8>, old_len: u32) -> Result<(), HostRefused>;
     /// The job runs as its own user again (a prestart job between
     /// connections).
     723 => fn host_reset / HostReset () -> ();
