@@ -162,12 +162,14 @@ fn servers_up(s: &mut Session) -> Result<(), String> {
 }
 
 impl Suite {
-    /// `pwrdwn restart` in normal mode (the upgrade left the keylock
-    /// manual, which stops at the IPL menu), to the prompt.
+    /// `pwrdwn restart` to the prompt. The upgrade's media stays first:
+    /// its IPL menu, option 1, the IPL options as they are.
     fn slip_restart(&self, s: &mut Session) -> Result<(), String> {
-        let _ = s.command("mode normal", CMD);
         s.send("pwrdwn restart")?;
         s.expect("SRC D1001090", Duration::from_secs(90))?;
+        s.expect("IPL or Install the System", self.boot_timeout * 2)?;
+        s.send("1")?;
+        crate::dst::answer_ipl_options(s, self.boot_timeout * 2)?;
         s.expect(SRC_IPL_COMPLETE, self.boot_timeout * 3)?;
         s.expect(crate::PROMPT, CMD)?;
         Ok(())
