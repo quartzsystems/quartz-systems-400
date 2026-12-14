@@ -261,20 +261,11 @@ impl Suite {
         expect(s, "STRTCPSVR SERVER(*TELNET)", "TCP1A07")?;
         job_shown(s, "QTVTELNET", true)?;
         wait_for(|| answers(tn_tls, true), true, "TLS telnet on 992 again")?;
-        // A server of this release starts and ends; one that is not is refused.
-        let slow = Duration::from_secs(120);
-        for (line, want) in [
-            ("STRTCPSVR SERVER(*SNMP)", "TCP1A07"),
-            ("ENDTCPSVR SERVER(*SNMP)", "TCP1A0A"),
-        ] {
-            let out = s.command(line, slow)?;
-            if !out.contains(want) {
-                return Err(format!("{line}: no {want} in:\n{out}"));
-            }
-        }
+        // A server not in this release is refused. *SNMP is left alone:
+        // step 211's first start after the IPL sends its coldStart.
         expect(s, "STRTCPSVR SERVER(*SSHD)", "TCP1A04")?;
         Ok(format!(
-            "ADMIN in QHTTPSVR served the sign-on page on 2001 (host {plain}) and 2010 (host {secure}) and ended; QTVTELNET ended, took CHGTELNA and started again; TLS telnet answered on 992 with ALWSSL(*YES) and *ONLY, not with *NO; *SNMP started and ended, *SSHD refused"
+            "ADMIN in QHTTPSVR served the sign-on page on 2001 (host {plain}) and 2010 (host {secure}) and ended; QTVTELNET ended, took CHGTELNA and started again; TLS telnet answered on 992 with ALWSSL(*YES) and *ONLY, not with *NO; *SSHD refused"
         ))
     }
 }
