@@ -265,9 +265,7 @@ impl Table {
         }
         let f = &self.filter;
         let within = |r: Option<(u16, u16)>, p: u16| r.is_none_or(|(a, b)| (a..=b).contains(&p));
-        let keep = f
-            .protocol
-            .is_none_or(|p| p == super::filter::Protocol::Tcp)
+        let keep = f.protocol.is_none_or(|p| p == super::filter::Protocol::Tcp)
             && f.local.is_none_or(|a| a == local.ip())
             && f.remote.is_none_or(|a| a == remote.ip())
             && within(f.local_port, local.port())
@@ -379,7 +377,8 @@ impl Registry {
             .cloned()
             .ok_or_else(|| msg::cnn_not_found(name.trim()))?;
         e.stop.store(true, Ordering::SeqCst);
-        self.entries.retain(|(x, _)| !Arc::ptr_eq(&x.table, &e.table));
+        self.entries
+            .retain(|(x, _)| !Arc::ptr_eq(&x.table, &e.table));
         let mut t = e.lock().clone();
         if t.ended.is_none() {
             t.ended = Some(now);
@@ -416,7 +415,12 @@ mod tests {
         let mut t = table(vec![TrcType::Ip4], 1 << 20, true);
         t.frame(1, true, "eth0", None, &f, 42);
         assert_eq!(t.records.len(), 1);
-        assert_eq!(t.records[0].kind, Kind::Frame { link: "eth0".into() });
+        assert_eq!(
+            t.records[0].kind,
+            Kind::Frame {
+                link: "eth0".into()
+            }
+        );
         let mut t = table(vec![TrcType::Ssl], 1 << 20, true);
         assert!(!t.wants_frames());
         t.frame(1, true, "eth0", None, &f, 42);

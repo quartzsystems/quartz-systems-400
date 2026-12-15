@@ -487,7 +487,10 @@ mod tests {
     fn when_text() {
         // 2026-12-15 12:00:00 UTC is a Tuesday.
         assert_eq!(when(1_797_336_000, 0), "Tue Dec 15 12:00:00 UTC 2026");
-        assert_eq!(when(1_797_336_000, -300), "Tue Dec 15 07:00:00 UTC-05:00 2026");
+        assert_eq!(
+            when(1_797_336_000, -300),
+            "Tue Dec 15 07:00:00 UTC-05:00 2026"
+        );
         assert_eq!(when(0, 0), "Thu Jan  1 00:00:00 UTC 1970");
     }
     use crate::dns::wire::Edns;

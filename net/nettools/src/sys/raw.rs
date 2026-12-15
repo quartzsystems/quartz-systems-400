@@ -253,11 +253,7 @@ pub fn packet_recv(fd: &OwnedFd, buf: &mut [u8]) -> io::Result<(usize, bool, i32
             &raw mut len,
         )
     })?;
-    Ok((
-        n,
-        ll.sll_pkttype == libc::PACKET_OUTGOING,
-        ll.sll_ifindex,
-    ))
+    Ok((n, ll.sll_pkttype == libc::PACKET_OUTGOING, ll.sll_ifindex))
 }
 
 /// A vsock stream socket listening on `port` of any CID (the guest

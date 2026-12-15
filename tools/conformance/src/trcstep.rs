@@ -71,7 +71,11 @@ impl Suite {
     pub(crate) fn trace_connection(&self, s: &mut Session) -> Result<String, String> {
         let port = ready(self, s)?;
         // Refused: the TLS tap and a second table of the same name.
-        expect(s, "TRCCNN SET(*ON) TRCTYPE(*SSL) TRCTBL(T224S)", &["CPD0084"])?;
+        expect(
+            s,
+            "TRCCNN SET(*ON) TRCTYPE(*SSL) TRCTBL(T224S)",
+            &["CPD0084"],
+        )?;
         expect(s, "TRCCNN SET(*ON) TRCTYPE(*IP) TRCTBL(T224)", &["CPC3901"])?;
         expect(s, "TRCCNN SET(*ON) TRCTYPE(*IP) TRCTBL(T224)", &["CPF39C0"])?;
         expect(
@@ -85,7 +89,11 @@ impl Suite {
             &["TCP3215"],
         )?;
         ftp_session(self, port)?;
-        expect(s, "TRCCNN SET(*OFF) TRCTBL(T224) CCSID(*ASCII)", &["CPC3902"])?;
+        expect(
+            s,
+            "TRCCNN SET(*OFF) TRCTBL(T224) CCSID(*ASCII)",
+            &["CPC3902"],
+        )?;
         let listing = last_listing(
             s,
             &[
@@ -95,10 +103,7 @@ impl Suite {
                 GATEWAY,
             ],
         )?;
-        let records = listing
-            .lines()
-            .filter(|l| l.contains("  IP   "))
-            .count();
+        let records = listing.lines().filter(|l| l.contains("  IP   ")).count();
         expect(
             s,
             "TRCCNN SET(*OFF) TRCTBL(T224F) OUTPUT(*STMF) TOSTMF('/tmp/t224.txt' *YES)",
@@ -136,7 +141,10 @@ impl Suite {
         }
         expect(s, "TRCTCPAPP APP(*FTP) SET(*OFF)", &["TCP4581"])?;
         expect(s, "TRCTCPAPP APP(*DDM) SET(*ON)", &["TCP45B0"])?;
-        Ok("TRCTCPAPP *FTP: started, checked, a session printed with PASS hidden; *DDM refused".into())
+        Ok(
+            "TRCTCPAPP *FTP: started, checked, a session printed with PASS hidden; *DDM refused"
+                .into(),
+        )
     }
 
     /// Step 226: `DMPCMNTRC` and the authority the traces need.
@@ -198,7 +206,10 @@ impl Suite {
         // A user without *SERVICE: the commands are *PUBLIC *EXCLUDE,
         // then, given *USE, the programs refuse.
         let audit = s.command("dspaudjrne ENTTYP(ST)", CMD)?;
-        let st = audit.lines().filter(|l| l.contains("TRCCNN") || l.contains(" TC ")).count();
+        let st = audit
+            .lines()
+            .filter(|l| l.contains("TRCCNN") || l.contains(" TC "))
+            .count();
         let screen = s.command("screen", CMD)?;
         if !screen.contains("Sign On") {
             sign_off(s)?;

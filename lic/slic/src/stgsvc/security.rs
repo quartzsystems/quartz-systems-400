@@ -67,7 +67,11 @@ pub fn install(system: &mut System) -> Result<sec::profile::shipped::Installed, 
 /// `QSRVBAS`), for the commands `only` names (all for `None`): given
 /// when a command is made or replaced, or when the profiles are first
 /// made. A profile that does not exist yet is skipped.
-pub fn grant_shipped(txn: &mut store::txn::Txn<'_>, qsys: store::obj::ObjectId, only: Option<&[String]>) {
+pub fn grant_shipped(
+    txn: &mut store::txn::Txn<'_>,
+    qsys: store::obj::ObjectId,
+    only: Option<&[String]>,
+) {
     let Ok(lib) = store::obj::library::Library::load(txn, qsys) else {
         return;
     };

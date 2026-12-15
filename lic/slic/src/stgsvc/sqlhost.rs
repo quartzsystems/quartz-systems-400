@@ -730,7 +730,10 @@ fn resolver_config() -> Option<tcpcfg::resolver::HostConfig> {
         return Some(c);
     }
     with_system(|s| {
-        super::tcp::with(s, |_, rt| tcpcfg::resolver::HostConfig::from_config(&rt.cfg)).ok()
+        super::tcp::with(s, |_, rt| {
+            tcpcfg::resolver::HostConfig::from_config(&rt.cfg)
+        })
+        .ok()
     })
     .flatten()
 }
@@ -749,7 +752,11 @@ mod dns {
     /// a name from the host table).
     fn options(cfg: &HostConfig, server: Option<&str>) -> Result<Options, String> {
         let servers: Vec<SocketAddr> = match server {
-            None => cfg.dns.iter().map(|a| SocketAddr::new(*a, cfg.port)).collect(),
+            None => cfg
+                .dns
+                .iter()
+                .map(|a| SocketAddr::new(*a, cfg.port))
+                .collect(),
             Some(s) => {
                 let addrs: Vec<IpAddr> = match s.parse::<IpAddr>() {
                     Ok(a) => vec![a],
@@ -759,7 +766,10 @@ mod dns {
                     return Err(format!("{s}: {}", ClientError::NoServers));
                 }
                 // CHGTCPDMN's PORT is the one every query goes to.
-                addrs.into_iter().map(|a| SocketAddr::new(a, cfg.port)).collect()
+                addrs
+                    .into_iter()
+                    .map(|a| SocketAddr::new(a, cfg.port))
+                    .collect()
             }
         };
         Ok(Options {
@@ -774,7 +784,11 @@ mod dns {
     /// A name's addresses: the host table first when `CHGTCPDMN`
     /// searches it first, else the name servers and then the table; none
     /// when no one knows the name.
-    pub fn lookup(cfg: &HostConfig, name: &str, server: Option<&str>) -> Result<DnsAddresses, String> {
+    pub fn lookup(
+        cfg: &HostConfig,
+        name: &str,
+        server: Option<&str>,
+    ) -> Result<DnsAddresses, String> {
         let table = || DnsAddresses {
             addrs: cfg.lookup(name),
             ..DnsAddresses::default()

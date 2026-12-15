@@ -204,11 +204,7 @@ impl NetAdr {
                     .ok_or_else(|| msg::not_allowed("RMTNETADR", t))?,
             ),
         };
-        Ok(Self {
-            addr,
-            prefix,
-            port,
-        })
+        Ok(Self { addr, prefix, port })
     }
 
     /// Whether `at` is within.
@@ -222,7 +218,9 @@ impl NetAdr {
         };
         match (self.addr, ip) {
             (IpAddr::V4(a), IpAddr::V4(b)) => {
-                let m = u32::MAX.checked_shl(32 - u32::from(self.prefix)).unwrap_or(0);
+                let m = u32::MAX
+                    .checked_shl(32 - u32::from(self.prefix))
+                    .unwrap_or(0);
                 u32::from(a) & m == u32::from(b) & m
             }
             (IpAddr::V6(a), IpAddr::V6(b)) => {
@@ -518,10 +516,19 @@ pub fn listing(t: &Trace, title: &str, offset: i64) -> Vec<String> {
     out.push(label("Ended", &format!("{ed}  {et}")));
     out.push(label("Started by", &t.by));
     out.push(label("User", t.watch.user.as_deref().unwrap_or("*ALL")));
-    out.push(label("Remote network address", &addr(t.watch.remote.as_ref())));
-    out.push(label("Local network address", &addr(t.watch.local.as_ref())));
+    out.push(label(
+        "Remote network address",
+        &addr(t.watch.remote.as_ref()),
+    ));
+    out.push(label(
+        "Local network address",
+        &addr(t.watch.local.as_ref()),
+    ));
     out.push(label("Maximum storage (bytes)", &t.maxstg.to_string()));
-    out.push(label("Trace full", if t.wrap { "*WRAP" } else { "*STOPTRC" }));
+    out.push(label(
+        "Trace full",
+        if t.wrap { "*WRAP" } else { "*STOPTRC" },
+    ));
     out.push(label("Records kept", &t.records.len().to_string()));
     out.push(label("Records numbered", &t.numbered.to_string()));
     out.push(String::new());
@@ -602,7 +609,10 @@ mod tests {
             NetAdr::parse("10.0.0.0", "255.0.255.0", "").unwrap_err().id,
             "TCP4582"
         );
-        assert_eq!(NetAdr::parse("10.0.0.0", "33", "").unwrap_err().id, "TCP4582");
+        assert_eq!(
+            NetAdr::parse("10.0.0.0", "33", "").unwrap_err().id,
+            "TCP4582"
+        );
     }
 
     #[test]

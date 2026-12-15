@@ -86,7 +86,10 @@ impl Env for JobEnv<'_> {
     fn read(&mut self, path: &str) -> Result<String, String> {
         let c = RemoteIfs::new(self.host.link.clone());
         let fd = c
-            .open(path, OpenArgs::new(O_RDONLY | O_TEXTDATA | O_CCSID).conv(UTF8))
+            .open(
+                path,
+                OpenArgs::new(O_RDONLY | O_TEXTDATA | O_CCSID).conv(UTF8),
+            )
             .map_err(|e| format!("{path}: {}", e.text()))?;
         let r = read_all(&c, fd).map_err(|e| format!("{path}: {}", e.text()));
         let _ = c.close(fd);
@@ -300,7 +303,14 @@ fn host_args(p: &Parms) -> Vec<String> {
 
 /// Where a run's output goes: `TOSTMF`, the terminal display, a spooled
 /// file in batch, or the caller's text.
-fn deliver(job: &mut Job, host: &Host, r: &Resolved, p: &Parms, run: &Run, cmd: &str) -> Result<String, Fail> {
+fn deliver(
+    job: &mut Job,
+    host: &Host,
+    r: &Resolved,
+    p: &Parms,
+    run: &Run,
+    cmd: &str,
+) -> Result<String, Fail> {
     let mut text = run.out.clone();
     text.push_str(&run.err);
     let file = path(p, "TOSTMF");
@@ -436,7 +446,11 @@ fn nsupdate(job: &mut Job, host: &Host, r: &Resolved, p: &Parms) -> Result<Strin
     let mut sess = match tools::nsupdate::session(&mut env, &o) {
         Ok(s) => s,
         Err(why) => {
-            let name = o.keyspec.clone().or_else(|| o.keyfile.clone()).unwrap_or_default();
+            let name = o
+                .keyspec
+                .clone()
+                .or_else(|| o.keyfile.clone())
+                .unwrap_or_default();
             let _ = why;
             return Err(escape("DNS0016", vary(&name)));
         }

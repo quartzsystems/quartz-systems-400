@@ -270,6 +270,10 @@ fn sysroutines_shows_the_captured_attributes() {
         .filter(|o| shown(&o[0]) == "'QSYS2'" && shown(&o[1]) == "'QSQDNSLKIP'")
         .count();
     assert_eq!(later, 1, "DNS_LOOKUP_IP is listed");
-    assert_eq!(seen + later, rs.rows.len(), "every listed service is captured");
+    assert_eq!(
+        seen + later,
+        rs.rows.len(),
+        "every listed service is captured"
+    );
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

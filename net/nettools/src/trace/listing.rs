@@ -43,7 +43,10 @@ pub fn shows(ccsid: u16) -> bool {
     ccsid::conv::Codec::of(ccsid)
         .ok()
         .flatten()
-        .is_some_and(|c| !c.is_mixed() && ccsid::conv::to_string(ccsid, &[0x41]).is_ok_and(|s| s.chars().count() == 1))
+        .is_some_and(|c| {
+            !c.is_mixed()
+                && ccsid::conv::to_string(ccsid, &[0x41]).is_ok_and(|s| s.chars().count() == 1)
+        })
 }
 
 fn shown(b: u8, ccsid: u16) -> char {
@@ -98,7 +101,9 @@ fn record(out: &mut Vec<String>, n: u64, r: &Rec, fmt: Format, offset: i64) {
         },
         Kind::Tls { .. } => &r.data,
     };
-    let keep = fmt.fmtdta.map_or(data.len(), |n| data.len().min(n as usize));
+    let keep = fmt
+        .fmtdta
+        .map_or(data.len(), |n| data.len().min(n as usize));
     if keep > 0 {
         dump(out, &data[..keep], fmt.ccsid);
     }
@@ -212,20 +217,37 @@ mod tests {
 
     #[test]
     fn lists_frames_and_tls_data() {
-        let l = listing(&table(), Format { fmtdta: None, ccsid: 819 }, 0);
+        let l = listing(
+            &table(),
+            Format {
+                fmtdta: None,
+                ccsid: 819,
+            },
+            0,
+        );
         assert!(l[0].starts_with("Trace Connection  T1"));
         assert!(l.iter().any(|x| x.contains("*IP *SSL")));
         let at = l.iter().position(|x| x.contains("IP   eth0")).unwrap();
         assert!(l[at].trim_start().starts_with("1   S"));
         assert!(l.iter().any(|x| x.contains("TCP    Source port: 40000")));
         assert!(l.iter().any(|x| x.contains("*USER anonymous..*")));
-        assert!(l.iter().any(|x| x.contains("SSL  000200/QTCP/QTFTP00001  10.0.0.1:990")));
+        assert!(
+            l.iter()
+                .any(|x| x.contains("SSL  000200/QTCP/QTFTP00001  10.0.0.1:990"))
+        );
         assert!(l.iter().any(|x| x.contains("*PASS secret*")));
     }
 
     #[test]
     fn fmtdta_cuts_and_ccsid_reads() {
-        let l = listing(&table(), Format { fmtdta: Some(4), ccsid: 819 }, 0);
+        let l = listing(
+            &table(),
+            Format {
+                fmtdta: Some(4),
+                ccsid: 819,
+            },
+            0,
+        );
         assert!(l.iter().any(|x| x.contains("*USER*")));
         assert!(l.iter().any(|x| x.contains("*PASS*")));
         let l = listing(&table(), Format::default(), 0);

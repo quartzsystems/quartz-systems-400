@@ -69,8 +69,15 @@ fn expect(s: &mut Session, line: &str, want: &[&str]) -> Result<String, String> 
 
 /// The step's result: `ok`, or everything found wrong.
 fn done(ok: String) -> Result<String, String> {
-    let wrong: Vec<String> = WRONG.lock().map(|mut v| v.drain(..).collect()).unwrap_or_default();
-    if wrong.is_empty() { Ok(ok) } else { Err(wrong.join("\n\n")) }
+    let wrong: Vec<String> = WRONG
+        .lock()
+        .map(|mut v| v.drain(..).collect())
+        .unwrap_or_default();
+    if wrong.is_empty() {
+        Ok(ok)
+    } else {
+        Err(wrong.join("\n\n"))
+    }
 }
 
 #[allow(clippy::unused_self)] // the steps share one signature
@@ -88,7 +95,12 @@ impl Suite {
         expect(
             s,
             "NSLOOKUP HOSTNAME('www.example.test')",
-            &["Server:", HOST, "Name:\twww.example.test", "Address: 192.0.2.10"],
+            &[
+                "Server:",
+                HOST,
+                "Name:\twww.example.test",
+                "Address: 192.0.2.10",
+            ],
         )?;
         expect(
             s,
@@ -136,12 +148,19 @@ impl Suite {
         expect(
             s,
             "HOST HOSTNAME('nowhere.example.test')",
-            &["Host nowhere.example.test not found: 3(NXDOMAIN)", "DNS0024"],
+            &[
+                "Host nowhere.example.test not found: 3(NXDOMAIN)",
+                "DNS0024",
+            ],
         )?;
         expect(
             s,
             "DIG HOSTNAME('nowhere.example.test')",
-            &["status: NXDOMAIN", ";; AUTHORITY SECTION:", "hostmaster.example.test."],
+            &[
+                "status: NXDOMAIN",
+                ";; AUTHORITY SECTION:",
+                "hostmaster.example.test.",
+            ],
         )?;
         done(format!(
             "fixture on host port {port}; {} lines of dig",
@@ -158,12 +177,19 @@ impl Suite {
             &format!(
                 "DIG HOSTNAME('www.example.test') DMNNAMSVR('{HOST}') PORT({silent}) TIMEOUT(1) UDPTRIES(1)"
             ),
-            &[";; connection timed out; no servers could be reached", "DNS0024"],
+            &[
+                ";; connection timed out; no servers could be reached",
+                "DNS0024",
+            ],
         )?;
         expect(
             s,
             "DIG HOSTNAME('big.example.test') TYPE(*TXT) NOEDNS(*YES)",
-            &[";; Truncated, retrying in TCP mode.", "15xxxx", "status: NOERROR"],
+            &[
+                ";; Truncated, retrying in TCP mode.",
+                "15xxxx",
+                "status: NOERROR",
+            ],
         )?;
         expect(
             s,
@@ -246,11 +272,7 @@ impl Suite {
             "DIG HOSTNAME('new.example.test') SHORT(*YES)",
             &["192.0.2.77"],
         )?;
-        expect(
-            s,
-            "NSUPDATE LOCALHOST(*YES)",
-            &["DNS0001", "LOCALHOST"],
-        )?;
+        expect(s, "NSUPDATE LOCALHOST(*YES)", &["DNS0001", "LOCALHOST"])?;
         // The name servers back as the suite found them.
         s.command(
             "CHGTCPDMN DMNNAME(*NONE) DMNSCHLIST(*DFT) INTNETADR(*NONE *NONE *NONE) PORT(53)",

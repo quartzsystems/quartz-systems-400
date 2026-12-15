@@ -228,7 +228,11 @@ fn dump(system: &mut System, parms: &Parms) -> CmdReply {
         };
     }
     let format = if pcap { "*PCAP" } else { "*CMNTRC" };
-    super::trccmd::audit("CT", "F", &[("ONAM", &obj), ("ETRC", format), ("FLRP", &path)]);
+    super::trccmd::audit(
+        "CT",
+        "F",
+        &[("ONAM", &obj), ("ETRC", format), ("FLRP", &path)],
+    );
     let m = nettools::trace::msg::dumped(&obj, ty.name(), &path);
     CmdReply {
         text: format!("{}\n", m.line()),

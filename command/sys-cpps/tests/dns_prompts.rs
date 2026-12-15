@@ -78,7 +78,10 @@ fn cases(cmd: &str) -> Vec<(String, Vec<u8>)> {
     let lower = cmd.to_ascii_lowercase();
     let prefix = format!("prompt-{lower}");
     let mut out = Vec::new();
-    for e in std::fs::read_dir(root().join("golden/netdiag")).expect("goldens").flatten() {
+    for e in std::fs::read_dir(root().join("golden/netdiag"))
+        .expect("goldens")
+        .flatten()
+    {
         let name = e.file_name().to_string_lossy().to_string();
         let Some(stem) = name.strip_suffix("-75.txt") else {
             continue;
@@ -124,12 +127,19 @@ fn compare(filter: &dyn Fn(&[u8]) -> bool) {
                 let w = want.get(r).map_or("", String::as_str);
                 let g = got.get(r).map_or("", String::as_str);
                 if w != g {
-                    diffs.push(format!("  row {:>2} want {w:?}\n         got  {g:?}", r + 1));
+                    diffs.push(format!(
+                        "  row {:>2} want {w:?}\n         got  {g:?}",
+                        r + 1
+                    ));
                 }
             }
             let msg = |v: &[String]| v.get(23).is_some_and(|l| !l.trim().is_empty());
             if msg(&want) != msg(&got) {
-                diffs.push(format!("  row 24 want {:?}\n         got  {:?}", want.get(23), got.get(23)));
+                diffs.push(format!(
+                    "  row 24 want {:?}\n         got  {:?}",
+                    want.get(23),
+                    got.get(23)
+                ));
             }
             if !diffs.is_empty() {
                 bad.push(format!("{name} ({cmd} {keys:?}):\n{}", diffs.join("\n")));
@@ -137,7 +147,12 @@ fn compare(filter: &dyn Fn(&[u8]) -> bool) {
         }
     }
     assert!(n > 0, "no captures");
-    assert!(bad.is_empty(), "{} of {n} differ:\n{}", bad.len(), bad.join("\n\n"));
+    assert!(
+        bad.is_empty(),
+        "{} of {n} differ:\n{}",
+        bad.len(),
+        bad.join("\n\n")
+    );
 }
 
 /// The choices view (F11 back from pub400's keyword view): every
@@ -159,7 +174,11 @@ fn attrs(tag: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut rest = tag;
     while let Some(eq) = rest.find("=\"") {
-        let key = rest[..eq].rsplit([' ', '<']).next().unwrap_or("").to_string();
+        let key = rest[..eq]
+            .rsplit([' ', '<'])
+            .next()
+            .unwrap_or("")
+            .to_string();
         let after = &rest[eq + 2..];
         let end = after.find('"').unwrap_or(after.len());
         out.push((key, after[..end].replace("&apos;", "'")));
@@ -222,7 +241,8 @@ fn definitions_match_pub400() {
     for name in COMMANDS {
         let xml = std::fs::read_to_string(root().join(format!("oracle/netdiag/cmdd75/{name}.xml")))
             .expect("the XML");
-        let src = sys_cpps::defs::source(name).unwrap_or_else(|| panic!("{name} has no definition"));
+        let src =
+            sys_cpps::defs::source(name).unwrap_or_else(|| panic!("{name} has no definition"));
         let d = cmd::source::compile(name, src).unwrap_or_else(|e| panic!("{name}: {e:?}"));
         let ca = attrs(xml.split("<Parm ").next().unwrap_or(""));
         if get(&ca, "Prompt") != Some(d.prompt.as_str()) {
@@ -239,7 +259,11 @@ fn definitions_match_pub400() {
         }
         let parms: Vec<&str> = xml.split("<Parm ").skip(1).collect();
         if parms.len() != d.parms.len() {
-            bad.push(format!("{name}: {} parameters, {} captured", d.parms.len(), parms.len()));
+            bad.push(format!(
+                "{name}: {} parameters, {} captured",
+                d.parms.len(),
+                parms.len()
+            ));
             continue;
         }
         for (x, p) in parms.iter().zip(&d.parms) {
@@ -253,7 +277,10 @@ fn definitions_match_pub400() {
             check("keyword", p.kwd == kwd);
             check("type", get(&a, "Type") == Some(xml_type(p).as_str()));
             check("prompt", get(&a, "Prompt") == Some(p.prompt_text()));
-            check("min", get(&a, "Min").and_then(|v| v.parse::<u16>().ok()) == Some(p.min));
+            check(
+                "min",
+                get(&a, "Min").and_then(|v| v.parse::<u16>().ok()) == Some(p.min),
+            );
             check("default", get(&a, "Dft") == p.dft.as_deref());
             if let Some(len) = get(&a, "Len") {
                 check("length", p.length().len == len.parse::<u32>().unwrap_or(0));
@@ -280,10 +307,16 @@ fn definitions_match_pub400() {
                 .iter()
                 .map(|s| {
                     let to = s.to.clone().unwrap_or_else(|| s.from.clone());
-                    (s.from.clone(), to.trim().trim_matches('\'').trim().to_string())
+                    (
+                        s.from.clone(),
+                        to.trim().trim_matches('\'').trim().to_string(),
+                    )
                 })
                 .collect();
-            check(&format!("special values {ours:?}, captured {spc:?}"), ours == spc);
+            check(
+                &format!("special values {ours:?}, captured {spc:?}"),
+                ours == spc,
+            );
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));

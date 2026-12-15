@@ -60,7 +60,10 @@ fn authorized(system: &mut System, what: &str, refused: Msg) -> Result<(), Out> 
 
 /// The user the command runs as.
 fn user() -> String {
-    sec::guard::current().map_or_else(|| "QSECOFR".to_string(), |s| s.borrow().principal.user.clone())
+    sec::guard::current().map_or_else(
+        || "QSECOFR".to_string(),
+        |s| s.borrow().principal.user.clone(),
+    )
 }
 
 /// The job, `number/user/name`.
@@ -197,7 +200,14 @@ fn cnn_on(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
     if types.is_empty() {
         types.push(TrcType::Ip);
     }
-    for kwd in ["WCHMSG", "WCHMSGQ", "WCHJOB", "WCHLICLOG", "WCHPAL", "WCHTIMO"] {
+    for kwd in [
+        "WCHMSG",
+        "WCHMSGQ",
+        "WCHJOB",
+        "WCHLICLOG",
+        "WCHPAL",
+        "WCHTIMO",
+    ] {
         if given(parms, kwd, &["*NONE", "NONE", "*", "*NOMAX", "0"]) {
             return Err(unsupported(kwd, why::WATCH));
         }
@@ -259,7 +269,10 @@ fn cnn_off(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
     let mut out = Vec::new();
     if t.status != Status::Active {
         let cause = t.failure.clone().unwrap_or_else(|| "*STOPTRC".into());
-        out.push((tmsg::cnn_stopped(&t.name, &cause), data(&[(&t.name, 10), ("", 4)])));
+        out.push((
+            tmsg::cnn_stopped(&t.name, &cause),
+            data(&[(&t.name, 10), ("", 4)]),
+        ));
     }
     let to = if to_stmf {
         let e = parms.elems("TOSTMF");
@@ -374,23 +387,56 @@ fn netadr(parms: &Parms, kwd: &str) -> Result<Option<NetAdr>, Out> {
 }
 
 fn app_on(parms: &Parms, a: App) -> Result<Vec<Out>, Out> {
-    if parms.list("ADLTRC").iter().any(|v| word(Some(v)) != "*NONE") {
+    if parms
+        .list("ADLTRC")
+        .iter()
+        .any(|v| word(Some(v)) != "*NONE")
+    {
         return Err(unsupported("ADLTRC", why::ADLTRC));
     }
     if given(parms, "TRCPGM", &["*NONE"]) {
         return Err(unsupported("TRCPGM", why::TRCPGM));
     }
-    for kwd in ["WCHMSG", "WCHMSGQ", "WCHJOB", "WCHLICLOG", "WCHPAL", "WCHTIMO", "TRCPGMITV", "RUNPTY"] {
+    for kwd in [
+        "WCHMSG",
+        "WCHMSGQ",
+        "WCHJOB",
+        "WCHLICLOG",
+        "WCHPAL",
+        "WCHTIMO",
+        "TRCPGMITV",
+        "RUNPTY",
+    ] {
         if given(parms, kwd, &["*NONE", "NONE", "*", "*NOMAX", "0", "25"]) {
             return Err(unsupported(kwd, why::WATCH));
         }
     }
     for kwd in [
-        "MAILADR", "HOST", "DEVD", "DEVTYPE", "TRCPNT", "ARGLIST", "VPNSVR", "CERTTYPE", "DNS",
-        "PPPCNNPRF", "TCPTRCDTA", "QOSTRCTYPE", "HTTPSVR", "INSTANCE", "TRCLVL", "PKTTRCPNT",
-        "CFGOBJ", "CFGTYPE", "JOB",
+        "MAILADR",
+        "HOST",
+        "DEVD",
+        "DEVTYPE",
+        "TRCPNT",
+        "ARGLIST",
+        "VPNSVR",
+        "CERTTYPE",
+        "DNS",
+        "PPPCNNPRF",
+        "TCPTRCDTA",
+        "QOSTRCTYPE",
+        "HTTPSVR",
+        "INSTANCE",
+        "TRCLVL",
+        "PKTTRCPNT",
+        "CFGOBJ",
+        "CFGTYPE",
+        "JOB",
     ] {
-        if given(parms, kwd, &["*ALL", "*NO", "*", "*PPPALL", "*ERROR", "*TRAFFIC"]) {
+        if given(
+            parms,
+            kwd,
+            &["*ALL", "*NO", "*", "*PPPALL", "*ERROR", "*TRAFFIC"],
+        ) {
             return Err(unsupported(kwd, why::APP_PARM));
         }
     }
@@ -412,7 +458,10 @@ fn app_on(parms: &Parms, a: App) -> Result<Vec<Out>, Out> {
     audit(
         "TA",
         "A",
-        &[("TAPP", a.name()), ("TPRF", &user_given.to_ascii_uppercase())],
+        &[
+            ("TAPP", a.name()),
+            ("TPRF", &user_given.to_ascii_uppercase()),
+        ],
     );
     Ok(vec![(m, app_data(a))])
 }

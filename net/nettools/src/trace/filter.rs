@@ -268,7 +268,8 @@ impl Filter {
                 return false;
             };
             let (lp, rp) = if sent { (s, d) } else { (d, s) };
-            let within = |r: Option<(u16, u16)>, p: u16| r.is_none_or(|(a, b)| (a..=b).contains(&p));
+            let within =
+                |r: Option<(u16, u16)>, p: u16| r.is_none_or(|(a, b)| (a..=b).contains(&p));
             if !within(self.local_port, lp) || !within(self.remote_port, rp) {
                 return false;
             }
@@ -403,7 +404,10 @@ pub(crate) mod tests {
         assert_eq!(f.remote, None);
         assert_eq!(f.line.as_deref(), Some("ETHLINE"));
         assert!(Filter::parse_text("").unwrap().is_empty());
-        assert_eq!(Filter::parse_text("(*UDP)").unwrap().protocol, Some(Protocol::Udp));
+        assert_eq!(
+            Filter::parse_text("(*UDP)").unwrap().protocol,
+            Some(Protocol::Udp)
+        );
         assert_eq!(
             Filter::parse_text("*FTP").unwrap_err(),
             FilterError::Protocol("*FTP".into())
@@ -440,7 +444,15 @@ pub(crate) mod tests {
         assert!(!f.keeps(&out, true, Some("ETHLINE")));
         assert!(f.keeps(&out, true, Some("loop")));
         let icmp = ipv4(1, [10, 0, 0, 1], 0, [10, 0, 0, 2], 0);
-        assert!(Filter::parse_text("*ICMP").unwrap().keeps(&icmp, true, None));
-        assert!(!Filter::parse_text("*ICMP (7)").unwrap().keeps(&icmp, true, None));
+        assert!(
+            Filter::parse_text("*ICMP")
+                .unwrap()
+                .keeps(&icmp, true, None)
+        );
+        assert!(
+            !Filter::parse_text("*ICMP (7)")
+                .unwrap()
+                .keeps(&icmp, true, None)
+        );
     }
 }

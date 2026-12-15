@@ -652,7 +652,9 @@ impl SystemHost for Mock {
     }
 
     fn dns_name(&self, addr: std::net::IpAddr) -> Option<Result<Option<String>, String>> {
-        Some(Ok((addr.to_string() == "192.0.2.10").then(|| "www.example.test".to_string())))
+        Some(Ok(
+            (addr.to_string() == "192.0.2.10").then(|| "www.example.test".to_string())
+        ))
     }
 
     fn ifs_authorities(&self, path: &str) -> Option<Result<host::IfsAuthorities, String>> {
@@ -2310,7 +2312,10 @@ fn exits_environment_ptf_groups_and_network() {
         db.rows("VALUES QSYS2.DNS_LOOKUP_IP('192.0.2.99')"),
         vec![row(&["-"])]
     );
-    assert_eq!(db.code("VALUES QSYS2.DNS_LOOKUP_IP('not an address')"), -443);
+    assert_eq!(
+        db.code("VALUES QSYS2.DNS_LOOKUP_IP('not an address')"),
+        -443
+    );
 }
 
 #[test]

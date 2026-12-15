@@ -71,7 +71,15 @@ pub fn addresses(name: &str, search: &[String], o: &Options) -> Result<Addresses
 /// The host name of `addr` from its `PTR` record, without the final
 /// dot; `None` when it has none.
 pub fn name_of(addr: IpAddr, o: &Options) -> Result<Option<String>, ClientError> {
-    let x = client::search(&format!("{}.", name::reverse(addr)), rtype::PTR, class::IN, &[], 1, true, o)?;
+    let x = client::search(
+        &format!("{}.", name::reverse(addr)),
+        rtype::PTR,
+        class::IN,
+        &[],
+        1,
+        true,
+        o,
+    )?;
     Ok(x.answer.answers.iter().find_map(|r| match &r.data {
         Rdata::Name(n) if r.rtype == rtype::PTR => Some(n.bare()),
         _ => None,

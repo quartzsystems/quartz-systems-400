@@ -143,7 +143,9 @@ pub fn read(b: &[u8]) -> Result<File, BadPcap> {
     let mut packets = Vec::new();
     let mut at = 24;
     while at < b.len() {
-        let rec = b.get(at..at + 16).ok_or(BadPcap("truncated record header"))?;
+        let rec = b
+            .get(at..at + 16)
+            .ok_or(BadPcap("truncated record header"))?;
         let secs = u64::from(u32_at(rec, 0)?);
         let frac = u64::from(u32_at(rec, 4)?);
         let incl = u32_at(rec, 8)? as usize;

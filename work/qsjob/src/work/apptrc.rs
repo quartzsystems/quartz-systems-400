@@ -10,8 +10,8 @@
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use stg::{Client, Link};
 use stg::trace::AppRec;
+use stg::{Client, Link};
 
 /// `*FTP`'s number.
 pub const FTP: u8 = 1;

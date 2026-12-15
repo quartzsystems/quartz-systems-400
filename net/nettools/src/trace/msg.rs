@@ -163,11 +163,7 @@ pub fn dumped(obj: &str, ty: &str, path: &str) -> Msg {
 
 /// The stream file exists.
 pub fn dump_exists(path: &str) -> Msg {
-    Msg::new(
-        DMP_EXISTS,
-        Kind::Escape,
-        format!("{path} exists already."),
-    )
+    Msg::new(DMP_EXISTS, Kind::Escape, format!("{path} exists already."))
 }
 
 /// `TRCTCPAPP` started.
