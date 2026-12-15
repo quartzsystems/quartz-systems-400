@@ -249,7 +249,8 @@ pub fn lines(def: &CmdDef, v: &View<'_>) -> Lines {
             continue;
         }
         out.visible[i] = true;
-        if matches!(p.pmtctl, Some(PmtCtlRef::PmtRqs)) && !v.all {
+        // F9 keeps them under their title, as the primary's F9 shows.
+        if matches!(p.pmtctl, Some(PmtCtlRef::PmtRqs)) {
             additional.push((i, p));
         } else {
             let mut block = Vec::new();

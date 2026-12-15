@@ -223,7 +223,8 @@ primary's prompts of `tools/conformance/golden/nfs/` (V7R1M0), which
 character on rows 1 to 23. A qualified parameter defaulting to a
 single value shows its other qualifiers blank. The comparison with
 pub400's prompts is `tools/conformance/golden/phase11/COVERAGE.md`. F3 and F12 cancel, F4 on
-a field prompts its choices, F5 refreshes, F9 shows every parameter,
+a field prompts its choices, F5 refreshes, F9 shows every parameter (the `*PMTRQS` ones still under the
+`Additional Parameters` title, as the primary shows),
 F11 shows the keywords, F13 how to use the display, F14 the command
 string, F15 the error, F16 and F24 the other keys. F1 (or Help) shows
 the help of the parameter under the cursor in a help window (module
