@@ -586,6 +586,321 @@ address, `LOOPBACK`, `::1` and QEMU's gateway, an unknown name,
 started, checked, ended, printed (the listing must hold the pings) and
 deleted.
 
+## Diagnostic commands
+
+The inventory for the network diagnostics work: what each command is on
+the two oracles, where QS/400's engine for it lives or will live, and
+what it is in QS/400 today. Captured 2026-12-15 from the primary
+(V7R1M0, `QSECOFR`) and pub400 (V7R5M0, read-only). The definitions are
+`QCDRCMDD` and `QCDRCMDI` answers under
+`tools/conformance/oracle/netdiag/` (`cmdd71/`, `cmdd75/`, summarized in
+`command-definitions-71.txt` and `-75.txt`), the prompts are
+`tools/conformance/golden/netdiag/` (names ending `-75` are pub400's),
+and that directory's `README.md` lists every file and how it was made.
+
+| Command | Alias | Oracle, release | Engine module | Status |
+|---|---|---|---|---|
+| `NSLOOKUP` | `STRDNSQRY` (same definition) | pub400 V7R5M0 (`QDNS` absent on the primary) | `nettools::dns` | planned |
+| `STRDNSQRY` | `NSLOOKUP` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `DIG` | `STRDIGQRY` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `STRDIGQRY` | `DIG` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `HOST` | `STRHOSTQRY` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `STRHOSTQRY` | `HOST` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `NSUPDATE` | `RUNDNSUPD` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `RUNDNSUPD` | `NSUPDATE` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `WRKTCPSTS` | `NETSTAT` (same CPP and `OPTION`) | primary V7R1M0 (refused to pub400's profile) | `nettools::netstat` | planned (the panels exist) |
+| `NETSTAT` | `WRKTCPSTS` | primary V7R1M0, pub400 V7R5M0 | `nettools::netstat` | exists |
+| `TRCCNN` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | planned |
+| `TRCTCPAPP` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | planned |
+| `DMPCMNTRC` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::cmntrc` | planned |
+| `VFYTCPCNN` | `PING` | primary V7R1M0, pub400 V7R5M0 | `nettools::ping` | exists |
+| `PING` | `VFYTCPCNN` | primary V7R1M0, pub400 V7R5M0 | `nettools::ping` | exists |
+| `TRCTCPRTE` | `TRACEROUTE` | primary V7R1M0, pub400 V7R5M0 | `nettools::route` | exists |
+| `TRACEROUTE` | `TRCTCPRTE` | primary V7R1M0, pub400 V7R5M0 | `nettools::route` | exists |
+
+Every command of the list is an IBM i command; none is "not an IBM i
+command". The names `STRDNSUPD`, `NSUPD`, `DNSLOOKUP` and `WRKDNSSTS`
+exist on neither oracle (`CPF9801`) and are not to be defined.
+
+**Where they live.** Every command above is in `QSYS` on both releases.
+The eight DNS commands are proxy commands in `QSYS` whose targets are
+the same names in `QDNS` (the DNS product's library); the definition,
+CPP and messages are the `QDNS` ones. `QDNS` is not installed on the
+primary, so the DNS definitions come from V7R5M0 only. `QDNS` at 7.5
+also holds `ADDDNSSIG`, `CHGDNSA`, `CHKDNSCFG`, `CHKDNSZNE`,
+`CRTDDNSCFG`, `CRTRNDCCFG`, `DMPDNSJRNF`, `GENDNSDSRR`, `GENDNSKEY`,
+`RNDC`, `RUNRNDCCMD` and `SETDNSRVK` (DNS server administration, out of
+scope here). Whether QS/400 ships the DNS commands as `QSYS` proxies
+over a `QDNS` library or as plain `QSYS` commands is the builders'
+choice; `DSPCMD` and `QCDRCMDI` show the difference (proxy flag, target
+in the CPP field).
+
+The other pairs are not proxies: each name is its own `*CMD` with the
+same CPP, help panel group and parameters (the help identifier names
+the long form: `PING` has `VFYTCPCNN`'s, `TRACEROUTE` `TRCTCPRTE`'s,
+`NSLOOKUP` `STRDNSQRY`'s).
+
+| Commands | CPP | Help panel group | Message file |
+|---|---|---|---|
+| `NETSTAT`, `WRKTCPSTS` | `QTONSTAT` | `QHTONCMD` | `QCPFMSG` |
+| `PING`, `VFYTCPCNN` | `QTONPING` | `QHTONCMD` | `QTCPMSG` |
+| `TRACEROUTE`, `TRCTCPRTE` | `QTONTRCRTE` | `QHTONCMD` | `QTCPMSG` |
+| `TRCCNN` | `QSCCNN1` | `QHSCCMD` | `QCPFMSG` |
+| `TRCTCPAPP` | `QTOCTRCA` | `QHTOCCMD` | `QTCPMSG` |
+| `DMPCMNTRC` | `QSCPRTCT` (`PRTCMNTRC`'s) | `QHSCCMD` | `QCPFMSG` |
+| `NSLOOKUP`, `STRDNSQRY` | `QDNS/QTOBLOOKUP` | `QHTOBCMD` | `QTOBMSGF` |
+| `DIG`, `STRDIGQRY` | `QDNS/QTOBDIG` | `QHTOBCMD` | `QTOBMSGF` |
+| `HOST`, `STRHOSTQRY` | `QDNS/QTOBHOST` | `QHTOBCMD` | `QTOBMSGF` |
+| `NSUPDATE`, `RUNDNSUPD` | `QDNS/QTOBUPDATE` | `QHTOBCMD` | `QTOBMSGF` |
+
+`PING`/`VFYTCPCNN`, `TRACEROUTE`/`TRCTCPRTE` and `NETSTAT` are the same
+at V7R1M0 and V7R5M0. Near relatives seen on the way: `ARPING` and
+`SNDARPRQS` (CPP `QTONAPNG`) exist at both releases, `NDPING` and
+`SNDNGHSOL` (`QTONNPNG`) only at V7R5M0.
+
+### The parameters
+
+Types are the definition's (`CHAR`, `NAME`, `PNAME` a path, `INT4`,
+`UINT2`, `DEC`), lengths in bytes; a parameter with no default is
+required where marked. Values a special value stands for are given
+where the CPP sees a code, not the word.
+
+**`NSLOOKUP`/`STRDNSQRY`.** `HOSTNAME` (character 255, default
+`*NONE`: with no name the command is interactive), `DMNNAMSVR`
+(character 255, default `*CFG`: the configured name server).
+
+**`DIG`/`STRDIGQRY`.** `HOSTNAME` (character 255, `*DFT`), `TYPE`
+(`*A` by default; `*AAAA *ANY *AXFR *CNAME *MX *NS *PTR *SOA *SRV
+*TXT`), `CLASS` (`*IN`; `*CH *HS *ANY`), `REVERSE` (`*NO`; `*YES`,
+`*IP6INT`), `DMNNAMSVR` (`*CFG`), `PORT` (unsigned 2, 53). The rest
+are additional parameters (F10): `TIMEOUT` (5), `USEDMNSCHL` (`*NO`),
+`DMNSCHLIST` (`*CFG`; `*NONE`), `SRCADR` (character 53, `*DFT`;
+`*ANY4 *LOOPBACK4 *ANY6 *LOOPBACK6`), `BCHFILE` (path, `*NONE`),
+`IPVSN` (`*ALL`; `*IPV4ONLY *IPV6ONLY`), `PROTOCOL` (`*UDP`; `*TCP`),
+the header flags `SETRDFLAG` (`*YES`), `SETAAFLAG`, `SETADFLAG`,
+`SETCDFLAG` (`*NO`), the output switches `MULTILINE`, `SHORT`,
+`IDENTIFY`, `PRTQRY` (`*NO`), `PRTCLASS`, `PRTTTL`, `PRTALL` (`*YES`),
+`CMD`, `COMMENTS`, `STATS`, `QUESTION`, `ANSWER`, `AUTHORITY`,
+`ADDITIONAL` (`*DFT`; `*YES *NO`), `KEYFILE` (path, `*NONE`), `KEYNAME`
+(character 255, `*NONE`), `STOPFAIL` (`*YES`), `UDPTRUNC` (`*RETRY`;
+`*IGNORE`), `NSSCH`, `TRACE` (`*NO`), `UDPTRIES` (3), `UDPNBRRTY` (2),
+`NBRDOTS` (1), `BUFSIZE` (0), `EDNS` (0), `NOEDNS`, `BESTEFFORT`,
+`DNSSEC`, `SIGCHASE` (`*NO`), `TRUSTEDKEY` (path, `*NONE`), `TOPDOWN`,
+`EDNSIDRQS` (`*NO`), `TOSTMF` (path, `*STDOUT`). Each yes/no value is
+passed as the text of the matching `dig` option (its character length
+is the option's), so the CPP builds a `dig` command line.
+
+**`HOST`/`STRHOSTQRY`.** `HOSTNAME` (character 255, required), `TYPE`
+and `CLASS` as `DIG`, `DMNNAMSVR` (`*CFG`), `SOA`, `AXFR`, `IP6INT`
+(`*NO`), `SETRDFLAG` (`*YES`), `PROTOCOL` (`*UDP`), `DEBUG` (`*NO`),
+`IPVSN` (`*ALL`), `NBRDOTS` (1), `TIMEOUT` (5), `UDPNBRRTY` (2),
+`TOSTMF` (`*STDOUT`).
+
+**`NSUPDATE`/`RUNDNSUPD`.** `BCHFILE` (path, `*NONE`: read the update
+from the display), `DEBUG` (`*NO`), `KEYNAME` (character 255, `*NONE`),
+`KEYFILE` (path, `*NONE`), `TIMEOUT` (300; `*NOMAX`), `UDPRTYITV` (3;
+`*CALC`), `UDPNBRRTY` (3), `PROTOCOL` (`*UDP`; `*TCP`), `LOCALHOST`
+(`*NO`), `TOSTMF` (`*STDOUT`). Threadsafe `*COND`.
+
+**`NETSTAT`/`WRKTCPSTS`.** One parameter, `OPTION` (integer, default
+`*SELECT`=0; `*IFC`=1, `*RTE`=2, `*CNN`=3, `*IFC6`=4, `*RTE6`=5,
+`*CNN6`=6, `*STATUS`=10). The selection menu has options 1 to 6 and 10
+at both releases (`golden/netdiag/netstat-menu`, `wrktcpsts-menu`, the
+same display). The IPv4 and IPv6 interface lists offer 5, 8, 9, 10,
+12 and 14 to `QSECOFR` on the primary (`netstat-1-ifc`,
+`netstat-4-ifc6`); there is no ARP or neighbour cache display in
+`NETSTAT` at either release, and `OPTION(*NBRCACHE)` is refused at
+V7R5M0 (`golden/phase10`). Option 10 is the stack status display
+(`netstat-10-status`).
+
+**`PING`/`VFYTCPCNN`.** `RMTSYS` (character 255, required;
+`*INTNETADR`), `INTNETADR` (character 64, shown when `RMTSYS` is
+`*INTNETADR`), `ADRVERFMT` (`*CALC`; `*IP4 *IP6`), `MSGMODE` (two
+elements), `PKTLEN` (256), `NBRPKT` (5), `WAITTIME` (1), `LCLINTNETA`
+(character 64, `*ANY`), `TOS` (`*NORMAL`; `*MINDELAY *MAXTHRPUT *MAXRLB
+*MINCOST`), `IPTTL` (`*DFT`). As QS/400 has them.
+
+**`TRACEROUTE`/`TRCTCPRTE`.** `RMTSYS` (required), `RANGE`, `PROBES`
+(3), `WAITTIME` (3), `PKTLEN` (40), `OUTPUT` (`*MSG`; `*VERBOSE
+*DTAQ`), `DTAQ` (shown for `OUTPUT(*DTAQ)`), `ADRVERFMT` (`*CALC`),
+`LCLINTNETA` (`*ANY`), `RMTPORT` (33434), `NAMELOOKUP` (`*YES`),
+`PROBEPCL` (`*ICMP`; `*UDP`), `FRAGMENT` (`*TCPA`; `*NO *YES`). As
+QS/400 has them.
+
+**`TRCCNN`.** `SET` (character 2, required; `*ON`=`ON`, `*OFF`=`OF`,
+`*END`=`CN`, `*FORMAT`=`FT`). Every other parameter is conditioned on
+`SET`: `TRCTYPE` (up to 2 of `*IP *SSL *IPV4 *IPV6`; on `*ON` and
+`*FORMAT`), `TRCFULL` (`*WRAP`; `*STOPTRC`), `SIZE` (16000 `*KB` by
+default; `*MAX *MIN`) and `TCPDTA` (protocol `*TCP *UDP *ICMP *IGMP
+*ARP *ICMP6`, up to two local and two remote ports, local and remote
+address of 46 characters, a line) on `*ON`; `TRCTBL` (character 30,
+`*GEN`) on anything but `*FORMAT`; `OUTPUT` (`*PRINT`; `*STMF`) on
+`*OFF`; `FMTDTA` (`*CALC`) and `CCSID` (`*EBCDIC`=37; `*ASCII`=819) on
+`*OFF` or `*FORMAT` with `*PRINT`; `JOB`, `SPLNBR` (`*LAST`; `*ONLY`),
+`JOBSYSNAME` (`*ONLY`; `*CURRENT *ANY`) and `CRTDATE` (`*ONLY`;
+`*LAST`) on `*FORMAT`; `TOSTMF` on `OUTPUT(*STMF)`; and the watch
+parameters (`WCHMSG`, `WCHMSGQ`, `WCHJOB`, `WCHLICLOG`, `WCHPAL`,
+`WCHTIMO`, `TRCPGM`, `TRCPGMITV`, `RUNPTY`). The dependency checks
+send `CPD368D`-`CPD368F`, `CPD3881`, `CPD3883`, `CPD39D0`-`CPD39D3` and
+`CPD39C1`-`CPD39C3`.
+
+**`TRCTCPAPP`.** `APP` (integer, required; `*FTP`=1, `*SMTPSVR`,
+`*SMTPCLT`, `*TELNET`, `*VTAPI`, `*CENTRAL`, `*DTAQ`, `*RMTCMD`,
+`*SIGNON`, `*NETPRT`, `*SVRMAP`, `*DDM`, `*VPN`, `*CERTSRV`, `*L2TP`,
+`*PPP`, `*QOS`, `*NTP`, `*HTTP`, `*DIRSRV`, `*DATABASE`, `*PKTRULES`,
+`*POP`, `*MSF`, `*SMTPAPI`, `*REXEC`=26), `SET` (character 4, `*ON`;
+`*OFF *END *CHK`). On `SET(*ON)`: `MAXSTG` (`*APP`), `TRCFULL`
+(`*WRAP`), `ADLTRC` (up to 11 of `*CMNARB *CMNTRC *DEVD *DEVMGR *JOB
+*SOCKETS *SRCSINK *SYSARB *TCPIP *USER *USERDEVD`, `*NONE`), `TITLE`
+(character 50, `*DFT`; also on `*OFF`), and by application `USER`,
+`MAILADR`, `HOST`, `RMTNETADR`, `LCLNETADR`, `DEVD`, `DEVTYPE` (up to
+6), `TRCPNT` (up to 12), `ARGLIST`, `VPNSVR` (`*KEYMGR *CNNMGR`),
+`CERTTYPE` (`*ALL`), `DNS` (`*NO`), `PPPCNNPRF`, `TCPTRCDTA`
+(`*PPPALL`; `*LCPNCP`), `QOSTRCTYPE` (`*ALL`; `*POLICYD *RSVPD`),
+`HTTPSVR`, `INSTANCE` (`*DFT`; `*ALL`), `TRCLVL` (`*ERROR`),
+`PKTTRCPNT` (`*TRAFFIC`), `CFGOBJ`, `CFGTYPE`, `JOB` (up to 16), and
+the watch parameters as `TRCCNN`. Up to 99 positional parameters. The
+dependency checks send `TCP4520`-`TCP4535`, `TCP452A`-`TCP452F`,
+`TCP453A`-`TCP453C`, `TCP4542`, `TCP458C`-`TCP458E`,
+`TCP4591`-`TCP4597`, `TCP1618`, `TCP3230` and `CPD39C1`-`CPD39C3`.
+
+**`DMPCMNTRC`.** `CFGOBJ` (name, required), `CFGTYPE` (required;
+`*LIN`=1, `*NWI`=2, `*NWS`=3), `TOSTMF` (path, required), `REPLACE`
+(`*NO`; `*YES`), `FORMAT` (`*CMNTRC`, IBM's own trace form, by
+default; `*PCAP`). IBM's file format is classic pcap, not pcapng.
+
+The communications trace commands QS/400 already has were captured
+too, which settles `NET_OPEN_QUESTIONS.md` "Network tools" item 2:
+`STRCMNTRC`'s `MAXSTG` is 128K by default (`*MIN`, `*MAX`, 128K to 4G,
+the value in KB), and it has `CMNTRCOPTS` (`*ALLDTA` and the remote
+controller, MAC, SAP, protocol and address filters), `RMTCTL`,
+`RMTMAC`, `RMTSAP`, `LCLSAP`, `IPPCLNUM`, `RMTIPADR`, `LMITRCOPTS`,
+`NWSTRCOPTS` and the watch parameters beside QS/400's set
+(`command-definitions-71.txt`).
+
+### Prompt control
+
+`command/sys-cpps/tests/nettools_defs.rs` ignores `ping_prompts_f10`:
+the oracle's F10 display of `PING` shows `INTNETADR` (conditioned on
+`RMTSYS(*INTNETADR)`) while `RMTSYS` is blank. The primary does the
+same at V7R1M0, and the other captures say what the rule is:
+
+- F4 with nothing typed hides a conditioned parameter whose controlling
+  parameter has only its default: `TRCTCPAPP` with `SET` left at `*ON`
+  does not show `MAXSTG` or `TITLE`, even with `APP(*FTP)` typed
+  (`prompt-trctcpapp-ftp`).
+- A value typed before F4 is tested: `TRCCNN SET(*ON)` shows
+  `TRCTYPE`, `TRCFULL`, `TRCTBL` and `SIZE` (`prompt-trccnn-on`), each
+  other `SET` its own set; `PING RMTSYS(*INTNETADR)` shows `INTNETADR`
+  (`prompt-ping-intnetadr`); `TRCTCPAPP SET(*OFF)` shows `TITLE`.
+- F10 shows every conditioned parameter whose controlling parameter
+  has no value at all, as well as the additional ones: `INTNETADR`
+  sits above the additional parameters' heading with `RMTSYS` blank. `TRCCNN` and
+  `TRCTCPAPP` have no additional parameters, and F10 is refused there
+  with a message.
+
+So QS/400's prompter should test a condition only against a value that
+was entered (typed or from the command string), treat an empty
+controlling parameter as "show" once F10 is pressed, and keep F10
+answering when there is nothing more to show only if the command has
+`PMTRQS` parameters. With that, the ignored test can run.
+
+### Messages
+
+Identifiers, severities and replacement data layouts only, in
+`tools/conformance/oracle/netdiag/`: `messages-qtcpmsg-71.txt` (all
+2035 `QTCPMSG` identifiers at V7R1M0: 285 `TCP1`, 210 `TCP2`, 75
+`TCP3`, 138 `TCP4`, 439 `TCP5`, 168 `TCP6`, 22 `TCP7`, 521 `TCP8`, 177
+`TCP9`), `messages-qtcpmsg-75.txt`, `messages-qcpfmsg-71.txt` (the
+`CPF39`, `CPC39`, `CPI39`, `CPD39`, `CPF36`/`CPF38` families and every
+`CPD` a definition's dependency names) and `messages-qtobmsgf-75.txt`
+(`QDNS/QTOBMSGF`, the `DNS0001` family, about 126 identifiers, mostly
+`*VARY` data). No `DNS` identifier is in a `QSYS` message file.
+Authority refusals: `TCP4583` (`*SERVICE` needed), `TCP4588` (more
+authority for `TRCTCPAPP`), `TCP4544` (`ADLTRC`), `CPF39A8` (the
+communications trace's `*SERVICE`).
+
+### Authority and auditing
+
+`TRCCNN`, `TRCTCPAPP`, `DMPCMNTRC`, `STRCMNTRC`, `ENDCMNTRC`,
+`PRTCMNTRC`, `DLTCMNTRC`, `CHKCMNTRC` and `TRCINT` are `*PUBLIC
+*EXCLUDE` on the primary, with `QSRV` given `*USE` on each but
+`DMPCMNTRC`, and `QSRVBAS` `*USE` on `TRCTCPAPP`. `PING`, `NETSTAT`,
+`WRKTCPSTS`, `TRACEROUTE` and the DNS commands are `*PUBLIC *USE`.
+The CPPs check `*SERVICE` as well (the messages above); V7R5M0 has the
+function usage IDs `QIBM_SERVICE_TRACE`, `QIBM_SERVICE` and
+`QIBM_ALLOBJ_TRACE_ANY_USER` for it (`audit-and-usage.txt`).
+
+A trace writes the `ST` (service tools) audit entry; its outfile
+layouts `QASYSTJ4`/`QASYSTJ5` have `STFUNC` (the service tool),
+`STTAPP` (the application traced), `STTRCI` (the trace option),
+`STETRC` and `STTPRF`. The code values were not seen: the primary has
+no `QAUDJRN`, and starting a trace there to make one was ruled out.
+
+### APIs and SQL services
+
+`QSYSINC/H(QTOCNETSTS)` is on both releases; the `QTOCNETSTS` service
+program exports `QtocLstPhyIfcARPTbl`, `QtocLstNeighborTbl`,
+`QtocRmvARPTblE`, `QtocLstNetCnn`, `QtocLstNetIfc`, `QtocLstNetRte`,
+`QtocLstPhyIfcDta`, `QtocRtvNetCnnDta`, `QtocRtvNetIfcDta`,
+`QtocRtvTCPA` and `QtocCvtIfcID` (`apis.txt`).
+
+`QtocLstPhyIfcARPTbl` takes a qualified user space (20), a format (8),
+a line name (10) and the error code; the list header adds the user
+space and library used and the line used (10 each). `ARPT0100`, 76
+bytes an entry:
+
+| Offset | Field | Type |
+|---|---|---|
+| 0 | Internet address, dotted | character 15 |
+| 15 | reserved | 1 |
+| 16 | Internet address | unsigned 4 |
+| 20 | line type | binary 4 |
+| 24 | Ethernet type | binary 4 |
+| 28 | type of entry | binary 4 |
+| 32 | data link connection identifier | unsigned 4 |
+| 36 | routing information field valid mask | binary 4 |
+| 40 | routing information field | character 18 |
+| 58 | physical address | character 17 |
+| 75 | reserved | 1 |
+
+`QtocLstNeighborTbl`'s `NNCT0100`, 164 bytes: the address (character
+45, at 0), its binary form (16, at 48), the link-layer address
+(character 17, at 64) and its binary form (8, at 88), the line (10, at
+96), then binary 4 fields at 108 (reachability state: -1 error, 1
+incomplete, 2 reachable, 3 stale, 4 delay, 5 probe, 6 deleting), date
+(8, at 112) and time (9, at 120), and binary 4 at 132 (error), 136
+(reachable time), 140 (is a router), 144 and 148 (unicast and multicast
+solicitations), 152 (first probe delay), 156 and 160 (maximum unicast
+and multicast solicitations).
+
+SQL (`sql-services.txt`): at V7R1M0 only `QSYS2.TCPIP_INFO`. At V7R5M0:
+`QSYS2.DNS_LOOKUP` (table function; `SEARCH_NAME`, `DOMAIN_SERVER`
+default null; columns `ADDRESS_SPACE_TYPE` character 4, `IP_ADDRESS`
+varchar 45, `AUTHORITATIVE` and `AUTHENTICATED_DATA` varchar 3),
+`QSYS2.DNS_LOOKUP_IP` (scalar; `IP_ADDRESS` varchar 45, returns varchar
+255), `SYSTOOLS.PING` (table function written in SQL; `REMOTE_SYSTEM`
+`'*INTNETADR'`, `REMOTE_IP_ADDRESS` null, `ADDRESS_VERSION_FORMAT`
+`'*CALC'`, `NUMBER_PACKETS_TO_SEND` 5, `PACKET_LENGTH_TO_SEND` 256,
+`WAIT_TIME` 1, `LOCAL_IP_ADDRESS` `'*ANY'`; columns `RESULT` varchar 7,
+`PERCENT_SUCCESSFUL`, `PACKETS_SENT`, `RESPONSES_RETURNED`,
+`ROUND_TRIP_AVG`, `ROUND_TRIP_MIN`, `ROUND_TRIP_MAX` integer,
+`REMOTE_HOST_NAME` varchar 255, `REMOTE_IP_ADDRESS` varchar 45), and
+the views `NETSTAT_INFO`, `NETSTAT_INTERFACE_INFO`, `NETSTAT_JOB_INFO`,
+`NETSTAT_ROUTE_INFO` and `TCPIP_INFO`. There is no `QSYS2.PING` and no
+trace route service.
+
+### Not captured
+
+- `PRTCMNTRC`'s listing and a `DMPCMNTRC` file: a trace was not run on
+  either oracle.
+- The `ST` audit codes (above).
+- The help text of every command: `QHTONCMD`, `QHSCCMD`, `QHTOCCMD`
+  and `QHTOBCMD` give nothing through the API (`CPF6E3B`) and F1 on the
+  primary has none to show; it would not be copied anyway.
+- `WRKTCPSTS`, `TRCCNN`, `TRCTCPAPP` and `DMPCMNTRC` prompts at V7R5M0
+  (`CPF9802` for pub400's profile); the primary's V7R1M0 prompts stand.
+
 ## Hardware resources
 
 One process walks sysfs: the hardware resource service (`/init qshwr`,

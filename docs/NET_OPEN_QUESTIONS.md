@@ -711,7 +711,9 @@ displays and the prompts were in `golden/phase10` already.
    documentation; `RMTCTL`, `RMTMACADR`, `RMTSNAP`, `RMTIPADR`,
    `RMTL4PORT`, `BEGTIME`/`ENDTIME`, `FROMSTMF`/`TOSTMF` and `OUTFILE`
    are not there. `MAXSTG`'s values (`128K` ... `1G`, `*MAX`) and its
-   default are a guess. The same capture settles them.
+   default are a guess. The same capture settles them. Settled
+   2026-12-15 from the primary's definitions (`docs/TCPIP.md`,
+   "Diagnostic commands"): `MAXSTG` defaults to 128K and runs to 4G.
 3. **What a trace of a non-line is.** IBM traces a line, network
    interface or network server description. QS/400 traces the kernel
    link a line is varied on over and, for a `CFGOBJ` with no varied-on
@@ -724,12 +726,16 @@ displays and the prompts were in `golden/phase10` already.
    (`CPF39B3`) or is not found (`CPF39B1`) follows the first-level
    texts, not an observation.
 5. **`TRCCNN` and `TRCTCPAPP`** are refused to the profile and their
-   definitions were not retrievable; they are not built.
+   definitions were not retrievable; they are not built. The primary's
+   definitions and prompts were captured 2026-12-15 (`docs/TCPIP.md`,
+   "Diagnostic commands").
 6. **`PING` with F10.** The oracle's F10 display shows `INTNETADR`
    (conditioned on `RMTSYS(*INTNETADR)`) before "Additional Parameters"
    while `RMTSYS` is blank; QS/400's prompter keeps the condition, so
    the F10 goldens of `PING` and `VFYTCPCNN` are not matched (the test
-   is ignored with this reason).
+   is ignored with this reason). The primary shows the same at
+   V7R1M0; the captures of 2026-12-15 give the rule (`docs/TCPIP.md`,
+   "Diagnostic commands", "Prompt control").
 7. **`MSGMODE(* *ESCAPE)`.** The oracle sent the escape with 0 of 1
    answered. QS/400 makes `TCP3210` the escape whenever a packet went
    unanswered; whether IBM escapes on a partial loss was not tried.
@@ -749,7 +755,9 @@ displays and the prompts were in `golden/phase10` already.
    `More...`) was not captured; QS/400 puts the mask and the binding
    interface there. The IPv6 lists' F11 views were not captured.
 10. **`WRKTCPSTS`** is not in pub400's command inventory; QS/400 does
-    not define it (the panel driver answers to it if it is added).
+    not define it (the panel driver answers to it if it is added). It is
+    in `QSYS` at both releases, refused to pub400's profile; on the
+    primary it is `NETSTAT`'s CPP and parameter (`docs/TCPIP.md`).
 11. **`ping_group_range`.** Opening ICMP datagram sockets to every
     group at IPL lets any process send echo requests, which Linux
     distributions commonly allow; nothing in QS/400 runs that is not
