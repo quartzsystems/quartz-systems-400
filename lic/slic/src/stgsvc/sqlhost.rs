@@ -724,6 +724,11 @@ fn ping(req: &host::PingRequest, turn: host::Turn<'_>) -> Result<host::PingResul
 
 /// `CHGTCPDMN`'s name servers and host table, as the system has them.
 fn resolver_config() -> Option<tcpcfg::resolver::HostConfig> {
+    // A scalar call runs with its statement holding the store: the
+    // configuration already loaded serves it.
+    if let Some(c) = super::tcp::loaded(tcpcfg::resolver::HostConfig::from_config) {
+        return Some(c);
+    }
     with_system(|s| {
         super::tcp::with(s, |_, rt| tcpcfg::resolver::HostConfig::from_config(&rt.cfg)).ok()
     })
@@ -753,7 +758,8 @@ mod dns {
                 if addrs.is_empty() {
                     return Err(format!("{s}: {}", ClientError::NoServers));
                 }
-                addrs.into_iter().map(|a| SocketAddr::new(a, 53)).collect()
+                // CHGTCPDMN's PORT is the one every query goes to.
+                addrs.into_iter().map(|a| SocketAddr::new(a, cfg.port)).collect()
             }
         };
         Ok(Options {

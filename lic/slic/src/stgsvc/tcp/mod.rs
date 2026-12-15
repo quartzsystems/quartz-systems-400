@@ -44,6 +44,12 @@ thread_local! {
     static RT: RefCell<Option<Runtime>> = const { RefCell::new(None) };
 }
 
+/// Read the configuration once it is loaded, without the store; `None`
+/// before the first use or while the runtime is out.
+pub fn loaded<T>(f: impl FnOnce(&Config) -> T) -> Option<T> {
+    RT.with(|r| r.try_borrow().ok()?.as_ref().map(|rt| f(&rt.cfg)))
+}
+
 /// Run `f` with the runtime, loading the configuration on first use.
 pub fn with<T>(
     system: &mut System,

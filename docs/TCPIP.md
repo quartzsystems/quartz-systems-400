@@ -1092,7 +1092,7 @@ says QS/400 does not send them. Every text is Quartz-written.
 **SQL.** `QSYS2.DNS_LOOKUP` and `DNS_LOOKUP_IP` go to the storage
 service (`lic/slic/src/stgsvc/sqlhost.rs`), which asks through `resolve`
 with `CHGTCPDMN`'s servers, search list and host table (first or last as
-`HOSTSCHPTY` says); `DOMAIN_SERVER` is an address or a host table name.
+`HOSTSCHPTY` says); `DOMAIN_SERVER` is an address or a host table name, asked on `CHGTCPDMN`'s `PORT`.
 `AUTHORITATIVE` and `AUTHENTICATED_DATA` are the answers' `AA` and `AD`
 flags. An unknown name gives no rows; `DNS_LOOKUP_IP` of an address with
 no name is null, of text that is not an address SQL0443. A lookup holds
