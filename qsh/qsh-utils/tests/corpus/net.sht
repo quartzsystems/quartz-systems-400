@@ -1078,3 +1078,99 @@ rexec: Option -z is not valid.
 rexec -p secret rhost uname | tr a-z A-Z
 --- out
 RAN: UNAME
+
+### pin dig mx sections
+dig example.com mx
+--- out
+
+; <<>> dig (QS/400 V1R2M0) <<>> example.com mx
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 1
+;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 0
+
+;; QUESTION SECTION:
+;example.com.		IN	MX
+
+;; ANSWER SECTION:
+example.com.	300	IN	MX	10 mail.example.com.
+example.com.	300	IN	MX	20 backup.example.com.
+
+;; Query time: 0 msec
+;; SERVER: 10.0.0.53#53(10.0.0.53)
+;; WHEN: Mon Sep 21 14:13:20 UTC 2026
+
+
+### pin dig noall answer authority
+dig nosuch.example.com +noall +answer +authority
+
+### pin dig nocomments any
+dig example.com any +nocomments +nocmd +nostats
+--- out
+;example.com.		IN	ANY
+example.com.	300	IN	A	93.184.216.34
+example.com.	300	IN	MX	10 mail.example.com.
+example.com.	300	IN	MX	20 backup.example.com.
+example.com.	300	IN	NS	ns1.example.com.
+example.com.	300	IN	NS	ns2.example.com.
+example.com.	300	IN	TXT	"v=spf1 -all"
+example.com.	300	IN	SOA	ns1.example.com. hostmaster.example.com. 2026102901 7200 3600 1209600 300
+
+### pin host verbose mx
+host -v -t mx example.com
+--- out
+Trying "example.com"
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 1
+;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 0
+
+;; QUESTION SECTION:
+;example.com.		IN	MX
+
+;; ANSWER SECTION:
+example.com.	300	IN	MX	10 mail.example.com.
+example.com.	300	IN	MX	20 backup.example.com.
+
+
+### pin host server reverse
+host 93.184.216.34 10.0.0.53
+--- out
+Using domain server:
+Name: 10.0.0.53
+Address: 10.0.0.53#53
+Aliases: 
+
+34.216.184.93.in-addr.arpa domain name pointer www.example.com.
+
+### pin nslookup interactive soa and server
+printf 'set type=soa\nexample.com\nserver 10.0.0.53\nset port=5353\nset all\nset type=txt\nexample.com\nexit\n' | nslookup
+--- out -n
+> > Server:		10.0.0.53
+Address:	10.0.0.53#53
+
+Non-authoritative answer:
+example.com
+	origin = ns1.example.com
+	mail addr = hostmaster.example.com
+	serial = 2026102901
+	refresh = 7200
+	retry = 3600
+	expire = 1209600
+	minimum = 300
+
+> Default server: 10.0.0.53
+Address: 10.0.0.53#53
+
+> > Default server: 10.0.0.53
+Address: 10.0.0.53#5353
+
+Set options:
+  querytype = SOA
+  port = 5353
+  recurse
+> > Server:		10.0.0.53
+Address:	10.0.0.53#5353
+
+Non-authoritative answer:
+example.com	text = "v=spf1 -all"
+
+> 
