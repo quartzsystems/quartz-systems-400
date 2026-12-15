@@ -307,9 +307,8 @@ pub fn dispatch_resolved(job: &mut Job, host: &Host, r: &Resolved) -> Outcome {
 }
 
 fn dispatch(job: &mut Job, host: &Host, r: &Resolved, mut out: Outcome) -> Outcome {
-    let entry = (r.lib == "QSYS")
-        .then(|| sys_cpps::entry(&r.name))
-        .flatten();
+    // A shipped command in QSYS, or in its product library (QDNS).
+    let entry = sys_cpps::entry(&r.name).filter(|e| e.lib == r.lib);
     let libs = DefLibs::enter(host, r);
     let result = match entry.map(|e| e.site) {
         Some(_) if lda::is_lda(r) => lda::command(host, r),
