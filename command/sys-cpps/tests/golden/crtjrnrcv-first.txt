@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Journal receiver . . . . . . . . > CUSTRCV       Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB               
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Journal receiver ASP . . . . . .   *LIBASP       1-32, *LIBASP                 
  Description  . . . . . . . . . .   *BLANK                                      
                                                                                 

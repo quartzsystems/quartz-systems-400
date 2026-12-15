@@ -4,7 +4,7 @@
                                                                                 
  File being overridden  . . . . . > CUST          Name                          
  Overriding to database file  . . > CUST2         Name, *FILE                   
-   Library  . . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  Member . . . . . . . . . . . . .                 Name, *FIRST, *LAST, *ALL     
  Starting position in file:                                                     
    Retrieve order . . . . . . . .                 *RRN, *KEYB, *KEYBE, *KEY...  

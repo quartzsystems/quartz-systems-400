@@ -5,9 +5,9 @@
  Command to run . . . . . . . . . > CRTLIB LIB(X)                               
  Job name . . . . . . . . . . . .   *JOBD         Name, *JOBD                   
  Job description  . . . . . . . . > QBATCH        Name, *USRPRF                 
-   Library  . . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  Job queue  . . . . . . . . . . .   *JOBD         Name, *JOBD                   
-   Library  . . . . . . . . . . .                   Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .                 Name, *LIBL, *CURLIB          
  Job priority . . . . . . . . . .   *JOBD         1-9, *JOBD                    
                                                                                 
                             Additional Parameters                               

@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Data area  . . . . . . . . . . . > FLAG          Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB               
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Type . . . . . . . . . . . . . . > *CHAR         *DEC, *CHAR, *LGL, *DDM       
  Length:                                                                        
    Length . . . . . . . . . . . .   10            1-2000                        

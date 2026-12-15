@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Source file  . . . . . . . . . . > QSQLSRC       Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  Source member  . . . . . . . . . > SETUP         Name                          
  Source stream file . . . . . . .                                               
                                                                                 

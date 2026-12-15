@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Subsystem description  . . . . . > MYSBS         Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB, *LIBL        
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB, *LIBL          
  Storage pools:                                                                 
    Pool identifier  . . . . . . .   1             1-10                          
    Storage size . . . . . . . . .   *BASE         Character value               
@@ -11,7 +11,7 @@
                 + for more values                                               
  Maximum jobs . . . . . . . . . .   5             0-32767, *NOMAX               
  Sign-on display file . . . . . .   *QDSIGNON     Name, *QDSIGNON               
-   Library  . . . . . . . . . . .                   Name, *CURLIB, *LIBL        
+   Library  . . . . . . . . . . .                 Name, *CURLIB, *LIBL          
  Description  . . . . . . . . . .   *BLANK                                      
                                                                                 
                                                                                 

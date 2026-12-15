@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Program  . . . . . . . . . . . . > HELLO         Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  Parameters . . . . . . . . . . . > 'x'                                         
                                                                                 
                                                                                 

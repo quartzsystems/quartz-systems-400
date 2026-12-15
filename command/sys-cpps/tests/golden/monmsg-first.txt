@@ -4,7 +4,7 @@
                                                                                 
  Message identifier . . . . . . . > CPF0000       Name                          
                 + for more values                                               
- Comparison data  . . . . . . . .   *NONE                         *NONE         
+ Comparison data  . . . . . . . .   *NONE                                       
  Command to run . . . . . . . . .                                               
                                                                                 
                                                                                 

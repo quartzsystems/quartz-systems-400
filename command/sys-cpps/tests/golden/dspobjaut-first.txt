@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Object . . . . . . . . . . . . . > CUST          Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  Object type  . . . . . . . . . . > *FILE         *ALRTBL, *AUTL, *BNDDIR...    
  ASP device . . . . . . . . . . .   *             Name, *, *SYSBAS, *CURASPGRP  
  Output . . . . . . . . . . . . .   *             *, *PRINT, *OUTFILE           

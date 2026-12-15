@@ -3,8 +3,8 @@
  Type choices, press Enter.                                                     
                                                                                 
  Job name . . . . . . . . . . . .   *             Name, *                       
-   User . . . . . . . . . . . . .                   Name                        
-   Number . . . . . . . . . . . .                   Character value             
+   User . . . . . . . . . . . . .                 Name                          
+   Number . . . . . . . . . . . .                 Character value               
  Output . . . . . . . . . . . . .   *             *, *PRINT, *PRTSECLVL         
  Duplicate job option . . . . . .   *SELECT       *SELECT, *MSG                 
                                                                                 

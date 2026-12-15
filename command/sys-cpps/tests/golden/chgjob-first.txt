@@ -3,17 +3,17 @@
  Type choices, press Enter.                                                     
                                                                                 
  Job name . . . . . . . . . . . .   *             Name, *                       
-   User . . . . . . . . . . . . .                   Name                        
-   Number . . . . . . . . . . . .                   Character value             
+   User . . . . . . . . . . . . .                 Name                          
+   Number . . . . . . . . . . . .                 Character value               
  Job priority (on JOBQ) . . . . .   *SAME         0-9, *SAME                    
  Output priority (on OUTQ)  . . .   *SAME         1-9, *SAME                    
  Print device . . . . . . . . . .   *SAME         Name, *SAME, *USRPRF...       
  Output queue . . . . . . . . . .   *SAME         Name, *SAME, *USRPRF, *DEV... 
-   Library  . . . . . . . . . . .                   Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .                 Name, *LIBL, *CURLIB          
  Run priority . . . . . . . . . .   *SAME         1-99, *SAME                   
  Job queue  . . . . . . . . . . .   *SAME         Name, *SAME                   
-   Library  . . . . . . . . . . .                   Name, *LIBL, *CURLIB        
- Print text . . . . . . . . . . .   *SAME                           *SAME...    
+   Library  . . . . . . . . . . .                 Name, *LIBL, *CURLIB          
+ Print text . . . . . . . . . . .   *SAME                                       
  Message logging:                                                               
    Level  . . . . . . . . . . . .   *SAME         0-4, *SAME                    
    Severity . . . . . . . . . . .                 0-99, *SAME                   

@@ -3,16 +3,16 @@
  Type choices, press Enter.                                                     
                                                                                 
  Subsystem description  . . . . . > MYSBS         Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  Routing entry sequence number  . > 10            1-9999                        
  Comparison data:                                                               
    Compare value  . . . . . . . .   QCMDI                                       
                                                                                 
    Starting position  . . . . . .   1             1-80                          
  Program to call  . . . . . . . . > QCMD          Name                          
-   Library  . . . . . . . . . . .     QSYS          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QSYS        Name, *LIBL, *CURLIB          
  Class  . . . . . . . . . . . . .   *SBSD         Name, *SBSD                   
-   Library  . . . . . . . . . . .                   Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .                 Name, *LIBL, *CURLIB          
  Maximum active routing steps . .   *NOMAX        1-1000, *NOMAX                
  Storage pool identifier  . . . .   1             1-10                          
  Thread resources affinity:                                                     

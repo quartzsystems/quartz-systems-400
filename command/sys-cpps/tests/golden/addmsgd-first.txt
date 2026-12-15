@@ -4,7 +4,7 @@
                                                                                 
  Message identifier . . . . . . . > USR0001       Name                          
  Message file . . . . . . . . . . > MYMSGF        Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  First-level message text . . . . > 'hello &1'                                  
                                                                                 
                                                                                 

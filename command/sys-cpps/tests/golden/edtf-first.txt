@@ -5,7 +5,7 @@
  Stream file, or  . . . . . . . . > '/tmp/hello.txt'                            
                                                                                 
  Data base file . . . . . . . . .                 Name                          
-   Library  . . . . . . . . . . .     *LIBL         Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     *LIBL       Name, *LIBL, *CURLIB          
                                                                                 
                                                                                 
                                                                                 

@@ -3,9 +3,9 @@
  Type choices, press Enter.                                                     
                                                                                 
  Module . . . . . . . . . . . . . > HELLO         Name, *CTLSPEC                
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB               
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Source file  . . . . . . . . . .   QRPGLESRC     Name                          
-   Library  . . . . . . . . . . .     *LIBL         Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     *LIBL       Name, *LIBL, *CURLIB          
  Source member  . . . . . . . . .   *MODULE       Name, *MODULE                 
  Source stream file . . . . . . .                                               
                                                                                 

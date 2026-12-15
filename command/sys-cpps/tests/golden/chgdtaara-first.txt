@@ -4,7 +4,7 @@
                                                                                 
  Data area specification:                                                       
    Data area  . . . . . . . . . .   FLAG          Name, *LDA, *GDA, *PDA        
-     Library  . . . . . . . . . .     QGPL          Name, *LIBL, *CURLIB        
+     Library  . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
    Substring:                                                                   
      Start position . . . . . . .   *ALL          1-2000                        
      Length . . . . . . . . . . .                 1-2000                        

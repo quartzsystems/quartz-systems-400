@@ -4,7 +4,7 @@
                                                                                 
  Message identifier . . . . . . .                 Name                          
  Message file . . . . . . . . . .   QCPFMSG       Name                          
-   Library  . . . . . . . . . . .     *LIBL         Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     *LIBL       Name, *LIBL, *CURLIB          
  Message data field values  . . .   *NONE                                       
                                                                                 
                                                                                 
@@ -16,8 +16,8 @@
  To call stack entry queue:                                                     
    Relationship . . . . . . . . .   *PRV          *PRV, *SAME                   
    Call stack entry . . . . . . .   *             *, *CTLBDY, *PGMBDY, *PGMNAME 
-     Module . . . . . . . . . . .     *NONE         Name, *NONE                 
-     Bound program  . . . . . . .     *NONE         Name, *NONE                 
+     Module . . . . . . . . . . .     *NONE       Name, *NONE                   
+     Bound program  . . . . . . .     *NONE       Name, *NONE                   
                                                                         More... 
  F3=Exit   F4=Prompt   F5=Refresh   F10=Additional parameters   F12=Cancel      
  F13=How to use this display        F24=More keys                               

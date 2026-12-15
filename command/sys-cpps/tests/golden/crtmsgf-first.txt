@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Message file . . . . . . . . . . > MYMSGF        Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB               
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Description  . . . . . . . . . .   *BLANK                                      
                                                                                 
                                                                                 

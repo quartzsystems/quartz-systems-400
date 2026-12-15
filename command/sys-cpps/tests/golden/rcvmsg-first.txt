@@ -5,10 +5,10 @@
  Call stack entry message queue:                                                
    Relationship . . . . . . . . .   *SAME         *SAME, *PRV                   
    Call stack entry . . . . . . .   *             *, *CTLBDY, *PGMBDY, *PGMNAME 
-     Module . . . . . . . . . . .     *NONE         Name, *NONE                 
-     Bound program  . . . . . . .     *NONE         Name, *NONE                 
+     Module . . . . . . . . . . .     *NONE       Name, *NONE                   
+     Bound program  . . . . . . .     *NONE       Name, *NONE                   
  Message queue  . . . . . . . . .   *PGMQ         Name, *PGMQ, *EXT             
-   Library  . . . . . . . . . . .     *LIBL         Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     *LIBL       Name, *LIBL, *CURLIB          
  Message type . . . . . . . . . . > *ANY          *ANY, *NEXT, *PRV, *INFO...   
  Message key  . . . . . . . . . .   *NONE         *NONE, *TOP                   
  Wait time (seconds)  . . . . . .   0             0-9999999, *MAX               

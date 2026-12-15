@@ -10,8 +10,8 @@
  Response time limit  . . . . . .   *NONE         0-999.9, *NONE                
  Sequence . . . . . . . . . . . .   *SBS          *SBS, *CPUPCT, *FUNCTION...   
  Job name . . . . . . . . . . . .   *ALL          Name, generic*, *ALL          
-   User . . . . . . . . . . . . .     *ALL          Name, *ALL                  
-   Number . . . . . . . . . . . .     *ALL          000000-999999, *ALL         
+   User . . . . . . . . . . . . .     *ALL        Name, *ALL                    
+   Number . . . . . . . . . . . .     *ALL        000000-999999, *ALL           
  Interval . . . . . . . . . . . .   5             1-999                         
                                                                                 
                                                                                 

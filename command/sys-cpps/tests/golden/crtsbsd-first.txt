@@ -3,7 +3,7 @@
  Type choices, press Enter.                                                     
                                                                                 
  Subsystem description  . . . . . > MYSBS         Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB               
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Storage pools:                                                                 
    Pool identifier  . . . . . . .   1             1-10                          
    Storage size or name . . . . .   *BASE         Number, *BASE, *NOSTG...      

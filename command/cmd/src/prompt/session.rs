@@ -415,8 +415,11 @@ impl Prompter {
                     }
                     (None, None) => 10,
                 };
-                let ccol = (col + 14).max(col + width + 2);
-                if ccol < COLS - 4 && !choices.is_empty() {
+                // The choices start at column 51, an indented field's
+                // too; a field that reaches column 50 leaves no room
+                // for them (the primary's `TRCTBL`, 30 long).
+                let ccol = FIELD_COL + 14;
+                if col + width < ccol && !choices.is_empty() {
                     let room = COLS - ccol;
                     let mut c: String = choices.chars().take(room).collect();
                     if choices.chars().count() > room {

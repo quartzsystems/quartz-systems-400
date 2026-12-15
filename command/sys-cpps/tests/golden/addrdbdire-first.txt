@@ -3,8 +3,8 @@
  Type choices, press Enter.                                                     
                                                                                 
  Entry:                                                                         
-   Relational database  . . . . .   REMOTE1             Character value         
-   Relational database alias  . .   *NONE               *NONE                   
+   Relational database  . . . . .   REMOTE1                                     
+   Relational database alias  . .   *NONE                                       
  Remote location:                                                               
    Name or address  . . . . . . .   REMOTE.EXAMPLE.COM                          
                                                                                 

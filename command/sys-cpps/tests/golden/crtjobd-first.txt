@@ -3,14 +3,14 @@
  Type choices, press Enter.                                                     
                                                                                 
  Job description  . . . . . . . . > NIGHT         Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB               
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Job queue  . . . . . . . . . . .   QBATCH        Name                          
-   Library  . . . . . . . . . . .     *LIBL         Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     *LIBL       Name, *LIBL, *CURLIB          
  Job priority (on JOBQ) . . . . .   5             1-9                           
  Output priority (on OUTQ)  . . .   5             1-9                           
  Print device . . . . . . . . . .   *USRPRF       Name, *USRPRF, *SYSVAL...     
  Output queue . . . . . . . . . .   *USRPRF       Name, *USRPRF, *DEV, *WRKSTN  
-   Library  . . . . . . . . . . .                   Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .                 Name, *LIBL, *CURLIB          
  Description  . . . . . . . . . .   *BLANK                                      
                                                                                 
  Initial ASP group  . . . . . . .   *NONE         Name, *NONE                   

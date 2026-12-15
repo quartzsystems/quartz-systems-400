@@ -3,10 +3,10 @@
  Type choices, press Enter.                                                     
                                                                                 
  File . . . . . . . . . . . . . . > CUST          Name                          
-   Library  . . . . . . . . . . .     QGPL          Name, *CURLIB               
+   Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Record length  . . . . . . . . . > 80            1-32766                       
  Source file  . . . . . . . . . .   QDDSSRC       Name                          
-   Library  . . . . . . . . . . .     *LIBL         Name, *LIBL, *CURLIB        
+   Library  . . . . . . . . . . .     *LIBL       Name, *LIBL, *CURLIB          
  Source member  . . . . . . . . .   *FILE         Name, *FILE                   
  Generation severity level  . . .   20            0-30                          
  Flagging severity level  . . . .   0             0-30                          
