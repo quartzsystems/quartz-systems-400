@@ -3,10 +3,12 @@
 // root directory of this project.
 
 //! Network: `/tcp` (the `CFGTCP` overview and domain), `/tcp/ifc`,
-//! `/tcp/rte`, `/tcp/hosts`, `/tcp/servers`. Every change is the command
-//! itself run as the user ([`crate::env::net::Net::run`]) after the
-//! `*IOSYSCFG` check its command makes.
+//! `/tcp/rte`, `/tcp/hosts`, `/tcp/servers`, `/tcp/diag` (diagnostics).
+//! Every change is the command itself run as the user
+//! ([`crate::env::net::Net::run`]) after the `*IOSYSCFG` check its
+//! command makes; the diagnostics run through `netdiag`.
 
+mod diag;
 mod ifc;
 mod rte;
 mod servers;
@@ -30,6 +32,7 @@ pub fn route(rq: &Rq<'_>, segs: &[&str]) -> Response {
         ["tcp", "ifc", rest @ ..] => ifc::route(rq, rest),
         ["tcp", "rte", rest @ ..] => rte::route(rq, rest),
         ["tcp", "servers", rest @ ..] => servers::route(rq, rest),
+        ["tcp", "diag", rest @ ..] => diag::route(rq, rest),
         _ => rq.not_found(&segs.join("/")),
     }
 }

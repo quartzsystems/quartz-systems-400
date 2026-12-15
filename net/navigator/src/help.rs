@@ -234,6 +234,23 @@ pub const TOPICS: &[Topic] = &[
         title: "Servers",
         body: "<p>The TCP servers and the ports they listen on. <b>Start</b>, <b>End</b> and <b>Restart</b> run <span class=\"mono\">STRTCPSVR</span> and <span class=\"mono\">ENDTCPSVR</span>; <b>Properties</b> sets whether a server starts with TCP/IP, through the server's own command (such as <span class=\"mono\">CHGTELNA</span>) or, for a server without one such as NetServer, <span class=\"mono\">CHGTCPSVR</span>; either needs special authority <span class=\"mono\">*IOSYSCFG</span>. The HTTP server's instances are managed in HTTP Server Administration.</p>",
     },
+    Topic {
+        key: "netdiag",
+        title: "Diagnostics",
+        body: "<p>Tests of the network as this system sees it, each run on the system as your user profile. Every field is checked before anything runs, and every test is bounded: a few packets, hops and seconds, at most two tests of yours running at once and ten started a minute.</p>\n\
+<h2>Ping</h2>\n<p>Sends echo requests to the remote system, as <span class=\"mono\">PING</span> does, and shows the replies and their times.</p>\n\
+<h2>Trace route</h2>\n<p>Finds the routers on the way to the remote system, as <span class=\"mono\">TRACEROUTE</span> does: each hop's address, its name when names are looked up, and each probe's time (<span class=\"mono\">*</span> when nothing answered).</p>\n\
+<h2>DNS lookup</h2>\n<p>Asks the name servers for a record, as <span class=\"mono\">DIG</span> does, and shows the answer in sections and the addresses the name resolves to. Leave the name server blank to ask the ones TCP/IP is configured with (<span class=\"mono\">CHGTCPDMN</span>); type <span class=\"mono\">PTR</span> with an address finds its name.</p>\n\
+<h2>Connection test</h2>\n<p>A QS/400 addition. Opens a TCP connection to the port and closes it again, with the time it took. With <b>TLS handshake</b> checked it also completes a TLS handshake and shows the protocol, the cipher suite and the server's certificate: subject, issuer, validity, alternative names and fingerprint. The certificate is shown, not checked, so that an expired or self-signed one can be seen.</p>\n\
+<h2>Connections and listeners</h2>\n<p>The connections and listening ports, as <span class=\"mono\">NETSTAT OPTION(*CNN)</span> shows them, filtered by local port, the start of the remote address and state. The job links to its page under Active jobs.</p>\n\
+<h2>Neighbour table</h2>\n<p>The addresses each line has seen recently and their link addresses (ARP for IPv4, neighbour discovery for IPv6).</p>\n\
+<h2>Communications trace</h2>\n<p>Collects the frames a line sends and receives (<span class=\"mono\">STRCMNTRC</span>, <span class=\"mono\">ENDCMNTRC</span>, <span class=\"mono\">DLTCMNTRC</span>). <b>Download</b> writes the trace with <span class=\"mono\">DMPCMNTRC</span> in pcap format, which packet analyzers read. The trace needs special authority <span class=\"mono\">*SERVICE</span>.</p>",
+    },
+    Topic {
+        key: "netdiagrun",
+        title: "Diagnostic",
+        body: "<p>One diagnostic you started: the command it stands for, its status and what it has found so far. While it runs the page reloads itself every few seconds; <b>Cancel</b> ends it, keeping what it found. A diagnostic that reaches its time limit ends by itself. Results are kept for ten minutes after a diagnostic ends.</p>",
+    },
     // NetServer.
     Topic {
         key: "netsvr",

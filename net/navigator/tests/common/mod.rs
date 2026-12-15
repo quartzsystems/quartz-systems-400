@@ -223,6 +223,8 @@ pub fn proto(url: &str) -> Option<String> {
         ["tcp", "ifc", ..] => "tcpip-interfaces".into(),
         ["tcp", "rte", ..] => "tcpip-routes".into(),
         ["tcp", "servers", ..] => "servers".into(),
+        // Diagnostics: approved pages of its own (tests/netdiag.rs).
+        ["tcp", "diag", ..] => "netdiag".into(),
         // NetServer: approved pages of its own (tests/netsvr.rs).
         ["netsvr", ..] if segs.last() == Some(&"confirm") => {
             return Some("shared/confirm.html".into());
@@ -302,15 +304,15 @@ pub fn assert_golden(served: &str, file: &str, fix: &[(&str, &str)]) {
 /// [`assert_golden`] over golden text `g` already read (and cut) from
 /// `file`.
 pub fn assert_golden_text(served: &str, mut g: String, file: &str, fix: &[(&str, &str)]) {
-    // The Network group's NetServer, NFS, Directory server and SNMP items,
-    // which the prototype predates.
+    // The Network group's Diagnostics, NetServer, NFS, Directory server
+    // and SNMP items, which the prototype predates.
     for cur in ["", " class=\"navcur\""] {
         let servers =
             format!("<div class=\"navitem\"><a href=\"servers.html\"{cur}>Servers</a></div>");
         g = g.replace(
             &servers,
             &format!(
-                "{servers}\n<div class=\"navitem\"><a href=\"netsvr.html\">NetServer</a></div>\n<div class=\"navitem\"><a href=\"nfs.html\">NFS</a></div>\n<div class=\"navitem\"><a href=\"dirsrv.html\">Directory server</a></div>
+                "{servers}\n<div class=\"navitem\"><a href=\"netdiag.html\">Diagnostics</a></div>\n<div class=\"navitem\"><a href=\"netsvr.html\">NetServer</a></div>\n<div class=\"navitem\"><a href=\"nfs.html\">NFS</a></div>\n<div class=\"navitem\"><a href=\"dirsrv.html\">Directory server</a></div>
 <div class=\"navitem\"><a href=\"snmp.html\">SNMP</a></div>"
             ),
         );

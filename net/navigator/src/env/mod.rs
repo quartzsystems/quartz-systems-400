@@ -12,6 +12,7 @@ pub mod db;
 pub mod dirsrv;
 pub mod msgs;
 pub mod net;
+pub mod netdiag;
 pub mod netsvr;
 pub mod nfs;
 pub mod perf;
@@ -266,6 +267,8 @@ pub struct Env {
     pub sec: Arc<dyn sec::Security>,
     /// The SNMP agent.
     pub snmp: Arc<dyn snmp::SnmpAdmin + Send + Sync>,
+    /// Network diagnostics.
+    pub diag: Arc<dyn netdiag::Diag + Send + Sync>,
     /// Licensed programs and PTFs.
     pub sw: Arc<dyn sw::Software>,
     /// Performance.

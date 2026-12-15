@@ -1,0 +1,246 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>Diagnostics - Navigator for QS/400</title>
+<link rel="stylesheet" type="text/css" href="/qs400/shared/qs400.css" />
+<script type="text/javascript" src="/qs400/shared/qsnav.js" defer="defer"></script>
+</head>
+<body>
+<table class="frame" cellspacing="0" cellpadding="0">
+<tr><td class="hdr" colspan="2">
+  <table width="100%" cellspacing="0" cellpadding="0"><tr>
+    <td class="wordmark">Navigator for QS/400</td>
+    <td class="hdrright">System: <b>QSHQ400</b> &nbsp;&nbsp; User: <b>QSECOFR</b> &nbsp;&nbsp;
+      <a href="/qs400/navigator/signoff">Sign off</a> &nbsp;&nbsp; <a href="/qs400/navigator/help/netdiag" target="_blank">Help</a></td>
+  </tr></table>
+</td></tr>
+<tr>
+<td class="nav" valign="top">
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=System&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>System</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Work%20management&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>Work management</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Messages&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>Messages</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Users%20and%20groups&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>Users and groups</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?close=Network&#38;back=/qs400/navigator/tcp/diag">[-]</a> <b>Network</b></div>
+<div class="navitem"><a href="/qs400/navigator/tcp">TCP/IP configuration</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/ifc">Interfaces</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/rte">Routes</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/servers">Servers</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/diag" class="navcur">Diagnostics</a></div>
+<div class="navitem"><a href="/qs400/navigator/netsvr">NetServer</a></div>
+<div class="navitem"><a href="/qs400/navigator/nfs">NFS</a></div>
+<div class="navitem"><a href="/qs400/navigator/dirsrv">Directory server</a></div>
+<div class="navitem"><a href="/qs400/navigator/snmp">SNMP</a></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Database&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>Database</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Security&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>Security</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Software&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>Software</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Performance&#38;back=/qs400/navigator/tcp/diag">[+]</a> <b>Performance</b></div>
+</td>
+<td class="content" valign="top">
+<div class="crumb">Navigator &#62; Network &#62; Diagnostics</div>
+<h1>Diagnostics</h1>
+<div class="desc">Network diagnostics (PING / TRACEROUTE / NSLOOKUP / DIG / NETSTAT). Each runs on this system as your user profile.</div>
+
+<h2>Ping</h2><form method="post" action="/qs400/navigator/tcp/diag/run/ping"><input type="hidden" name="csrf" value="CSRF"><table class="props" cellspacing="0">
+<tr><th>Remote system <span class="req">*</span></th><td><input type="text" name="host" value="" size="40"></td></tr>
+<tr><th>Address version</th><td><select name="family"><option value="*CALC" selected>Either</option><option value="*IP4">IPv4</option><option value="*IP6">IPv6</option></select></td></tr>
+<tr><th>Packets to send</th><td><input type="text" name="packets" value="5" size="4"> <span class="grey">1 to 20</span></td></tr>
+<tr><th>Packet length</th><td><input type="text" name="length" value="256" size="5"> <span class="grey">8 to 9000 bytes</span></td></tr>
+<tr><th>Wait for each reply</th><td><input type="text" name="wait" value="1" size="4"> <span class="grey">1 to 10 seconds</span></td></tr>
+<tr><th>Local interface</th><td><input type="text" name="local" value="" size="40"> <span class="grey">blank for any</span></td></tr>
+</table>
+<div class="buttons"><input type="submit" name="run" value="Run"></div></form><h2>Trace route</h2><form method="post" action="/qs400/navigator/tcp/diag/run/route"><input type="hidden" name="csrf" value="CSRF"><table class="props" cellspacing="0">
+<tr><th>Remote system <span class="req">*</span></th><td><input type="text" name="host" value="" size="40"></td></tr>
+<tr><th>Address version</th><td><select name="family"><option value="*CALC" selected>Either</option><option value="*IP4">IPv4</option><option value="*IP6">IPv6</option></select></td></tr>
+<tr><th>Probe protocol</th><td><select name="probe"><option value="*ICMP" selected>ICMP</option><option value="*UDP">UDP</option></select></td></tr>
+<tr><th>Maximum hops</th><td><input type="text" name="hops" value="30" size="4"> <span class="grey">1 to 30</span></td></tr>
+<tr><th>Probes per hop</th><td><input type="text" name="probes" value="3" size="4"> <span class="grey">1 to 5</span></td></tr>
+<tr><th>Wait for each probe</th><td><input type="text" name="wait" value="3" size="4"> <span class="grey">1 to 5 seconds</span></td></tr>
+<tr><th>Look up names</th><td><select name="lookup"><option value="*YES" selected>Yes</option><option value="*NO">No</option></select></td></tr>
+</table>
+<div class="buttons"><input type="submit" name="run" value="Run"></div></form><h2>DNS lookup</h2><p class="small grey">Record type PTR with an address finds its name.</p><form method="post" action="/qs400/navigator/tcp/diag/run/lookup"><input type="hidden" name="csrf" value="CSRF"><table class="props" cellspacing="0">
+<tr><th>Name or address <span class="req">*</span></th><td><input type="text" name="name" value="" size="40"></td></tr>
+<tr><th>Record type</th><td><select name="type"><option selected>A</option><option>AAAA</option><option>ANY</option><option>CAA</option><option>CNAME</option><option>MX</option><option>NS</option><option>PTR</option><option>SOA</option><option>SRV</option><option>TXT</option></select></td></tr>
+<tr><th>Name server</th><td><input type="text" name="server" value="" size="40"> <span class="grey">blank for the configured ones</span></td></tr>
+<tr><th>Use TCP</th><td><input type="checkbox" name="tcp"></td></tr>
+</table>
+<div class="buttons"><input type="submit" name="run" value="Run"></div></form><h2>Connection test</h2><p class="small grey">A QS/400 addition: opens a TCP connection to the port and, with TLS handshake checked, shows the protocol, the cipher suite and the server&#39;s certificate (shown, not checked).</p><form method="post" action="/qs400/navigator/tcp/diag/run/connect"><input type="hidden" name="csrf" value="CSRF"><table class="props" cellspacing="0">
+<tr><th>Remote system <span class="req">*</span></th><td><input type="text" name="host" value="" size="40"></td></tr>
+<tr><th>Port <span class="req">*</span></th><td><input type="text" name="port" value="" size="6"> <span class="grey">1 to 65535</span></td></tr>
+<tr><th>Time-out</th><td><input type="text" name="timeout" value="10" size="4"> <span class="grey">1 to 30 seconds</span></td></tr>
+<tr><th>TLS handshake</th><td><input type="checkbox" name="tls"></td></tr>
+</table>
+<div class="buttons"><input type="submit" name="run" value="Run"></div></form><h2>Connections and listeners</h2><form method="get"><table class="filter" cellspacing="0"><tr><td>Local port:</td><td><input type="text" name="port" value="" size="6"></td><td>Remote address:</td><td><input type="text" name="remote" value="" size="20"></td><td>State:</td><td><select name="state"><option selected>All</option><option>Listening</option><option>Connected</option></select></td><td><input type="submit" value="Go"> <input type="submit" name="refresh" value="Refresh"></td></tr></table></form><table class="list" width="100%" cellspacing="0" cellpadding="0">
+<tr>
+<th>Protocol</th>
+<th>Local address</th>
+<th>Local port</th>
+<th>Remote address</th>
+<th>Remote port</th>
+<th>State</th>
+<th>User</th>
+<th>Job</th>
+<th>Idle time</th>
+</tr>
+<tr>
+<td class="mono">*TCP</td>
+<td class="mono">*</td>
+<td class="num">22</td>
+<td class="mono">*</td>
+<td class="num">*</td>
+<td>Listen</td>
+<td class="mono">QSSHD</td>
+<td class="mono"><a href="/qs400/navigator/job/123383/QSSHD/QTSSHD/general">123383/QSSHD/QTSSHD</a></td>
+<td class="num">012:13:01</td>
+</tr>
+<tr class="alt">
+<td class="mono">*TCP</td>
+<td class="mono">*</td>
+<td class="num">23</td>
+<td class="mono">*</td>
+<td class="num">*</td>
+<td>Listen</td>
+<td class="mono">QTCP</td>
+<td class="mono"><a href="/qs400/navigator/job/123381/QTCP/QTVTELNET/general">123381/QTCP/QTVTELNET</a></td>
+<td class="num">048:05:27</td>
+</tr>
+<tr>
+<td class="mono">*TCP</td>
+<td class="mono">10.0.10.20</td>
+<td class="num">23</td>
+<td class="mono">10.0.10.55</td>
+<td class="num">50211</td>
+<td>Established</td>
+<td class="mono">QTCP</td>
+<td class="mono"><a href="/qs400/navigator/job/123488/TESTUSER/QPADEV0003/general">123488/TESTUSER/QPADEV0003</a></td>
+<td class="num">000:00:12</td>
+</tr>
+<tr class="alt">
+<td class="mono">*TCP</td>
+<td class="mono">*</td>
+<td class="num">2002</td>
+<td class="mono">*</td>
+<td class="num">*</td>
+<td>Listen</td>
+<td class="mono">QTMHHTTP</td>
+<td class="mono"><a href="/qs400/navigator/job/123457/QTMHHTTP/ADMIN/general">123457/QTMHHTTP/ADMIN</a></td>
+<td class="num">000:00:00</td>
+</tr>
+<tr>
+<td class="mono">*TCP</td>
+<td class="mono">10.0.10.20</td>
+<td class="num">2002</td>
+<td class="mono">10.0.10.55</td>
+<td class="num">50300</td>
+<td>Established</td>
+<td class="mono">QTMHHTTP</td>
+<td class="mono"><a href="/qs400/navigator/job/123457/QTMHHTTP/ADMIN/general">123457/QTMHHTTP/ADMIN</a></td>
+<td class="num">000:00:00</td>
+</tr>
+<tr class="alt">
+<td class="mono">*TCP</td>
+<td class="mono">*</td>
+<td class="num">8476</td>
+<td class="mono">*</td>
+<td class="num">*</td>
+<td>Listen</td>
+<td class="mono">QUSER</td>
+<td class="mono"><a href="/qs400/navigator/job/123421/QUSER/QZSOSIGN/general">123421/QUSER/QZSOSIGN</a></td>
+<td class="num">048:05:22</td>
+</tr>
+<tr>
+<td class="mono">*TCP</td>
+<td class="mono">10.0.10.20</td>
+<td class="num">8471</td>
+<td class="mono">10.0.10.61</td>
+<td class="num">49822</td>
+<td>Established</td>
+<td class="mono">QUSER</td>
+<td class="mono"><a href="/qs400/navigator/job/123411/QUSER/QZDASOINIT/general">123411/QUSER/QZDASOINIT</a></td>
+<td class="num">000:02:40</td>
+</tr>
+<tr class="alt">
+<td class="mono">*UDP</td>
+<td class="mono">*</td>
+<td class="num">123</td>
+<td class="mono">*</td>
+<td class="num">*</td>
+<td>*UDP</td>
+<td class="mono">QTCP</td>
+<td class="mono"><a href="/qs400/navigator/job/123385/QTCP/QNTPSRVR/general">123385/QTCP/QNTPSRVR</a></td>
+<td class="num">000:01:04</td>
+</tr>
+</table><h2>Neighbour table</h2><form method="get"><table class="filter" cellspacing="0"><tr><td>Line:</td><td><select name="line"><option selected>*ALL</option><option>ETHLIN01</option><option>ETHLIN02</option></select></td><td><input type="submit" value="Go"> <input type="submit" name="refresh" value="Refresh"></td></tr></table></form><table class="list" width="100%" cellspacing="0" cellpadding="0">
+<tr>
+<th>Line</th>
+<th>Internet address</th>
+<th>Link address</th>
+<th>State</th>
+<th>Type</th>
+<th>Age (seconds)</th>
+</tr>
+<tr>
+<td class="mono">ETHLIN01</td>
+<td class="mono">10.0.10.1</td>
+<td class="mono">00:1B:21:3A:4F:01</td>
+<td>Complete</td>
+<td>Dynamic</td>
+<td class="num">42</td>
+</tr>
+<tr class="alt">
+<td class="mono">ETHLIN01</td>
+<td class="mono">10.0.10.2</td>
+<td class="mono">00:1B:21:3A:4F:02</td>
+<td>Complete</td>
+<td>Dynamic</td>
+<td class="num">118</td>
+</tr>
+<tr>
+<td class="mono">ETHLIN01</td>
+<td class="mono">10.0.10.55</td>
+<td class="mono">3C:52:82:11:9E:C4</td>
+<td>Stale</td>
+<td>Dynamic</td>
+<td class="num">940</td>
+</tr>
+<tr class="alt">
+<td class="mono">ETHLIN01</td>
+<td class="mono">10.0.10.77</td>
+<td class="mono"></td>
+<td>Failed</td>
+<td>Dynamic</td>
+<td class="num">3</td>
+</tr>
+<tr>
+<td class="mono">ETHLIN02</td>
+<td class="mono">2001:db8:10::1</td>
+<td class="mono">00:1B:21:3A:4F:11</td>
+<td>Complete</td>
+<td>Dynamic</td>
+<td class="num">51</td>
+</tr>
+</table><h2>Communications trace</h2><table class="list" width="100%" cellspacing="0" cellpadding="0">
+<tr>
+<th>Line</th>
+<th>Type</th>
+<th>Status</th>
+<th>Dump (pcap)</th>
+</tr>
+<tr>
+<td class="mono">ETHLIN02</td>
+<td class="mono">*LIN</td>
+<td>Stopped</td>
+<td><a href="/qs400/navigator/tcp/diag/trace/ETHLIN02/dump">Download</a></td>
+</tr>
+</table><form method="post" action="/qs400/navigator/tcp/diag/trace"><input type="hidden" name="csrf" value="CSRF"><table class="props" cellspacing="0">
+<tr><th>Line <span class="req">*</span></th><td><select name="line"><option>ETHLIN01</option><option>ETHLIN02</option></select></td></tr>
+<tr><th>Buffer size</th><td><select name="size"><option>128K</option><option>256K</option><option>512K</option><option selected>1M</option><option>2M</option><option>4M</option><option>8M</option><option>16M</option><option>32M</option><option>64M</option></select></td></tr>
+<tr><th>When full</th><td><select name="full"><option value="*WRAP" selected>Wrap</option><option value="*STOPTRC">Stop the trace</option></select></td></tr>
+</table>
+<div class="buttons"><input type="submit" name="start" value="Start"><input type="submit" name="end" value="End"><input type="submit" name="delete" value="Delete"></div></form>
+</td>
+</tr>
+<tr><td class="footer" colspan="2">QS/400 V1R2M0 · Quartz Systems</td></tr>
+</table>
+</body>
+</html>

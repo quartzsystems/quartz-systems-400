@@ -379,6 +379,63 @@ page.
   over `LiveSnmp`, each call the storage service's `snmp_admin` (1585)
   on the job's thread as the signed-on profile.
 
+## Diagnostics
+
+Network > Diagnostics (`/tcp/diag`, `routes/net/diag.rs`) is what
+`PING`, `TRACEROUTE`, `NSLOOKUP`, `DIG` and `NETSTAT` do, on one page
+in the 2002 style: each form posts and the page renders again with the
+result. `env::netdiag` is `netdiag::Diag` (`net/netdiag`), the same
+interface QAP's `NetDiag` service (version 15, docs/QAP.md) calls, so a
+browser and a client get the same checks, limits and messages.
+
+- Seven sections: Ping (`PING`'s `NBRPKT`, `PKTLEN`, `WAITTIME`,
+  `ADRVERFMT`), Trace route (`MAXHOP`, `PRBCNT`, `WAITTIME`), DNS
+  lookup (the record type and the server; `NSLOOKUP` and `DIG`'s
+  answer), Connection test (a QS/400 addition, labelled as one: a TCP
+  connect to a host and port, with TLS through `net/tls` the
+  certificate's subject, issuer, dates and the protocol), Connections
+  and listeners (`NETSTAT *CNN` filtered by port, remote address and
+  state; the job linked to Active jobs), the neighbour cache by line
+  (`NETSTAT`'s neighbour view) and the communications trace (start,
+  end, delete, status as `CHKCMNTRC` reports it, and a download of
+  `DMPCMNTRC FORMAT(*PCAP)`'s file).
+- Ping, trace route, lookup and connection test are runs
+  (`netdiag::jobs`): a thread each, its page `/tcp/diag/run/<n>`
+  refreshing every two seconds while it runs, with Cancel. Hard caps
+  (`netdiag::check::LIMITS`): 20 packets of 9000 bytes, 10 seconds a
+  reply, 30 hops, 5 probes of 5 seconds, a 30-second connect, 120
+  seconds a run, 2 runs at once per user; 10 starts a minute per
+  session (`TCP1D21`). The page shows each tool's latest run.
+- Every value is checked on the server (`netdiag::check`) and refused
+  with the analyzer's message for that parameter (`CPD0015`,
+  `CPD0074`, `CPD0078`, `CPD0084`, `CPD0093`) in the red bar, its ID
+  linked to help; nothing typed reaches a shell. A run's ending is its
+  message: completion, `TCP1D2x` failure, cancelled or timed out.
+- The trace section needs `*SERVICE`, as the commands do: without it a
+  grey note in its place, and a post gets the Not authorized page with
+  its `AF` entry. Each action is the command through the analyzer as
+  the user.
+- The fixture (`fixture/netdiag.rs`) is `netdiag::mem::MemDiag`:
+  canned replies for a few hosts, a slow one for Cancel, the sample
+  system's connections (`QTVTELNET`, `ADMIN`, `QZSOSIGN`, `QTSSHD`,
+  `QNTPSRVR`, a 5250 session), neighbours on `ETHLIN01` and `ETHLIN02`,
+  a stopped trace on `ETHLIN02`.
+- No prototype: the approved renderings are
+  `tests/golden/nav/netdiag*.html`; `tests/netdiag.rs` drives the
+  forms, runs, cancel, the checks, the rate limit, the filters and the
+  authority refusal. The tree's Network group gains Diagnostics after
+  Servers (the NetServer, NFS, Directory server and SNMP approved pages
+  were rewritten for that line alone).
+- Live (`work/qsjob/src/work/netdiag/`): `LiveDiag` over a `Source`,
+  the `NETSTAT` views (`tcp Netstat` `CNN`, `CNN6`, `NBR`), `tcp
+  HostConfig` for names, the trace commands as the user and the dump
+  read from the IFS and removed. Navigator's source is
+  `work/httpnav/diag.rs` (the job's thread, swapped to the user); QAP's
+  is `work/qap/netdiag.rs` (the connection's thread, already the
+  user). Ping and trace route run `nettools`' engines in the job, so
+  `PING`'s and `TRACEROUTE`'s rules apply. QEMU steps 229 and 230
+  (`tools/conformance/src/navdiag.rs`) drive the page.
+
 ## The live server
 
 Navigator is licensed program `QS00NAV` `*BASE` (docs/LICPGM.md),
@@ -413,6 +470,7 @@ escape (the diagnostic before `CPF0006`) the message.
 | NFS | `nfs` `Exports` (the export table, each entry read with `nfs::exports::file`), `nfs` `Daemons` (the daemon registry), `IfsClient::mounts` (the mount table); every change the command through the analyzer as the user (`Link::run`) |
 | Directory server | `stg::diradmin::Remote` over `LiveDir`: the storage service's `dir_admin` (1568) as the user |
 | SNMP | `stg::snmpadmin::Remote` over `LiveSnmp`: the storage service's `snmp_admin` (1585) as the user |
+| Diagnostics | `tcp Netstat` `CNN`, `CNN6`, `NBR` and `tcp HostConfig` as the user; `CHKCMNTRC`, `STRCMNTRC`, `ENDCMNTRC`, `DLTCMNTRC`, `DMPCMNTRC` through the analyzer; ping and trace route in the job |
 | Perf | `panel2_data SYSACT` (`WRKSYSACT`), `SYSSTS RESET(*YES)`'s pools, `DSKSTS RESET(*YES)` |
 | Db | queries over the `QSYS2` catalog views through the interactive SQL session (`isql_start` `*SQL`/`*NONE`, `isql_run`): `SYSSCHEMAS`, `SYSTABLES`, `SYSTABLESTAT`, `SYSCOLUMNS`, `SYSCST` + `SYSKEYCST`, `SYSINDEXES` + `SYSKEYS`, `SYSVIEWDEP`; creation times from `object`. Run SQL: `isql_start` with the naming and isolation, `SET SCHEMA`, `isql_run` (the row cap), `isql_end` commits; messages from `QSQLMSG` as Enter SQL Statements words them. No `SYSTRIGGERS`/`SYSROUTINES` (no triggers, procedures), no `QSQGNDDL` (Generate SQL answers `SQL0084`), no Explain (`SQL0084`) |
 | Security | `DSPAUDJRNE ... OUTPUT(*)` through `exec`, as its 5250 display runs it (whole UTC days, cut to the filter's seconds), `secaud_panel` (`DSPSECAUD`), the receiver's creation (`object *JRNRCV`) as its attach time |
@@ -547,3 +605,4 @@ The handoff's build order, one commit each; `tests/behavior.rs`'s
 | 32 | NFS | done (approved pages; live) |
 | 33 | Directory server | done (approved pages; live once `dir_admin` is answered, `BLOCKED(rel)`) |
 | 34 | SNMP | done (approved pages; live) |
+| 35 | Diagnostics | done (approved pages; live; DNS and the dump wait for `nettools`, `BLOCKED(netdiag)`) |

@@ -1,0 +1,92 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>Trace route: 10.0.10.1 - Navigator for QS/400</title>
+<link rel="stylesheet" type="text/css" href="/qs400/shared/qs400.css" />
+<script type="text/javascript" src="/qs400/shared/qsnav.js" defer="defer"></script>
+</head>
+<body>
+<table class="frame" cellspacing="0" cellpadding="0">
+<tr><td class="hdr" colspan="2">
+  <table width="100%" cellspacing="0" cellpadding="0"><tr>
+    <td class="wordmark">Navigator for QS/400</td>
+    <td class="hdrright">System: <b>QSHQ400</b> &nbsp;&nbsp; User: <b>QSECOFR</b> &nbsp;&nbsp;
+      <a href="/qs400/navigator/signoff">Sign off</a> &nbsp;&nbsp; <a href="/qs400/navigator/help/netdiagrun" target="_blank">Help</a></td>
+  </tr></table>
+</td></tr>
+<tr>
+<td class="nav" valign="top">
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=System&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>System</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Work%20management&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>Work management</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Messages&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>Messages</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Users%20and%20groups&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>Users and groups</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?close=Network&#38;back=/qs400/navigator/tcp/diag/run/2">[-]</a> <b>Network</b></div>
+<div class="navitem"><a href="/qs400/navigator/tcp">TCP/IP configuration</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/ifc">Interfaces</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/rte">Routes</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/servers">Servers</a></div>
+<div class="navitem"><a href="/qs400/navigator/tcp/diag">Diagnostics</a></div>
+<div class="navitem"><a href="/qs400/navigator/netsvr">NetServer</a></div>
+<div class="navitem"><a href="/qs400/navigator/nfs">NFS</a></div>
+<div class="navitem"><a href="/qs400/navigator/dirsrv">Directory server</a></div>
+<div class="navitem"><a href="/qs400/navigator/snmp">SNMP</a></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Database&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>Database</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Security&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>Security</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Software&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>Software</b></div>
+<div class="navgrp"><a class="glyph" href="/qs400/navigator/nav?open=Performance&#38;back=/qs400/navigator/tcp/diag/run/2">[+]</a> <b>Performance</b></div>
+</td>
+<td class="content" valign="top">
+<div class="crumb">Navigator &#62; Network &#62; Diagnostics &#62; Trace route 2</div>
+<h1>Trace route: 10.0.10.1</h1>
+<div class="desc">Diagnostic 2, run as QSECOFR.</div>
+
+<table class="props" cellspacing="0">
+<tr><th>Command</th><td><span class="mono">TRACEROUTE RMTSYS(&#39;10.0.10.1&#39;) RANGE(1 30) PROBES(3) WAITTIME(3) NAMELOOKUP(*NO) PROBEPCL(*ICMP)</span></td></tr>
+<tr><th>Status</th><td><span class="ok">Completed</span></td></tr>
+<tr><th>Started</th><td>10/29/26 14:03:40</td></tr>
+<tr><th>Elapsed</th><td>1.20 s</td></tr>
+</table><table class="list" width="100%" cellspacing="0" cellpadding="0">
+<tr>
+<th>Hop</th>
+<th>Address</th>
+<th>Name</th>
+<th>Probe 1</th>
+<th>Probe 2</th>
+<th>Probe 3</th>
+</tr>
+<tr>
+<td class="num">1</td>
+<td class="mono">10.0.10.1</td>
+<td class="mono"></td>
+<td class="num">0.412</td>
+<td class="num">0.388</td>
+<td class="num">0.401</td>
+</tr>
+<tr class="alt">
+<td class="num">2</td>
+<td class="mono">*</td>
+<td class="mono"></td>
+<td class="num">*</td>
+<td class="num">*</td>
+<td class="num">*</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td class="mono">10.0.10.1</td>
+<td class="mono"></td>
+<td class="num">5.42</td>
+<td class="num">5.37</td>
+<td class="num">5.61</td>
+</tr>
+</table><pre class="out">TCP3260 Tracing the route to 10.0.10.1 from *ANY interface, at most 30 hops.
+TCP3261 1 10.0.10.1 0.412 0.388 0.401
+TCP3261 2 * * *
+TCP3261 3 10.0.10.1 5.42 5.37 5.61
+</pre><p><a href="/qs400/navigator/tcp/diag">Back to Diagnostics</a></p>
+</td>
+</tr>
+<tr><td class="footer" colspan="2">QS/400 V1R2M0 · Quartz Systems</td></tr>
+</table>
+</body>
+</html>

@@ -76,6 +76,7 @@ pub const NAV: &[NavGroup] = &[
             ("Interfaces", "/tcp/ifc"),
             ("Routes", "/tcp/rte"),
             ("Servers", "/tcp/servers"),
+            ("Diagnostics", "/tcp/diag"),
             ("NetServer", "/netsvr"),
             ("NFS", "/nfs"),
             ("Directory server", "/dirsrv"),
@@ -154,6 +155,8 @@ pub struct Navigator {
     pub sessions: Sessions,
     /// Run SQL's statements and last result, per user, in memory.
     pub sql: routes::db::SqlState,
+    /// Diagnostics started, by session: the page's rate limit.
+    pub diag_starts: std::sync::Mutex<netdiag::jobs::RateLimit>,
 }
 
 impl Navigator {
@@ -163,6 +166,10 @@ impl Navigator {
             env,
             sessions: Sessions::new(Duration::from_secs(SESSION_MINUTES * 60)),
             sql: routes::db::SqlState::default(),
+            diag_starts: std::sync::Mutex::new(netdiag::jobs::RateLimit::new(
+                netdiag::check::LIMITS.per_minute,
+                Duration::from_secs(60),
+            )),
         }
     }
 }

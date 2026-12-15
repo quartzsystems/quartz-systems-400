@@ -13,6 +13,7 @@ pub mod db;
 pub mod dirsrv;
 pub mod msgs;
 pub mod net;
+pub mod netdiag;
 pub mod netsvr;
 pub mod nfs;
 pub mod perf;
@@ -241,6 +242,8 @@ pub struct Fixture {
     pub sec: Arc<sec::FixtureSecurity>,
     /// The SNMP agent.
     pub snmp: Arc<::snmp::admin::MemAdmin>,
+    /// Network diagnostics.
+    pub diag: Arc<::netdiag::mem::MemDiag>,
     /// Software.
     pub sw: Arc<sw::FixtureSoftware>,
     /// Performance.
@@ -261,6 +264,7 @@ pub fn fixture() -> Fixture {
     let db = Arc::new(db::FixtureDb::default());
     let sec = Arc::new(sec::FixtureSecurity::default());
     let snmp = Arc::new(snmp::sample());
+    let diag = Arc::new(netdiag::sample());
     let sw = Arc::new(sw::FixtureSoftware::default());
     let perf = Arc::new(perf::FixturePerf::default());
     let env = Env {
@@ -276,6 +280,7 @@ pub fn fixture() -> Fixture {
         db: db.clone(),
         sec: sec.clone(),
         snmp: snmp.clone(),
+        diag: diag.clone(),
         sw: sw.clone(),
         perf: perf.clone(),
     };
@@ -293,6 +298,7 @@ pub fn fixture() -> Fixture {
         db,
         sec,
         snmp,
+        diag,
         sw,
         perf,
     }
