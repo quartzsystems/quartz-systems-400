@@ -1,0 +1,5 @@
+lookup
+name=5xample.com
+type=MX
+server=10.0.0.2
+tcp=

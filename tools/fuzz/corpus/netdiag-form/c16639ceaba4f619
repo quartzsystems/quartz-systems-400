@@ -1,0 +1,6 @@
+ping
+host=router.example
+packets=5
+length=656
+wait=!
+family=*IP4

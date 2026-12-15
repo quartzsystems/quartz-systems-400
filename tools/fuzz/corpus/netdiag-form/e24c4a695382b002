@@ -1,0 +1,4 @@
+connect
+host=router.exa-ple
+port=443
+timeout=1

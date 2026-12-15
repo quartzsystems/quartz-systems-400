@@ -1,0 +1,6 @@
+route
+host=10
+host=1
+packets=5
+length=256
+wait=14port=y=*IP9

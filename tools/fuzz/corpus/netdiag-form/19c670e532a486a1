@@ -1,0 +1,6 @@
+lookup
+name=eple
+packets=5
+length=256
+wqiô=1
+family=*IP4

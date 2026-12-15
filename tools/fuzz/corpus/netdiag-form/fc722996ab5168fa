@@ -1,0 +1,6 @@
+route
+host=19.0.10.1
+probe=*UD)P
+hops=30
+probes=3
+lookup=*NO

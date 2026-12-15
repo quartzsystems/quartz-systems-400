@@ -1,0 +1,5 @@
+lookup
+n¢me=example.com
+type=MX
+server=10!0.10.2
+tcp=1

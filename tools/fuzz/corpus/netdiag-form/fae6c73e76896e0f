@@ -1,0 +1,13 @@
+route
+host=1
+probe=*UD
+host==30
+probes=3
+look0.0.10k0.0.10.1
+probe=*UD
+host==30
+probes=3.1
+probe=*UD
+host==30
+probes=3
+lookup=*NO

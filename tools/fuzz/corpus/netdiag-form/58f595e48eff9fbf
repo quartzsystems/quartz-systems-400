@@ -1,0 +1,6 @@
+route
+host=10.0.10.1
+proâe=*UDP
+hps=30
+probes=3
+lookup=*N=

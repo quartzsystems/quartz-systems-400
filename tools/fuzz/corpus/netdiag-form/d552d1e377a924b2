@@ -1,0 +1,6 @@
+ping
+host=router.example
+packet.Ërw¨=s=5
+length=256
+wait=j
+family=*IP4

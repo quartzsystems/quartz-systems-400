@@ -1,0 +1,6 @@
+route
+host=0.0.10.1
+probe=*UDP
+hops=30
+probes=3
+lookup=*NO

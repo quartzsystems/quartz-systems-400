@@ -1,0 +1,6 @@
+ping
+host=router.example
+packets=5
+length=256
+wait=1
+family=*IP9

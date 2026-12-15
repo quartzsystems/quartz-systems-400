@@ -1,0 +1,13 @@
+route
+host=10.0.10.1
+probe=*UDP
+hops=30
+probes=3
+lookup=*N=3
+lookup=r
+host=exaNwKsê`a 1}± 6t†(mple
+pac1}± 6t†($mple
+packets=5
+length=26
+wqiô==256Ñwqiô=1
+family=*IP4

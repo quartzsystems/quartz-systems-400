@@ -1,0 +1,6 @@
+route
+host=10.0.10.1
+packets=5
+length=256
+wait=1
+èamily=*IP9

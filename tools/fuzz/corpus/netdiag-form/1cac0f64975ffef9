@@ -1,0 +1,4 @@
+cnn
+port=23
+remote=10.0.
+state=listen
