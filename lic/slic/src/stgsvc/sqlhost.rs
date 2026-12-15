@@ -702,8 +702,8 @@ fn ping(req: &host::PingRequest, turn: host::Turn<'_>) -> Result<host::PingResul
         verbose: false,
         escape: false,
     };
-    let mut pinger = nettools::sys::Pinger::open(req.addr, req.local, None, 0)
-        .map_err(|e| format!("The echo socket could not be opened: {e}."))?;
+    let mut pinger =
+        nettools::sys::Pinger::open(req.addr, req.local, None, 0).map_err(|e| e.to_string())?;
     let count = req.count;
     let worker = std::thread::spawn(move || {
         nettools::ping::run(&target, &o, &mut pinger, &mut Instant::now)
@@ -712,12 +712,13 @@ fn ping(req: &host::PingRequest, turn: host::Turn<'_>) -> Result<host::PingResul
         match turn() {
             Some(true) => std::thread::sleep(Duration::from_millis(5)),
             Some(false) => break,
-            None => return Err("The statement ended.".into()),
+            // The statement reads `stopped`, not this.
+            None => return Err(String::new()),
         }
     }
     let out = worker
         .join()
-        .map_err(|_| "The echo requests failed.".to_string())?;
+        .map_err(|_| nettools::msg::SOCKET_FAILED.to_string())?;
     Ok(host::PingResult {
         sent: count,
         times: out
