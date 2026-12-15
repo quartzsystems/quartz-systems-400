@@ -54,11 +54,7 @@ impl ShareAcl {
             ShareMode::PublicReadOnly => Some(Access::Read),
             ShareMode::AuthenticatedOnly => match identity {
                 Identity::Anonymous => None,
-                Identity::User { user, .. } => self
-                    .users
-                    .get(user)
-                    .or_else(|| self.users.get(crate::verifier::ANY_USER))
-                    .copied(),
+                Identity::User { user, .. } => self.users.get(user).copied(),
             },
         }
     }
@@ -116,12 +112,6 @@ pub struct ShareBindings {
     pub(crate) block_cloning: bool,
     /// The directories clients watch for changes, on any connection.
     pub(crate) watches: crate::files::WatchTable,
-    /// QS/400: a print share ([`crate::Share::print`]).
-    pub(crate) is_print: bool,
-    /// QS/400: print files opened on a print share, for their names.
-    pub(crate) print_files: AtomicU64,
-    /// QS/400: hears of every change to the leases on the share's files.
-    pub(crate) observer: std::sync::OnceLock<crate::outside::ObserverRef>,
 }
 
 impl ShareBindings {
@@ -153,9 +143,6 @@ impl ShareBindings {
             server_side_copy: !is_ipc,
             block_cloning: !is_ipc && capabilities.block_cloning,
             watches,
-            is_print: false,
-            print_files: AtomicU64::new(0),
-            observer: std::sync::OnceLock::new(),
         })
     }
 
@@ -182,21 +169,7 @@ impl ShareBindings {
             server_side_copy: share.server_side_copy,
             block_cloning: share.server_side_copy && capabilities.block_cloning,
             watches,
-            is_print: share.print,
-            print_files: AtomicU64::new(0),
-            observer: std::sync::OnceLock::new(),
         })
-    }
-
-    /// QS/400: the share type TREE_CONNECT answers: 1 disk, 2 pipe, 3 print.
-    pub(crate) fn share_type(&self) -> u8 {
-        if self.is_ipc {
-            2
-        } else if self.is_print {
-            3
-        } else {
-            1
-        }
     }
 
     /// Synthetic IPC$ share, whose opens are named pipes.
@@ -232,21 +205,6 @@ pub struct ServerConfig {
     pub(crate) apple_model: Option<String>,
     /// `AAPL` replies offer OSX_COPYFILE.
     pub(crate) apple_copyfile: bool,
-    /// QS/400: logons go to this verifier instead of the user table.
-    pub(crate) verifier: Option<crate::verifier::VerifierRef>,
-    /// QS/400: the lowest dialect NEGOTIATE accepts.
-    pub(crate) min_dialect: u16,
-    /// QS/400: the NetBIOS domain (workgroup) NTLM names; the NetBIOS
-    /// name when `None`.
-    pub(crate) domain: Option<String>,
-    /// QS/400: the server comment srvsvc reports.
-    pub(crate) comment: String,
-    /// QS/400: the printers `\pipe\spoolss` serves; no pipe without.
-    pub(crate) print_service: Option<crate::print::PrintServiceRef>,
-    /// QS/400: hears of every change to the leases on a file.
-    pub(crate) lease_observer: Option<crate::outside::ObserverRef>,
-    /// QS/400: admits tree connects.
-    pub(crate) admission: Option<crate::admission::AdmissionRef>,
     /// The server is announced on the local network while it serves.
     #[cfg(feature = "discovery")]
     pub(crate) discovery: Option<crate::discovery::Settings>,
@@ -548,16 +506,12 @@ impl ConfigHandle {
         }
         let users = self.state.users.table.read().await;
         for user in share.users.keys() {
-            if user != crate::verifier::ANY_USER && !users.contains_key(user) {
+            if !users.contains_key(user) {
                 return Err(ConfigError::UnknownUser(user.clone()));
             }
         }
 
         let binding = ShareBindings::from_share(share);
-        // QS/400: leases shared with other processes.
-        if let Some(o) = &self.state.config.lease_observer {
-            let _ = binding.observer.set(o.clone());
-        }
         self.state.shares.insert(binding).await
     }
 
@@ -727,21 +681,6 @@ pub struct SmbServer {
 impl SmbServer {
     pub fn builder() -> SmbServerBuilder {
         SmbServerBuilder::default()
-    }
-
-    /// QS/400: breaks the leases on the file `file_index`, on every share,
-    /// to at most the caching `keep` (`SMB2_LEASE_*_CACHING` bits), for a
-    /// change made outside the server; the breaks run as a change through
-    /// another open would make them, and the observer hears the file's
-    /// leases afterwards. Whether any share has the file open. Call it on
-    /// the server's runtime.
-    pub async fn break_leases(&self, file_index: u64, keep: u32) -> bool {
-        let keep = crate::files::LeaseState::from_bits(keep);
-        let mut found = false;
-        for share in self.state.shares.all().await {
-            found |= share.files.break_outside(file_index, keep);
-        }
-        found
     }
 
     pub(crate) fn from_state(state: ServerState) -> Self {
@@ -949,119 +888,7 @@ impl SmbServer {
         .await
     }
 
-    /// QS/400: serves one connection accepted elsewhere (a descriptor
-    /// handed to this process) until it closes. Several may be served at
-    /// once or one after another; durable opens a connection leaves behind
-    /// stay kept for a reconnect on a later one, until they expire or
-    /// [`SmbServer::finish`] (see `QS400-PATCHES.md`).
-    pub async fn serve_connection(
-        &self,
-        stream: tokio::net::TcpStream,
-        peer: SocketAddr,
-    ) -> io::Result<()> {
-        configure_socket(&stream, self.state.config.limits.tcp_keepalive);
-        connection_loop(stream, peer, self.state.clone()).await
-    }
-
-    /// QS/400: durable opens kept after their connection or session ended,
-    /// waiting for a reconnect (including one being taken back now).
-    pub fn disconnected_opens(&self) -> usize {
-        self.state.durable.disconnected()
-    }
-
-    /// QS/400: the ClientGuids (MS-SMB2 2.2.3) of the connections being
-    /// served that have negotiated one, and of the clients whose durable
-    /// opens are kept; sorted, without repeats, never the nil GUID.
-    pub async fn client_guids(&self) -> Vec<[u8; 16]> {
-        let mut guids = self.state.durable.disconnected_clients();
-        for conn in self.state.active_connections.live().await {
-            guids.push(*conn.client_guid.read().await);
-        }
-        let mut guids: Vec<[u8; 16]> = guids
-            .into_iter()
-            .filter(|g| !g.is_nil())
-            .map(|g| *g.as_bytes())
-            .collect();
-        guids.sort_unstable();
-        guids.dedup();
-        guids
-    }
-
-    /// QS/400: waits until no durable open is kept any more (each expires
-    /// or is taken back and closed), then closes what is left and returns
-    /// once every close has finished: what `serve` does when it stops.
-    /// Connections still served keep running; call it once none is.
-    pub async fn finish(&self) {
-        while self.state.durable.disconnected() > 0 {
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        }
-        close_opens(self.state.durable.take_for(None, None)).await;
-        self.state.durable.closed().await;
-    }
-
-    /// QS/400: every session of the connections being served, with its
-    /// tree connects and how many files each has open.
-    pub async fn sessions(&self) -> Vec<crate::admission::SessionView> {
-        use crate::admission::{SessionView, TreeView};
-        let mut out = Vec::new();
-        for conn in self.state.active_connections.live().await {
-            let sessions: Vec<_> = conn
-                .sessions
-                .read()
-                .await
-                .iter()
-                .map(|(id, s)| (*id, Arc::clone(s)))
-                .collect();
-            for (session_id, sess_arc) in sessions {
-                let sess = sess_arc.read().await;
-                let user = match &sess.identity {
-                    crate::proto::auth::ntlm::Identity::User { user, .. } => user.clone(),
-                    crate::proto::auth::ntlm::Identity::Anonymous => String::new(),
-                };
-                let mut trees = Vec::new();
-                for tree_arc in sess.trees.read().await.values() {
-                    let tree = tree_arc.read().await;
-                    let pipes = tree
-                        .pipes
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .len();
-                    let opens = tree.opens.read().await.len() + pipes;
-                    trees.push(TreeView {
-                        tree_id: tree.id,
-                        share: tree.share.name.clone(),
-                        kind: tree.share.share_type(),
-                        opens: u32::try_from(opens).unwrap_or(u32::MAX),
-                    });
-                }
-                trees.sort_by_key(|t| t.tree_id);
-                out.push(SessionView {
-                    peer: conn.peer_addr,
-                    session_id,
-                    user,
-                    guest: sess.keyless,
-                    trees,
-                });
-            }
-        }
-        out.sort_by_key(|s| s.session_id);
-        out
-    }
-
-    /// QS/400: ends session `session_id` on whichever connection holds it:
-    /// its trees and opens close, durable ones included; the client's next
-    /// request on it gets STATUS_USER_SESSION_DELETED. False when no
-    /// connection has it.
-    pub async fn end_session(&self, session_id: u64) -> bool {
-        for conn in self.state.active_connections.live().await {
-            if conn.close_session(session_id, None).await {
-                return true;
-            }
-        }
-        false
-    }
-
-    #[cfg(any(test, fuzzing, feature = "fuzzing"))]
+    #[cfg(any(test, fuzzing))]
     pub(crate) fn state(&self) -> Arc<ServerState> {
         self.state.clone()
     }

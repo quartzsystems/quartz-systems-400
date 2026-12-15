@@ -13,8 +13,12 @@
 edition = "2024"
 rust-version = "1.95"
 name = "smb-server"
-version = "0.10.0"
+version = "0.12.2"
 build = false
+exclude = [
+    "src/encrypted/wycheproof_gcm.rs",
+    "src/encrypted/wycheproof_siv.rs",
+]
 autolib = false
 autobins = false
 autoexamples = false
@@ -31,8 +35,6 @@ all-features = true
 
 [features]
 default = ["localfs"]
-# QS/400: `smb_server::fuzzing` without `--cfg fuzzing`, for tools/fuzz.
-fuzzing = []
 discovery = [
     "dep:mdns-sd",
     "dep:zbus",
@@ -44,9 +46,27 @@ discovery = [
     "windows-sys/Win32_NetworkManagement_Dns",
     "windows-sys/Win32_System_SystemInformation",
 ]
+encryption = [
+    "dep:aes-siv",
+    "dep:zeroize",
+    "aes/zeroize",
+    "aes-gcm/zeroize",
+]
 localfs = [
     "dep:cap-std",
-    "dep:cap-primitives",
+    "dep:rustix",
+    "dep:windows-sys",
+]
+s3 = [
+    "dep:hyper",
+    "dep:hyper-util",
+    "dep:hyper-rustls",
+    "dep:rustls",
+    "dep:rustls-native-certs",
+    "dep:http",
+    "dep:http-body-util",
+    "dep:tower-service",
+    "dep:quick-xml",
     "dep:rustix",
     "dep:windows-sys",
 ]
@@ -54,30 +74,6 @@ localfs = [
 [lib]
 name = "smb_server"
 path = "src/lib.rs"
-
-[[test]]
-name = "qs400_hooks"
-path = "tests/qs400_hooks.rs"
-
-[[test]]
-name = "qs400_patches"
-path = "tests/qs400_patches.rs"
-
-[[test]]
-name = "qs400_spoolss"
-path = "tests/qs400_spoolss.rs"
-
-[[test]]
-name = "qs400_leases"
-path = "tests/qs400_leases.rs"
-
-[[test]]
-name = "qs400_notify"
-path = "tests/qs400_notify.rs"
-
-[[test]]
-name = "qs400_short_names"
-path = "tests/qs400_short_names.rs"
 
 [[test]]
 name = "auth_commands"
@@ -208,6 +204,14 @@ name = "files_teardown"
 path = "tests/files_teardown.rs"
 
 [[test]]
+name = "integration_encrypted"
+path = "tests/integration_encrypted.rs"
+required-features = [
+    "localfs",
+    "encryption",
+]
+
+[[test]]
 name = "integration_localfs"
 path = "tests/integration_localfs.rs"
 required-features = ["localfs"]
@@ -278,8 +282,13 @@ path = "tests/transport_socket.rs"
 version = "0.8"
 
 [dependencies.aes-gcm]
-version = "0.10"
+version = "0.10.3"
 features = ["aes"]
+default-features = false
+
+[dependencies.aes-siv]
+version = "0.7"
+optional = true
 default-features = false
 
 [dependencies.async-trait]
@@ -290,10 +299,6 @@ version = "0.15"
 
 [dependencies.bytes]
 version = "1.7"
-
-[dependencies.cap-std]
-version = "3"
-optional = true
 
 [dependencies.ccm]
 version = "0.5"
@@ -308,6 +313,43 @@ version = "0.4"
 [dependencies.hmac]
 version = "0.12"
 
+[dependencies.http]
+version = "1.5"
+optional = true
+
+[dependencies.http-body-util]
+version = "0.1"
+optional = true
+
+[dependencies.hyper]
+version = "1.12"
+features = [
+    "client",
+    "http1",
+]
+optional = true
+default-features = false
+
+[dependencies.hyper-rustls]
+version = "0.27"
+features = [
+    "http1",
+    "tls12",
+    "ring",
+]
+optional = true
+default-features = false
+
+[dependencies.hyper-util]
+version = "0.1"
+features = [
+    "client-legacy",
+    "http1",
+    "tokio",
+]
+optional = true
+default-features = false
+
 [dependencies.if-addrs]
 version = "0.15"
 features = ["link-local"]
@@ -319,8 +361,26 @@ version = "0.10"
 [dependencies.md4]
 version = "0.10"
 
+[dependencies.quick-xml]
+version = "0.42"
+optional = true
+
 [dependencies.rc4]
 version = "0.2"
+
+[dependencies.rustls]
+version = "0.23"
+features = [
+    "ring",
+    "std",
+    "tls12",
+]
+optional = true
+default-features = false
+
+[dependencies.rustls-native-certs]
+version = "0.8"
+optional = true
 
 [dependencies.sha2]
 version = "0.10"
@@ -335,12 +395,20 @@ version = "1"
 version = "1.40"
 features = ["full"]
 
+[dependencies.tower-service]
+version = "0.3"
+optional = true
+
 [dependencies.tracing]
 version = "0.1"
 
 [dependencies.uuid]
 version = "1.10"
 features = ["v4"]
+
+[dependencies.zeroize]
+version = "1"
+optional = true
 
 [dev-dependencies.des]
 version = "0.9"
@@ -371,20 +439,16 @@ features = ["tokio"]
 optional = true
 default-features = false
 
+[target."cfg(unix)".dependencies.cap-std]
+version = "3"
+optional = true
+
 [target."cfg(unix)".dependencies.libc]
 version = "0.2.173"
-
-[target."cfg(unix)".dependencies.quick-xml]
-version = "0.42"
-optional = true
 
 [target."cfg(unix)".dependencies.rustix]
 version = "1"
 features = ["fs"]
-optional = true
-
-[target."cfg(windows)".dependencies.cap-primitives]
-version = "~3.4"
 optional = true
 
 [target."cfg(windows)".dependencies.windows-sys]

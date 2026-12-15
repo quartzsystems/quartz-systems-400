@@ -57,7 +57,6 @@ pub struct Share {
     pub(crate) server_side_copy: bool,
     pub(crate) listed: bool,
     pub(crate) remark: String,
-    pub(crate) print: bool,
 }
 
 impl Share {
@@ -77,7 +76,6 @@ impl Share {
             server_side_copy: true,
             listed: true,
             remark: String::new(),
-            print: false,
         }
     }
 
@@ -99,37 +97,10 @@ impl Share {
         self
     }
 
-    /// QS/400: grant `access` to every signed-on user not granted otherwise
-    /// (see `QS400-PATCHES.md`).
-    pub fn any_user(mut self, access: Access) -> Self {
-        self.users
-            .insert(crate::verifier::ANY_USER.to_owned(), access);
-        self
-    }
-
     /// Grant `access` to the given (already-registered) user. Multiple calls
     /// accumulate.
     pub fn user(mut self, name: impl Into<String>, access: Access) -> Self {
         self.users.insert(name.into(), access);
-        self
-    }
-
-    /// QS/400: a print share (see `QS400-PATCHES.md`). TREE_CONNECT
-    /// answers share type PRINT, share listings show it as a print queue,
-    /// and every CREATE on it, whatever the name it gives, opens a new
-    /// print file: the backend's `open` is called with
-    /// [`crate::OpenIntent::Create`], `non_directory` set and a name of
-    /// the server's (`PRINTnnnnnnnn`) no other open has. Leases, durable
-    /// handles, change notifications, named streams, extended attributes
-    /// and server-side copy are off on it.
-    pub fn print(mut self) -> Self {
-        self.print = true;
-        self.leases = false;
-        self.durable_handles = false;
-        self.change_notify = false;
-        self.named_streams = false;
-        self.extended_attributes = false;
-        self.server_side_copy = false;
         self
     }
 
@@ -389,14 +360,6 @@ pub struct SmbServerBuilder {
     apple_extensions: bool,
     apple_model: String,
     apple_copyfile: bool,
-    verifier: Option<crate::verifier::VerifierRef>,
-    min_dialect: u16,
-    domain: Option<String>,
-    comment: String,
-    print_service: Option<crate::print::PrintServiceRef>,
-    lease_observer: Option<crate::outside::ObserverRef>,
-    /// QS/400: admits tree connects.
-    admission: Option<crate::admission::AdmissionRef>,
     #[cfg(feature = "discovery")]
     discovery: Option<crate::discovery::Discovery>,
 }
@@ -426,13 +389,6 @@ impl SmbServerBuilder {
             apple_extensions: true,
             apple_model: DEFAULT_APPLE_MODEL.to_string(),
             apple_copyfile: true,
-            verifier: None,
-            min_dialect: 0x0202,
-            domain: None,
-            comment: String::new(),
-            print_service: None,
-            lease_observer: None,
-            admission: None,
             #[cfg(feature = "discovery")]
             discovery: None,
         }
@@ -449,60 +405,6 @@ impl SmbServerBuilder {
             self.user_order.push(n.clone());
         }
         self.users.insert(n, password.into());
-        self
-    }
-
-    /// QS/400: reports every change to the leases on a file to `observer`
-    /// (see `QS400-PATCHES.md`).
-    pub fn lease_observer(mut self, observer: impl crate::LeaseObserver) -> Self {
-        self.lease_observer = Some(crate::outside::ObserverRef(Arc::new(observer)));
-        self
-    }
-
-    /// QS/400: checks every logon with `verifier` instead of the users
-    /// given with [`Self::user`] (see `QS400-PATCHES.md`).
-    pub fn logon_verifier(mut self, verifier: impl crate::verifier::LogonVerifier) -> Self {
-        self.verifier = Some(crate::verifier::VerifierRef(Arc::new(verifier)));
-        self
-    }
-
-    /// QS/400: the lowest dialect the server accepts (0x0202, 0x0210,
-    /// 0x0300, 0x0302 or 0x0311; 0x0202 by default). A NEGOTIATE offering
-    /// only lower dialects fails with STATUS_NOT_SUPPORTED, and an SMB1
-    /// multi-protocol NEGOTIATE offering only "SMB 2.002" above 0x0202
-    /// closes the connection (see `QS400-PATCHES.md`).
-    pub fn min_dialect(mut self, dialect: u16) -> Self {
-        self.min_dialect = dialect;
-        self
-    }
-
-    /// QS/400: the domain (workgroup) the NTLM CHALLENGE names as the
-    /// NetBIOS domain; the NetBIOS name by default.
-    pub fn domain(mut self, domain: impl Into<String>) -> Self {
-        self.domain = Some(domain.into());
-        self
-    }
-
-    /// QS/400: the server comment of srvsvc's NetrServerGetInfo level 101;
-    /// empty by default.
-    pub fn comment(mut self, comment: impl Into<String>) -> Self {
-        self.comment = comment.into();
-        self
-    }
-
-    /// QS/400: serves `\pipe\spoolss` on IPC$ from `service`, so clients
-    /// can connect its printers and print to them (see `QS400-PATCHES.md`).
-    /// Without it the pipe does not exist.
-    pub fn print_service(mut self, service: impl crate::print::PrintService) -> Self {
-        self.print_service = Some(crate::print::PrintServiceRef(Arc::new(service)));
-        self
-    }
-
-    /// QS/400: asks `admission` before every tree connect (after the
-    /// share's own checks); a refusal is STATUS_REQUEST_NOT_ACCEPTED (see
-    /// `QS400-PATCHES.md`).
-    pub fn tree_admission(mut self, admission: impl crate::admission::TreeAdmission) -> Self {
-        self.admission = Some(crate::admission::AdmissionRef(Arc::new(admission)));
         self
     }
 
@@ -812,7 +714,7 @@ impl SmbServerBuilder {
             }
             // Each per-share user must exist in the global user table.
             for u in share.users.keys() {
-                if u != crate::verifier::ANY_USER && !self.users.contains_key(u) {
+                if !self.users.contains_key(u) {
                     return Err(BuildError::UnknownUser {
                         share: share.name.clone(),
                         user: u.clone(),
@@ -828,12 +730,6 @@ impl SmbServerBuilder {
             return Err(BuildError::AppleModel(self.apple_model));
         }
 
-        if !matches!(self.min_dialect, 0x0202 | 0x0210 | 0x0300 | 0x0302 | 0x0311) {
-            return Err(BuildError::OutOfRange {
-                setting: "min_dialect",
-                expected: "0x0202, 0x0210, 0x0300, 0x0302 or 0x0311",
-            });
-        }
         let listen = self.listen_addr.ok_or(BuildError::MissingListenAddr)?;
 
         let netbios = self.netbios_name.unwrap_or_else(default_netbios_name);
@@ -845,12 +741,7 @@ impl SmbServerBuilder {
 
         let mut share_bindings: Vec<Arc<ShareBindings>> = Vec::with_capacity(self.shares.len());
         for s in self.shares {
-            let binding = ShareBindings::from_share(s);
-            // QS/400: leases shared with other processes.
-            if let Some(o) = &self.lease_observer {
-                let _ = binding.observer.set(o.clone());
-            }
-            share_bindings.push(binding);
+            share_bindings.push(ShareBindings::from_share(s));
         }
 
         // Store NT hashes only; plaintext passwords are dropped.
@@ -873,13 +764,6 @@ impl SmbServerBuilder {
             share_listing: self.share_listing,
             apple_model: self.apple_extensions.then_some(self.apple_model),
             apple_copyfile: self.apple_copyfile,
-            verifier: self.verifier,
-            min_dialect: self.min_dialect,
-            domain: self.domain,
-            comment: self.comment,
-            print_service: self.print_service,
-            lease_observer: self.lease_observer,
-            admission: self.admission,
             #[cfg(feature = "discovery")]
             discovery,
         };
