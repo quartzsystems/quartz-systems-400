@@ -362,9 +362,12 @@
  E5:         ELEM       TYPE(Q3) EXPR(*YES) PROMPT('Job name')
  P29:        PMTCTL     CTL(WCHMSG) COND((*NE *NONE))
  E6:         ELEM       TYPE(*CHAR) LEN(4) SPCVAL((*ALL)) MIN(1) +
-                          EXPR(*YES) FULL(*YES) PROMPT('Major code')
+                          EXPR(*YES) FULL(*YES) +
+                          CHOICE('0000-FFFF, *ALL, *NONE') +
+                          PROMPT('Major code')
              ELEM       TYPE(*CHAR) LEN(4) SPCVAL((*ALL)) MIN(1) +
-                          EXPR(*YES) FULL(*YES) PROMPT('Minor code')
+                          EXPR(*YES) FULL(*YES) +
+                          CHOICE('0000-FFFF, *ALL') PROMPT('Minor code')
              ELEM       TYPE(*CHAR) LEN(72) DFT(*NONE) SPCVAL((*NONE)) +
                           EXPR(*YES) PROMPT('Comparison data')
              ELEM       TYPE(*CHAR) LEN(10) RSTD(*YES) DFT(*ALL) +
