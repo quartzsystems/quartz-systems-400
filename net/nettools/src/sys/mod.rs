@@ -13,7 +13,7 @@ mod linux;
 mod raw;
 
 #[cfg(target_os = "linux")]
-pub use linux::{Capture, Pinger, ProbeKind, RouteProber, ifindex};
+pub use linux::{Capture, Pinger, ProbeKind, RouteProber, ifindex, ifname};
 
 /// vsock, for the guest agent (`lic/guestagent`).
 #[cfg(target_os = "linux")]
@@ -25,4 +25,4 @@ pub mod vsock {
 mod host;
 
 #[cfg(not(target_os = "linux"))]
-pub use host::{Capture, Pinger, ProbeKind, RouteProber, ifindex};
+pub use host::{Capture, Pinger, ProbeKind, RouteProber, ifindex, ifname};

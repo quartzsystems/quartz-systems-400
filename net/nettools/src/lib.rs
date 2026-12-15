@@ -14,6 +14,8 @@
 //!   reports, as panel variables.
 //! - [`cmntrc`]: the trace store, the frame decoder and the
 //!   `PRTCMNTRC` report.
+//! - [`trace`]: the connection and application traces (`TRCCNN`,
+//!   `TRCTCPAPP`) and the pcap form of a communications trace.
 //! - [`sys`]: the Linux sockets (ICMP datagram, UDP with `IP_RECVERR`,
 //!   `AF_PACKET`); elsewhere every call fails.
 //!
@@ -30,5 +32,6 @@ pub mod netstat;
 pub mod ping;
 pub mod route;
 pub mod sys;
+pub mod trace;
 
 pub use msg::Msg;

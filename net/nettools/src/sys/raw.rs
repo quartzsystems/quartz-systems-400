@@ -236,8 +236,8 @@ pub fn packet_socket(ifindex: i32) -> io::Result<OwnedFd> {
 }
 
 /// One frame from a packet socket: its length on the wire (it may be
-/// longer than `buf`), and whether this host sent it.
-pub fn packet_recv(fd: &OwnedFd, buf: &mut [u8]) -> io::Result<(usize, bool)> {
+/// longer than `buf`), whether this host sent it, and the link's index.
+pub fn packet_recv(fd: &OwnedFd, buf: &mut [u8]) -> io::Result<(usize, bool, i32)> {
     // SAFETY: plain data; zeros are valid.
     let mut ll: libc::sockaddr_ll = unsafe { zeroed() };
     let mut len = len_of::<libc::sockaddr_ll>();
@@ -253,7 +253,11 @@ pub fn packet_recv(fd: &OwnedFd, buf: &mut [u8]) -> io::Result<(usize, bool)> {
             &raw mut len,
         )
     })?;
-    Ok((n, ll.sll_pkttype == libc::PACKET_OUTGOING))
+    Ok((
+        n,
+        ll.sll_pkttype == libc::PACKET_OUTGOING,
+        ll.sll_ifindex,
+    ))
 }
 
 /// A vsock stream socket listening on `port` of any CID (the guest

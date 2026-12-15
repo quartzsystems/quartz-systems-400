@@ -82,6 +82,11 @@ pub fn ifindex(_name: &str) -> io::Result<i32> {
     unsupported()
 }
 
+/// No links off Linux.
+pub fn ifname(_index: i32) -> Option<String> {
+    None
+}
+
 /// Frames of one link.
 pub struct Capture;
 
@@ -91,8 +96,22 @@ impl Capture {
         unsupported()
     }
 
+    /// Fails off Linux.
+    pub fn open_all() -> io::Result<Self> {
+        unsupported()
+    }
+
     /// Nothing ever comes.
     pub fn next(&mut self, _buf: &mut [u8], _wait: Duration) -> io::Result<Option<(usize, bool)>> {
+        Ok(None)
+    }
+
+    /// Nothing ever comes.
+    pub fn next_on(
+        &mut self,
+        _buf: &mut [u8],
+        _wait: Duration,
+    ) -> io::Result<Option<(usize, bool, i32)>> {
         Ok(None)
     }
 }

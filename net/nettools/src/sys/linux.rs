@@ -398,6 +398,20 @@ pub fn ifindex(name: &str) -> io::Result<i32> {
     })
 }
 
+/// The name of the link with index `index`.
+pub fn ifname(index: i32) -> Option<String> {
+    std::fs::read_dir("/sys/class/net")
+        .ok()?
+        .flatten()
+        .find(|e| {
+            std::fs::read_to_string(e.path().join("ifindex"))
+                .ok()
+                .and_then(|s| s.trim().parse::<i32>().ok())
+                == Some(index)
+        })
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+}
+
 /// Frames of one link.
 pub struct Capture {
     fd: OwnedFd,
@@ -411,9 +425,25 @@ impl Capture {
         })
     }
 
+    /// Every link at once (`TRCCNN`).
+    pub fn open_all() -> io::Result<Self> {
+        Ok(Self {
+            fd: raw::packet_socket(0)?,
+        })
+    }
+
     /// The next frame within `wait`: its length on the wire and whether
     /// it was sent, `None` when nothing came.
     pub fn next(&mut self, buf: &mut [u8], wait: Duration) -> io::Result<Option<(usize, bool)>> {
+        Ok(self.next_on(buf, wait)?.map(|(n, sent, _)| (n, sent)))
+    }
+
+    /// As [`Capture::next`], with the index of the link it came on.
+    pub fn next_on(
+        &mut self,
+        buf: &mut [u8],
+        wait: Duration,
+    ) -> io::Result<Option<(usize, bool, i32)>> {
         let ms = i32::try_from(wait.as_millis()).unwrap_or(i32::MAX);
         if raw::poll(&self.fd, libc::POLLIN, ms)? == 0 {
             return Ok(None);

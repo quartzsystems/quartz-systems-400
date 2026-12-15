@@ -123,14 +123,14 @@ pub fn civil(us: u64, offset: i64) -> (String, String) {
     )
 }
 
-fn hexs(b: &[u8]) -> String {
+pub(crate) fn hexs(b: &[u8]) -> String {
     b.iter().fold(String::new(), |mut s, x| {
         let _ = write!(s, "{x:02X}");
         s
     })
 }
 
-fn label(text: &str, value: &str) -> String {
+pub(crate) fn label(text: &str, value: &str) -> String {
     // Dots on even columns to 28, the colon on 30, the value on 34.
     let mut l = format!(" {text} ");
     l.truncate(30);
@@ -145,7 +145,7 @@ fn yn(b: bool) -> &'static str {
 }
 
 /// A byte as a character in `code`, `.` when it has no picture.
-fn shown(b: u8, code: Code) -> char {
+pub(crate) fn shown(b: u8, code: Code) -> char {
     match code {
         Code::Calc | Code::Ascii => {
             if (0x20..0x7f).contains(&b) {
@@ -163,7 +163,7 @@ fn shown(b: u8, code: Code) -> char {
 }
 
 /// The data dump: 16 bytes a line, in four words, with the characters.
-fn dump(out: &mut Vec<String>, tag: &str, b: &[u8], code: Code) {
+pub(crate) fn dump(out: &mut Vec<String>, tag: &str, b: &[u8], code: Code) {
     for (i, chunk) in b.chunks(16).enumerate() {
         let mut words = String::new();
         for (j, w) in chunk.chunks(4).enumerate() {
@@ -232,7 +232,7 @@ fn record(out: &mut Vec<String>, n: u64, r: &Record, sel: &Select, offset: i64) 
 }
 
 /// The header lines of a parsed frame: VLAN, ARP, IP and the layer 4.
-fn frame_lines(out: &mut Vec<String>, f: &Frame) {
+pub(crate) fn frame_lines(out: &mut Vec<String>, f: &Frame) {
     let pad = " ".repeat(22);
     if let Some(v) = f.vlan {
         out.push(format!("{pad}VLAN   Identifier: {v}"));
