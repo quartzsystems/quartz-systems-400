@@ -1789,6 +1789,7 @@ An inventory, not an audit: what the next review starts from. Taken on main at `
 | USM | `snmp::usm` | network, pre-auth | `snmpusm` |
 | SNMP text forms (dotted OIDs, `ADDVACSNMP` identifiers, engine IDs) | `snmp::oid` and the commands' forms | local (commands) | `snmptext` |
 | SNMP subagent channel | `snmp::agent::sub` | local | none |
+| Navigator's network diagnostics forms (ping, trace route, DNS lookup, connection test, trace, connection filters) | `netdiag::check` | network, post-auth (a signed-on Navigator session or QAP) | `netdiag-form` |
 | LPD commands, control files, received data | `lpd::proto`, `lpd::session`, `lpd::convert` | network; the protocol has no authentication | none |
 | SMTP replies, addresses | `mail::smtp`, `mail::addr` | network (the smart host's replies) | `smtp` |
 | POP3 | not present (the port is only named in `sockets::resolver::services` and `tcpcfg`) | — | — |

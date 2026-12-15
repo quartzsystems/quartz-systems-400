@@ -398,6 +398,7 @@ impl Diag for MemDiag {
         v
     }
 
+    #[allow(clippy::too_many_lines)] // the canned table
     fn connections(&self, _user: &str, f: &ConnFilter) -> Result<Vec<Connection>, Refusal> {
         let c =
             |p: &str, l: &str, lp: &str, r: &str, rp: &str, st: &str, u: &str, j: &str, i: &str| {

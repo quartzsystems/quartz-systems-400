@@ -1037,6 +1037,14 @@ pub const TARGETS: &[Target] = &[
         dict: &[b"\xc0\x0c", b"\xc0", b"\x00\x29", b"\x00\xfa", b"\x00\x06", b"\x00\x10", b"\x3f"],
         max_len: 4096,
     },
+    Target {
+        name: "netdiag-form",
+        what: "Navigator's network diagnostics forms: ping, trace route, DNS lookup, connection test, trace and connection filters",
+        run: netdiag::fuzzing::form,
+        seeds: netdiag::fuzzing::SEEDS,
+        dict: &[b"\nhost=", b"\nport=", b"*IP6", b"*UDP", b"%", b"::", b"'", b"(", b")"],
+        max_len: 1024,
+    },
 ];
 
 /// The target named `name`.

@@ -1499,6 +1499,7 @@ dependencies = [
  "jrn",
  "ldap",
  "mail",
+ "netdiag",
  "netserver",
  "nettools",
  "nfs",
