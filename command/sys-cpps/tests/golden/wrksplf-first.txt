@@ -5,9 +5,9 @@
  Select files for:                                                              
    User . . . . . . . . . . . . .   *CURRENT      Name, *CURRENT, *ALL          
    Print device . . . . . . . . .   *ALL          Name, *ALL, *OUTQ             
-   Form type  . . . . . . . . . .   *ALL          *ALL, *STD                    
-   User data  . . . . . . . . . .   *ALL          *ALL                          
-   ASP  . . . . . . . . . . . . .   *ALL          *ALL, *ASPDEV, *CURASPGRP...  
+   Form type  . . . . . . . . . .   *ALL          Character value, *ALL, *STD   
+   User data  . . . . . . . . . .   *ALL          Character value, *ALL         
+   ASP  . . . . . . . . . . . . .   *ALL          Character value, *ALL...      
    ASP device . . . . . . . . . .   *             Name, *, *ALL, *SYSBAS        
  Time period:                                                                   
    Start:                                                                       

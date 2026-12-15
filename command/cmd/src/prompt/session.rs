@@ -122,7 +122,7 @@ impl Prompter {
         let mut defaults = HashMap::new();
         let mut originals = Vec::new();
         for (i, (p, b)) in r.def.parms.iter().zip(&r.parms).enumerate() {
-            default_texts(p, &Path::parm(i), &mut defaults);
+            default_texts(p, &Path::parm(i), true, &mut defaults);
             if b.specified && !b.given.is_empty() {
                 given_texts(p, &b.given, &Path::parm(i), &mut texts);
             } else if b.specified
@@ -893,7 +893,7 @@ impl Prompter {
     /// The source text of a parameter from field texts.
     fn assemble_from(&self, p: &Parm, path: &Path, texts: &HashMap<Path, String>) -> String {
         if p.is_list() {
-            let shown = self.expanded.get(&path.parm).copied().unwrap_or(1).max(1);
+            let shown = layout::list_entries(p, self.expanded.get(&path.parm).copied());
             let mut items = Vec::new();
             for k in 0..shown {
                 let entry = path.step(k);
@@ -1075,8 +1075,8 @@ fn item_texts(p: &Parm, v: &Value, path: &Path, out: &mut HashMap<Path, String>)
     }
 }
 
-/// The default texts of a parameter, element by element.
-fn default_texts(p: &Parm, path: &Path, out: &mut HashMap<Path, String>) {
+/// The default texts of a parameter (`top`), element by element.
+fn default_texts(p: &Parm, path: &Path, top: bool, out: &mut HashMap<Path, String>) {
     let toks = p
         .dft
         .as_ref()
@@ -1088,15 +1088,17 @@ fn default_texts(p: &Parm, path: &Path, out: &mut HashMap<Path, String>) {
             tok_texts(p, first, &entry, out);
         } else if p.ty.is_group() {
             for (k, item) in p.items.iter().enumerate() {
-                default_texts(item, &entry.step(k), out);
+                default_texts(item, &entry.step(k), false, out);
             }
         }
         return;
     }
     match &p.ty {
         ParmType::Qual { .. } => {
-            // A single value leaves the other qualifiers blank.
-            let single = matches!(toks.as_slice(), [Tok::Word(w)]
+            // A parameter's single value leaves the other qualifiers
+            // blank; an element's shows their defaults (the primary's
+            // `TRCCNN WCHMSGQ`, `*SYSOPR` and `*LIBL`).
+            let single = top && matches!(toks.as_slice(), [Tok::Word(w)]
                 if !w.contains('/') && p.sngval.iter().any(|s| s.from.eq_ignore_ascii_case(w)));
             if let [one] = toks.as_slice() {
                 tok_texts(p, one, path, out);
@@ -1106,7 +1108,7 @@ fn default_texts(p: &Parm, path: &Path, out: &mut HashMap<Path, String>) {
                 if single && !out.contains_key(&sub) {
                     out.insert(sub, String::new());
                 } else if !out.contains_key(&sub) {
-                    default_texts(q, &sub, out);
+                    default_texts(q, &sub, false, out);
                 }
             }
         }
@@ -1134,7 +1136,7 @@ fn default_texts(p: &Parm, path: &Path, out: &mut HashMap<Path, String>) {
                 if single && e.items.is_empty() {
                     out.insert(sub, String::new());
                 } else {
-                    default_texts(e, &sub, out);
+                    default_texts(e, &sub, false, out);
                 }
             }
         }

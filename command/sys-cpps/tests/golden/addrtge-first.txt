@@ -16,7 +16,7 @@
  Maximum active routing steps . .   *NOMAX        1-1000, *NOMAX                
  Storage pool identifier  . . . .   1             1-10                          
  Thread resources affinity:                                                     
-   Group  . . . . . . . . . . . .   *SYSVAL       *NOGROUP, *GROUP              
+   Group  . . . . . . . . . . . .   *SYSVAL       *SYSVAL, *NOGROUP, *GROUP     
    Level  . . . . . . . . . . . .                 *NORMAL, *HIGH                
                                                                         More... 
  F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    

@@ -365,228 +365,213 @@ fn compare_text(value: &str, op: RelOp, want: &str) -> bool {
     }
 }
 
+/// A list of values with at most this many shows a field for each and
+/// no `+ for more values` (the primary's `TRCCNN TRCTYPE`, `MAX(2)`).
+pub const SHORT_LIST: u16 = 2;
+
+/// How many entries of a list show: those asked for, every entry of a
+/// short list of values.
+#[must_use]
+pub fn list_entries(p: &Parm, expanded: Option<usize>) -> usize {
+    let n = expanded.unwrap_or(1).max(1);
+    if !p.ty.is_group() && p.max <= SHORT_LIST {
+        n.max(usize::from(p.max))
+    } else {
+        n
+    }
+}
+
 /// The lines of one parameter.
 fn parm_lines(def: &CmdDef, i: usize, p: &Parm, v: &View<'_>, out: &mut Vec<Line>) {
     let path = Path::parm(i);
     let sel = v.sel.get(i).copied().flatten();
     let marker = v.specified.get(i).copied().unwrap_or(false);
-    let choices = if v.keywords {
-        p.kwd.clone()
-    } else {
-        choices(p)
-    };
-    item_lines(
-        def,
-        p,
-        &path,
-        (0, 0),
-        p.prompt_text(),
-        sel,
+    let item = Item {
+        path: &path,
+        indents: (0, 0),
+        label: p.prompt_text(),
         marker,
-        Some(choices),
-        v,
-        out,
-    );
+        keyword: v.keywords.then(|| p.kwd.clone()),
+        inherited: &[],
+    };
+    item_lines(def, p, &item, sel, v, out);
 }
 
-/// The lines of a parameter, element or qualifier at `path`.
-#[allow(clippy::too_many_arguments)]
+/// Where an item shows and what it takes from its owner.
+struct Item<'a> {
+    /// Where its value belongs.
+    path: &'a Path,
+    /// Indentation of the prompt text and of the field.
+    indents: (usize, usize),
+    /// The prompt text.
+    label: &'a str,
+    /// The `>` marker.
+    marker: bool,
+    /// `F11`: the keyword shown on the item's row.
+    keyword: Option<String>,
+    /// The owner's single values, shown among its choices.
+    inherited: &'a [String],
+}
+
+impl<'a> Item<'a> {
+    fn sub(&self, path: &'a Path, indents: (usize, usize), label: &'a str) -> Item<'a> {
+        Item {
+            path,
+            indents,
+            label,
+            marker: false,
+            keyword: None,
+            inherited: &[],
+        }
+    }
+}
+
+/// The single values a group hands to its first item: its own, then
+/// those it took from its owner.
+fn handed(p: &Parm, inherited: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = p.sngval.iter().map(|s| s.from.clone()).collect();
+    for s in inherited {
+        if !out.contains(s) {
+            out.push(s.clone());
+        }
+    }
+    out
+}
+
+/// The lines of a parameter, element or qualifier.
 fn item_lines(
     def: &CmdDef,
     p: &Parm,
-    path: &Path,
-    (indent, findent): (usize, usize),
-    label: &str,
+    it: &Item<'_>,
     sel: Option<Sel>,
-    marker: bool,
-    choices: Option<String>,
     v: &View<'_>,
     out: &mut Vec<Line>,
 ) {
-    let choices_text = choices.unwrap_or_else(|| self::choices(p));
     if p.is_list() {
-        let shown = v.expanded.get(&path.parm).copied().unwrap_or(1).max(1);
+        let shown = list_entries(p, v.expanded.get(&it.path.parm).copied());
         for k in 0..shown {
-            let entry = path.step(k);
-            let lbl = if k == 0 { label } else { "" };
+            let entry = it.path.step(k);
+            let first = k == 0;
+            let e = Item {
+                path: &entry,
+                indents: it.indents,
+                label: if first { it.label } else { "" },
+                marker: it.marker && first,
+                // A later entry shows no choices.
+                keyword: if first {
+                    it.keyword.clone()
+                } else {
+                    Some(String::new())
+                },
+                inherited: it.inherited,
+            };
             if p.ty.is_group() {
-                group_or_qual(
-                    def,
-                    p,
-                    &entry,
-                    (indent, findent),
-                    lbl,
-                    sel,
-                    marker && k == 0,
-                    v,
-                    out,
-                );
+                group_or_qual(def, p, &e, sel, v, out);
             } else {
-                value_line(
-                    p,
-                    &entry,
-                    (indent, findent),
-                    lbl,
-                    sel,
-                    marker && k == 0,
-                    choices_text.clone(),
-                    v,
-                    out,
-                );
+                value_line(p, &e, sel, v, out);
             }
         }
-        out.push(Line::More {
-            path: path.clone(),
-            indent,
-            groups: matches!(p.ty, ParmType::Elem { .. }),
-            width: field_width(p).max(1),
-        });
+        if p.ty.is_group() || p.max > SHORT_LIST {
+            out.push(Line::More {
+                path: it.path.clone(),
+                indent: it.indents.0,
+                groups: matches!(p.ty, ParmType::Elem { .. }),
+                width: field_width(p).max(1),
+            });
+        }
         return;
     }
     if p.ty.is_group() {
-        group_or_qual(def, p, path, (indent, findent), label, sel, marker, v, out);
-        return;
+        group_or_qual(def, p, it, sel, v, out);
+    } else {
+        value_line(p, it, sel, v, out);
     }
-    value_line(
-        p,
-        path,
-        (indent, findent),
-        label,
-        sel,
-        marker,
-        choices_text,
-        v,
-        out,
-    );
 }
 
 /// A qualified name (the first part on the label's line, the rest
 /// indented) or a group of elements (a header, every element
-/// indented).
-#[allow(clippy::too_many_arguments)]
+/// indented). The first part or element lists the group's single
+/// values among its choices, as IBM's prompter does (`Name, *USRPRF`).
 fn group_or_qual(
     def: &CmdDef,
     p: &Parm,
-    path: &Path,
-    (indent, findent): (usize, usize),
-    label: &str,
+    it: &Item<'_>,
     sel: Option<Sel>,
-    marker: bool,
     v: &View<'_>,
     out: &mut Vec<Line>,
 ) {
+    let (indent, findent) = it.indents;
+    let handed = handed(p, it.inherited);
     match &p.ty {
         ParmType::Qual { .. } => {
             for (k, q) in p.items.iter().enumerate() {
-                let lbl = if k == 0 {
-                    label.to_string()
-                } else {
-                    q.prompt_text().to_string()
-                };
-                let ind = if k == 0 {
-                    (indent, findent)
-                } else {
-                    (indent + 2, findent + 2)
-                };
-                // The name's row lists the parameter's single values
-                // too (`Name, *USRPRF`), as IBM's prompter does.
-                let mut c = choices(q);
-                if k == 0 && !v.keywords {
-                    for s in &p.sngval {
-                        if !c.split(", ").any(|x| x == s.from) {
-                            if !c.is_empty() {
-                                c.push_str(", ");
-                            }
-                            c.push_str(&s.from);
-                        }
+                let path = it.path.step(k);
+                let sub = if k == 0 {
+                    Item {
+                        path: &path,
+                        indents: it.indents,
+                        label: it.label,
+                        marker: it.marker,
+                        keyword: it.keyword.clone(),
+                        inherited: &handed,
                     }
-                }
-                value_line(
-                    q,
-                    &path.step(k),
-                    ind,
-                    &lbl,
-                    sel,
-                    marker && k == 0,
-                    c,
-                    v,
-                    out,
-                );
+                } else {
+                    it.sub(&path, (indent + 2, findent + 2), q.prompt_text())
+                };
+                value_line(q, &sub, sel, v, out);
             }
         }
         ParmType::Elem { .. } => {
             // The first entry of a list of groups carries the field
             // that asks for more entries.
-            let more = (p.is_list() && path.steps.last() == Some(&0))
-                .then(|| Path::parm(path.parm).step(usize::MAX));
+            let more = (p.is_list() && it.path.steps.last() == Some(&0))
+                .then(|| Path::parm(it.path.parm).step(usize::MAX));
             out.push(Line::Head {
-                label: format!("{label}:"),
+                label: format!("{}:", it.label),
                 indent,
                 more,
             });
             for (k, e) in p.items.iter().enumerate() {
-                item_lines(
-                    def,
-                    e,
-                    &path.step(k),
-                    (indent + 2, findent),
-                    e.prompt_text(),
-                    sel,
-                    marker && k == 0,
-                    None,
-                    v,
-                    out,
-                );
+                let path = it.path.step(k);
+                let mut sub = it.sub(&path, (indent + 2, findent), e.prompt_text());
+                if k == 0 {
+                    sub.inherited = &handed;
+                }
+                item_lines(def, e, &sub, sel, v, out);
             }
         }
-        _ => value_line(
-            p,
-            path,
-            (indent, findent),
-            label,
-            sel,
-            marker,
-            choices(p),
-            v,
-            out,
-        ),
+        _ => value_line(p, it, sel, v, out),
     }
 }
 
 /// One value line.
-#[allow(clippy::too_many_arguments)]
-fn value_line(
-    p: &Parm,
-    path: &Path,
-    (indent, findent): (usize, usize),
-    label: &str,
-    sel: Option<Sel>,
-    marker: bool,
-    choices: String,
-    v: &View<'_>,
-    out: &mut Vec<Line>,
-) {
-    let text = v.texts.get(path).cloned().unwrap_or_default();
-    let width = field_width(p).max(1);
+fn value_line(p: &Parm, it: &Item<'_>, sel: Option<Sel>, v: &View<'_>, out: &mut Vec<Line>) {
+    let text = v.texts.get(it.path).cloned().unwrap_or_default();
+    let width = field_width_with(p, it.inherited).max(1);
     let (field, protected) = if sel == Some(Sel::Show) {
         (None, Some(text))
     } else {
         (Some((width, text)), None)
     };
     let rows = if field.is_some() {
-        Line::rows_of(width, FIELD_COL + findent)
+        Line::rows_of(width, FIELD_COL + it.indents.1)
     } else {
         1
     };
+    let choices = match &it.keyword {
+        Some(k) => k.clone(),
+        None if v.keywords => String::new(),
+        None => choices_with(p, it.inherited),
+    };
     out.push(Line::Value {
-        label: label.to_string(),
-        indent,
-        field_indent: findent,
+        label: it.label.to_string(),
+        indent: it.indents.0,
+        field_indent: it.indents.1,
         field,
         protected,
         choices,
-        marker,
-        path: path.clone(),
+        marker: it.marker,
+        path: it.path.clone(),
     });
     out.extend(std::iter::repeat_n(Line::Cont, rows - 1));
 }
@@ -597,6 +582,13 @@ fn value_line(
 /// longest value).
 #[must_use]
 pub fn field_width(p: &Parm) -> usize {
+    field_width_with(p, &[])
+}
+
+/// The width of a field that also takes its owner's single values
+/// (the primary's `Major code`, four long, shows `*NONE`).
+#[must_use]
+pub fn field_width_with(p: &Parm, inherited: &[String]) -> usize {
     if let Some(InlPmtLen::N { n }) = p.inlpmtlen {
         return usize::from(n).max(1);
     }
@@ -607,6 +599,7 @@ pub fn field_width(p: &Parm) -> usize {
         .chain(&p.sngval)
         .map(|s| s.from.chars().count())
         .chain(p.values.iter().map(|v| v.chars().count()))
+        .chain(inherited.iter().map(|v| v.chars().count()))
         .max()
         .unwrap_or(0);
     let numeric = matches!(
@@ -626,10 +619,11 @@ pub fn field_width(p: &Parm) -> usize {
         ParmType::Name | ParmType::SName | ParmType::CName => 10,
         ParmType::Generic => 10,
         ParmType::VarName => 11,
-        // A path name shows 50 and a long text 256, wrapping onto the
-        // rows below; a shorter text shows whole.
+        // A path name shows 50; a text up to 128 shows whole (the
+        // primary's 126-long `TRCTCPAPP` address) and a longer one 256
+        // (`EXPORTFS OPTIONS`, 200), wrapping onto the rows below.
         ParmType::PName => (len.len as usize).clamp(1, PATH_WIDTH),
-        ParmType::Char if len.len as usize > 80 => LONG_TEXT,
+        ParmType::Char if len.len as usize > 128 => LONG_TEXT,
         ParmType::Char => (len.len as usize).max(1),
         _ => (len.len as usize).clamp(1, MAX_WIDTH),
     };
@@ -640,9 +634,29 @@ pub fn field_width(p: &Parm) -> usize {
 /// values, as the right-hand column shows them.
 #[must_use]
 pub fn choices(p: &Parm) -> String {
+    choices_with(p, &[])
+}
+
+/// The choices text of an item that also takes its owner's single
+/// values (`inherited`): a qualified name's first part, a list
+/// element's first item (`Name, generic*, *NONE`). They follow the
+/// kind of value and come before the item's own special values.
+#[must_use]
+pub fn choices_with(p: &Parm, inherited: &[String]) -> String {
     // `CHOICE` text, or `CHOICE(*NONE)`, wins over the values.
     match &p.choice {
-        Choice::Text { text } => return text.clone(),
+        Choice::Text { text } => {
+            let mut c = text.clone();
+            for s in inherited {
+                if !c.split(", ").any(|x| x == s) {
+                    if !c.is_empty() {
+                        c.push_str(", ");
+                    }
+                    c.push_str(s);
+                }
+            }
+            return c;
+        }
         Choice::None => return String::new(),
         Choice::Values | Choice::Pgm => {}
     }
@@ -672,15 +686,20 @@ pub fn choices(p: &Parm) -> String {
         ParmType::VarName => parts.push("Variable".into()),
         ParmType::Cmd => parts.push("Command".into()),
         ParmType::CmdStr | ParmType::PName | ParmType::Null | ParmType::ZeroElem => {}
-        ParmType::Char => {
-            if p.values.is_empty() && p.spcval.is_empty() && p.sngval.is_empty() && p.rel.is_none()
-            {
-                parts.push("Character value".into());
-            } else if let Some((lo, hi)) = &p.range {
-                parts.push(format!("{lo}-{hi}"));
-            }
-        }
+        // A restricted text lists its values only; an open one is a
+        // range or any text, its special values after it.
+        ParmType::Char if p.rstd || !p.values.is_empty() => {}
+        ParmType::Char => match &p.range {
+            Some((lo, hi)) => parts.push(format!("{lo}-{hi}")),
+            None if p.rel.is_none() => parts.push("Character value".into()),
+            None => {}
+        },
         ParmType::Elem { .. } | ParmType::Qual { .. } => {}
+    }
+    for s in inherited {
+        if !parts.contains(s) {
+            parts.push(s.clone());
+        }
     }
     for s in &p.sngval {
         parts.push(s.from.clone());

@@ -5,7 +5,7 @@
  Output queue . . . . . . . . . . > REPORTS       Name                          
    Library  . . . . . . . . . . .     QGPL        Name, *CURLIB                 
  Maximum spooled file size:                                                     
-   Pages  . . . . . . . . . . . .   *NONE         1-999999                      
+   Pages  . . . . . . . . . . . .   *NONE         1-999999, *NONE               
    Start time . . . . . . . . . .                 Time                          
    End time . . . . . . . . . . .                 Time                          
                 + for more values                                               

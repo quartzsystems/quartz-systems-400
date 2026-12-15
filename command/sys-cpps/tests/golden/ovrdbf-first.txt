@@ -7,7 +7,7 @@
    Library  . . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
  Member . . . . . . . . . . . . .                 Name, *FIRST, *LAST, *ALL     
  Starting position in file:                                                     
-   Retrieve order . . . . . . . .                 *RRN, *KEYB, *KEYBE, *KEY...  
+   Retrieve order . . . . . . . .                 *NONE, *START, *END, *RRN...  
    Record number or key fields  .                 1-4294967288                  
    Record format  . . . . . . . .                 Name                          
    Key value  . . . . . . . . . .                                               

@@ -4,7 +4,7 @@
                                                                                 
  Job name . . . . . . . . . . . .   *             Name, *                       
    User . . . . . . . . . . . . .                 Name                          
-   Number . . . . . . . . . . . .                 Character value               
+   Number . . . . . . . . . . . .                 000000-999999                 
  Output . . . . . . . . . . . . .   *             *, *PRINT, *PRTSECLVL         
  Duplicate job option . . . . . .   *SELECT       *SELECT, *MSG                 
                                                                                 

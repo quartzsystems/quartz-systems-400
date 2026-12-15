@@ -6,7 +6,7 @@
    Data area  . . . . . . . . . .   FLAG          Name, *LDA, *GDA, *PDA        
      Library  . . . . . . . . . .     QGPL        Name, *LIBL, *CURLIB          
    Substring:                                                                   
-     Start position . . . . . . .   *ALL          1-2000                        
+     Start position . . . . . . .   *ALL          1-2000, *ALL                  
      Length . . . . . . . . . . .                 1-2000                        
  New value  . . . . . . . . . . . > 'on'                                        
                                                                                 

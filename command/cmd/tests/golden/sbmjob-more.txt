@@ -13,7 +13,7 @@
                             Additional Parameters                               
                                                                                 
  Message logging:                                                               
-   Level  . . . . . . . . . . . .   *JOBD         0-4                           
+   Level  . . . . . . . . . . . .   *JOBD         0-4, *JOBD                    
    Severity . . . . . . . . . . .                 0-99                          
    Text . . . . . . . . . . . . .                 *MSG, *SECLVL, *NOLIST        
                                                                                 
