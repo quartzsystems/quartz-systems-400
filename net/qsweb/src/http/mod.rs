@@ -18,8 +18,11 @@
 //!   whole is held to the same limit;
 //! - a body the handler streams ([`Handler::streams`]) has no limit
 //!   here: the handler reads it as it arrives ([`request::BodyStream`],
-//!   [`multipart::Parts`]) and stops when it has had enough; a body
-//!   left unread closes the connection after the response;
+//!   [`multipart::Parts`]) and may answer before its end. The answer
+//!   is sent at once; then what is left is read and dropped, at most
+//!   [`DISCARD_MAX`] bytes for about [`DISCARD_TIME`], so the client
+//!   sees the answer and not a reset. A rest of a known length within
+//!   that keeps the connection; any other closes it once read so far;
 //! - at most 200 requests on one connection; HTTP/1.0 and 1.1 only.
 //!
 //! A large download is a [`Body::Stream`] (chunked) or a
@@ -50,6 +53,14 @@ pub use response::{Body, Response};
 
 /// Requests one connection may carry.
 const MAX_REQUESTS: u32 = 200;
+
+/// The most of a streamed body left unread that is read and dropped
+/// after the answer.
+pub const DISCARD_MAX: u64 = request::BODY_MAX as u64;
+
+/// About how long that reading may take (each read is also bounded by
+/// the connection's read timeout).
+pub const DISCARD_TIME: Duration = Duration::from_secs(5);
 
 /// Who is on the other end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -237,51 +248,86 @@ fn serve_with<C: Read + Write>(
         }
         let keep = req.keep_alive() && n < MAX_REQUESTS;
         let head_only = req.method == "HEAD";
+        // A client that waits for 100 Continue sends no body after an
+        // early answer: nothing to read.
+        let expects = req
+            .header("expect")
+            .is_some_and(|e| e.eq_ignore_ascii_case("100-continue"));
         let began = std::time::Instant::now();
+        // Where a streamed body's reading stopped.
+        let mut unread = request::Framing::Done;
         let (mut resp, more) = if streamed {
             let mut body = match BodyStream::new(conn, &mut pending, &req) {
                 Ok(b) => b,
                 Err(e) => return refuse(conn, e),
             };
-            let (resp, more) = respond.respond_stream(req, &mut body);
-            (resp, more && body.finished())
+            let (answer, fine) = respond.respond_stream(req, &mut body);
+            unread = body.framing();
+            if expects && !body.finished() {
+                unread = request::Framing::Done;
+                (answer, false)
+            } else {
+                (answer, fine)
+            }
         } else {
             respond.respond(req)
         };
+        // A rest of a known length within the bound keeps the connection.
+        let more = more
+            && match unread {
+                request::Framing::Done => true,
+                request::Framing::Length(n) => n <= DISCARD_MAX,
+                request::Framing::Chunked { .. } => false,
+            };
         // How long the page took here, for the browser's network panel.
         let ms = began.elapsed().as_secs_f64() * 1000.0;
         resp.headers
             .push(("Server-Timing".into(), format!("app;dur={ms:.1}")));
         if let response::Body::Upgrade(_) = resp.body {
-            let response::Body::Upgrade(run) =
-                std::mem::replace(&mut resp.body, Body::Bytes(Vec::new()))
-            else {
-                return;
-            };
-            let mut head = format!("HTTP/1.1 101 {}\r\n", response::reason(101));
-            for (k, v) in &resp.headers {
-                let _ = write!(head, "{k}: {v}\r\n");
-            }
-            head.push_str("Connection: Upgrade\r\n\r\n");
-            if conn
-                .write_all(head.as_bytes())
-                .and_then(|()| conn.flush())
-                .is_ok()
-            {
-                // Bytes read past the request are the protocol's.
-                let mut c = Rewind {
-                    pre: std::mem::take(&mut pending),
-                    inner: conn,
-                };
-                run(&mut c, timeout);
-            }
-            return;
+            return upgrade(conn, resp, std::mem::take(&mut pending), timeout);
         }
         headers::apply(&mut resp, secure);
         let keep = keep && more;
-        if resp.write(conn, &server, head_only, keep).is_err() || !keep {
+        if resp.write(conn, &server, head_only, keep).is_err() {
             return;
         }
+        if unread != request::Framing::Done {
+            let mut body = BodyStream::resume(conn, &mut pending, unread);
+            if !body.discard(DISCARD_MAX, DISCARD_TIME) {
+                return;
+            }
+        }
+        if !keep {
+            return;
+        }
+    }
+}
+
+/// Answer `101` and run the protocol of `resp`'s upgrade on `conn`;
+/// `pre` the bytes already read past the request.
+fn upgrade<C: Read + Write>(
+    conn: &mut C,
+    mut resp: Response,
+    pre: Vec<u8>,
+    timeout: &dyn Fn(Option<Duration>),
+) {
+    let response::Body::Upgrade(run) = std::mem::replace(&mut resp.body, Body::Bytes(Vec::new()))
+    else {
+        return;
+    };
+    let mut head = format!("HTTP/1.1 101 {}\r\n", response::reason(101));
+    for (k, v) in &resp.headers {
+        let _ = write!(head, "{k}: {v}\r\n");
+    }
+    head.push_str("Connection: Upgrade\r\n\r\n");
+    if conn
+        .write_all(head.as_bytes())
+        .and_then(|()| conn.flush())
+        .is_ok()
+    {
+        // Bytes read past the request are the protocol's.
+        let mut c = Rewind { pre, inner: conn };
+        run(&mut c, timeout);
     }
 }
 
@@ -443,10 +489,9 @@ mod tests {
             let out = String::from_utf8(d.output).unwrap();
             assert!(out.contains("got 100000"), "{out}");
             assert!(out.contains("got 3"), "{out}");
-            // The short reader left the body: the connection closes
-            // (guarded, the pump may have read it all before the
-            // handler was done, and then the connection goes on).
-            assert!(guarded || !out.contains("GET /c"), "{out}");
+            // The short reader's rest is read and dropped, and the
+            // connection goes on.
+            assert!(out.contains("GET /c"), "{out}");
         }
     }
 }

@@ -17,8 +17,16 @@ use std::thread;
 
 use super::{Handler, Peer, Request, Response};
 
-/// Where a request's thread sends its answer.
-type Answer = SyncSender<Result<Response, String>>;
+/// What a request's thread tells the connection.
+enum Event {
+    /// The handler wants more of a streamed body.
+    Want,
+    /// Its answer, or why it has none.
+    Answer(Result<Response, String>),
+}
+
+/// Where a request's thread sends its events.
+type Answer = SyncSender<Event>;
 
 thread_local! {
     /// Set on a request's thread while its handler runs.
@@ -39,7 +47,7 @@ pub fn install() {
             BODY.with(|b| b.borrow_mut().take());
             let text = describe(info);
             eprintln!("qsweb: a request failed: {text}");
-            let _ = tx.send(Err(text));
+            let _ = tx.send(Event::Answer(Err(text)));
             loop {
                 thread::park();
             }
@@ -72,11 +80,16 @@ pub fn handle(handler: &Arc<dyn Handler>, req: Request, peer: Peer) -> Result<Re
             REQUEST.with(|r| *r.borrow_mut() = Some(tx));
             let resp = h.handle(&req, &peer);
             REQUEST.with(|r| r.borrow_mut().take());
-            let _ = done.send(Ok(resp));
+            let _ = done.send(Event::Answer(Ok(resp)));
         })
         .map_err(|e| format!("no thread for the request: {e}"))?;
-    rx.recv()
-        .unwrap_or_else(|_| Err("the request ended without an answer".into()))
+    loop {
+        match rx.recv() {
+            Ok(Event::Answer(a)) => return a,
+            Ok(Event::Want) => {}
+            Err(_) => return Err("the request ended without an answer".into()),
+        }
+    }
 }
 
 /// One piece of a streamed body, or why the connection failed.
@@ -88,23 +101,33 @@ thread_local! {
     static BODY: RefCell<Option<Receiver<Piece>>> = const { RefCell::new(None) };
 }
 
-/// The streamed body as the handler's thread reads it.
+/// The streamed body as the handler's thread reads it: each piece
+/// asked for, so the connection reads nothing the handler did not ask
+/// for and can send its answer as soon as it has one.
 struct Piped {
+    want: Answer,
     have: Vec<u8>,
     at: usize,
 }
 
 impl Read for Piped {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if buf.is_empty() {
+            return Ok(0);
+        }
         if self.at == self.have.len() {
+            if self.want.send(Event::Want).is_err() {
+                return Ok(0);
+            }
             let next = BODY.with(|b| b.borrow().as_ref().map(Receiver::recv));
             match next {
+                // An empty piece: the body ended.
+                Some(Ok(Ok(piece))) if piece.is_empty() => return Ok(0),
                 Some(Ok(Ok(piece))) => {
                     self.have = piece;
                     self.at = 0;
                 }
                 Some(Ok(Err(e))) => return Err(io::Error::other(e)),
-                // The sender is done: the body ended.
                 Some(Err(_)) | None => return Ok(0),
             }
         }
@@ -117,7 +140,8 @@ impl Read for Piped {
 
 /// [`handle`] for a request whose body streams: the handler runs on
 /// its own thread and reads `body` through a channel this thread
-/// fills; what it leaves unread stays in `body`.
+/// fills a piece at a time as it asks; its answer returns at once,
+/// read or not, and what it leaves unread stays in `body`.
 pub fn handle_stream(
     handler: &Arc<dyn Handler>,
     req: Request,
@@ -126,8 +150,8 @@ pub fn handle_stream(
 ) -> Result<Response, String> {
     install();
     let (tx, rx) = mpsc::sync_channel(1);
-    let (pieces, arrive) = mpsc::sync_channel::<Piece>(4);
-    let (h, done) = (Arc::clone(handler), tx.clone());
+    let (pieces, arrive) = mpsc::sync_channel::<Piece>(1);
+    let (h, done, want) = (Arc::clone(handler), tx.clone(), tx.clone());
     thread::Builder::new()
         .name("http-request".into())
         .spawn(move || {
@@ -136,6 +160,7 @@ pub fn handle_stream(
             let resp = h.handle_stream(
                 &req,
                 &mut Piped {
+                    want,
                     have: Vec::new(),
                     at: 0,
                 },
@@ -143,25 +168,31 @@ pub fn handle_stream(
             );
             BODY.with(|b| b.borrow_mut().take());
             REQUEST.with(|r| r.borrow_mut().take());
-            let _ = done.send(Ok(resp));
+            let _ = done.send(Event::Answer(Ok(resp)));
         })
         .map_err(|e| format!("no thread for the request: {e}"))?;
     let mut buf = vec![0u8; 64 * 1024];
+    // Once the body ended or failed, every later ask gets an end.
+    let mut ended = false;
     loop {
-        let piece = match body.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => Ok(buf[..n].to_vec()),
-            Err(e) => Err(e.to_string()),
-        };
-        let failed = piece.is_err();
-        // Refused: the handler is done with the body, or failed.
-        if pieces.send(piece).is_err() || failed {
-            break;
+        match rx.recv() {
+            Ok(Event::Answer(a)) => return a,
+            Ok(Event::Want) => {
+                let piece = if ended {
+                    Ok(Vec::new())
+                } else {
+                    match body.read(&mut buf) {
+                        Ok(n) => Ok(buf[..n].to_vec()),
+                        Err(e) => Err(e.to_string()),
+                    }
+                };
+                ended = !matches!(&piece, Ok(p) if !p.is_empty());
+                // A refusal: the handler failed; its answer comes next.
+                let _ = pieces.send(piece);
+            }
+            Err(_) => return Err("the request ended without an answer".into()),
         }
     }
-    drop(pieces);
-    rx.recv()
-        .unwrap_or_else(|_| Err("the request ended without an answer".into()))
 }
 
 /// The page a failed request gets.

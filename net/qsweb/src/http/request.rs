@@ -156,35 +156,59 @@ pub fn read_head(r: &mut dyn Read, pending: &mut Vec<u8>) -> Result<Request, Rea
     Ok(req)
 }
 
+/// How `req` says its body is framed: chunked, `Content-Length`, or
+/// none.
+pub fn framing(req: &Request) -> Result<Framing, ReadError> {
+    if req
+        .header("transfer-encoding")
+        .is_some_and(|t| t.to_ascii_lowercase().contains("chunked"))
+    {
+        Ok(Framing::Chunked {
+            left: 0,
+            started: false,
+        })
+    } else if let Some(len) = req.header("content-length") {
+        Ok(Framing::Length(
+            len.trim().parse().map_err(|_| ReadError::Malformed)?,
+        ))
+    } else {
+        Ok(Framing::Done)
+    }
+}
+
 /// Read `req`'s body whole, up to [`BODY_MAX`].
 pub fn read_body(
     r: &mut dyn Read,
     pending: &mut Vec<u8>,
     req: &mut Request,
 ) -> Result<(), ReadError> {
-    if req
-        .header("transfer-encoding")
-        .is_some_and(|t| t.to_ascii_lowercase().contains("chunked"))
-    {
-        req.body = read_chunked(r, pending)?;
-    } else if let Some(len) = req.header("content-length") {
-        let len: usize = len.trim().parse().map_err(|_| ReadError::Malformed)?;
-        if len > BODY_MAX {
-            return Err(ReadError::BodyTooLarge);
+    match framing(req)? {
+        Framing::Chunked { .. } => req.body = read_chunked(r, pending)?,
+        Framing::Length(len) => {
+            let len = usize::try_from(len)
+                .ok()
+                .filter(|&n| n <= BODY_MAX)
+                .ok_or(ReadError::BodyTooLarge)?;
+            fill(r, pending, len)?;
+            req.body = pending.drain(..len).collect();
         }
-        fill(r, pending, len)?;
-        req.body = pending.drain(..len).collect();
+        Framing::Done => {}
     }
     Ok(())
 }
 
-/// How a body is framed on the connection.
-#[derive(Clone, Copy, Debug)]
-enum Framing {
+/// How a body is framed on the connection ([`framing`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Framing {
     /// `Content-Length`: bytes still to come.
     Length(u64),
-    /// Chunked: bytes left in this chunk, whether one came before.
-    Chunked { left: u64, started: bool },
+    /// Chunked.
+    Chunked {
+        /// Bytes left in this chunk.
+        left: u64,
+        /// Whether a chunk came before.
+        started: bool,
+    },
     /// Read to its end.
     Done,
 }
@@ -206,29 +230,46 @@ impl<'a> BodyStream<'a> {
         pending: &'a mut Vec<u8>,
         req: &Request,
     ) -> Result<Self, ReadError> {
-        let framing = if req
-            .header("transfer-encoding")
-            .is_some_and(|t| t.to_ascii_lowercase().contains("chunked"))
-        {
-            Framing::Chunked {
-                left: 0,
-                started: false,
-            }
-        } else if let Some(len) = req.header("content-length") {
-            Framing::Length(len.trim().parse().map_err(|_| ReadError::Malformed)?)
-        } else {
-            Framing::Done
-        };
-        Ok(Self {
+        Ok(Self::resume(r, pending, framing(req)?))
+    }
+
+    /// A body whose reading stopped at `framing` ([`BodyStream::framing`]).
+    pub fn resume(r: &'a mut dyn Read, pending: &'a mut Vec<u8>, framing: Framing) -> Self {
+        Self {
             r,
             pending,
             framing,
-        })
+        }
+    }
+
+    /// Where the reading is.
+    pub fn framing(&self) -> Framing {
+        self.framing
     }
 
     /// Whether the body was read to its end.
     pub fn finished(&self) -> bool {
         matches!(self.framing, Framing::Done | Framing::Length(0))
+    }
+
+    /// Read what is left and drop it, at most `max` bytes and for about
+    /// `time` (each read bounded by the connection's own timeout);
+    /// whether the body reached its end.
+    pub fn discard(&mut self, max: u64, time: std::time::Duration) -> bool {
+        let began = std::time::Instant::now();
+        let mut buf = [0u8; 16 * 1024];
+        let mut read = 0u64;
+        while !self.finished() {
+            if read > max || began.elapsed() > time {
+                return false;
+            }
+            match self.read(&mut buf) {
+                Ok(0) => return self.finished(),
+                Ok(n) => read += n as u64,
+                Err(_) => return false,
+            }
+        }
+        true
     }
 
     /// Up to `buf.len()` bytes of what is on the connection.
