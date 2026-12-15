@@ -194,7 +194,10 @@ Enter.` on row 3, the parameters from row 5, one per row (a group's
 elements and a qualified name's parts indented under it), the label
 from column 2 dotted to column 33, a `>` marker in column 35 for a
 value the caller gave, the field from column 37, the choices (`Name`,
-`*YES, *NO`, `1-99`) from column 51 or just past the field; 16 rows
+`*YES, *NO`, `1-99`) from column 51, an indented qualifier's too, and
+none beside a field that reaches column 50 (`TRCCNN TRCTBL`, 30
+long); a prompt text that reaches column 31 has no leader dots
+(`Coded character set identifier`); 16 rows
 per page, `More...` or `Bottom` on row 21, the keys on rows 22 and 23
 (`F13` joins the first row when there is no `F10`), the message on row
 24. A page breaks between parameters: a group, a list and the
@@ -213,19 +216,41 @@ it is decided (or `F10` shows everything, on a command that has
 parameters' display of a command with `PMTOVRPGM`, `F10` is refused and
 the other parameters show undecided. Page Down past the last page names
 a required parameter without a value. A field is as wide as its type
-(a path name 50, a text up to 80 whole and a longer one 256, wrapping
-onto the rows below; an element's field stays at column 37, a
+(a path name 50, a text up to 128 whole, as `TRCTCPAPP`'s 126-long
+address shows, and a longer one 256, as `EXPORTFS OPTIONS`, 200 long,
+does, wrapping onto the rows below; an element's field stays at column 37, a
 qualifier's is indented) or its longest special, single or listed
 value (`INLPMTLEN(n)` sets it); a command without parameters shows its
 title, the keys on row 22 and a message. These rules come from the
 primary's prompts of `tools/conformance/golden/nfs/` (V7R1M0), which
 `command/sys-cpps/tests/nfs_prompts.rs` compares character for
 character on rows 1 to 23. A qualified parameter defaulting to a
-single value shows its other qualifiers blank. The comparison with
+single value shows its other qualifiers blank; an element's
+qualified name shows each part's default (`WCHMSGQ`: `*SYSOPR`,
+`*LIBL`). A list of values with `MAX(2)` shows both entry fields and
+no `+ for more values`; a later entry has no choices. The choices are
+generated as IBM's `CHOICE(*VALUES)`: the kind of value (`Name`,
+`Name, generic*`, a range, `Date`; a text not restricted is its
+`RANGE` or `Character value`, a restricted one only its values), then
+the single values of the owning group, then its own single, listed
+and special values (`Name, generic*, *, *ALL`, `Character value,
+*NONE, *ALL`). A qualified name's first part, and the first element of
+a group when that element has no default of its own, take the group's
+single values (`Date, *ONLY, *LAST`; `TRCCNN SIZE`'s `Number of units`,
+which defaults to 16000, does not take `*MAX`), its field widened to
+fit them. Choices longer than the row are cut after a whole choice
+with `...`. These rules come from `tools/conformance/golden/netdiag/`
+(`TRCCNN`, `TRCTCPAPP`, `DMPCMNTRC`), which
+`command/sys-cpps/tests/trace_defs.rs` compares character for
+character on rows 1 to 23. The comparison with
 pub400's prompts is `tools/conformance/golden/phase11/COVERAGE.md`. F3 and F12 cancel, F4 on
 a field prompts its choices, F5 refreshes, F9 shows every parameter (the `*PMTRQS` ones still under the
-`Additional Parameters` title, as the primary shows),
-F11 shows the keywords, F13 how to use the display, F14 the command
+`Additional Parameters` title, as the primary shows) and names the
+first required parameter on the page without a value (`+` at column
+80 when there are more), the other pages then saying messages wait
+until Enter,
+F11 shows the keywords (the keyword at column 35, the field at 50, no
+choices), F13 how to use the display, F14 the command
 string, F15 the error, F16 and F24 the other keys. F1 (or Help) shows
 the help of the parameter under the cursor in a help window (module
 `HLPID/KWD` of the command's `HLPPNLGRP`), the command's own module on

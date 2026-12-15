@@ -253,25 +253,40 @@ fn prompts() {
         ("prompt-trccnn", "?TRCCNN", &[]),
         ("prompt-trccnn-f10", "?TRCCNN", &[10]),
         ("prompt-trccnn-f10-2", "?TRCCNN", &[10, PD]),
-        ("prompt-trctcpapp-ftp-off", "?TRCTCPAPP APP(*FTP) SET(*OFF)", &[]),
-        ("prompt-trctcpapp-ftp-off-f10", "?TRCTCPAPP APP(*FTP) SET(*OFF)", &[10]),
+        (
+            "prompt-trctcpapp-ftp-off",
+            "?TRCTCPAPP APP(*FTP) SET(*OFF)",
+            &[],
+        ),
+        (
+            "prompt-trctcpapp-ftp-off-f10",
+            "?TRCTCPAPP APP(*FTP) SET(*OFF)",
+            &[10],
+        ),
         ("prompt-dmpcmntrc", "?DMPCMNTRC", &[]),
         ("prompt-dmpcmntrc-f10", "?DMPCMNTRC", &[10]),
         ("prompt-dmpcmntrc-f10-2", "?DMPCMNTRC", &[10, PD]),
         ("prompt-dmpcmntrc-pcap", "?DMPCMNTRC FORMAT(*PCAP)", &[]),
-        ("prompt-dmpcmntrc-pcap-f10", "?DMPCMNTRC FORMAT(*PCAP)", &[10]),
-        ("prompt-dmpcmntrc-pcap-f10-2", "?DMPCMNTRC FORMAT(*PCAP)", &[10, PD]),
+        (
+            "prompt-dmpcmntrc-pcap-f10",
+            "?DMPCMNTRC FORMAT(*PCAP)",
+            &[10],
+        ),
+        (
+            "prompt-dmpcmntrc-pcap-f10-2",
+            "?DMPCMNTRC FORMAT(*PCAP)",
+            &[10, PD],
+        ),
     ]);
 }
 
-/// The captures that wait for the prompter's rules (command/cmd, being
-/// changed beside this work): a `PMTCTL` condition compared with the
-/// controlling parameter's mapped value and only once it is specified,
-/// the entry rows of a short list, a long label without leader dots,
-/// `F11`'s keyword column, the choices of a long field and a qualifier's
-/// range, and `F9`'s check of the required parameters.
+/// The captures that settled the prompter's rules (`docs/CMD.md` §5):
+/// a `PMTCTL` condition compared with the controlling parameter's
+/// mapped value and only once it is specified, the entry rows of a
+/// short list, a long label without leader dots, `F11`'s keyword
+/// column, the choices of a long field, inherited single values and a
+/// qualifier's range, and `F9`'s check of the required parameters.
 #[test]
-#[ignore = "waits for the prompter's PMTCTL and layout rules (command/cmd); see the comment"]
 fn prompts_after_the_prompter_rules() {
     compare(&[
         ("prompt-trccnn-f11", "?TRCCNN", &[11]),
@@ -299,8 +314,16 @@ fn prompts_after_the_prompter_rules() {
         ("prompt-trctcpapp-f9-3", "?TRCTCPAPP", &[9, PD, PD]),
         ("prompt-trctcpapp-f9-4", "?TRCTCPAPP", &[9, PD, PD, PD]),
         ("prompt-trctcpapp-f9-5", "?TRCTCPAPP", &[9, PD, PD, PD, PD]),
-        ("prompt-trctcpapp-f9-6", "?TRCTCPAPP", &[9, PD, PD, PD, PD, PD]),
-        ("prompt-trctcpapp-f9-7", "?TRCTCPAPP", &[9, PD, PD, PD, PD, PD, PD]),
+        (
+            "prompt-trctcpapp-f9-6",
+            "?TRCTCPAPP",
+            &[9, PD, PD, PD, PD, PD],
+        ),
+        (
+            "prompt-trctcpapp-f9-7",
+            "?TRCTCPAPP",
+            &[9, PD, PD, PD, PD, PD, PD],
+        ),
         ("prompt-trctcpapp-ftp", "?TRCTCPAPP APP(*FTP)", &[]),
         ("prompt-trctcpapp-ftp-f10", "?TRCTCPAPP APP(*FTP)", &[10]),
         ("prompt-trctcpapp-ddm", "?TRCTCPAPP APP(*DDM)", &[]),
@@ -323,7 +346,9 @@ fn trace_values_as_bound() {
     };
     let p = bound("TRCCNN", "TRCCNN SET(*ON) TRCTYPE(*IP)");
     let show = |p: &cmd::block::Parms, k: &str| format!("{k}={:?}", p.get(k));
-    for k in ["SET", "TRCTYPE", "SIZE", "TRCFULL", "TRCTBL", "TCPDTA", "RUNPTY", "WCHTIMO"] {
+    for k in [
+        "SET", "TRCTYPE", "SIZE", "TRCFULL", "TRCTBL", "TCPDTA", "RUNPTY", "WCHTIMO",
+    ] {
         println!("{}", show(&p, k));
     }
     assert_eq!(p.name("SET"), "ON");
@@ -336,7 +361,17 @@ fn trace_values_as_bound() {
         println!("{}", show(&p, k));
     }
     let p = bound("TRCTCPAPP", "TRCTCPAPP APP(*FTP)");
-    for k in ["APP", "SET", "MAXSTG", "TRCFULL", "TITLE", "USER", "RMTNETADR", "ADLTRC", "TRCPGM"] {
+    for k in [
+        "APP",
+        "SET",
+        "MAXSTG",
+        "TRCFULL",
+        "TITLE",
+        "USER",
+        "RMTNETADR",
+        "ADLTRC",
+        "TRCPGM",
+    ] {
         println!("{}", show(&p, k));
     }
     assert_eq!(p.int("APP"), Some(1));
