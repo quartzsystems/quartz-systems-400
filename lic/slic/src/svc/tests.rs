@@ -190,19 +190,43 @@ fn console_words_report_their_failures() {
 #[test]
 fn a_direct_commands_failure_is_an_escape() {
     let mut s = system();
-    for cmd in [
-        "DLTDTAARA DTAARA(QGPL/NOSUCH)",
-        "DSPDTAARA DTAARA(QGPL/NOSUCH)",
-        "DLTDTAQ DTAQ(QGPL/NOSUCH)",
-    ] {
-        let r = crate::cpp::run_cl(&mut s, cmd);
-        assert_escape(cmd, &r);
-    }
+    let cmd = "DSPDTAARA DTAARA(QGPL/NOSUCH)";
+    let r = crate::cpp::run_cl(&mut s, cmd);
+    assert_escape(cmd, &r);
     let r = crate::cpp::run_cl(&mut s, "CRTDTAARA DTAARA(QGPL/CFDTA) TYPE(*CHAR) LEN(10)");
     assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
     let r = crate::cpp::run_cl(&mut s, "DLTDTAARA DTAARA(QGPL/CFDTA)");
     assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
     assert!(r.messages.iter().any(|m| m.kind == 4), "a completion");
+}
+
+/// `DLTDTAQ` and `DLTDTAARA` of what is not there: `CPF2105` for the
+/// object, `CPF2110` for the library, not a function check.
+#[test]
+fn deleting_a_missing_queue_or_area_is_not_found() {
+    let mut s = system();
+    for (cmd, id) in [
+        ("DLTDTAQ DTAQ(QGPL/NOSUCH)", "CPF2105"),
+        ("DLTDTAARA DTAARA(QGPL/NOSUCH)", "CPF2105"),
+        ("DLTDTAQ DTAQ(NOLIB/NOSUCH)", "CPF2110"),
+        ("DLTDTAQ DTAQ(NOSUCH)", "CPF2105"),
+    ] {
+        let r = crate::cpp::run_cl(&mut s, cmd);
+        let got = r.escape.as_ref().map(|m| m.msgid.as_str());
+        assert_eq!(got, Some(id), "{cmd}: {}", r.text);
+    }
+    let r = crate::cpp::run_cl(&mut s, "CRTDTAQ DTAQ(QGPL/GONE) MAXLEN(10)");
+    assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
+    let r = crate::cpp::run_cl(&mut s, "DLTDTAQ DTAQ(QGPL/GONE)");
+    assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
+    assert!(r.messages.iter().any(|m| m.kind == 4), "a completion");
+    // Through the library list.
+    let r = crate::cpp::run_cl(&mut s, "CRTDTAQ DTAQ(QGPL/BYLIBL) MAXLEN(10)");
+    assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
+    let r = crate::cpp::run_cl(&mut s, "DLTDTAQ DTAQ(BYLIBL)");
+    assert!(r.escape.is_none(), "{:?} {}", r.escape, r.text);
+    let r = crate::cpp::run_cl(&mut s, "DLTDTAQ DTAQ(QGPL/BYLIBL)");
+    assert_eq!(r.escape.map(|m| m.msgid), Some("CPF2105".into()));
 }
 
 /// An install response file's `telnet-alwssl` and `security-audit`

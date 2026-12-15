@@ -153,8 +153,7 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
         "CRTDTAARA" => crtdtaara(system, parms),
         "DLTDTAARA" => {
             let (n, l) = parms.qual("DTAARA");
-            let out = old(system, &format!("obj dlt *DTAARA {}/{n}", lib_or(&l)));
-            finish(out, name, "CPC2191", &[(&n, 10), (&l, 10), ("*DTAARA", 10)])
+            dlt_obj(system, name, &n, &l, types::DTAARA, "*DTAARA")
         }
         "DSPDTAARA" => {
             let (n, l) = parms.qual("DTAARA");
@@ -211,8 +210,7 @@ pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
         }
         "DLTDTAQ" => {
             let (n, l) = parms.qual("DTAQ");
-            let out = old(system, &format!("obj dlt *DTAQ {}/{n}", lib_or(&l)));
-            finish(out, name, "CPC2191", &[(&n, 10), (&l, 10), ("*DTAQ", 10)])
+            dlt_obj(system, name, &n, &l, types::DTAQ, "*DTAQ")
         }
         "RCLSTG" => answered(old(system, "rclstg"), name),
         "RCLTMPSTG" => plain("Temporary storage reclaimed.\n".into()),
@@ -316,6 +314,44 @@ pub(super) fn plain(text: String) -> CmdReply {
             text,
             ..CmdReply::default()
         },
+    }
+}
+
+/// `DLTDTAARA`, `DLTDTAQ`: the object found as the job names it (a
+/// library, `*LIBL` or `*CURLIB`) and deleted; a missing library is
+/// `CPF2110`, a missing object `CPF2105`, as IBM sends them.
+fn dlt_obj(system: &mut System, name: &str, n: &str, l: &str, code: u16, ty: &str) -> CmdReply {
+    let lib = lib_or(l);
+    let not_found = || escape_with("CPF2105", &[(n, 10), (&lib, 10), (ty, 10)]);
+    if lib.eq_ignore_ascii_case("QTEMP") {
+        // The temporary ASP: the console line reaches it.
+        let out = old(system, &format!("obj dlt {ty} QTEMP/{n}"));
+        if let Err(e) = &out
+            && e.trim_end().ends_with("not found")
+        {
+            return not_found();
+        }
+        return finish(out, name, "CPC2191", &[(n, 10), (l, 10), (ty, 10)]);
+    }
+    let (Ok(spec), Ok(obj)) = (lib.parse::<qsname::LibSpec>(), Name::parse(n)) else {
+        return not_found();
+    };
+    let r = in_store(system, |txn, qsys, names| {
+        let found = match ops::resolve(txn, qsys, names, spec, obj, code) {
+            Ok(f) => f,
+            Err(store::StoreError::LibraryNotFound { .. }) => return Ok(Some("CPF2110")),
+            Err(store::StoreError::ObjectNotFound { .. }) => return Ok(Some("CPF2105")),
+            Err(e) => return Err(format!("{} {e}", e.msgid().unwrap_or("CPF2189"))),
+        };
+        ops::delete(txn, JobHandle(0), found.id)
+            .map_err(|e| format!("{} {e}", e.msgid().unwrap_or("CPF2189")))?;
+        Ok(None)
+    });
+    match r {
+        Ok(None) => done(String::new(), "CPC2191", &[(n, 10), (l, 10), (ty, 10)]),
+        Ok(Some("CPF2110")) => escape_with("CPF2110", &[(&lib, 10)]),
+        Ok(Some(_)) => not_found(),
+        Err(e) => failed(name, &e),
     }
 }
 
