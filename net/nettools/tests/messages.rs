@@ -70,3 +70,25 @@ fn every_identifier_is_described_with_the_oracle_layout() {
         assert_eq!(vars(b), theirs, "{id}");
     }
 }
+
+#[test]
+fn trace_identifiers_are_described_with_the_primary_layout() {
+    let tcp = read("../../runtime/msgf/msgs/qtcpmsg.toml");
+    let cpf = read("../../runtime/msgf/msgs/qcpfmsg.toml");
+    let tcp_oracle = read("../../tools/conformance/oracle/netdiag/messages-qtcpmsg-71.txt");
+    let cpf_oracle = read("../../tools/conformance/oracle/netdiag/messages-qcpfmsg-71.txt");
+    for id in nettools::trace::msg::ALL {
+        let (toml, oracle) = if id.starts_with("TCP") {
+            (&tcp, &tcp_oracle)
+        } else {
+            (&cpf, &cpf_oracle)
+        };
+        let b = block(toml, id).unwrap_or_else(|| panic!("{id} has no description"));
+        // CPFA0A0 is the IFS's, captured with the IFS commands.
+        let Some(theirs) = layout(oracle, id) else {
+            assert_eq!(*id, "CPFA0A0", "{id} is not in the primary's capture");
+            continue;
+        };
+        assert_eq!(vars(b), theirs, "{id}");
+    }
+}

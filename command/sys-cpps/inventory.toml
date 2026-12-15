@@ -1015,6 +1015,16 @@ note = "CPF39A5 per trace, CPF39A4"
 [cmd.PRTCMNTRC]
 note = "the decoded frames spooled to QSYSPRT; CPF39A3"
 
+[cmd.DMPCMNTRC]
+note = "a trace's frames to a stream file, the byte form (*CMNTRC) or libpcap (*PCAP); CPC3929"
+
+# --- connection and application traces (lic/slic/src/cpp/trccmd.rs)
+[cmd.TRCCNN]
+note = "named trace tables over AF_PACKET on every link, *SSL from the TLS stack; the listing to QSYSPRT or a stream file; *FORMAT refused"
+
+[cmd.TRCTCPAPP]
+note = "one trace facility the servers emit to; *FTP, *TELNET and *NTP traced, the others TCP45B0"
+
 # ------------------------------------------------------- certificates
 # Quartz extensions (IBM i manages certificates with DCM's web pages):
 # the service runs them over the certificate stores

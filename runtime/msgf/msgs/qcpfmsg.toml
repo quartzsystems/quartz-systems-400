@@ -10967,3 +10967,122 @@ sev = 20
 text = "Some authorities of user profile &4 are still waiting to be restored."
 help = "At &3, &1 authorities were restored and &2 were not: their objects are not on the system. Restore the objects and run RSTAUT again."
 vars = ["*BIN 4", "*CHAR 10", "*DTS", "*CHAR 10", "*CHAR 22", "*CHAR 22"]
+
+# The connection trace (TRCCNN) and DMPCMNTRC (lic/slic/src/cpp/trccmd.rs,
+# cmntrc.rs): the oracle gave identifiers and layouts
+# (tools/conformance/oracle/netdiag/messages-qcpfmsg-71.txt); the meanings
+# are read from the definitions' DEP statements and QS/400's choice
+# (docs/TCPIP.md, "Diagnostic commands"). Every text is ours.
+[[msg]]
+id = "CPC3901"
+sev = 0
+text = "Connection trace &1 started."
+help = "The trace table collects the frames and TLS data its TRCTYPE and TCPDTA choose until TRCCNN SET(*OFF) or SET(*END) names it."
+vars = ["*CHAR 10"]
+
+[[msg]]
+id = "CPC3902"
+sev = 0
+text = "Connection trace &1 ended and written."
+help = "The trace stopped collecting; its listing went to QSYSPRT or to the stream file of TOSTMF, and the table was removed."
+vars = ["*CHAR 10"]
+
+[[msg]]
+id = "CPC3903"
+sev = 0
+text = "Connection trace &1 ended without a listing."
+help = "The trace stopped collecting and its data was discarded. Use SET(*OFF) to keep a listing."
+vars = ["*CHAR 10"]
+
+[[msg]]
+id = "CPC3929"
+sev = 0
+text = "Trace of &1 written to the stream file."
+help = "The communications trace's frames were copied to the stream file in the form FORMAT chose. The trace itself is unchanged."
+vars = ["*CHAR 30"]
+
+[[msg]]
+id = "CPD368D"
+sev = 30
+text = "TRCTYPE is needed with SET(*ON) or SET(*FORMAT)."
+help = "Say what to trace: *IP, *IPV4, *IPV6 or *SSL."
+
+[[msg]]
+id = "CPD368E"
+sev = 30
+text = "SIZE, TRCFULL, TCPDTA and the watch parameters are valid only with SET(*ON)."
+help = "They describe a trace that is starting. Leave them out, or specify SET(*ON)."
+
+[[msg]]
+id = "CPD368F"
+sev = 30
+text = "FMTDTA is valid only with SET(*OFF) or SET(*FORMAT) and OUTPUT(*PRINT)."
+help = "How much of each record is listed applies to a printed listing. Leave FMTDTA out."
+
+[[msg]]
+id = "CPD3881"
+sev = 30
+text = "JOB, SPLNBR, JOBSYSNAME and CRTDATE are valid only with SET(*FORMAT)."
+help = "They name a spooled trace to format. Leave them out, or specify SET(*FORMAT)."
+
+[[msg]]
+id = "CPD3883"
+sev = 30
+text = "TRCTYPE is valid only with SET(*ON) or SET(*FORMAT)."
+help = "A trace's type is chosen when it starts. Leave TRCTYPE out."
+
+[[msg]]
+id = "CPD39C1"
+sev = 30
+text = "TRCPGMITV needs a trace program."
+help = "The interval says how often TRCPGM is called. Name a program on TRCPGM, or leave TRCPGMITV out."
+
+[[msg]]
+id = "CPD39C2"
+sev = 30
+text = "A watch option needs something to watch for."
+help = "WCHMSGQ, WCHJOB, WCHTIMO, TRCPGM, TRCPGMITV and RUNPTY apply to a watch. Specify WCHMSG, WCHLICLOG or WCHPAL, or leave them out."
+
+[[msg]]
+id = "CPD39C3"
+sev = 30
+text = "WCHMSGQ and WCHJOB are valid only with WCHMSG."
+help = "They say where to watch for a message. Specify WCHMSG, or leave them out."
+
+[[msg]]
+id = "CPD39D0"
+sev = 30
+text = "OUTPUT(*STMF) needs TOSTMF."
+help = "Name the stream file the listing is written to."
+
+[[msg]]
+id = "CPD39D1"
+sev = 30
+text = "TOSTMF is valid only with OUTPUT(*STMF)."
+help = "Specify OUTPUT(*STMF) to write the listing to a stream file, or leave TOSTMF out."
+
+[[msg]]
+id = "CPD39D2"
+sev = 30
+text = "CCSID is valid only with SET(*OFF) or SET(*FORMAT) and OUTPUT(*PRINT)."
+help = "The CCSID says how the data of a printed listing is shown. Leave CCSID out."
+
+[[msg]]
+id = "CPD39D3"
+sev = 30
+text = "OUTPUT is valid only with SET(*OFF)."
+help = "Where the listing goes is chosen when the trace ends. Leave OUTPUT out, or specify SET(*OFF)."
+
+[[msg]]
+id = "CPF39C0"
+sev = 40
+text = "Connection trace &1 exists already."
+help = "A trace table of this name is active. End it with TRCCNN SET(*OFF) or SET(*END), or choose another name."
+vars = ["*CHAR 10"]
+
+[[msg]]
+id = "CPF39C1"
+sev = 40
+text = "There is no connection trace &1."
+help = "No trace table of this name is active. TRCTBL(*GEN) names the last one TRCCNN generated in this job."
+vars = ["*CHAR 10"]

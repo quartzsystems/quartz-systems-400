@@ -1578,3 +1578,285 @@ sev = 20
 text = "The SNMP agent answered with an error. Return code &1."
 help = "The agent refused the request: an object it does not have, a value it does not take, or access the community or user does not give."
 vars = ["*BIN 4"]
+
+# --- TRCTCPAPP (lic/slic/src/cpp/trccmd.rs): identifiers and layouts from
+# tools/conformance/oracle/netdiag/messages-qtcpmsg-71.txt, the meanings
+# read from the definition's DEP statements and QS/400's choice. Every
+# text is ours.
+[[msg]]
+id = "TCP1618"
+sev = 40
+text = "INSTANCE is valid only with APP(*DIRSRV)."
+help = "An instance names one directory server instance. Leave INSTANCE out for other applications."
+
+[[msg]]
+id = "TCP3230"
+sev = 30
+text = "WCHPAL is valid only with SET(*ON)."
+help = "A watch is set when a trace starts. Leave WCHPAL out."
+
+[[msg]]
+id = "TCP4520"
+sev = 30
+text = "MAXSTG is valid only with SET(*ON) or SET(*CHK)."
+help = "The trace's storage is chosen when it starts. Leave MAXSTG out."
+
+[[msg]]
+id = "TCP4521"
+sev = 30
+text = "TRCFULL is valid only with SET(*ON) or SET(*CHK)."
+help = "What happens when the trace is full is chosen when it starts. Leave TRCFULL out."
+
+[[msg]]
+id = "TCP4522"
+sev = 30
+text = "USER is valid only with APP(*FTP) or APP(*TELNET) and SET(*ON) or SET(*CHK)."
+help = "Only these applications' traces can keep one user's sessions. Leave USER out."
+
+[[msg]]
+id = "TCP4523"
+sev = 30
+text = "MAILADR is valid only with APP(*SMTPSVR) or APP(*SMTPCLT) and SET(*ON) or SET(*CHK)."
+help = "A recipient address applies to mail traces only. Leave MAILADR out."
+
+[[msg]]
+id = "TCP4524"
+sev = 30
+text = "HOST is valid only with APP(*SMTPCLT) and SET(*ON) or SET(*CHK)."
+help = "A recipient host applies to the mail client's trace only. Leave HOST out."
+
+[[msg]]
+id = "TCP4525"
+sev = 30
+text = "RMTNETADR is not valid for this application or setting."
+help = "The application's trace cannot keep sessions by remote address, or the setting is not SET(*ON) or SET(*CHK). Leave RMTNETADR out."
+
+[[msg]]
+id = "TCP4526"
+sev = 30
+text = "LCLNETADR is not valid for this application or setting."
+help = "The application's trace cannot keep sessions by local address, or the setting is not SET(*ON) or SET(*CHK). Leave LCLNETADR out."
+
+[[msg]]
+id = "TCP4527"
+sev = 30
+text = "DEVD is valid only with APP(*TELNET) or APP(*VTAPI) and SET(*ON) or SET(*CHK)."
+help = "A device description applies to display sessions only. Leave DEVD out."
+
+[[msg]]
+id = "TCP4528"
+sev = 30
+text = "DEVTYPE is valid only with APP(*TELNET) or APP(*VTAPI) and SET(*ON) or SET(*CHK)."
+help = "A device type applies to display sessions only. Leave DEVTYPE out."
+
+[[msg]]
+id = "TCP4529"
+sev = 30
+text = "TRCPNT is not valid for this application or setting."
+help = "Trace points apply to the telnet, virtual terminal, host server and database traces when they start. Leave TRCPNT out."
+
+[[msg]]
+id = "TCP452A"
+sev = 30
+text = "ARGLIST is not valid for this application or setting."
+help = "An argument list is passed to the VPN, PPP, QoS, directory server, packet rules and DDM traces only. Leave ARGLIST out."
+
+[[msg]]
+id = "TCP452B"
+sev = 30
+text = "VPNSVR is valid only with APP(*VPN) and SET(*ON) or SET(*CHK)."
+help = "Leave VPNSVR out for other applications."
+
+[[msg]]
+id = "TCP452C"
+sev = 30
+text = "CERTTYPE is valid only with APP(*CERTSRV) and SET(*ON) or SET(*CHK)."
+help = "Leave CERTTYPE out for other applications."
+
+[[msg]]
+id = "TCP452D"
+sev = 30
+text = "DNS is valid only with APP(*SMTPCLT) and SET(*ON) or SET(*CHK)."
+help = "Leave DNS out for other applications."
+
+[[msg]]
+id = "TCP452E"
+sev = 30
+text = "TITLE is valid only with SET(*OFF) or SET(*CHK)."
+help = "The title heads the listing written when the trace ends. Leave TITLE out."
+
+[[msg]]
+id = "TCP452F"
+sev = 30
+text = "ADLTRC is valid only with SET(*ON) or SET(*CHK)."
+help = "Additional traces are chosen when the trace starts. Leave ADLTRC out."
+
+[[msg]]
+id = "TCP4531"
+sev = 30
+text = "TCPTRCDTA is valid only with APP(*PPP) and SET(*ON) or SET(*CHK)."
+help = "Leave TCPTRCDTA out for other applications."
+
+[[msg]]
+id = "TCP4532"
+sev = 30
+text = "QOSTRCTYPE is valid only with APP(*QOS) and SET(*ON) or SET(*CHK)."
+help = "Leave QOSTRCTYPE out for other applications."
+
+[[msg]]
+id = "TCP4533"
+sev = 30
+text = "PPPCNNPRF is valid only with APP(*PPP) and SET(*ON) or SET(*CHK)."
+help = "Leave PPPCNNPRF out for other applications."
+
+[[msg]]
+id = "TCP4534"
+sev = 30
+text = "HTTPSVR is valid only with APP(*HTTP) and SET(*ON) or SET(*CHK)."
+help = "Leave HTTPSVR out for other applications."
+
+[[msg]]
+id = "TCP4535"
+sev = 30
+text = "TRCPGM is valid only with SET(*ON) or SET(*CHK)."
+help = "A trace program is chosen when the trace starts. Leave TRCPGM out."
+
+[[msg]]
+id = "TCP453A"
+sev = 30
+text = "PKTTRCPNT is valid only with APP(*PKTRULES) and SET(*ON) or SET(*CHK)."
+help = "Leave PKTTRCPNT out for other applications."
+
+[[msg]]
+id = "TCP453B"
+sev = 30
+text = "CFGOBJ is not valid with APP(*PPP) or this setting."
+help = "A configuration object is named for a trace that starts, of an application other than *PPP. Leave CFGOBJ out."
+
+[[msg]]
+id = "TCP453C"
+sev = 30
+text = "CFGTYPE is not valid with APP(*PPP) or this setting."
+help = "A configuration object's type is given for a trace that starts, of an application other than *PPP. Leave CFGTYPE out."
+
+[[msg]]
+id = "TCP4542"
+sev = 30
+text = "JOB is valid only with APP(*TELNET), APP(*SMTPAPI) or APP(*REXEC)."
+help = "Leave JOB out for other applications."
+
+[[msg]]
+id = "TCP4580"
+sev = 30
+text = "Application &1 is traced already."
+help = "A trace of this application is active. End it with SET(*OFF) or SET(*END) before starting another."
+vars = ["*CHAR 9"]
+
+[[msg]]
+id = "TCP4581"
+sev = 30
+text = "No trace of application &1 is active."
+help = "Start one with SET(*ON)."
+vars = ["*CHAR 9"]
+
+[[msg]]
+id = "TCP4582"
+sev = 30
+text = "Network address &1 is not valid for the trace."
+help = "Give an IPv4 or IPv6 address, and a subnet mask or prefix length that fits it."
+vars = ["*CHAR 15"]
+
+[[msg]]
+id = "TCP4583"
+sev = 30
+text = "Tracing a TCP/IP application needs *SERVICE special authority."
+help = "Ask the security officer for *SERVICE, or for the QIBM_SERVICE_TRACE function, or for the trace to be run for you."
+
+[[msg]]
+id = "TCP458C"
+sev = 30
+text = "USER and RMTNETADR cannot both be given with APP(*FTP)."
+help = "The FTP trace keeps sessions by one of them. Give one."
+
+[[msg]]
+id = "TCP458D"
+sev = 30
+text = "MAILADR and RMTNETADR cannot both be given with APP(*SMTPSVR)."
+help = "The mail server's trace keeps sessions by one of them. Give one."
+
+[[msg]]
+id = "TCP458E"
+sev = 30
+text = "Only one of MAILADR, HOST and DNS can be given with APP(*SMTPCLT)."
+help = "The mail client's trace keeps sessions by one of them. Give one."
+
+[[msg]]
+id = "TCP4591"
+sev = 30
+text = "TRCLVL is valid only with APP(*HTTP), APP(*SMTPAPI) or APP(*REXEC) and SET(*ON) or SET(*CHK)."
+help = "Leave TRCLVL out for other applications."
+
+[[msg]]
+id = "TCP4592"
+sev = 30
+text = "APP(*PPP) with SET(*ON) needs PPPCNNPRF."
+help = "Name the PPP connection profile to trace."
+
+[[msg]]
+id = "TCP4593"
+sev = 30
+text = "APP(*HTTP) with SET(*ON) needs HTTPSVR."
+help = "Name the HTTP server instance to trace."
+
+[[msg]]
+id = "TCP4596"
+sev = 30
+text = "WCHMSG is valid only with SET(*ON)."
+help = "A watch is set when a trace starts. Leave WCHMSG out."
+
+[[msg]]
+id = "TCP4597"
+sev = 30
+text = "WCHLICLOG is valid only with SET(*ON)."
+help = "A watch is set when a trace starts. Leave WCHLICLOG out."
+
+[[msg]]
+id = "TCP45B0"
+sev = 30
+text = "This application cannot be traced on this system."
+help = "QS/400 traces the FTP, telnet and NTP servers. The other applications are not shipped, or keep their own logs."
+
+[[msg]]
+id = "TCP45B2"
+sev = 0
+text = "Trace of TCP/IP application &1 started."
+help = "Sessions that begin from now on are traced until TRCTCPAPP SET(*OFF) or SET(*END)."
+vars = ["*CHAR 9"]
+
+[[msg]]
+id = "TCP45B3"
+sev = 0
+text = "Trace of TCP/IP application &1 ended and printed."
+help = "The trace stopped and its listing was spooled to QSYSPRT."
+vars = ["*CHAR 9"]
+
+[[msg]]
+id = "TCP45B4"
+sev = 0
+text = "Trace of TCP/IP application &1 ended without a listing."
+help = "The trace stopped and its data was discarded. Use SET(*OFF) to keep a listing."
+vars = ["*CHAR 9"]
+
+[[msg]]
+id = "TCP45B5"
+sev = 0
+text = "A trace of TCP/IP application &1 is active."
+help = "SET(*CHK) found the trace collecting."
+vars = ["*CHAR 9"]
+
+[[msg]]
+id = "TCP45B6"
+sev = 0
+text = "No trace of TCP/IP application &1 is active."
+help = "SET(*CHK) found no trace of the application."
+vars = ["*CHAR 9"]

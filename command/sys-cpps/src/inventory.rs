@@ -154,8 +154,9 @@ pub fn orphans() -> Vec<String> {
 
 /// Commands shipped `*PUBLIC *EXCLUDE`: the save/restore, PTF, licensed
 /// program and service commands pub400 refuses an ordinary profile
-/// (`tools/conformance/golden/phase11/prompts/*-refused.txt`), and
-/// `CHGDIRSVRA` (`tools/conformance/oracle/dirsrv/README.md`).
+/// (`tools/conformance/golden/phase11/prompts/*-refused.txt`),
+/// `CHGDIRSVRA` (`tools/conformance/oracle/dirsrv/README.md`) and the
+/// trace commands (`tools/conformance/oracle/netdiag/commands.txt`).
 pub const PUBLIC_EXCLUDE: &[&str] = &[
     "ADDLICKEY",
     "ANZPRB",
@@ -164,18 +165,23 @@ pub const PUBLIC_EXCLUDE: &[&str] = &[
     "CHGIPLA",
     "CHGLICINF",
     "CHGPRB",
+    "CHKCMNTRC",
     "CPYPTF",
+    "DLTCMNTRC",
     "DLTLICPGM",
     "DLTPRB",
+    "DMPCMNTRC",
     "DMPJOB",
     "DMPOBJ",
     "DMPSYSOBJ",
     "DSPPTF",
     "DSPPTFCVR",
+    "ENDCMNTRC",
     "ENDTRC",
     "INSLNG",
     "INSPTF",
     "LODPTF",
+    "PRTCMNTRC",
     "PRTSYSINF",
     "PRTTRC",
     "RCLDBXREF",
@@ -190,12 +196,29 @@ pub const PUBLIC_EXCLUDE: &[&str] = &[
     "SAVLICPGM",
     "SNDPTFORD",
     "SNDSRVRQS",
+    "STRCMNTRC",
     "STRTRC",
+    "TRCCNN",
     "TRCJOB",
+    "TRCTCPAPP",
     "WRKCNTINF",
     "WRKLICINF",
     "WRKPRB",
     "WRKPTFGRP",
+];
+
+/// Private authorities the shipped commands carry beside `*PUBLIC
+/// *EXCLUDE`, `(command, profile)`, each `*USE` (the primary's
+/// `DSPOBJAUT`, `tools/conformance/oracle/netdiag/commands.txt`).
+pub const PRIVATE_USE: &[(&str, &str)] = &[
+    ("CHKCMNTRC", "QSRV"),
+    ("DLTCMNTRC", "QSRV"),
+    ("ENDCMNTRC", "QSRV"),
+    ("PRTCMNTRC", "QSRV"),
+    ("STRCMNTRC", "QSRV"),
+    ("TRCCNN", "QSRV"),
+    ("TRCTCPAPP", "QSRV"),
+    ("TRCTCPAPP", "QSRVBAS"),
 ];
 
 /// The commands `lic/slic/src/cpp/direct.rs` implements on the library
@@ -426,6 +449,10 @@ pub const DIRECT: &[&str] = &[
     "DLTCMNTRC",
     "CHKCMNTRC",
     "PRTCMNTRC",
+    "DMPCMNTRC",
+    // --- connection and application traces (lic/slic/src/cpp/trccmd.rs)
+    "TRCCNN",
+    "TRCTCPAPP",
     // --- certificates (lic/slic/src/cpp/certcmd.rs)
     "QSCRTCRTS",
     "QSDLTCRTS",
