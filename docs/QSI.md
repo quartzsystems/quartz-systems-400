@@ -25,6 +25,10 @@ commit `fb85e1480`; QS/VS and QS/MC move their pins to `5a5b7e29f`,
 the last of Part A (the tests, the fuzz seeds, the format lock and this
 document).
 
+Device release (bit 29, QS/MC's A1) is in `lic/qsi` from commit
+`5397864db`, with its seeds in `3b676450e`; the format lock and this
+document follow it.
+
 ## 1. The transport
 
 QSI runs over TCP; QS/VS listens on port 2300. On the connection, TLS
@@ -295,14 +299,15 @@ operation it does not know (`QSI0001`).
 | dump space: base's operation `0x0014` (with bit 4), dumps' `0x0005` | `0x0001`, `0x0016` | 26 |
 | the fix level: base's operation `0x0008` | `0x0001` | 27 |
 | a system's resources: base's operation `0x0009` | `0x0001` | 28 |
+| device release: host's operations `0x0011` to `0x0013` (with bit 17) | `0x0010` | 29 |
 
 A console and a standalone system say `caps::MANAGED` (base and pair);
 a QS/VS host says `caps::HOST_V1`, base, pair and the nine host
 families. `caps::SERVICING` is bits 2 to 4 (problems, code update and
 the system's own dumps), said beside the rest by a managed side that
 answers them and by a console that asks them; `caps::PHYSICAL_IO`
-(bit 17) and `caps::PARTITION_V2` (bit 18) likewise, and bits 19 to 27
-(handoff 24) each the same way. `HOST_V1`, `SERVICING` and `MANAGED`
+(bit 17) and `caps::PARTITION_V2` (bit 18) likewise, bits 19 to 27
+(handoff 24) each the same way, and `caps::DEVICE_RELEASE` (bit 29). `HOST_V1`, `SERVICING` and `MANAGED`
 are unchanged. `caps::STANDALONE` is what a standalone system says
 (section 11): base and pair, service with its version 2 (bits 2 and
 25), the system's dumps and their space (4 and 26), the panel with its
@@ -323,6 +328,9 @@ A family's later version is gated by its newest bit alone: partition
 version 3's operations need bits 10 and 21, not 18, so a side may have
 version 3's settings without version 2's entitlement. Base's dump
 space needs bits 0, 4 and 26: the system's dumps and their space.
+Device release needs bits 8, 17 and 29: what it moves and answers are
+physical I/O's devices, and what follows a release is physical I/O's
+events, so a console without bit 17 could not follow it.
 
 Every addition since version 1 is a new operation or event with types
 of its own, never a field added to a known body. `ipc::wire_struct!`
@@ -360,7 +368,7 @@ The families' own bounds (`check()` on each request) are in section 7.
 managed system that has them (a QS/VS host from its next phase; a
 standalone system: service, its dumps and their space, section 11); the nine host families by a QS/VS host,
 with physical I/O and partition version 2 from its phase after that,
-and bits 19 to 27 as QS/VS and QS/MC come to them. Each is a `Family` with three
+and bits 19 to 27 and 29 as QS/VS and QS/MC come to them. Each is a `Family` with three
 enumerations (`Request`, `Reply`, `Event`) written by `messages!`;
 `qsi::any` holds them all by number, and `qsi::samples` has one value
 of every message, which the tests send through two sessions.
@@ -639,11 +647,12 @@ console asks each of them.
 | base's and dumps' dump space | `0x0001`, `0x0016` | 1 | `DUMP_SPACE` | 26 | both (a standalone system has base's `0x0014`, a host dumps' `0x0005` too) |
 | base's fix level | `0x0001` | 1 | `FIX_LEVEL` | 27 | standalone (a host with a level of its own may) |
 | base's resources | `0x0001` | 1 | `RESOURCES` | 28 | standalone |
+| host's device release | `0x0010` | 1 | `DEVICE_RELEASE` | 29 | host (with bit 17) |
 
 A QS/VS host says `caps::HOST_V1`, bits 0, 1 and 8 to 16, and with its
 next phase `caps::SERVICING` (bits 2 to 4) beside it, then
 `PHYSICAL_IO` and `PARTITION_V2` (bits 17 and 18), then whichever of
-bits 19 to 27 it answers. A later version of a family has a bit of its
+bits 19 to 27 and 29 it answers. A later version of a family has a bit of its
 own. A family's later version keeps every message of the ones before it
 unchanged, so a side with bit 10 and not bit 18 speaks the partition
 family as before, and each later version's bit alone gates its own
@@ -693,9 +702,9 @@ speaks, 3, `panel::Panel::VERSION` and `service::Service::VERSION` 2.
 
 #### Physical I/O (bit 17, `caps::PHYSICAL_IO`)
 
-A host's PCI functions given to partitions whole. The host's operator
-**releases** a device for partitions at the host, and takes it back
-there: QSI reads that and does not change it. A profile's `physical_io`
+A host's PCI functions given to partitions whole. A device is
+**released** for partitions at the host, or from a console with bit 29
+(below), and taken back the same ways. A profile's `physical_io`
 names released devices by location code; an activation gives each to
 the partition with the rest of its isolation group (the devices the
 host's IOMMU cannot tell apart, which go together or not at all), and
@@ -723,6 +732,53 @@ of the host family, each needing bit 17 as well as the family's.
 A host item's `owner` (`Partition` 5) and its `ItemChanged` event say
 the same of the device as before; these say what physical I/O needs
 beside it.
+
+#### Device release (bit 29, `caps::DEVICE_RELEASE`)
+
+A device released for partitions, or taken back, from a console. A
+device goes with its isolation group or not at all, so each moves the
+whole group and says every device that moved. Operations of the host
+family, each needing bits 8, 17 and 29.
+
+| Op | Request | Reply |
+|---|---|---|
+| `0x0011` | `Releasable` (empty) | `Vec<Releasable>` by location code |
+| `0x0012` | `Release` (`DeviceAt` {`location`}) | `DeviceMoved` {`device` (it, now), `with` (`Vec<Device>`: the rest of its group that moved with it, now)} |
+| `0x0013` | `TakeBack` (`DeviceAt` {`location`}) | `DeviceMoved` |
+
+| Type | Fields |
+|---|---|
+| `Releasable` | `device` (`Device`), `can_release` (it is not released and nothing stops it), `release` (`Vec<Barred>`: every thing that stops a release; empty when nothing does), `can_take_back` (it is released and nothing stops it), `take_back` (`Vec<Barred>`: every thing that stops a take back) |
+| `Barred` | `reason` (open `ReleaseBar`: `Management` 1, the host's management interface; `LoadSource` 2, the controller of its load-source disk; `Uplink` 3, in a switch's uplink; `PoolDisk` 4, a storage pool's disk or its controller; `Held` 5, a partition holds it; `Required` 6, a partition's profile names it as required; `NoIommu` 7, the host's IOMMU is off), `location` (the device it is of: the device itself or one of its group; empty for `NoIommu`), `partition` (the partition that holds or names it; 0 for none), `note` (the host's message) |
+
+The entry is beside `Device`, not in it: a `Device` is in lists and
+events, where a field after the known ones would not be passed over
+(section 5), so the list is an operation of its own, as service
+version 2's `Rated` is beside its `Summary`. A console without bit 29
+reads `Devices` as before.
+
+A device already where it is asked to be (a release of a released
+device, a take back of one not released) is not refused: the reply
+gives it as it is and `with` is empty. What follows a move is physical
+I/O's `Released` or `TakenBack` for each device that moved, and the
+host family's `ItemChanged` where its owner changed. Bounds: the
+location 1 to 256 bytes (`QSI0002`). Refusals (`host::release`), every
+one that applies, the host's own identifiers after these; a managed
+side with none of its own may use the texts in `release::TEXTS`:
+
+| Identifier | Name | `ReleaseBar` | When |
+|---|---|---|---|
+| `QSI1701` | `NO_DEVICE` | none | no device of the host has the location code |
+| `QSI1702` | `MANAGEMENT` | `Management` | a release: the device or one of its group is the host's management interface |
+| `QSI1703` | `LOAD_SOURCE` | `LoadSource` | a release: the controller of the host's load-source disk |
+| `QSI1704` | `UPLINK` | `Uplink` | a release: in a switch's uplink |
+| `QSI1705` | `POOL_DISK` | `PoolDisk` | a release: a storage pool's disk or its controller |
+| `QSI1706` | `HELD` | `Held` | a take back: a partition holds the device or one of its group |
+| `QSI1707` | `REQUIRED` | `Required` | a take back: a partition's profile names the device or one of its group as required |
+| `QSI1708` | `NO_IOMMU` | `NoIommu` | a release: the host's IOMMU is off |
+
+Each `ReleaseBar` refuses with its own identifier (`ReleaseBar::msgid`),
+so a console that read the list knows each refusal before it asks.
 
 #### Power-on settings (bit 23, `caps::POWER_ON`)
 
@@ -1120,6 +1176,7 @@ host's identifiers (`QVSnnnn`); these are for what QSI itself refuses.
 | `QSI1401`-`QSI1449` | partition version 2 (bit 18) | `QSI1401` to `QSI1405` (`partition::entitlement`, above) |
 | `QSI1501`-`QSI1549` | vres's switches managed (bit 19) | `QSI1501` to `QSI1515` (`vres::switches`, above) |
 | `QSI1601`-`QSI1649` | vres's storage pools managed (bit 20) | `QSI1601` to `QSI1618` (`vres::pools`, above) |
+| `QSI1701`-`QSI1749` | host's device release (bit 29) | `QSI1701` to `QSI1708` (`host::release`, above) |
 
 ### Left for later versions
 
@@ -1137,8 +1194,9 @@ or a family's later version):
 Kept at the host by decision rather than waiting on a version: the
 host's other settings (its partitions' most, the memory block, the
 reserve, the MAC prefix, the service's timeouts and dump limits), the
-switches' limits, importing an image from the host's own drive, and
-releasing a device for partitions (section 9). A running partition's
+switches' limits, and importing an image from the host's own drive
+(section 9). Releasing a device for partitions, kept at the host
+before, is bit 29. A running partition's
 resources other than its entitlement do not change: QS/VS changes a
 running shared partition's processing units, capped or uncapped and
 weight (partition version 2), and nothing else.
@@ -1366,8 +1424,22 @@ a switch's bridge (`SwitchStatus.bridge`), a port's tap
   it.
 - **A host's IPL side** changes only by an update's activation (the
   update family).
-- **Releasing a device for partitions**, and taking it back, is done at
-  the host, where its isolation group and what the host uses are seen.
+- **Releasing a device for partitions**, and taking it back, was kept
+  at the host; bit 29 (QS/MC's handoff A1) brings it to a console. The
+  host still judges it, where its isolation group and what the host
+  uses are seen, and says what would stop each device in the list
+  (`Releasable`), so a console need not guess.
+- **Device release needs bit 17 too**: the devices it moves and the
+  events that follow are physical I/O's, as base's dump space needs
+  the system's dumps.
+- **The whole group moves**: a release or a take back of one device
+  moves its isolation group, and the reply says each device that moved;
+  a refusal names the device of the group that stops it (`Barred`'s
+  `location`).
+- **Device release's refusals** have a range of their own
+  (`QSI1701`-`QSI1749`), not physical I/O's: they are of a request
+  physical I/O does not have, and its `QSI1301` is a profile's or an
+  activation's location, where `QSI1701` is a release's.
 - **A pin does not expire.** It is the SHA-256 of a public key, and
   nothing secret is kept beside it that could age: the pairing password
   is good for one pairing and gone. Each side keeps when it paired
@@ -1420,6 +1492,7 @@ gives them. QSI's own (`qsi::msgid`, and each family's `msgid`):
 | `QSI1401` to `QSI1449` | a running partition's entitlement: `1401` not running, `1402` dedicated, `1403` outside its profile, `1404` not what its virtual processors need, `1405` the pool has not that much |
 | `QSI1501` to `QSI1549` | switches managed: `1501` to `1515` (section 7, vres) |
 | `QSI1601` to `QSI1649` | storage pools managed: `1601` to `1618` (section 7, vres) |
+| `QSI1701` to `QSI1749` | device release: `1701` no such device, `1702` the management interface, `1703` a load-source disk's controller, `1704` a switch's uplink, `1705` a storage pool's disk, `1706` a partition holds it, `1707` a partition names it as required, `1708` the IOMMU is off (section 7, host) |
 
 ## 11. A standalone QS/400's listener
 
@@ -1449,7 +1522,8 @@ sees of it.
   (12, 15 and 24), its fix level (27) and its resources (28). No code
   update (bit 3 clear:
   the system takes fixes by PTF) and no other host family; a request
-  of either is `QSI0003`.
+  of either is `QSI0003`, as are device release's (bit 29: a standalone
+  system has no host family and no physical I/O).
 - **Base.** `Identify` (kind standalone; the model is `QMODEL`);
   `State` from the IPL and the codes `slic` posts (`starting`,
   `running`, `ending`, `halted`; the keylock normal or manual as the
@@ -1499,28 +1573,34 @@ bound refused; the console stream's pieces split anywhere; each
 message's capabilities (`of_request`, `of_event`: bit 4 for base's
 dumps alone, bit 17 for the host's devices and vres's tape drives
 alone, bit 18 for the entitlement alone, each of bits 19 to 27 for its
-own and nothing else, base's dump space for bits 4 and 26 together,
+own and nothing else, device release for bits 17 and 29 together,
+base's dump space for bits 4 and 26 together,
 `HOST_V1`, `SERVICING` and `MANAGED` as they were, `STANDALONE`); each
 new request in bounds and out (ID 0 allowed to the panel and console
 families, a note of 1 to 256 bytes, a created partition's ID, a
 setting's delay and description, the pools' and switches' names, lists
 and location codes); every new open enumeration kept; a tape
 device that is a volume, a physical drive or empty, and a drive's
-location bounded as a text.
+location bounded as a text; device release's location 1 to 256 bytes,
+its refusals `QSI1701` to `QSI1708` each with its text and each
+`ReleaseBar` with its own, `ReleaseBar` open, and the list's entry with
+every reason round-tripped and refused truncated.
 
 **The session, in memory.** `cargo test -p qsisess`: the handshake
 both ways; unequal peers (version 2 to 1, capabilities intersected, a
 family the other lacks refused `QSI0003`); every message of every
 family through a console session and a host session in pieces of 1,
-13 and 4096 bytes (`tests/samples.rs`: 105 exchanges and every one of
-the 44 events); peers of different ages (`tests/caps.rs`: a console
-never asks an older managed side the 45 new requests of bits 2 to 4
-and 17 to 27, a managed side refuses them `QSI0003` from a console that
+13 and 4096 bytes (`tests/samples.rs`: every exchange and every event
+of `qsi::samples`); peers of different ages (`tests/caps.rs`: a console
+never asks an older managed side the 49 new requests of bits 2 to 4
+and 17 to 29, a managed side refuses them `QSI0003` from a console that
 sends them anyway, an older console is sent none of the 22 new events
-and a newer one all, its replay counts only what it is sent; and each
-of the fourteen bits alone (service's version 2 with service's own
-bit), at the host or at the console, lets through its own requests and
-events and none of the others'); a
+and a newer one all, its replay counts only what it is sent; each of
+the sixteen bits alone (service's version 2 with service's own bit,
+device release with bit 17), at the host or at the console, lets
+through its own requests and events and none of the others'; device
+release refused `QSI0003` by a host with bit 17 and not 29, and by one
+with 29 and not 17, by operation, the devices' list still answered); a
 log taken up with `EventLog::resume` numbering on and replaying what it
 was given, and refusing events with a gap, out of order or not ending
 before its next number;
@@ -1606,6 +1686,11 @@ finding:
 | `qsisess-frames` | 268,254 | 936 | 2,099 |
 | `qsisess-handshake` | 286,261 | 450 | 607 |
 | `qsisess-streams` | 163,123 | 952 | 1,219 |
+
+With device release (bit 29; the loopback hellos say it, and the frames
+corpus gained a seed of each of its 3 requests), the frames target was
+replayed over its whole corpus without instrumentation on Windows, no
+panic; `build fuzz` runs on Linux only and has not been run for it.
 
 **Neutral.** `tools/buildkit/tests/neutral.rs`: `qsi` reaches `ipc` and
 `qsipart` of this repository, `qsisess` those and `qsi`, `qsitrust`
