@@ -83,7 +83,7 @@ pub(crate) fn audit(func: &str, trci: &str, set: &[(&'static str, &str)]) {
     sec::audit::record(e.by(&user()));
 }
 
-fn refused(kwd: &str, why: &str) -> Out {
+fn unsupported(kwd: &str, why: &str) -> Out {
     (tmsg::not_allowed(kwd, why), data(&[(kwd, 10)]))
 }
 
@@ -130,7 +130,7 @@ fn trccnn(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
             Ok(vec![(tmsg::cnn_ended(&t.name), data(&[(&t.name, 10)]))])
         }
         // BLOCKED(netdiag): SET(*FORMAT) needs a trace kept as a spooled file.
-        _ => Err(refused("SET", why::FORMAT)),
+        _ => Err(unsupported("SET", why::FORMAT)),
     }
 }
 
@@ -151,7 +151,7 @@ fn size(parms: &Parms) -> Result<u64, Out> {
     };
     let bytes = n.saturating_mul(unit);
     if bytes > MAX {
-        return Err(refused("SIZE", why::SIZE));
+        return Err(unsupported("SIZE", why::SIZE));
     }
     Ok(bytes)
 }
@@ -179,16 +179,16 @@ fn filter(parms: &Parms) -> Result<Filter, Out> {
         &plain(at(4)),
         &word(at(5)),
     )
-    .map_err(|err| refused("TCPDTA", &why::filter(&err)))
+    .map_err(|err| unsupported("TCPDTA", &why::filter(&err)))
 }
 
 fn cnn_on(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
     let mut types = Vec::new();
     for v in parms.list("TRCTYPE") {
-        let t = TrcType::parse(&word(Some(v))).ok_or_else(|| refused("TRCTYPE", why::SSL))?;
+        let t = TrcType::parse(&word(Some(v))).ok_or_else(|| unsupported("TRCTYPE", why::SSL))?;
         if t == TrcType::Ssl {
             // BLOCKED(netdiag): the TLS stack has no tap for plain data yet.
-            return Err(refused("TRCTYPE", why::SSL));
+            return Err(unsupported("TRCTYPE", why::SSL));
         }
         types.push(t);
     }
@@ -197,12 +197,12 @@ fn cnn_on(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
     }
     for kwd in ["WCHMSG", "WCHMSGQ", "WCHJOB", "WCHLICLOG", "WCHPAL", "WCHTIMO"] {
         if given(parms, kwd, &["*NONE", "NONE", "*", "*NOMAX", "0"]) {
-            return Err(refused(kwd, why::WATCH));
+            return Err(unsupported(kwd, why::WATCH));
         }
     }
     for kwd in ["TRCPGM", "TRCPGMITV", "RUNPTY"] {
         if given(parms, kwd, &["*NONE", "0", "25"]) {
-            return Err(refused(kwd, why::TRCPGM));
+            return Err(unsupported(kwd, why::TRCPGM));
         }
     }
     let wrap = !matches!(parms.name("TRCFULL").as_str(), "*STOPTRC" | "S");
@@ -238,7 +238,7 @@ fn format(parms: &Parms) -> Result<Format, Out> {
         t => t.parse::<u16>().unwrap_or(37),
     };
     if !listing::shows(ccsid) {
-        return Err(refused("CCSID", why::CCSID));
+        return Err(unsupported("CCSID", why::CCSID));
     }
     Ok(Format { fmtdta, ccsid })
 }
@@ -321,7 +321,7 @@ fn app_data(a: App) -> Vec<u8> {
 fn trctcpapp(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
     authorized(system, "TRCTCPAPP", tmsg::app_not_auth())?;
     let text = parms.name("APP");
-    let a = App::parse(&text).ok_or_else(|| refused("APP", why::APP_PARM))?;
+    let a = App::parse(&text).ok_or_else(|| unsupported("APP", why::APP_PARM))?;
     if !a.wired() {
         return Err((tmsg::app_not_here(a.name()), Vec::new()));
     }
@@ -357,7 +357,7 @@ fn netadr(parms: &Parms, kwd: &str) -> Result<Option<NetAdr>, Out> {
     let e = parms.elems(kwd);
     let at = |i: usize| e.get(i).copied().flatten();
     if word(at(0)) == "*UNIX" {
-        return Err(refused(kwd, why::APP_PARM));
+        return Err(unsupported(kwd, why::APP_PARM));
     }
     let addr = plain(at(1));
     if addr.is_empty() {
@@ -373,14 +373,14 @@ fn netadr(parms: &Parms, kwd: &str) -> Result<Option<NetAdr>, Out> {
 
 fn app_on(parms: &Parms, a: App) -> Result<Vec<Out>, Out> {
     if parms.list("ADLTRC").iter().any(|v| word(Some(v)) != "*NONE") {
-        return Err(refused("ADLTRC", why::ADLTRC));
+        return Err(unsupported("ADLTRC", why::ADLTRC));
     }
     if given(parms, "TRCPGM", &["*NONE"]) {
-        return Err(refused("TRCPGM", why::TRCPGM));
+        return Err(unsupported("TRCPGM", why::TRCPGM));
     }
     for kwd in ["WCHMSG", "WCHMSGQ", "WCHJOB", "WCHLICLOG", "WCHPAL", "WCHTIMO", "TRCPGMITV", "RUNPTY"] {
         if given(parms, kwd, &["*NONE", "NONE", "*", "*NOMAX", "0", "25"]) {
-            return Err(refused(kwd, why::WATCH));
+            return Err(unsupported(kwd, why::WATCH));
         }
     }
     for kwd in [
@@ -389,7 +389,7 @@ fn app_on(parms: &Parms, a: App) -> Result<Vec<Out>, Out> {
         "CFGOBJ", "CFGTYPE", "JOB",
     ] {
         if given(parms, kwd, &["*ALL", "*NO", "*", "*PPPALL", "*ERROR", "*TRAFFIC"]) {
-            return Err(refused(kwd, why::APP_PARM));
+            return Err(unsupported(kwd, why::APP_PARM));
         }
     }
     let user_given = plain(parms.get("USER"));
