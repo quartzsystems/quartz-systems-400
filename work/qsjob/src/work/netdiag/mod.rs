@@ -231,7 +231,7 @@ impl<S: Source> Diag for LiveDiag<S> {
 /// A command's escape as a refusal, its kind by the message.
 fn refused(l: &Line) -> Refusal {
     let why = match l.id.as_str() {
-        "CPF39A8" | "CPF2207" | "CPF9802" => Why::NotAuthorized,
+        "CPF39A8" | "CPF2189" | "CPF2207" | "CPF9802" => Why::NotAuthorized,
         "CPF39B1" | "TCP9509" | "CPF9801" => Why::NotFound,
         "CPD0015" | "CPD0074" | "CPD0078" | "CPD0084" | "CPD0093" => Why::Invalid,
         "CPF0001" | "CPD0030" => Why::Unavailable,
