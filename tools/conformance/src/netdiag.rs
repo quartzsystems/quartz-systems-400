@@ -266,7 +266,7 @@ impl Suite {
         )?;
         // *DTAQ: the messages as entries.
         let _ = s.command("DLTDTAQ DTAQ(QGPL/TRDQ)", CMD)?;
-        expect(s, "CRTDTAQ DTAQ(QGPL/TRDQ) MAXLEN(512)", &["CPC9801"])?;
+        expect(s, "CRTDTAQ DTAQ(QGPL/TRDQ) MAXLEN(512)", &["TRDQ", "created"])?;
         s.command(
             &format!("TRACEROUTE RMTSYS('{GATEWAY}') RANGE(1 2) PROBES(1) WAITTIME(2) OUTPUT(*DTAQ) DTAQ(QGPL/TRDQ)"),
             CMD,
