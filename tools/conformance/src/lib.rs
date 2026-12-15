@@ -57,6 +57,7 @@ mod lpstep;
 pub mod media;
 mod medlib;
 mod nameddev;
+mod navdiag;
 mod navstep;
 mod netauto;
 mod netdiag;

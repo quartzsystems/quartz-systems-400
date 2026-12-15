@@ -61,6 +61,7 @@ mod dirsrv;
 mod ifs;
 mod manage;
 mod messages;
+mod netdiag;
 mod snmp;
 mod sql;
 
@@ -522,6 +523,20 @@ impl Suite {
             crate::snmpstep::INFORM_USER,
         )
         .map_err(|e| format!("SNMP: {e}"));
+        let _ = a.call(Op::SignOff, &());
+        let _ = sec.call(Op::SignOff, &());
+        expect(s, "ENDTCPSVR SERVER(*QAP)", &["TCP1A0A"])?;
+        r.map_err(|e| with_history(s, &e))
+    }
+
+    /// Step 230's QAP half: `NetDiag` as `QAPTEST` and `QSECOFR`.
+    pub(crate) fn qap_netdiag(&self, s: &mut Session) -> Result<String, String> {
+        let mut srv = setup(self, s)?;
+        let mut a = srv.open()?;
+        a.sign_on(USER, PASSWORD)?;
+        let mut sec = srv.open()?;
+        sec.sign_on("QSECOFR", crate::phase5::SECOFR_PASSWORD)?;
+        let r = netdiag::run(&mut a, &mut sec).map_err(|e| format!("NETDIAG: {e}"));
         let _ = a.call(Op::SignOff, &());
         let _ = sec.call(Op::SignOff, &());
         expect(s, "ENDTCPSVR SERVER(*QAP)", &["TCP1A0A"])?;
