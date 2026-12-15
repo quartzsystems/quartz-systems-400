@@ -979,6 +979,10 @@ note = "the browser at a display; the file as text otherwise"
 site = "job"
 note = "QTOCNETS panels at a display; the views as text otherwise"
 
+[cmd.WRKTCPSTS]
+site = "job"
+note = "as NETSTAT (the same CPP and OPTION)"
+
 [cmd.PING]
 site = "job"
 note = "ICMP datagram socket from the job; TCP3203/TCP3204, TCP3215, TCP3206, TCP3211, TCP3210"

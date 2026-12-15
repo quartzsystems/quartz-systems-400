@@ -466,6 +466,18 @@ help = "ADRVERFMT(*IP4) takes IPv4 addresses and ADRVERFMT(*IP6) IPv6 ones."
 vars = ["*CHAR 64", "*CHAR 5"]
 
 [[msg]]
+id = "TCP3250"
+sev = 40
+text = "OUTPUT(*DTAQ) needs a data queue in DTAQ."
+help = "Name the data queue the trace's entries go to, or choose another OUTPUT value."
+
+[[msg]]
+id = "TCP3251"
+sev = 40
+text = "DTAQ is used only with OUTPUT(*DTAQ)."
+help = "Leave DTAQ out, or give OUTPUT(*DTAQ) with it."
+
+[[msg]]
 id = "TCP3252"
 sev = 40
 text = "The first hop is past the last hop."

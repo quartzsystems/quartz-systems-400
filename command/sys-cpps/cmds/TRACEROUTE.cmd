@@ -4,7 +4,8 @@
 
 /* TRACEROUTE: the routers on the way to a remote system. */
              CMD        PROMPT('Trace TCP/IP Route') MAXPOS(1) +
-                          ALLOW(*ALL) HLPPNLGRP(QHTONCMD) HLPID(TRACEROUTE)
+                          ALLOW(*ALL) MSGF(QTCPMSG) +
+                          HLPPNLGRP(QHTONCMD) HLPID(TRCTCPRTE)
              PARM       KWD(RMTSYS) TYPE(*CHAR) LEN(255) MIN(1) +
                           PROMPT('Remote system')
              PARM       KWD(RANGE) TYPE(E1) PROMPT('Range of hops to probe')
@@ -44,3 +45,5 @@
              QUAL       TYPE(*NAME) LEN(10) DFT(*LIBL) +
                           SPCVAL((*CURLIB) (*LIBL)) PROMPT('Library')
  PDTAQ:      PMTCTL     CTL(OUTPUT) COND((*EQ -1))
+             DEP        CTL((&OUTPUT *EQ -1)) PARM(&DTAQ) MSGID(TCP3250)
+             DEP        CTL(&DTAQ) PARM((&OUTPUT *EQ -1)) MSGID(TCP3251)

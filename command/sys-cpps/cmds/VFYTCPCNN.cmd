@@ -4,7 +4,8 @@
 
 /* VFYTCPCNN: PING under its other name. */
              CMD        PROMPT('Verify TCP/IP Connection') MAXPOS(1) +
-                          ALLOW(*ALL) HLPPNLGRP(QHTONCMD) HLPID(VFYTCPCNN)
+                          ALLOW(*ALL) MSGF(QTCPMSG) +
+                          HLPPNLGRP(QHTONCMD) HLPID(VFYTCPCNN)
              PARM       KWD(RMTSYS) TYPE(*CHAR) LEN(255) MIN(1) +
                           SPCVAL((*INTNETADR)) PROMPT('Remote system')
              PARM       KWD(INTNETADR) TYPE(*CHAR) LEN(64) +
@@ -38,3 +39,9 @@
                           VALUES(*COMP *ESCAPE) +
                           PROMPT('Summary, if response errors')
  PINTNET:    PMTCTL     CTL(RMTSYS) COND((*EQ *INTNETADR))
+             DEP        CTL((&RMTSYS *EQ *INTNETADR)) PARM(&INTNETADR) +
+                          MSGID(CPD0150)
+             DEP        CTL((&RMTSYS *EQ *INTNETADR)) +
+                          PARM((&INTNETADR *NE ' ')) MSGID(TCP9095)
+             DEP        CTL((&INTNETADR *NE ' ')) +
+                          PARM((&RMTSYS *EQ *INTNETADR)) MSGID(TCP9095)

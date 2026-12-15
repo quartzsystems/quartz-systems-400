@@ -368,3 +368,12 @@ FWDTRP = "Whether the traps received were forwarded to the trap managers."
 
 [ENDTRPMGR]
 about = "The End Trap Manager (ENDTRPMGR) command of earlier releases ended the SNMP trap manager. This release does not have it: the command ends with a message saying so."
+
+[WRKTCPSTS]
+about = "Use the Work with TCP/IP Network Sts (WRKTCPSTS) command, which is NETSTAT under its other name, to work with the TCP/IP interfaces, routes and connections and to see the status of the TCP/IP stack."
+
+[PING]
+about = "Use the Verify TCP/IP Connection command (PING, also named VFYTCPCNN) to send ICMP echo requests to a remote system from the job and see whether, and how fast, it answers."
+
+[TRACEROUTE]
+about = "Use the Trace TCP/IP Route command (TRACEROUTE, also named TRCTCPRTE) to list the routers on the way to a remote system, with the time each takes to answer."

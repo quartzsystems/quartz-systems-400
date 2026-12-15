@@ -3,7 +3,7 @@
 /* root directory of this project.                                       */
 
 /* NETSTAT: the network status: interfaces, routes, connections. */
-             CMD        PROMPT('Work with TCP/IP Network Sts') +
+             CMD        PROMPT('Work with TCP/IP Network Sts') MAXPOS(1) +
                           ALLOW(*ALL) HLPPNLGRP(QHTONCMD) HLPID(NETSTAT)
              PARM       KWD(OPTION) TYPE(*INT4) RSTD(*YES) DFT(*SELECT) +
                           SPCVAL((*SELECT 0) (*IFC 1) (*RTE 2) (*CNN 3) +

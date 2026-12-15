@@ -851,6 +851,7 @@ pub const JOB_SITE: &[&str] = &[
     // --- the network tools (work/qsjob/src/command/nettools.rs; NETSTAT's
     // panels in work/qsjob/src/panels/tcp/netstat.rs)
     "NETSTAT",
+    "WRKTCPSTS",
     "PING",
     "VFYTCPCNN",
     "TRACEROUTE",

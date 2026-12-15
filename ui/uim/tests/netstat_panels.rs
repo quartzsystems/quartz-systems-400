@@ -575,6 +575,99 @@ fn netstat_10_status() {
     compare(&golden("netstat-10-status"), &s);
 }
 
+/// A golden of the primary's 2026-12-15 captures (`golden/netdiag`,
+/// `QSECOFR`: the interface lists with their changing options).
+fn primary(name: &str) -> String {
+    format!("../../netdiag/{name}")
+}
+
+#[test]
+fn primary_menu() {
+    let s = render(&netstat(), "NETSTAT", &MapDialog::new(), &opts()).unwrap();
+    compare(&primary("netstat-menu"), &s);
+    compare(&primary("wrktcpsts-menu"), &s);
+}
+
+#[test]
+fn primary_1_ifc() {
+    let mut d = MapDialog::new();
+    d.set_list(
+        "IFCS",
+        list(&[
+            &[
+                ("IADR", "IPADDR"),
+                ("INET", "IPADDR"),
+                ("ILIND", "ETHLINE"),
+                ("ISTS", "Active"),
+                ("IVLAN", "*NONE"),
+            ],
+            &[
+                ("IADR", "127.0.0.1"),
+                ("INET", "127.0.0.0"),
+                ("ILIND", "*LOOPBACK"),
+                ("ISTS", "Active"),
+                ("IVLAN", "*NONE"),
+            ],
+        ]),
+    );
+    let s = render(&netstat(), "IFCSTS", &d, &opts()).unwrap();
+    compare(&primary("netstat-1-ifc"), &s);
+}
+
+#[test]
+fn primary_4_ifc6() {
+    let mut d = MapDialog::new();
+    d.set_list(
+        "IFC6S",
+        list(&[&[
+            ("XADR", "::1"),
+            ("XPFX", "128"),
+            ("XLIND", "*LOOPBACK"),
+            ("XSTS", "Active"),
+            ("XVLAN", "*NONE"),
+        ]]),
+    );
+    let s = render(&netstat(), "IFC6STS", &d, &opts()).unwrap();
+    compare(&primary("netstat-4-ifc6"), &s);
+}
+
+#[test]
+fn primary_5_rte6() {
+    let mut d = MapDialog::new();
+    d.set_list(
+        "RTE6S",
+        list(&[&[
+            ("YDEST", "::1"),
+            ("YMASK", "128"),
+            ("YHOP", "*DIRECT"),
+            ("YSTS", "*ACTIVE"),
+        ]]),
+    );
+    let s = render(&netstat(), "RTE6INF", &d, &opts()).unwrap();
+    compare(&primary("netstat-5-rte6"), &s);
+}
+
+#[test]
+fn primary_10_status() {
+    let mut d = MapDialog::new();
+    data(
+        &mut d,
+        &[
+            ("S4", "Active"),
+            ("S6", "Active"),
+            ("SLMT", "*NO"),
+            ("SACT", "3938882"),
+            ("SSTR", "MM/DD/YY  HH:MM:SS"),
+            ("SEND", "MM/DD/YY  HH:MM:SS"),
+            ("SWSJ", "QSTRTCP"),
+            ("SWSU", "QPGMR"),
+            ("SWSN", "008005"),
+        ],
+    );
+    let s = render(&netstat(), "DSPSTS", &d, &opts()).unwrap();
+    compare(&primary("netstat-10-status"), &s);
+}
+
 /// Every panel of the group renders with empty data.
 #[test]
 fn every_panel_renders() {
