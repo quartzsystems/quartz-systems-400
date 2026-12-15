@@ -610,9 +610,9 @@ and that directory's `README.md` lists every file and how it was made.
 | `RUNDNSUPD` | `NSUPDATE` | pub400 V7R5M0 | `nettools::dns` | planned |
 | `WRKTCPSTS` | `NETSTAT` (same CPP and `OPTION`) | primary V7R1M0 (refused to pub400's profile) | `nettools::netstat` | exists |
 | `NETSTAT` | `WRKTCPSTS` | primary V7R1M0, pub400 V7R5M0 | `nettools::netstat` | exists |
-| `TRCCNN` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | planned |
-| `TRCTCPAPP` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | planned |
-| `DMPCMNTRC` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::cmntrc` | planned |
+| `TRCCNN` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | exists ("The traces") |
+| `TRCTCPAPP` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | exists: `*FTP`, `*TELNET`, `*NTP` |
+| `DMPCMNTRC` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::cmntrc` | exists |
 | `VFYTCPCNN` | `PING` | primary V7R1M0, pub400 V7R5M0 | `nettools::ping` | exists |
 | `PING` | `VFYTCPCNN` | primary V7R1M0, pub400 V7R5M0 | `nettools::ping` | exists |
 | `TRCTCPRTE` | `TRACEROUTE` | primary V7R1M0, pub400 V7R5M0 | `nettools::route` | exists |
@@ -868,6 +868,108 @@ layouts `QASYSTJ4`/`QASYSTJ5` have `STFUNC` (the service tool),
 `STTAPP` (the application traced), `STTRCI` (the trace option),
 `STETRC` and `STTPRF`. The code values were not seen: the primary has
 no `QAUDJRN`, and starting a trace there to make one was ruled out.
+
+### The traces
+
+`TRCCNN`, `TRCTCPAPP` and `DMPCMNTRC` run in the storage service
+(`lic/slic/src/cpp/trccmd.rs`, `cpp/cmntrc.rs`) over
+`lic/slic/src/stgsvc/nettrace.rs`; the tables, filters, listings and
+the pcap writer and reader are `net/nettools/src/trace/`. Traces live in
+memory and are gone after an IPL. Each command needs `*SERVICE` or the
+function `QIBM_SERVICE_TRACE` (`CPF39A8` for `TRCCNN` and
+`DMPCMNTRC`, `TCP4583` for `TRCTCPAPP`); the commands are `*PUBLIC
+*EXCLUDE` with the private authorities the primary ships
+(`sys_cpps::inventory::PRIVATE_USE`: `QSRV` `*USE` on `TRCCNN`,
+`TRCTCPAPP` and the communications trace commands, `QSRVBAS` on
+`TRCTCPAPP`), given when a command is made or replaced and when the
+shipped profiles are first made. `TCP4588` and `TCP4544` are not sent:
+QS/400 has no further authority to ask for and starts no additional
+traces.
+
+**`TRCCNN`.** `SET(*ON)` makes a table (`*GEN` names it `QTRCCNNnnn`;
+a name in use is `CPF39C0`) and a thread reading every link's frames
+(`AF_PACKET`, no link chosen) into it, `CPC3901`. `TRCTYPE(*IP)` keeps
+IPv4 and IPv6, `*IPV4` and `*IPV6` one of them. `SIZE` is the table's
+storage: `*MIN` 128 KB, `*MAX` and anything above it 1 GB (more is
+refused). `TRCFULL(*WRAP)` drops the oldest records, `*STOPTRC` stops
+the table (`CPF39A9` when it is written). `TCPDTA` selects by protocol,
+local and remote port (two values are a range, inclusive), local and
+remote address (an address, or an address and a prefix length) and the
+line the frame came over. `SET(*OFF)` stops it and writes the listing
+to `QSYSPRT` (`OUTPUT(*PRINT)`, `FMTDTA` bytes of each record's data,
+the characters in `CCSID`) or, `OUTPUT(*STMF)`, to `TOSTMF` in UTF-8
+(`REPLACE(*NO)` and a file there: `CPFA0A0`), `CPC3902`; `SET(*END)`
+discards it, `CPC3903`. An unknown table is `CPF39C1`.
+
+The listing is QS/400's (NEEDS-CODY: a `TRCCNN` listing of the primary
+to match the layout): the table's description as labelled values, then
+per record its number, `S` or `R`, length, time and the link and line,
+the decoded Ethernet, ARP, IP, TCP, UDP and ICMP headers as
+`PRTCMNTRC` shows them, and the data, 16 bytes a line.
+
+Refused with `CPD0084` naming the parameter: `TRCTYPE(*SSL)`
+(BLOCKED(netdiag): the TLS stack has no tap for plain data yet),
+`SET(*FORMAT)` (BLOCKED(netdiag): no trace is kept as a spooled file to
+format again), the watch parameters (`WCHMSG`, `WCHMSGQ`, `WCHJOB`,
+`WCHLICLOG`, `WCHPAL`, `WCHTIMO`), `TRCPGM`, `TRCPGMITV`, a `RUNPTY`
+other than 25, a `SIZE` above 1 GB, a `TCPDTA` value the filter cannot
+read, and a `CCSID` whose characters cannot be shown. The dependency
+checks are the definition's and send the captured `CPD` identifiers.
+
+**`TRCTCPAPP`.** The applications traced are those whose servers send
+records (`work/qsjob/src/work/apptrc.rs`, tags 1610 and 1611 of the
+storage service protocol): `*FTP` (every command line, the password of
+`PASS` hidden, every reply, the connection, the sign-on and the end),
+`*TELNET` (each connection's start and end, its peer and whether it is
+TLS) and `*NTP` (each poll's server, stratum, offset, delay and
+decision, and each request the server answered or refused). Any other
+application is `TCP45B0`. `SET(*ON)` starts it (`TCP45B2`, `TCP4580`
+when it is on); `MAXSTG` in MB (`*APP`: 1 MB for `*TELNET` and `*NTP`,
+4 MB for the others), `TRCFULL`, `USER` (records of other users are
+not kept; telnet's and NTP's records have no user, so a `USER` keeps
+none of them), `RMTNETADR` and `LCLNETADR` (an address, mask or prefix
+and port; `TCP4582` for one that is not an address) select the
+records. `SET(*OFF)` prints the records to `QSYSPRT` under `TITLE`
+(`TCP45B3`), `*END` discards them (`TCP45B4`), `*CHK` says whether it
+is on and how many records it holds (`TCP45B5`, `TCP45B6`); an
+application not traced is `TCP4581`. Refused with `CPD0084`: `ADLTRC`
+other than `*NONE`, `TRCPGM` and the watch parameters, and the
+parameters of the applications QS/400 does not trace (`MAILADR`,
+`HOST`, `DEVD`, `DEVTYPE`, `TRCPNT`, `ARGLIST`, `VPNSVR`, `CERTTYPE`,
+`DNS`, `PPPCNNPRF`, `TCPTRCDTA`, `QOSTRCTYPE`, `HTTPSVR`, `INSTANCE`,
+`TRCLVL`, `PKTTRCPNT`, `CFGOBJ`, `CFGTYPE`, `JOB`) when given, and a
+`*UNIX` local address.
+
+**`DMPCMNTRC`.** A communications trace `STRCMNTRC` made, as it
+stands, to `TOSTMF` (tagged 65535): `FORMAT(*CMNTRC)` the trace's byte
+form ("Communications trace" above), `*PCAP` a classic libpcap file
+(magic `a1b2c3d4`, microseconds, link type 1, Ethernet frames, the
+snapshot length the trace's `USRDTA` or the longest frame).
+`REPLACE(*NO)` and a file there is `CPFA0A0`; done, `CPC3929`.
+
+**Auditing.** Each setting writes an `ST` entry when `QAUDLVL` has
+`*SERVICE` (`docs/SECURITY.md`, `AuditST`). The function codes are
+QS/400's (NEEDS-CODY: the primary's codes, from an `ST` entry of each
+command): `STFUNC` `TC` `TRCCNN`, `TA` `TRCTCPAPP`, `CT` `DMPCMNTRC`;
+`STTRCI` `A` started, `O` ended and written, `E` ended and discarded,
+`C` checked, `F` written by `DMPCMNTRC`; `STONAM` the table or the
+configuration object, `STETRC` the trace types or the file's format,
+`STTAPP` the application, `STTPRF` `TRCTCPAPP`'s `USER`, `STFLRP` the
+stream file.
+
+**Tests.** `cargo test -p nettools` (tables, filters, listings, pcap
+both ways, the application traces' registry and listing),
+`cargo test -p sys-cpps --test trace_defs` (the definitions and
+authorities against the capture, the prompts against
+`golden/netdiag/`; 33 prompts wait for the prompter's rules, "Prompt
+control"), `cargo test -p ftp --test session` (the session's trace
+without the password), the fuzz target `trccnn-filter`, and QEMU steps
+224 (`TRCCNN` over a `PING` and an FTP sign-on, to `QSYSPRT` and, port
+21 only, to a stream file; `*SSL` refused), 225 (`TRCTCPAPP APP(*FTP)`
+over an FTP session; `*DDM` refused) and 226 (`DMPCMNTRC` as pcap,
+fetched over FTP and read back; a user without `*SERVICE` refused by
+the commands' authority and, given `*USE`, by the programs)
+(`tools/conformance/src/trcstep.rs`).
 
 ### APIs and SQL services
 
