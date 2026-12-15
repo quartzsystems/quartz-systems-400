@@ -105,6 +105,7 @@ mod steps;
 mod stglimit;
 mod tapeopt;
 mod tcp;
+mod trcstep;
 mod tzstep;
 
 use std::env;

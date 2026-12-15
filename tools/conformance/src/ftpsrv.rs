@@ -128,7 +128,7 @@ impl<'a> Ftp<'a> {
         Ok(s)
     }
 
-    fn retr(&mut self, line: &str) -> Result<Vec<u8>, String> {
+    pub(crate) fn retr(&mut self, line: &str) -> Result<Vec<u8>, String> {
         let mut d = self.data()?;
         // 150 for a transfer, 125 for a listing.
         let want = if line.starts_with("LIST") || line.starts_with("NLST") {
