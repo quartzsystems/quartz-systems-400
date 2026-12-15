@@ -147,6 +147,10 @@ pub mod caps {
     /// What the system has and uses (processors, main storage, the
     /// system ASP, jobs): base's operation `0x0009`.
     pub const RESOURCES: u64 = 1 << 28;
+    /// Devices released for partitions and taken back from a console:
+    /// the host family's operations `0x0011` to `0x0013` (with
+    /// [`PHYSICAL_IO`]).
+    pub const DEVICE_RELEASE: u64 = 1 << 29;
 
     /// What every managed system and console has.
     pub const MANAGED: u64 = BASE | PAIR;
@@ -219,6 +223,7 @@ pub mod caps {
             f::BASE if b::is_resources(op) => BASE | RESOURCES,
             f::SERVICE if crate::service::op::is_v2(op) => SERVICE | PROBLEM_NOTES,
             f::HOST if host::op::is_physical_io(op) => HOST | PHYSICAL_IO,
+            f::HOST if host::op::is_release(op) => HOST | PHYSICAL_IO | DEVICE_RELEASE,
             f::HOST if host::op::is_power_on(op) => HOST | POWER_ON,
             f::PARTITIONS if partitions::op::is_activations(op) => PARTITIONS | ACTIVATIONS,
             f::PARTITION if partition::op::is_v2(op) => PARTITION | PARTITION_V2,

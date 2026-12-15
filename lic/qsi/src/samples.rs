@@ -979,7 +979,7 @@ fn pair_exchanges() -> Vec<(AnyRequest, AnyReply)> {
 fn host_exchanges() -> Vec<(AnyRequest, AnyReply)> {
     use host::{Reply as P, Request as Q};
     let w = |q, p| (AnyRequest::Host(q), AnyReply::Host(p));
-    vec![
+    let mut out = vec![
         w(Q::Host(Empty), P::Host(host_value())),
         w(
             Q::Settings(Empty),
@@ -1043,6 +1043,9 @@ fn host_exchanges() -> Vec<(AnyRequest, AnyReply)> {
             Q::Devices(Empty),
             P::Devices(vec![device(), blocked_device()]),
         ),
+    ];
+    out.extend(release_exchanges());
+    out.extend([
         w(Q::PowerOn(Empty), P::PowerOn(power_on())),
         w(
             Q::SetPowerOn(host::PowerOn {
@@ -1051,6 +1054,83 @@ fn host_exchanges() -> Vec<(AnyRequest, AnyReply)> {
                 delay: 0,
             }),
             P::SetPowerOn(Empty),
+        ),
+    ]);
+    out
+}
+
+/// Device release ([`crate::caps::DEVICE_RELEASE`]): the list with what
+/// stops each device, a card released with its second function, then
+/// taken back.
+fn release_exchanges() -> Vec<(AnyRequest, AnyReply)> {
+    use host::{Reply as P, Request as Q};
+    let w = |q, p| (AnyRequest::Host(q), AnyReply::Host(p));
+    vec![
+        w(
+            Q::Releasable(Empty),
+            P::Releasable(vec![
+                host::Releasable {
+                    device: free_card(),
+                    can_release: true,
+                    release: Vec::new(),
+                    can_take_back: false,
+                    take_back: Vec::new(),
+                },
+                host::Releasable {
+                    device: device(),
+                    can_release: false,
+                    release: Vec::new(),
+                    can_take_back: false,
+                    take_back: vec![held_bar()],
+                },
+                host::Releasable {
+                    device: blocked_device(),
+                    can_release: false,
+                    release: vec![host::Barred {
+                        reason: host::ReleaseBar::Management,
+                        location: s("P0000-B00-D14-F2"),
+                        partition: 0,
+                        note: Note {
+                            msgid: s("QVS1421"),
+                            text: s("P0000-B00-D14-F2 is the host's management interface."),
+                            help: String::new(),
+                        },
+                    }],
+                    can_take_back: false,
+                    take_back: Vec::new(),
+                },
+            ]),
+        ),
+        w(
+            Q::Release(host::DeviceAt {
+                location: s("SPCIE-SLOT-5"),
+            }),
+            P::Release(host::DeviceMoved {
+                device: host::Device {
+                    released: true,
+                    assignable: true,
+                    blocked: None,
+                    ..free_card()
+                },
+                with: vec![host::Device {
+                    location: s("SPCIE-SLOT-5-F1"),
+                    address: s("0000:42:00.1"),
+                    released: true,
+                    assignable: true,
+                    blocked: None,
+                    with: vec![s("SPCIE-SLOT-5")],
+                    ..free_card()
+                }],
+            }),
+        ),
+        w(
+            Q::TakeBack(host::DeviceAt {
+                location: s("SPCIE-SLOT-5"),
+            }),
+            P::TakeBack(host::DeviceMoved {
+                device: free_card(),
+                with: Vec::new(),
+            }),
         ),
     ]
 }
@@ -1087,6 +1167,46 @@ fn device() -> host::Device {
         group: 31,
         with: vec![s("SPCIE-SLOT-3-F1")],
         holder: Some(holder()),
+    }
+}
+
+/// A card not released, nothing stopping it: two functions in one
+/// group.
+fn free_card() -> host::Device {
+    host::Device {
+        location: s("SPCIE-SLOT-5"),
+        address: s("0000:42:00.0"),
+        class: 0x01_07_00,
+        vendor: 0x1000,
+        device: 0x0097,
+        description: s("SAS3008 PCI-Express Fusion-MPT SAS-3"),
+        released: false,
+        assignable: false,
+        blocked: Some(host::Blocked {
+            reason: host::Blocker::NotReleased,
+            note: Note {
+                msgid: s("QVS1401"),
+                text: s("SPCIE-SLOT-5 is not released for partitions."),
+                help: String::new(),
+            },
+        }),
+        group: 32,
+        with: vec![s("SPCIE-SLOT-5-F1")],
+        holder: None,
+    }
+}
+
+/// A partition holds the device: it cannot be taken back.
+fn held_bar() -> host::Barred {
+    host::Barred {
+        reason: host::ReleaseBar::Held,
+        location: s("SPCIE-SLOT-3"),
+        partition: 3,
+        note: Note {
+            msgid: s("QVS1425"),
+            text: s("Partition 3 PROD holds SPCIE-SLOT-3."),
+            help: s("End the partition first."),
+        },
     }
 }
 

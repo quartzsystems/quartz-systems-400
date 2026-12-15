@@ -29,6 +29,11 @@ struct Rig {
 }
 
 fn rig(pinned: bool) -> Rig {
+    rig_with(pinned, console_hello())
+}
+
+/// A rig whose console says `hello`.
+fn rig_with(pinned: bool, hello: qsi::Hello) -> Rig {
     let limits = Limits::default();
     let log = Arc::new(Mutex::new(EventLog::new(&limits)));
     let keeper = Arc::new(MemKeeper::with_password(PASSWORD));
@@ -56,7 +61,7 @@ fn rig(pinned: bool) -> Rig {
         0,
     )
     .unwrap();
-    let console = Session::new(Role::Console, console_hello(), true, limits, 0).unwrap();
+    let console = Session::new(Role::Console, hello, true, limits, 0).unwrap();
     let mut r = Rig {
         conn,
         console,
@@ -214,6 +219,45 @@ fn a_pinned_console_is_answered_by_every_family() {
         confirm: vec![0; 32],
     })));
     assert_eq!(p.refusal().unwrap().0, "QSI0203");
+}
+
+#[test]
+fn device_release_is_not_agreed() {
+    use qsi::host::host;
+    let asks = [
+        AnyRequest::Host(host::Request::Releasable(Empty)),
+        AnyRequest::Host(host::Request::Release(host::DeviceAt {
+            location: "SPCIE-SLOT-5".into(),
+        })),
+        AnyRequest::Host(host::Request::TakeBack(host::DeviceAt {
+            location: "SPCIE-SLOT-5".into(),
+        })),
+    ];
+    // A console with every bit: the system's hello has neither the host
+    // family nor bit 29, so its console's session refuses before asking.
+    let mut r = rig_with(
+        true,
+        qsi::Hello {
+            caps: qsisess::loopback::CAPS,
+            ..console_hello()
+        },
+    );
+    let agreed = r.console.agreed().unwrap().caps;
+    assert_eq!(agreed, qsi::caps::STANDALONE);
+    for q in &asks {
+        let e = r.console.request_any("OPER", q).unwrap_err();
+        assert_eq!(e.msgid(), qsi::msgid::NOT_AGREED, "{q:?}");
+    }
+    // Reached anyway, the families answer the same.
+    let mut host = MemHost::new();
+    for q in asks {
+        match crate::families::answer(&mut host, q, "OPER") {
+            crate::families::Answer::Refused(n) => {
+                assert_eq!(n[0].msgid, qsi::msgid::NOT_AGREED);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
 }
 
 #[test]

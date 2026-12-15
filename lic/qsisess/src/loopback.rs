@@ -25,7 +25,8 @@ pub const CAPS: u64 = caps::HOST_V1
     | caps::PROBLEM_NOTES
     | caps::DUMP_SPACE
     | caps::FIX_LEVEL
-    | caps::RESOURCES;
+    | caps::RESOURCES
+    | caps::DEVICE_RELEASE;
 
 /// A console's hello for tests.
 #[must_use]

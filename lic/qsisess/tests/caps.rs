@@ -7,7 +7,7 @@
 //! physical I/O and partition version 2 (handoff 20), switches and pools
 //! managed, partition version 3, activation times, a host's power-on
 //! settings, panel version 2, service version 2, dump space and the fix
-//! level (handoff 24). A peer without a capability bit is never asked
+//! level (handoff 24), a system's resources, and device release. A peer without a capability bit is never asked
 //! its messages and never sent its events, and the rest goes on.
 
 mod common;
@@ -47,10 +47,15 @@ const H24: u64 = caps::SWITCHES
     | caps::FIX_LEVEL;
 
 /// Every bit added beside `HOST_V1`.
-const NEW: u64 = caps::SERVICING | caps::PHYSICAL_IO | caps::PARTITION_V2 | H24 | caps::RESOURCES;
+const NEW: u64 = caps::SERVICING
+    | caps::PHYSICAL_IO
+    | caps::PARTITION_V2
+    | H24
+    | caps::RESOURCES
+    | caps::DEVICE_RELEASE;
 
 /// Each of them alone.
-const BITS: [u64; 15] = [
+const BITS: [u64; 16] = [
     caps::SERVICE,
     caps::UPDATE,
     caps::SYSTEM_DUMPS,
@@ -66,6 +71,7 @@ const BITS: [u64; 15] = [
     caps::DUMP_SPACE,
     caps::FIX_LEVEL,
     caps::RESOURCES,
+    caps::DEVICE_RELEASE,
 ];
 
 /// The requests that need any of `bits`.
@@ -107,11 +113,11 @@ fn the_new_messages_are_these() {
     // Base's two, service's four and its version 2's one, update's
     // seven.
     assert_eq!(events_of(caps::SERVICING).len(), 14);
-    // The host's devices and vres's tape drives; the host's five events
-    // and the drive's.
+    // The host's devices and vres's tape drives, and device release's
+    // three beside them; the host's five events and the drive's.
     let q = requests_of(caps::PHYSICAL_IO);
-    assert_eq!(q.len(), 2);
-    assert_eq!(q.iter().filter(|q| q.family() == family::HOST).count(), 1);
+    assert_eq!(q.len(), 5);
+    assert_eq!(q.iter().filter(|q| q.family() == family::HOST).count(), 4);
     assert_eq!(events_of(caps::PHYSICAL_IO).len(), 6);
     // The entitlement and its event.
     assert_eq!(requests_of(caps::PARTITION_V2).len(), 1);
@@ -131,13 +137,14 @@ fn the_new_messages_are_these() {
         (caps::DUMP_SPACE, 2, 0),
         (caps::FIX_LEVEL, 1, 0),
         (caps::RESOURCES, 1, 0),
+        (caps::DEVICE_RELEASE, 3, 0),
     ] {
         assert_eq!(requests_of(bit).len(), requests, "{bit:#x}");
         assert_eq!(events_of(bit).len(), events, "{bit:#x}");
     }
     assert_eq!(requests_of(H24).len(), 29);
     assert_eq!(events_of(H24).len(), 2);
-    assert_eq!(new_requests().len(), 46);
+    assert_eq!(new_requests().len(), 49);
     assert_eq!(new_events().len(), 22);
 }
 
@@ -282,13 +289,98 @@ fn service_and_update_need_only_their_own_bits() {
 }
 
 /// The new bit a bit needs beside it: a family's later version needs
-/// the family's own bit, which is new itself for service.
+/// the family's own bit, which is new itself for service; device
+/// release needs physical I/O's.
 fn beside(bit: u64) -> u64 {
-    if bit == caps::PROBLEM_NOTES {
-        caps::SERVICE
-    } else {
-        0
+    match bit {
+        caps::PROBLEM_NOTES => caps::SERVICE,
+        caps::DEVICE_RELEASE => caps::PHYSICAL_IO,
+        _ => 0,
     }
+}
+
+#[test]
+fn device_release_is_refused_where_not_agreed() {
+    use qsi::host::host;
+    let release = |n: &str| {
+        [
+            AnyRequest::Host(host::Request::Releasable(qsi::Empty)),
+            AnyRequest::Host(host::Request::Release(host::DeviceAt {
+                location: n.into(),
+            })),
+            AnyRequest::Host(host::Request::TakeBack(host::DeviceAt {
+                location: n.into(),
+            })),
+        ]
+    };
+    // A host with physical I/O and not bit 29: the console does not ask.
+    let host = Hello {
+        caps: caps::HOST_V1 | caps::PHYSICAL_IO,
+        ..host_hello()
+    };
+    let mut l = pair(console_hello(), host.clone());
+    for q in release("SPCIE-SLOT-5") {
+        let e = l.console.request_any("U", &q).unwrap_err();
+        assert_eq!(e.msgid(), msgid::NOT_AGREED, "{q:?}");
+    }
+    // The devices' list still goes.
+    let devices = AnyRequest::Host(host::Request::Devices(qsi::Empty));
+    assert!(l.console.request_any("U", &devices).is_ok());
+
+    // Sent anyway, the host's session refuses each by operation.
+    let mut l = pair(console_hello(), host);
+    let mut wire = Vec::new();
+    for (n, q) in release("SPCIE-SLOT-5").iter().enumerate() {
+        let id = 10 + u32::try_from(n).unwrap();
+        wire.extend(request(id, "U", q.family(), q.op(), q.encode()));
+    }
+    let id = 20;
+    wire.extend(request(
+        id,
+        "U",
+        devices.family(),
+        devices.op(),
+        devices.encode(),
+    ));
+    l.managed.feed(&wire, l.now);
+    let mut handed = Vec::new();
+    while let Some(i) = l.managed.poll() {
+        if let Incoming::Request(r) = i {
+            handed.push(r.id);
+        }
+    }
+    assert_eq!(handed, vec![20]);
+    let back = replies(&l.managed.take_output());
+    assert_eq!(back.iter().map(|r| r.id).collect::<Vec<_>>(), [10, 11, 12]);
+    for r in &back {
+        assert_eq!(r.refusal().map(|(m, _)| m), Some(msgid::NOT_AGREED));
+    }
+
+    // Bit 29 without physical I/O's is not enough either.
+    let host = Hello {
+        caps: caps::HOST_V1 | caps::DEVICE_RELEASE,
+        ..host_hello()
+    };
+    let mut l = pair(console_hello(), host);
+    for q in release("SPCIE-SLOT-5") {
+        assert!(l.console.request_any("U", &q).is_err(), "{q:?}");
+    }
+    // Both: asked and handed up.
+    let host = Hello {
+        caps: caps::HOST_V1 | caps::PHYSICAL_IO | caps::DEVICE_RELEASE,
+        ..host_hello()
+    };
+    let mut l = pair(console_hello(), host);
+    for q in release("SPCIE-SLOT-5") {
+        assert!(l.console.request_any("U", &q).is_ok(), "{q:?}");
+    }
+    l.pump();
+    let asked = l
+        .at_managed
+        .iter()
+        .filter(|i| matches!(i, Incoming::Request(_)))
+        .count();
+    assert_eq!(asked, 3);
 }
 
 #[test]

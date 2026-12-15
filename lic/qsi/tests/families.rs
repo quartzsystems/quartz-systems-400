@@ -173,7 +173,7 @@ fn bits() -> Vec<(u64, fn(u16, u16) -> bool, fn(u16, u16) -> bool)> {
         (
             caps::PHYSICAL_IO,
             |f, op| {
-                (f == HOST && host::op::is_physical_io(op))
+                (f == HOST && (host::op::is_physical_io(op) || host::op::is_release(op)))
                     || (f == VRES && vres::op::is_physical_io(op))
             },
             |f, op| {
@@ -242,6 +242,11 @@ fn bits() -> Vec<(u64, fn(u16, u16) -> bool, fn(u16, u16) -> bool)> {
             |f, op| f == BASE && base::op::is_resources(op),
             |_, _| false,
         ),
+        (
+            caps::DEVICE_RELEASE,
+            |f, op| f == HOST && host::op::is_release(op),
+            |_, _| false,
+        ),
     ]
 }
 
@@ -273,11 +278,14 @@ fn the_families_and_their_capabilities() {
     assert_eq!(caps::SERVICING, 0x1c);
     assert_eq!(caps::MANAGED, 0x3);
     assert_eq!(caps::PHYSICAL_IO | caps::PARTITION_V2, 0x6_0000);
-    // Bits 19 to 27 (handoff 24), then 28 (a system's resources).
+    // Bits 19 to 27 (handoff 24), 28 (a system's resources), 29 (device
+    // release).
     assert_eq!(
         extra & !(caps::SYSTEM_DUMPS | caps::PHYSICAL_IO | caps::PARTITION_V2),
-        0x1ff8_0000
+        0x3ff8_0000
     );
+    assert_eq!(caps::DEVICE_RELEASE, 1 << 29);
+    assert_eq!(caps::STANDALONE & caps::DEVICE_RELEASE, 0);
     // What a standalone system will say: no code update, no host family
     // but its panel and console.
     let standalone = caps::MANAGED
@@ -333,9 +341,9 @@ fn what_each_message_needs() {
         vec![
             // Base's four dumps and the dump space; their two events.
             (caps::SYSTEM_DUMPS, (5, 2)),
-            // Devices and tape drives; the host's five events and the
-            // drive's.
-            (caps::PHYSICAL_IO, (2, 6)),
+            // Devices and tape drives, and device release's three; the
+            // host's five events and the drive's.
+            (caps::PHYSICAL_IO, (5, 6)),
             // The entitlement and its event.
             (caps::PARTITION_V2, (1, 1)),
             (caps::SWITCHES, (6, 0)),
@@ -350,7 +358,20 @@ fn what_each_message_needs() {
             (caps::DUMP_SPACE, (2, 0)),
             (caps::FIX_LEVEL, (1, 0)),
             (caps::RESOURCES, (1, 0)),
+            // The list with what stops each, release, take back.
+            (caps::DEVICE_RELEASE, (3, 0)),
         ]
+    );
+    // Device release needs physical I/O's bit beside its own.
+    for op in [host::op::RELEASABLE, host::op::RELEASE, host::op::TAKE_BACK] {
+        assert_eq!(
+            caps::of_request(HOST, op),
+            caps::HOST | caps::PHYSICAL_IO | caps::DEVICE_RELEASE
+        );
+    }
+    assert_eq!(
+        caps::of_request(HOST, host::op::DEVICES),
+        caps::HOST | caps::PHYSICAL_IO
     );
     // Base's dump space needs both its bits.
     assert_eq!(
@@ -473,7 +494,9 @@ fn an_unknown_enumeration_value_is_kept() {
         assert_eq!(service::Severity::from_u8(b).as_u8(), b);
         assert_eq!(partition::WithHost::from_u8(b).as_u8(), b);
         assert_eq!(host::PowerOff::from_u8(b).as_u8(), b);
+        assert_eq!(host::ReleaseBar::from_u8(b).as_u8(), b);
     }
+    assert_eq!(host::ReleaseBar::from_u8(8), host::ReleaseBar::Other(8));
     assert_eq!(vres::Protection::from_u8(4), vres::Protection::Raid6);
     assert_eq!(service::Severity::from_u8(9), service::Severity::Other(9));
     assert_eq!(vres::DriveKind::from_u8(3), vres::DriveKind::PhysicalTape);
@@ -722,6 +745,19 @@ fn the_new_requests_are_bounded() {
                 native_vlan: None,
             },
         })),
+        // Device release.
+        AnyRequest::Host(host::Request::Release(host::DeviceAt {
+            location: String::new(),
+        })),
+        AnyRequest::Host(host::Request::Release(host::DeviceAt {
+            location: "L".repeat(model::MAX_TEXT + 1),
+        })),
+        AnyRequest::Host(host::Request::TakeBack(host::DeviceAt {
+            location: String::new(),
+        })),
+        AnyRequest::Host(host::Request::TakeBack(host::DeviceAt {
+            location: "L".repeat(model::MAX_TEXT + 1),
+        })),
     ];
     for q in bad {
         assert!(q.check().is_err(), "{q:?}");
@@ -763,9 +799,87 @@ fn the_new_requests_are_bounded() {
         AnyRequest::Vres(vres::Request::Designate(vres::Designate {
             pool: String::new(),
         })),
+        AnyRequest::Host(host::Request::Release(host::DeviceAt {
+            location: "L".repeat(model::MAX_TEXT),
+        })),
+        AnyRequest::Host(host::Request::TakeBack(host::DeviceAt {
+            location: "L".into(),
+        })),
     ];
     for q in good {
         assert_eq!(q.check(), Ok(()), "{q:?}");
+    }
+}
+
+#[test]
+fn device_release_refuses_by_name() {
+    use host::{ReleaseBar as B, release};
+    let ids: Vec<&str> = release::TEXTS.iter().map(|(m, _)| *m).collect();
+    assert_eq!(
+        ids,
+        [
+            "QSI1701", "QSI1702", "QSI1703", "QSI1704", "QSI1705", "QSI1706", "QSI1707", "QSI1708"
+        ]
+    );
+    for (m, t) in release::TEXTS {
+        assert_eq!(release::text(m), Some(t));
+        assert!(!t.is_empty() && t.len() <= 1024, "{m}");
+    }
+    assert_eq!(release::text(release::NO_DEVICE), Some(release::TEXTS[0].1));
+    assert_eq!(release::text(host::physio::UNKNOWN_LOCATION), None);
+    // Each reason refuses with its own identifier; none with no device's.
+    let bars = [
+        (B::Management, release::MANAGEMENT),
+        (B::LoadSource, release::LOAD_SOURCE),
+        (B::Uplink, release::UPLINK),
+        (B::PoolDisk, release::POOL_DISK),
+        (B::Held, release::HELD),
+        (B::Required, release::REQUIRED),
+        (B::NoIommu, release::NO_IOMMU),
+    ];
+    for (n, (b, m)) in bars.iter().enumerate() {
+        assert_eq!(b.as_u8(), u8::try_from(n + 1).unwrap());
+        assert_eq!(b.msgid(), Some(*m));
+    }
+    assert_eq!(B::Other(9).msgid(), None);
+
+    // The list's entry round-trips with every reason, and a reason a
+    // later version adds is kept.
+    let note = model::Note {
+        msgid: "QSI1708".into(),
+        text: "off".into(),
+        help: String::new(),
+    };
+    let Some((_, AnyReply::Host(host::Reply::Releasable(list)))) = samples::exchanges()
+        .into_iter()
+        .find(|(q, _)| matches!(q, AnyRequest::Host(host::Request::Releasable(_))))
+    else {
+        panic!("no sample of the list");
+    };
+    let mut entry = list[0].clone();
+    entry.can_release = false;
+    entry.release = bars
+        .iter()
+        .map(|(b, _)| *b)
+        .chain([B::Other(40)])
+        .map(|reason| host::Barred {
+            reason,
+            location: String::new(),
+            partition: 0,
+            note: note.clone(),
+        })
+        .collect();
+    let back: host::Releasable = ipc::decode(&ipc::encode(&entry)).unwrap();
+    assert_eq!(back, entry);
+    let reply = host::Reply::Releasable(vec![entry]);
+    let body = reply.encode();
+    assert_eq!(
+        host::Reply::decode(host::op::RELEASABLE, &body).unwrap(),
+        Some(reply)
+    );
+    // A truncated entry is an error, never a panic.
+    for n in 0..body.len() {
+        assert!(host::Reply::decode(host::op::RELEASABLE, &body[..n]).is_err());
     }
 }
 

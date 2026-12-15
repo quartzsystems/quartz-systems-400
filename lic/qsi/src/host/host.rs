@@ -13,6 +13,11 @@
 //! who holds each), and their events. A device is released at the host;
 //! a profile's `physical_io` gives it to a partition at activation.
 //!
+//! Behind [`crate::caps::DEVICE_RELEASE`] (with physical I/O's bit): a
+//! device released for partitions and taken back from a console, with
+//! the rest of its isolation group, and whether each device can be and
+//! what stops it.
+//!
 //! Behind [`crate::caps::POWER_ON`]: the host's power-on settings, read
 //! and changed (whether partitions marked to start are started with the
 //! host, and how they are ended when it powers off). Not its IPL side,
@@ -20,7 +25,7 @@
 
 use ipc::wire_struct;
 
-use super::model::{Note, PartitionId};
+use super::model::{Note, PartitionId, check_text};
 use crate::message::Empty;
 use crate::{Family, family, messages, open_enum};
 
@@ -407,6 +412,116 @@ wire_struct!(ResetFailed {
     time
 });
 
+// Device release ([`crate::caps::DEVICE_RELEASE`]).
+
+open_enum! {
+    /// What stops a device, or a device of its isolation group, being
+    /// released for partitions or taken back.
+    ReleaseBar {
+        /// The host's management interface.
+        Management = 1,
+        /// The controller of the host's load-source disk.
+        LoadSource = 2,
+        /// An interface in a switch's uplink.
+        Uplink = 3,
+        /// A storage pool's disk, or the controller of one.
+        PoolDisk = 4,
+        /// A partition holds it.
+        Held = 5,
+        /// A partition's profile names it as required.
+        Required = 6,
+        /// The host's IOMMU is off: no device can be given to a
+        /// partition.
+        NoIommu = 7,
+    }
+}
+
+impl ReleaseBar {
+    /// The refusal this gives ([`release`]); `None` for a value this
+    /// crate does not know.
+    #[must_use]
+    pub fn msgid(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Management => release::MANAGEMENT,
+            Self::LoadSource => release::LOAD_SOURCE,
+            Self::Uplink => release::UPLINK,
+            Self::PoolDisk => release::POOL_DISK,
+            Self::Held => release::HELD,
+            Self::Required => release::REQUIRED,
+            Self::NoIommu => release::NO_IOMMU,
+            Self::Other(_) => return None,
+        })
+    }
+}
+
+/// One thing that stops a release or a take back.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Barred {
+    /// What stops it.
+    pub reason: ReleaseBar,
+    /// The device it is of, by location code: the device itself or one
+    /// of its group; empty for the host's own (no IOMMU).
+    pub location: String,
+    /// The partition that holds or names it; 0 for none.
+    pub partition: PartitionId,
+    /// The host's message for it.
+    pub note: Note,
+}
+wire_struct!(Barred {
+    reason,
+    location,
+    partition,
+    note
+});
+
+/// A device with whether it can be released and taken back now. Beside
+/// [`Device`], not in it: a device is in lists and events, where a
+/// field after it would not be passed over.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Releasable {
+    /// The device.
+    pub device: Device,
+    /// It is not released and nothing stops it being released.
+    pub can_release: bool,
+    /// What stops it being released, every one; empty when nothing does.
+    pub release: Vec<Barred>,
+    /// It is released and nothing stops it being taken back.
+    pub can_take_back: bool,
+    /// What stops it being taken back, every one.
+    pub take_back: Vec<Barred>,
+}
+wire_struct!(Releasable {
+    device,
+    can_release,
+    release,
+    can_take_back,
+    take_back
+});
+
+/// Ask for the host's devices with whether each can be released.
+pub type GetReleasable = Empty;
+
+/// A device by location code: released, or taken back, with its
+/// isolation group.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeviceAt {
+    /// Its location code.
+    pub location: String,
+}
+wire_struct!(DeviceAt { location });
+
+/// What a release or a take back did: the device as it is now, and
+/// every other device of its isolation group that went with it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeviceMoved {
+    /// The device asked for, now.
+    pub device: Device,
+    /// The rest of its group that moved with it, now; empty when it was
+    /// already where it was asked to be.
+    pub with: Vec<Device>,
+}
+wire_struct!(DeviceMoved { device, with });
+
 /// The longest delay of a delayed power off, seconds.
 pub const MAX_DELAY: u32 = 99_999;
 
@@ -463,6 +578,12 @@ pub mod op {
     pub const HARDWARE: u16 = 0x0003;
     /// [`super::GetDevices`] ([`crate::caps::PHYSICAL_IO`]).
     pub const DEVICES: u16 = 0x0010;
+    /// [`super::GetReleasable`] ([`crate::caps::DEVICE_RELEASE`]).
+    pub const RELEASABLE: u16 = 0x0011;
+    /// A device released ([`crate::caps::DEVICE_RELEASE`]).
+    pub const RELEASE: u16 = 0x0012;
+    /// A device taken back ([`crate::caps::DEVICE_RELEASE`]).
+    pub const TAKE_BACK: u16 = 0x0013;
     /// [`super::GetPowerOn`] ([`crate::caps::POWER_ON`]).
     pub const POWER_ON: u16 = 0x0020;
     /// [`super::PowerOn`], changed ([`crate::caps::POWER_ON`]).
@@ -473,6 +594,14 @@ pub mod op {
     #[must_use]
     pub fn is_physical_io(op: u16) -> bool {
         op == DEVICES
+    }
+
+    /// Whether `op` is device release's, which needs
+    /// [`crate::caps::DEVICE_RELEASE`] beside
+    /// [`crate::caps::PHYSICAL_IO`].
+    #[must_use]
+    pub fn is_release(op: u16) -> bool {
+        (RELEASABLE..=TAKE_BACK).contains(&op)
     }
 
     /// Whether `op` is the power-on settings', which needs
@@ -565,6 +694,74 @@ pub mod physio {
     pub const NOT_VIRTUAL: &str = "QSI1307";
 }
 
+/// Device release's refusals (`QSI1701` to `QSI1749`), of a release or
+/// a take back. Each [`ReleaseBar`] has its own; a host refuses with
+/// every one that applies, its own identifiers after these. A device
+/// already where it was asked to be is not refused: the reply says it
+/// as it is, with nothing moved.
+pub mod release {
+    /// No device of the host has that location code.
+    pub const NO_DEVICE: &str = "QSI1701";
+    /// It, or a device of its group, is the host's management
+    /// interface.
+    pub const MANAGEMENT: &str = "QSI1702";
+    /// It, or a device of its group, is the controller of the host's
+    /// load-source disk.
+    pub const LOAD_SOURCE: &str = "QSI1703";
+    /// It, or a device of its group, is in a switch's uplink.
+    pub const UPLINK: &str = "QSI1704";
+    /// It, or a device of its group, is a storage pool's disk or its
+    /// controller.
+    pub const POOL_DISK: &str = "QSI1705";
+    /// A partition holds it or a device of its group.
+    pub const HELD: &str = "QSI1706";
+    /// A partition's profile names it or a device of its group as
+    /// required.
+    pub const REQUIRED: &str = "QSI1707";
+    /// The host's IOMMU is off.
+    pub const NO_IOMMU: &str = "QSI1708";
+
+    /// Each refusal with its text, for a host with no identifiers of its
+    /// own.
+    pub const TEXTS: [(&str, &str); 8] = [
+        (NO_DEVICE, "No device of the host has that location code."),
+        (
+            MANAGEMENT,
+            "The device or one of its isolation group is the host's management interface.",
+        ),
+        (
+            LOAD_SOURCE,
+            "The device or one of its isolation group controls the host's load-source disk.",
+        ),
+        (
+            UPLINK,
+            "The device or one of its isolation group is in a virtual switch's uplink.",
+        ),
+        (
+            POOL_DISK,
+            "The device or one of its isolation group is a storage pool's disk.",
+        ),
+        (
+            HELD,
+            "A partition holds the device or one of its isolation group.",
+        ),
+        (
+            REQUIRED,
+            "A partition profile names the device or one of its isolation group as required.",
+        ),
+        (
+            NO_IOMMU,
+            "The host's IOMMU is off: no device can be given to a partition.",
+        ),
+    ];
+
+    /// The text of a refusal of this range; `None` for another.
+    #[must_use]
+    pub fn text(msgid: &str) -> Option<&'static str> {
+        TEXTS.iter().find(|(m, _)| *m == msgid).map(|(_, t)| *t)
+    }
+}
+
 messages! {
     /// What a console asks.
     pub enum Request: family::HOST => {
@@ -576,6 +773,12 @@ messages! {
         0x0003 => Hardware(GetHardware),
         /// Its devices for physical I/O.
         0x0010 => Devices(GetDevices),
+        /// Its devices with whether each can be released.
+        0x0011 => Releasable(GetReleasable),
+        /// Release a device for partitions, with its group.
+        0x0012 => Release(DeviceAt),
+        /// Take a device back from partitions, with its group.
+        0x0013 => TakeBack(DeviceAt),
         /// Its power-on settings.
         0x0020 => PowerOn(GetPowerOn),
         /// Change them.
@@ -594,6 +797,13 @@ messages! {
         0x0003 => Hardware(Hardware),
         /// Its devices, by location code.
         0x0010 => Devices(Vec<Device>),
+        /// Its devices with whether each can be released, by location
+        /// code.
+        0x0011 => Releasable(Vec<Releasable>),
+        /// Released.
+        0x0012 => Release(DeviceMoved),
+        /// Taken back.
+        0x0013 => TakeBack(DeviceMoved),
         /// Its power-on settings.
         0x0020 => PowerOn(PowerOn),
         /// Changed.
@@ -624,10 +834,15 @@ messages! {
 }
 
 impl Request {
-    /// The protocol's bounds: a power off's delay.
+    /// The protocol's bounds: a power off's delay, a device's location
+    /// code.
     pub fn check(&self) -> Result<(), &'static str> {
         match self {
             Self::SetPowerOn(p) if p.delay > MAX_DELAY => Err("a delay over 99999 seconds"),
+            Self::Release(d) | Self::TakeBack(d) if d.location.is_empty() => {
+                Err("an empty location code")
+            }
+            Self::Release(d) | Self::TakeBack(d) => check_text(&d.location),
             _ => Ok(()),
         }
     }
