@@ -188,7 +188,7 @@ impl<S: Source> Diag for LiveDiag<S> {
         {
             Ok((_, text)) => Ok(parse::traces(&text)),
             // No trace at all is not a failure of the list.
-            Err(l) if l.id == "CPF39B1" => Ok(Vec::new()),
+            Err(l) if l.id == "CPF39B0" || l.id == "CPF39B1" => Ok(Vec::new()),
             Err(l) => Err(refused(&l)),
         }
     }
