@@ -53,13 +53,24 @@ fn fixture() -> Result<(u16, u16), String> {
     Ok((x.server.addr.port(), silent))
 }
 
-/// A console command whose output holds every one of `want`.
+/// What a step found wrong; the step goes on and reports them all.
+static WRONG: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// A console command whose output should hold every one of `want`.
 fn expect(s: &mut Session, line: &str, want: &[&str]) -> Result<String, String> {
     let out = s.command(line, Duration::from_secs(60))?;
-    match want.iter().find(|w| !out.contains(*w)) {
-        None => Ok(out),
-        Some(w) => Err(format!("{line}: no {w:?} in:\n{out}")),
+    if let Some(w) = want.iter().find(|w| !out.contains(*w))
+        && let Ok(mut v) = WRONG.lock()
+    {
+        v.push(format!("{line}: no {w:?} in:\n{out}"));
     }
+    Ok(out)
+}
+
+/// The step's result: `ok`, or everything found wrong.
+fn done(ok: String) -> Result<String, String> {
+    let wrong: Vec<String> = WRONG.lock().map(|mut v| v.drain(..).collect()).unwrap_or_default();
+    if wrong.is_empty() { Ok(ok) } else { Err(wrong.join("\n\n")) }
 }
 
 #[allow(clippy::unused_self)] // the steps share one signature
@@ -81,7 +92,7 @@ impl Suite {
         )?;
         expect(
             s,
-            "STRDNSQRY HOSTNAME(www)",
+            "STRDNSQRY HOSTNAME('www')",
             &["www.example.test", "192.0.2.10", "2001:db8::10"],
         )?;
         let dig = expect(
@@ -131,7 +142,7 @@ impl Suite {
             "DIG HOSTNAME('nowhere.example.test')",
             &["status: NXDOMAIN", ";; AUTHORITY SECTION:", "hostmaster.example.test."],
         )?;
-        Ok(format!(
+        done(format!(
             "fixture on host port {port}; {} lines of dig",
             dig.lines().count()
         ))
@@ -188,7 +199,7 @@ impl Suite {
             "svc.sql VALUES QSYS2.DNS_LOOKUP_IP('192.0.2.25');",
             &["mail.example.test"],
         )?;
-        Ok(format!("DNS_LOOKUP: {} lines", sql.lines().count()))
+        done(format!("DNS_LOOKUP: {} lines", sql.lines().count()))
     }
 
     /// Step 223: a signed update from a batch file, read back; a wrong
@@ -202,18 +213,16 @@ impl Suite {
             &format!("QSH CMD('printf \"{script}\" > /tmp/dnsupd.txt')"),
             CMD,
         )?;
-        expect(
+        let out = expect(
             s,
             &format!("NSUPDATE BCHFILE('/tmp/dnsupd.txt') KEYNAME('{KEY}')"),
             &[],
-        )
-        .and_then(|out| {
-            if out.contains("DNS0024") {
-                Err(format!("the update failed:\n{out}"))
-            } else {
-                Ok(out)
-            }
-        })?;
+        )?;
+        if out.contains("DNS0024")
+            && let Ok(mut v) = WRONG.lock()
+        {
+            v.push(format!("the update failed:\n{out}"));
+        }
         expect(
             s,
             "DIG HOSTNAME('new.example.test') SHORT(*YES)",
@@ -246,6 +255,6 @@ impl Suite {
             "CHGTCPDMN DMNNAME(*NONE) DMNSCHLIST(*DFT) INTNETADR(*NONE *NONE *NONE) PORT(53)",
             CMD,
         )?;
-        Ok("new.example.test added with TSIG; a wrong key refused".into())
+        done("new.example.test added with TSIG; a wrong key refused".into())
     }
 }
