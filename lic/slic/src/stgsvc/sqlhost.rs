@@ -570,7 +570,7 @@ impl SystemHost for SqlHost {
         name: &str,
         server: Option<&str>,
     ) -> Option<Result<host::DnsAddresses, String>> {
-        // BLOCKED(netdiag): the lookup holds the service until the name
+        // BLOCKED(rel): the lookup holds the service until the name
         // servers answer; it does not yet take turns.
         let cfg = resolver_config()?;
         Some(dns::lookup(&cfg, name, server))

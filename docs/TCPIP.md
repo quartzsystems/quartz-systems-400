@@ -908,8 +908,8 @@ the decoded Ethernet, ARP, IP, TCP, UDP and ICMP headers as
 `PRTCMNTRC` shows them, and the data, 16 bytes a line.
 
 Refused with `CPD0084` naming the parameter: `TRCTYPE(*SSL)`
-(BLOCKED(netdiag): the TLS stack has no tap for plain data yet),
-`SET(*FORMAT)` (BLOCKED(netdiag): no trace is kept as a spooled file to
+(BLOCKED(rel): the TLS stack has no tap for plain data yet),
+`SET(*FORMAT)` (BLOCKED(rel): no trace is kept as a spooled file to
 format again), the watch parameters (`WCHMSG`, `WCHMSGQ`, `WCHJOB`,
 `WCHLICLOG`, `WCHPAL`, `WCHTIMO`), `TRCPGM`, `TRCPGMITV`, a `RUNPTY`
 other than 25, a `SIZE` above 1 GB, a `TCPDTA` value the filter cannot
@@ -1078,7 +1078,7 @@ answer, `NXDOMAIN` for `HOST`, a refused update) ends the command with
 | `NSLOOKUP`, `STRDNSQRY` | every parameter; `HOSTNAME(*NONE)` starts the session at the display, where names and `nslookup`'s commands (`server`, `lserver`, `set` with BIND 9.16's options, `exit`) are typed; a job without a display gets `CPF9B71` | none |
 | `DIG`, `STRDIGQRY` | the server and port, types, classes, reverse (`*IP6INT` too), the search list, source address, batch file, IP version, TCP, the four header flags, every output switch, TSIG by `KEYFILE` or `KEYNAME`, `STOPFAIL`, `UDPTRUNC`, `NSSCH`, `TRACE`, tries, retries, dots, EDNS version and buffer size, `NOEDNS`, `BESTEFFORT`, `DNSSEC` (the `DO` bit and the records shown), `EDNSIDRQS` (NSID) | `SIGCHASE(*YES)`, `TOPDOWN(*YES)` and a `TRUSTEDKEY` file (QS/400 does not validate DNSSEC chains itself); a `SETAAFLAG` value other than `*YES` and `*NO` |
 | `HOST`, `STRHOSTQRY` | every parameter | none |
-| `NSUPDATE`, `RUNDNSUPD` | a batch file, or lines typed at the display (BLOCKED(netdiag): IBM's display was not captured; the QSH terminal display is used); TSIG, the update timeout, UDP interval and retries, TCP, debug, `TOSTMF` | `LOCALHOST(*YES)` (`nsupdate -l`: QS/400 runs no local name server with a session key) |
+| `NSUPDATE`, `RUNDNSUPD` | a batch file, or lines typed at the display (BLOCKED(rel): IBM's display was not captured; the QSH terminal display is used); TSIG, the update timeout, UDP interval and retries, TCP, debug, `TOSTMF` | `LOCALHOST(*YES)` (`nsupdate -l`: QS/400 runs no local name server with a session key) |
 
 The interactive `NSLOOKUP` session is on the same terminal display for
 the same reason. `QTOBMSGF` keeps all 125 identifiers of the capture
@@ -1096,7 +1096,7 @@ with `CHGTCPDMN`'s servers, search list and host table (first or last as
 `AUTHORITATIVE` and `AUTHENTICATED_DATA` are the answers' `AA` and `AD`
 flags. An unknown name gives no rows; `DNS_LOOKUP_IP` of an address with
 no name is null, of text that is not an address SQL0443. A lookup holds
-the service until the servers answer (BLOCKED(netdiag)).
+the service until the servers answer (BLOCKED(rel)).
 
 **Tests.** `cargo test -p nettools` (the engine against the fixture:
 every tool's output, truncation and TCP, time-outs, TSIG, updates,

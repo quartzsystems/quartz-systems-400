@@ -249,7 +249,7 @@ fn nbr(j: &mut Job, us: u128, fmt: u128, line: u128, err: u128) -> i64 {
 
 fn rmv(j: &mut Job, _line: u128, _addr: u128, _ty: u128, err: u128) -> i64 {
     let e = ErrCode::from_addr(addr(j, err));
-    // BLOCKED(netdiag): the entry type values of QtocRmvARPTblE were not captured.
+    // BLOCKED(rel): the entry type values of QtocRmvARPTblE were not captured.
     e.fail(j, &ApiFail::id(RMV_REFUSED).text(RMV_TEXT, 512));
     0
 }

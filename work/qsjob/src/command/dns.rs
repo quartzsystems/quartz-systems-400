@@ -403,7 +403,7 @@ fn nslookup(job: &mut Job, host: &Host, r: &Resolved, p: &Parms) -> Result<Strin
     if !crate::panels::shows_panels(host, r) {
         return Err(Fail::no_display(&r.name));
     }
-    // BLOCKED(netdiag): IBM's interactive NSLOOKUP display was not
+    // BLOCKED(rel): IBM's interactive NSLOOKUP display was not
     // captured (no query may be sent from pub400); the session runs on
     // the QSH terminal display.
     let (mut sess, first) = tools::lookup::Session::new(&mut env, server.as_deref());
@@ -455,7 +455,7 @@ fn nsupdate(job: &mut Job, host: &Host, r: &Resolved, p: &Parms) -> Result<Strin
             return Err(escape("DNS0016", vary(&name)));
         }
     };
-    // BLOCKED(netdiag): IBM's interactive NSUPDATE display was not
+    // BLOCKED(rel): IBM's interactive NSUPDATE display was not
     // captured; the session runs on the QSH terminal display.
     let mut step = |line: &str| {
         let mut out = String::new();

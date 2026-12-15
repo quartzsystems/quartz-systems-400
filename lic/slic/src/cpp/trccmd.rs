@@ -132,7 +132,7 @@ fn trccnn(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
             audit("TC", "E", &[("ONAM", &t.name)]);
             Ok(vec![(tmsg::cnn_ended(&t.name), data(&[(&t.name, 10)]))])
         }
-        // BLOCKED(netdiag): SET(*FORMAT) needs a trace kept as a spooled file.
+        // BLOCKED(rel): SET(*FORMAT) needs a trace kept as a spooled file.
         _ => Err(unsupported("SET", why::FORMAT)),
     }
 }
@@ -192,7 +192,7 @@ fn cnn_on(system: &mut System, parms: &Parms) -> Result<Vec<Out>, Out> {
     for v in parms.list("TRCTYPE") {
         let t = TrcType::parse(&word(Some(v))).ok_or_else(|| unsupported("TRCTYPE", why::SSL))?;
         if t == TrcType::Ssl {
-            // BLOCKED(netdiag): the TLS stack has no tap for plain data yet.
+            // BLOCKED(rel): the TLS stack has no tap for plain data yet.
             return Err(unsupported("TRCTYPE", why::SSL));
         }
         types.push(t);

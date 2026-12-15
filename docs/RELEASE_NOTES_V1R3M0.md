@@ -156,6 +156,28 @@ as it polls IBM i: `STRTCPSVR SERVER(*SNMP)` starts the agent's jobs in
 - Net-SNMP 5.9.4's tools and agent work against it both ways; a walk of
   the whole tree takes 0.02 s by GetBulk under QEMU (`SNMP.md` §18).
 
+**Network diagnostics** (`TCPIP.md` "Diagnostic commands").
+
+- The DNS tools: `NSLOOKUP` (`STRDNSQRY`), `DIG` (`STRDIGQRY`), `HOST`
+  (`STRHOSTQRY`) and `NSUPDATE` (`RUNDNSUPD`) in `QDNS` with `QSYS`
+  proxies, the QSH `dig`, `host` and `nslookup`, and the SQL functions
+  `QSYS2.DNS_LOOKUP` and `DNS_LOOKUP_IP`. Updates are signed with TSIG.
+  `SIGCHASE(*YES)`, `TOPDOWN(*YES)`, a `TRUSTEDKEY` file and
+  `LOCALHOST(*YES)` are refused (`DNS0001`).
+- The traces: `TRCCNN` (IP frames into a trace table, written to
+  `QSYSPRT` or a stream file), `TRCTCPAPP` for `*FTP`, `*TELNET` and
+  `*NTP`, and `DMPCMNTRC`, a communications trace to a stream file in
+  its own form or as a pcap file. Each writes an `ST` audit entry
+  (audit layouts version 3).
+- `WRKTCPSTS`, `NETSTAT`'s other name; `TRACEROUTE` with
+  `OUTPUT(*VERBOSE)`, `OUTPUT(*DTAQ)` and `FRAGMENT`; the prompter shows
+  a parameter whose `PMTCTL` condition depends on another as IBM does.
+- `QtocLstPhyIfcARPTbl` (`ARPT0100`) and `QtocLstNeighborTbl`
+  (`NNCT0100`); `SYSTOOLS.PING`.
+- Navigator's Network > Diagnostics page (PING, TRACEROUTE, DNS lookup,
+  connections and listeners, the neighbour table, the communications
+  trace) over QAP's service `NetDiag`.
+
 **SQL** (`SQL.md`).
 
 - `ALTER TABLE` and `CHGPF SRCFILE` rebuild the table's views, indexes
@@ -524,7 +546,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `docs/SQL.md` | access paths hold no key expressions \| primary \| `ddl/INDEXEXT` |
 | `BLOCKED(rel)` | `docs/SQL.md` | the engine's locator table exists; the statements come with dynamic and embedded SQL \| none \| |
 | `BLOCKED(rel)` | `docs/SQL.md` | the store keeps no column authorities \| pub400 \| `sql::objects` |
-| `BLOCKED(netdiag)` | `docs/SQL.md` | pub400 (shape; `DNS_LOOKUP_IP` from `oracle/netdiag/sql-services.txt`) \| `sql::services` |
+| `BLOCKED(rel)` | `docs/SQL.md` | pub400 (shape; `DNS_LOOKUP_IP` from `oracle/netdiag/sql-services.txt`) \| `sql::services` |
 | `BLOCKED(rel)` | `docs/SQL.md` | refused SQL0084; no member written in QTEMP \| pub400 \| `services/GENSQL` |
 | `BLOCKED(rel)` | `docs/SQL.md` | no column descriptions come back) \| none \| |
 | `BLOCKED(rel)` | `docs/SQL.md` | pub400 \| `rpgc::prtsqlinf` |
@@ -556,11 +578,11 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `docs/STORAGE_SERVICE.md` | refuse the program's own change of the same record ( |
 | `BLOCKED(rel)` | `docs/SYSAPI.md` | the DRDA requester), and a CLI call made by a procedure |
 | `NEEDS-CODY` | `docs/TCPIP.md` | a `TRCCNN` listing of the primary |
-| `BLOCKED(netdiag)` | `docs/TCPIP.md` | the TLS stack has no tap for plain data yet), |
-| `BLOCKED(netdiag)` | `docs/TCPIP.md` | no trace is kept as a spooled file to |
+| `BLOCKED(rel)` | `docs/TCPIP.md` | the TLS stack has no tap for plain data yet), |
+| `BLOCKED(rel)` | `docs/TCPIP.md` | no trace is kept as a spooled file to |
 | `NEEDS-CODY` | `docs/TCPIP.md` | the primary's codes, from an `ST` entry of each |
-| `BLOCKED(netdiag)` | `docs/TCPIP.md` | IBM's display was not captured; the QSH terminal display is used); TSIG, the update timeout, UDP interval and retries, TCP, debug, `TOSTMF` \| `LOCALHOST(*YES)` (`nsupdate -l`: QS/400 runs no local nam |
-| `BLOCKED(netdiag)` | `docs/TCPIP.md` | the service until the servers answer ( |
+| `BLOCKED(rel)` | `docs/TCPIP.md` | IBM's display was not captured; the QSH terminal display is used); TSIG, the update timeout, UDP interval and retries, TCP, debug, `TOSTMF` \| `LOCALHOST(*YES)` (`nsupdate -l`: QS/400 runs no local nam |
+| `BLOCKED(rel)` | `docs/TCPIP.md` | the service until the servers answer ( |
 | `BLOCKED(rel)` | `docs/TCPIP.md` | VT and 3270 sessions and |
 | `BLOCKED(rel)` | `docs/WORKMGMT.md` | a program running |
 | `NEEDS-CODY` | `ifs/ifscmd/src/mfsinf.rs` | IBM's wording for an NFS mount (section 12). |
@@ -574,13 +596,13 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `lic/slic/src/cpp/savcmd.rs` | SAVSAVFDTA's OUTPUT(*PRINT\|*OUTFILE) listing and |
 | `BLOCKED(rel)` | `lic/slic/src/cpp/sqlinfcmd.rs` | the plan cache (`sql::exec::plan::cache`) keeps |
 | `BLOCKED(rel)` | `lic/slic/src/cpp/sqlinfcmd.rs` | a package's statements are kept (`db::sqlpkg`) |
-| `BLOCKED(netdiag)` | `lic/slic/src/cpp/trccmd.rs` | SET(*FORMAT) needs a trace kept as a spooled file. |
-| `BLOCKED(netdiag)` | `lic/slic/src/cpp/trccmd.rs` | the TLS stack has no tap for plain data yet. |
+| `BLOCKED(rel)` | `lic/slic/src/cpp/trccmd.rs` | SET(*FORMAT) needs a trace kept as a spooled file. |
+| `BLOCKED(rel)` | `lic/slic/src/cpp/trccmd.rs` | the TLS stack has no tap for plain data yet. |
 | `NEEDS-CODY` | `lic/slic/src/stgsvc/nfs/mod.rs` | IBM's, |
 | `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs` | the request holds the service until it answers |
 | `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs` | commands whose processing program runs in the |
 | `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs` | the job's own variables live in the job; the |
-| `BLOCKED(netdiag)` | `lic/slic/src/stgsvc/sqlhost.rs` | the lookup holds the service until the name |
+| `BLOCKED(rel)` | `lic/slic/src/stgsvc/sqlhost.rs` | the lookup holds the service until the name |
 | `BLOCKED(rel)` | `lic/slic/src/svc/db/trgout.rs` | the other DSPFD outfile formats (QAFDBASI, QAFDMBR, |
 | `NEEDS-CODY` | `lic/svctools/src/dst/partitions.rs` | the primary's own panel |
 | `BLOCKED(rel)` | `licpgm/lpstore/src/savfile.rs` | the system's own directories exist already. |
@@ -595,7 +617,7 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `rpg/compiler/src/decl.rs` | the null indicator travels right after its |
 | `BLOCKED(rel)` | `runtime/sqlcli/src/exec/conn.rs` | a connection to another relational database |
 | `BLOCKED(rel)` | `runtime/sysapi/src/job.rs` | a job knows the shipped descriptions only; one made or |
-| `BLOCKED(netdiag)` | `runtime/sysapi/src/netsts.rs` | the entry type values of QtocRmvARPTblE were not captured. |
+| `BLOCKED(rel)` | `runtime/sysapi/src/netsts.rs` | the entry type values of QtocRmvARPTblE were not captured. |
 | `BLOCKED(rel)` | `tools/conformance/rpg/known.txt` | in the database's buffer conversion |
 | `BLOCKED(rel)` | `tools/conformance/rpg/known.txt` | SQL058 a SENSITIVE cursor is refused with SQL0243: QS/400 reads a cursor's rows when it opens ( |
 | `BLOCKED(rel)` | `tools/conformance/sql/known.txt` | integrity/AUDITCOL   # engine: IMPLICITLY HIDDEN refused (SQL0084, |
@@ -608,8 +630,8 @@ Every marker left in the tree, generated from it.
 | `BLOCKED(rel)` | `ui/uim/tests/object_panels.rs` | the golden runs the message text through column 80 into column 1 of the next row; output fields do not wrap rows yet"] |
 | `BLOCKED(rel)` | `ui/uim/tests/system2_panels.rs` | the golden runs the 32-character signature past column 80 into column 1 of row 18; output fields do not wrap rows yet"] |
 | `NEEDS-CODY` | `ui/uim/tests/system2_panels.rs` | no golden; the primary has no QAUDJRN (DSPSECAUD: journal exists NO), see docs/SEC_OPEN_QUESTIONS.md"] |
-| `BLOCKED(netdiag)` | `work/qsjob/src/command/dns.rs` | IBM's interactive NSLOOKUP display was not |
-| `BLOCKED(netdiag)` | `work/qsjob/src/command/dns.rs` | IBM's interactive NSUPDATE display was not |
+| `BLOCKED(rel)` | `work/qsjob/src/command/dns.rs` | IBM's interactive NSLOOKUP display was not |
+| `BLOCKED(rel)` | `work/qsjob/src/command/dns.rs` | IBM's interactive NSUPDATE display was not |
 | `BLOCKED(rel)` | `work/qsjob/src/command/exits.rs` | a program running past the wait time it asked for |
 | `BLOCKED(rel)` | `work/qsjob/src/command/ftp.rs` | no trigger programs called here; a file with |
 | `BLOCKED(rel)` | `work/qsjob/src/command/rcvjrne.rs` | RCVJRNE passes *TYPE1 entries one at a time from |
