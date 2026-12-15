@@ -1673,14 +1673,16 @@ carry `DEVELOPMENT-SIGNED.txt`. No IBM panel changed: `DSPSFWRSC` and
 About have no field for it. `docs/INSTALL.md`, "Secure Boot".
 
 **The vendored SMB server is watched.** `net/smb-server` is
-rust-smb-server 0.10.0; `QS400-PATCHES.md`, "Upstream watch", records
+rust-smb-server 0.12.2; `QS400-PATCHES.md`, "Upstream watch", records
 the release compared through (`Compared through: 0.12.2`, checked
 against crates.io on 2026-12-12), the releases since with their dates,
 and the steps to take one. `.github/workflows/smb-upstream.yml` runs
 `ci/smb-upstream.sh` weekly (contents read, no secrets) and fails when
 crates.io has a newer release than that line. Releases 0.11.0 to 0.12.2
-changed no protocol, connection, dispatch, handler or RPC code; the
-security judgement on them is NEEDS-CODY.
+changed no protocol, connection, dispatch, handler or RPC code. Cody
+decided on 2026-12-15 to take 0.12.2 for its delete on close by file
+identity (a pending delete no longer removes a file renamed onto the
+name); NetServer's IFS backend checks the file ID before it removes.
 
 **Its pre-authentication surface is fuzzed.** `tools/fuzz` adds
 `smbconn` (raw bytes into one NetServer connection: NetBIOS framing,

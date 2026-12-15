@@ -32,7 +32,7 @@ built and proven.
 
 | Piece | Where | Holds |
 |---|---|---|
-| SMB2/3 protocol | `net/smb-server` | rust-smb-server 0.10.0 (MIT, Palta.io), vendored with QS/400 patches (`net/smb-server/QS400-PATCHES.md`, each marked `QS/400:`): framing, every SMB2 command, negotiate contexts, signing, encryption, credits, compounding, sessions, trees, opens, leases, durable handles, change notify, NTLMv2 in SPNEGO, `srvsvc` and `spoolss` over named pipes. QS/400 does not write SMB codecs, NTLM or crypto |
+| SMB2/3 protocol | `net/smb-server` | rust-smb-server 0.12.2 (MIT, Palta.io), vendored with QS/400 patches (`net/smb-server/QS400-PATCHES.md`, each marked `QS/400:`): framing, every SMB2 command, negotiate contexts, signing, encryption, credits, compounding, sessions, trees, opens, leases, durable handles, change notify, NTLMv2 in SPNEGO, `srvsvc` and `spoolss` over named pipes. QS/400 does not write SMB codecs, NTLM or crypto |
 | NetServer glue | `net/netserver` | the IFS backend (`ifs/`), sign-on (`signon.rs`), print shares (`print.rs`), one job's server (`server.rs`), the NetBIOS session request on 139 (`nbss/`), the NetBIOS name service on UDP 137 (`nbns/`), reconnect routing (`route.rs`). **No job, store or service code**: the job implements `signon::SignOn`, `print::Printer` and hands an `ifs::client::IfsClient` maker |
 | Configuration | `net/netsvrcfg` | the server attributes (current and pending), file and print shares, validation, the `QAZLSCFG` and `QAZLSSHR` codecs, the `ZLSL*` and `ZLSS*` formats of the APIs, the reason codes |
 | Test client | `tools/smbtest` | an SMB2/3 client written separately from the server (it does not depend on `net/netserver`, so one codec bug cannot hide in both) and its scenarios |
@@ -664,7 +664,11 @@ the IFS authorities (section 6).
 - File IDs: the IFS file ID (file number and generation, `Qp0lGetAttr`'s
   `*FILEID`), the same in listings, `FileInternalInformation` and the
   library's tables; an open finds its object by it after a rename
-  (`path_from_file_id`).
+  (`path_from_file_id`). Delete on close removes the name only while it
+  still names the file the open was on (`ShareBackend::unlink_open`, the
+  library's 0.12.2): the file ID at the name is checked first, and a file
+  another job or client renamed onto the name meanwhile stays. The check
+  and the removal are two IFS requests, not one atomic call.
 - DOS attributes: `FILE_ATTRIBUTE_READONLY`, `HIDDEN`, `SYSTEM` and
   `ARCHIVE` are the IFS's `*READONLY`, `*HIDDEN`, `*SYSTEM` and
   `*PCARCHIVE`, read and set (`SET_INFO` FileBasicInformation, the
