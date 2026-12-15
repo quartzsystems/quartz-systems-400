@@ -161,9 +161,12 @@ fn exit_of(j: &Job, uf: u128) -> R<Exit> {
             if p.kind() != Some(PtrKind::Procedure) {
                 return Err(Errno::EINVAL);
             }
+            // A pointer that names no procedure (forged from data).
             usize::try_from(p.offset)
+                .ok()
+                .filter(|&c| j.act.is_procedure(c))
                 .map(Exit::Proc)
-                .map_err(|_| Errno::EINVAL)
+                .ok_or(Errno::EINVAL)
         }
         QP0L_USER_FUNCTION_PGM => {
             let lib = ccsid::decode_trimmed(&b[4..14]);
@@ -225,7 +228,12 @@ fn call_exit(j: &mut Job, exit: &Exit, path: &str, status: u32, error: i32, info
         info,
     ];
     match exit {
-        Exit::Proc(addr) => mi::act::call_by_ref(j, *addr, &params),
+        Exit::Proc(addr) => {
+            if !mi::act::call_by_ref(j, *addr, &params) {
+                c.free(j);
+                return Err(Errno::EINVAL);
+            }
+        }
         Exit::Pgm(pgm, lib) => {
             let r = j.call_program(pgm, lib, &params);
             if r.is_err() {

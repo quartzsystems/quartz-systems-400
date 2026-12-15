@@ -80,7 +80,9 @@ fn proc_target(addr: i64) -> Option<u64> {
 
 fn register(env: *mut Env, pproc: i64, ptoken: i64, fc: i64, cancel: bool, api: &str) {
     let j = job(env);
-    let Some(code) = proc_target(pproc) else {
+    let Some(code) =
+        proc_target(pproc).filter(|&c| usize::try_from(c).is_ok_and(|c| j.act.is_procedure(c)))
+    else {
         fc_err(j, fc, "CEE0801", api_name(api));
         return;
     };

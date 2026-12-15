@@ -881,13 +881,9 @@ pub(crate) fn call_callee(j: &mut mi::Job, c: &Callee, parm: u64) -> bool {
             else {
                 return false;
             };
-            mi::act::call_by_ref(j, addr, &[parm]);
-            true
+            mi::act::call_by_ref(j, addr, &[parm])
         }
-        Callee::Ptr(addr) => {
-            mi::act::call_by_ref(j, *addr, &[parm]);
-            true
-        }
+        Callee::Ptr(addr) => mi::act::call_by_ref(j, *addr, &[parm]),
     }
 }
 

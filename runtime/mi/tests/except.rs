@@ -411,3 +411,34 @@ GOT:
     );
     assert!(!j.pending());
 }
+
+#[test]
+fn a_procedure_pointer_forged_from_data_is_not_called() {
+    let mut p = Program::from_text(
+        "
+module FORGE
+static $n: i32
+proc H($x: i32) {
+L0:
+  store $x, 7
+  ret
+}
+proc FORGE() entry {
+L0:
+  ret
+}
+",
+    )
+    .unwrap();
+    let h = p.proc_addr("H").unwrap();
+    let j = p.job();
+    assert!(j.act.is_procedure(h), "the procedure's entry");
+    assert!(!j.act.is_procedure(h + 1), "inside a procedure");
+    assert!(!j.act.is_procedure(0x4040_4040_4040), "character data");
+    assert!(!j.act.is_procedure(0));
+    let mut x = [0u8; 4];
+    let at = x.as_mut_ptr() as u64;
+    assert!(!mi::act::call_by_ref(j, 0x4040_4040_4040, &[at]));
+    assert!(mi::act::call_by_ref(j, h, &[at]));
+    assert_eq!(i32::from_be_bytes(x), 7, "the real one ran");
+}

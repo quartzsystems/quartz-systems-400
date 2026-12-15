@@ -403,7 +403,8 @@ fn ceeran0(j: &mut Job, a: &Args<'_>) {
 /// activation group.
 fn cee4rage(j: &mut Job, a: &Args<'_>) {
     let p = ptr_at(a, 0);
-    let r = if p.kind() == Some(mi::PtrKind::Procedure) {
+    let named = usize::try_from(p.offset).is_ok_and(|c| j.act.is_procedure(c));
+    let r = if p.kind() == Some(mi::PtrKind::Procedure) && named {
         let ag = j.act.current as usize;
         j.act.groups[ag].exits.push(p.offset);
         Ok(())

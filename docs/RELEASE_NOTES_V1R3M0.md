@@ -100,6 +100,12 @@ V1R3M0 fixes the findings of the December 2026 security review
 - An HTTP Server instance protected with Basic authentication no
   longer accepts a user whose password has expired; the request is
   refused as with a wrong password.
+- A procedure pointer is checked before the system calls through it
+  (condition handlers, activation group exits, `Qp0lProcessSubtree`
+  exits, `DATA-INTO` and `DATA-GEN` parsers): it must name a procedure
+  of a program the job loaded. A pointer made from character data is
+  refused (`CEE0801` from `CEEHDLR`, `CEERTX` and `CEE4RAGE`) instead
+  of being called.
 - Release media and PTFs are refused by the build without the release
   signing keys unless `--dev-signed` is given; development-signed media
   says so at IPL, in its firmware boot entries and in DST
@@ -622,9 +628,7 @@ function not `SECURED` in a rule are QS/400's reading (`SQL.md` §9a).
 
 The security review's items (`SECURITY.md` §12): the judgement on
 each `smb-server` release since 0.10.0 and whether to take 0.12.2's
-`unlink_open` (`net/smb-server/QS400-PATCHES.md`); the procedure
-pointer a program can forge (§12.9, `runtime/mi/src/act.rs`), for a
-later release.
+`unlink_open` (`net/smb-server/QS400-PATCHES.md`).
 
 Also: whether `sql-info` may stay re-locked
 without a version bump (its additions are new tags an older system never

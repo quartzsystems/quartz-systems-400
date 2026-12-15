@@ -127,6 +127,13 @@ impl LoadedProgram {
                 .clone(),
         )
     }
+
+    /// Whether `code` is the entry of one of its procedures or of its
+    /// service programs'.
+    fn has_entry(&self, code: usize) -> bool {
+        self.proc_addrs.iter().flatten().any(|&a| a == code)
+            || self.srvpgms.iter().any(|s| s.has_entry(code))
+    }
 }
 
 /// Where programs come from: the store, or a test's table.
@@ -252,8 +259,14 @@ pub(crate) fn escape(j: &mut crate::job::Job) {
 }
 
 pub(crate) fn call_handler(addr: usize, env: *mut Env, params: [u64; 4], count: i64) {
+    // Registration checked the address; a handler that names no
+    // procedure now is not called.
+    if rtlib::job_opt(env).is_some_and(|j| !j.act.is_procedure(addr)) {
+        return;
+    }
     // SAFETY: `addr` is a procedure address the program handed the
-    // runtime through a procedure pointer; the code generator gives
+    // runtime through a procedure pointer, checked above to be the entry
+    // of a procedure the job loaded or a native; the code generator gives
     // such procedures the bound signature `(env, argc, opdesc,
     // params...)` with by-reference parameters as pointers, and the
     // unused trailing registers are ignored by a callee with fewer.
@@ -332,13 +345,17 @@ type ByRef6 = extern "sysv64" fn(*mut Env, i64, i64, u128, u128, u128, u128, u12
 /// Call a procedure a program named by a procedure pointer, with up to
 /// six by-reference parameters (native addresses, passed as argument
 /// pointers), as an API calls a
-/// user exit procedure (`Qp0lProcessSubtree`).
+/// user exit procedure (`Qp0lProcessSubtree`); false, and nothing
+/// called, when the address is no procedure (a forged pointer).
 ///
 /// # Panics
 ///
 /// More than six parameters.
-pub fn call_by_ref(j: &mut crate::job::Job, addr: usize, params: &[u64]) {
+pub fn call_by_ref(j: &mut crate::job::Job, addr: usize, params: &[u64]) -> bool {
     assert!(params.len() <= 6, "at most six parameters");
+    if !j.act.is_procedure(addr) {
+        return false;
+    }
     let mut p = [0u128; 6];
     for (to, from) in p.iter_mut().zip(params) {
         *to = by_ref(j.depth, *from);
@@ -346,7 +363,8 @@ pub fn call_by_ref(j: &mut crate::job::Job, addr: usize, params: &[u64]) {
     let env = j.env();
     escape(j);
     // SAFETY: `addr` is the code address of a procedure pointer the
-    // program passed; the code generator gives every bound procedure the
+    // program passed, checked above to be the entry of a procedure the
+    // job loaded or a native; the code generator gives every bound procedure the
     // signature `(env, argc, opdesc, params...)` with by-reference
     // parameters as pointers, and a callee with fewer
     // parameters ignores the trailing registers and stack slots.
@@ -363,6 +381,7 @@ pub fn call_by_ref(j: &mut crate::job::Job, addr: usize, params: &[u64]) {
         p[5],
     );
     escape(j);
+    true
 }
 
 /// The most by-reference parameters [`call_by_ref_many`] passes.
@@ -879,6 +898,32 @@ impl Activator {
     #[must_use]
     pub fn program_of(&self, code: u64) -> Option<Arc<LoadedProgram>> {
         self.loaded.values().find(|p| p.contains(code)).cloned()
+    }
+
+    /// Whether a procedure pointer's code address is a procedure the
+    /// job can call: an entry of a loaded program, a native the runtime
+    /// provides, or the stand-in for an unresolved import. A pointer
+    /// forged from character data names none of them.
+    #[must_use]
+    pub fn is_procedure(&self, code: usize) -> bool {
+        code != 0
+            && (code == rtlib::unresolved as *const () as usize
+                || self.system.values().any(|&a| a == code)
+                || ADAPTORS
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .iter()
+                    .any(|(_, _, a)| *a == code)
+                || self.loaded.values().any(|p| p.has_entry(code))
+                || self
+                    .groups
+                    .iter()
+                    .any(|g| g.activations.iter().any(|a| a.program.has_entry(code)))
+                || self
+                    .frames
+                    .iter()
+                    .filter_map(|f| f.program.as_ref())
+                    .any(|p| p.has_entry(code)))
     }
 
     /// Create a group.
