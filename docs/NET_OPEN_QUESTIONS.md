@@ -748,6 +748,11 @@ displays and the prompts were in `golden/phase10` already.
    as `CPF9897`/`CPF9898`, and `OUTPUT(*DTAQ)` prints as `*MSG`;
    `FRAGMENT` is accepted and ignored. The oracle writes a hop without
    a name as the address followed by three blanks; ours puts one.
+   Settled 2026-12-15 in part: `OUTPUT(*VERBOSE)` dumps each packet
+   (`CPF9898` and `CPF9897` in QS/400's words), `OUTPUT(*DTAQ)` sends
+   the messages to the data queue and `FRAGMENT` sets or clears
+   don't-fragment (`docs/TCPIP.md`, "The parameters"). The host table
+   names and the blank after an unnamed hop stay as they are.
 9. **`NETSTAT` values the kernel does not have.** The connection
    details' sequence numbers, push and urgency numbers and send window
    (pages 2 and 3 of option 5) show 0; "Bytes out" is the bytes the
@@ -761,6 +766,18 @@ displays and the prompts were in `golden/phase10` already.
     not define it (the panel driver answers to it if it is added). It is
     in `QSYS` at both releases, refused to pub400's profile; on the
     primary it is `NETSTAT`'s CPP and parameter (`docs/TCPIP.md`).
+    Settled 2026-12-15: defined as captured, the same driver and panels
+    (QEMU step 227).
+12. **The first Page Down over a blank required parameter.** IBM's
+    prompter refuses it at once (the same page and the required
+    parameter's message, `golden/netdiag/*-f10-2`); QS/400's checks a
+    required parameter when Enter is pressed past the last page. The
+    `netdiag_prompts` test leaves that one display out.
+13. **`ARPT0100` and the removal API.** The ARP entry's Ethernet type
+    (QS/400 writes 1, version 2) and type of entry (0 dynamic, 1 static,
+    as the route constants of the same header) were not seen filled in;
+    `QtocRmvARPTblE`'s entry type values are not in the header, so the
+    API is refused (`CPF9898`) until a call on the primary shows them.
 11. **`ping_group_range`.** Opening ICMP datagram sockets to every
     group at IPL lets any process send echo requests, which Linux
     distributions commonly allow; nothing in QS/400 runs that is not

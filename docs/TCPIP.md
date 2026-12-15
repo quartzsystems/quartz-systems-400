@@ -608,7 +608,7 @@ and that directory's `README.md` lists every file and how it was made.
 | `STRHOSTQRY` | `HOST` | pub400 V7R5M0 | `nettools::dns` | planned |
 | `NSUPDATE` | `RUNDNSUPD` | pub400 V7R5M0 | `nettools::dns` | planned |
 | `RUNDNSUPD` | `NSUPDATE` | pub400 V7R5M0 | `nettools::dns` | planned |
-| `WRKTCPSTS` | `NETSTAT` (same CPP and `OPTION`) | primary V7R1M0 (refused to pub400's profile) | `nettools::netstat` | planned (the panels exist) |
+| `WRKTCPSTS` | `NETSTAT` (same CPP and `OPTION`) | primary V7R1M0 (refused to pub400's profile) | `nettools::netstat` | exists |
 | `NETSTAT` | `WRKTCPSTS` | primary V7R1M0, pub400 V7R5M0 | `nettools::netstat` | exists |
 | `TRCCNN` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | planned |
 | `TRCTCPAPP` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | planned |
@@ -713,19 +713,49 @@ same display). The IPv4 and IPv6 interface lists offer 5, 8, 9, 10,
 V7R5M0 (`golden/phase10`). Option 10 is the stack status display
 (`netstat-10-status`).
 
+QS/400: `WRKTCPSTS` is a `*CMD` of its own with `NETSTAT`'s processing
+program, `OPTION` and help (`HLPID(WRKTCPSTS)`); both have `MAXPOS(1)`
+as captured. The job's driver serves both names, so every option and
+panel is the same (QEMU step 227 compares each screen). The interface
+lists `QSECOFR` sees have the primary's layout (`IFCSTS`, `IFC6STS`:
+two heading rows and `F11=Display line information`); the display-only
+variants keep pub400's.
+
 **`PING`/`VFYTCPCNN`.** `RMTSYS` (character 255, required;
 `*INTNETADR`), `INTNETADR` (character 64, shown when `RMTSYS` is
 `*INTNETADR`), `ADRVERFMT` (`*CALC`; `*IP4 *IP6`), `MSGMODE` (two
 elements), `PKTLEN` (256), `NBRPKT` (5), `WAITTIME` (1), `LCLINTNETA`
 (character 64, `*ANY`), `TOS` (`*NORMAL`; `*MINDELAY *MAXTHRPUT *MAXRLB
-*MINCOST`), `IPTTL` (`*DFT`). As QS/400 has them.
+*MINCOST`), `IPTTL` (`*DFT`). As QS/400 has them; the definitions now
+match both captures in every parameter, the `MSGF(QTCPMSG)` and help
+identifier `VFYTCPCNN`, and the three dependency checks: `RMTSYS(*INTNETADR)`
+without `INTNETADR` is `CPD0150`, an address with a host name or a name
+with an address `TCP9095` (`sys-cpps` test
+`netdiag_definitions_match_both_releases`).
 
 **`TRACEROUTE`/`TRCTCPRTE`.** `RMTSYS` (required), `RANGE`, `PROBES`
 (3), `WAITTIME` (3), `PKTLEN` (40), `OUTPUT` (`*MSG`; `*VERBOSE
 *DTAQ`), `DTAQ` (shown for `OUTPUT(*DTAQ)`), `ADRVERFMT` (`*CALC`),
 `LCLINTNETA` (`*ANY`), `RMTPORT` (33434), `NAMELOOKUP` (`*YES`),
 `PROBEPCL` (`*ICMP`; `*UDP`), `FRAGMENT` (`*TCPA`; `*NO *YES`). As
-QS/400 has them.
+QS/400 has them, with the help identifier `TRCTCPRTE`, `MSGF(QTCPMSG)`
+and the dependency checks `TCP3250` (`OUTPUT(*DTAQ)` without `DTAQ`)
+and `TCP3251` (`DTAQ` without `OUTPUT(*DTAQ)`). What each does here:
+
+- `OUTPUT(*VERBOSE)`: after each probe, every packet sent and received
+  for it as `CPF9898` (direction, length, the two addresses, what it is
+  and the ICMP type and code) and its bytes as `CPF9897` lines (16 to
+  a line in groups of two). The messages' wording is QS/400's; the
+  oracle's verbose form was not captured.
+- `OUTPUT(*DTAQ)`: each message the run sends goes to the data queue
+  as one entry instead of the job log: the message identifier (7) and
+  its text, in CCSID 37; the escape that ends a failed run is still
+  sent to the caller.
+- `FRAGMENT`: `*NO` sets don't-fragment (`IP_MTU_DISCOVER` `DO`, IPv6
+  likewise), `*YES` clears it (`DONT`), `*TCPA` leaves the kernel's
+  path MTU setting.
+
+Nothing of either command's definition is refused.
 
 **`TRCCNN`.** `SET` (character 2, required; `*ON`=`ON`, `*OFF`=`OF`,
 `*END`=`CN`, `*FORMAT`=`FT`). Every other parameter is conditioned on
@@ -845,7 +875,12 @@ no `QAUDJRN`, and starting a trace there to make one was ruled out.
 program exports `QtocLstPhyIfcARPTbl`, `QtocLstNeighborTbl`,
 `QtocRmvARPTblE`, `QtocLstNetCnn`, `QtocLstNetIfc`, `QtocLstNetRte`,
 `QtocLstPhyIfcDta`, `QtocRtvNetCnnDta`, `QtocRtvNetIfcDta`,
-`QtocRtvTCPA` and `QtocCvtIfcID` (`apis.txt`).
+`QtocRtvTCPA` and `QtocCvtIfcID` (`apis.txt`). QS/400 has the two
+neighbour lists and refuses `QtocRmvARPTblE` (`docs/SYSAPI.md` §15);
+the header `QSYSINC/H(QTOCNETSTS)` at V7R5M0 is
+`tools/conformance/oracle/qsysinc/H/QTOCNETSTS.txt`, whose entries are
+longer than the V7R1M0 sizes below: a line name and a virtual LAN
+identifier follow, 92 bytes for `ARPT0100` and 168 for `NNCT0100`.
 
 `QtocLstPhyIfcARPTbl` takes a qualified user space (20), a format (8),
 a line name (10) and the error code; the list header adds the user
@@ -890,7 +925,8 @@ varchar 45, `AUTHORITATIVE` and `AUTHENTICATED_DATA` varchar 3),
 `REMOTE_HOST_NAME` varchar 255, `REMOTE_IP_ADDRESS` varchar 45), and
 the views `NETSTAT_INFO`, `NETSTAT_INTERFACE_INFO`, `NETSTAT_JOB_INFO`,
 `NETSTAT_ROUTE_INFO` and `TCPIP_INFO`. There is no `QSYS2.PING` and no
-trace route service.
+trace route service. QS/400 has `SYSTOOLS.PING` as a table function of
+the engine's own (`docs/SQL.md` §9), not as IBM's SQL body.
 
 ### Not captured
 

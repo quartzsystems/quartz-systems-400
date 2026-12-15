@@ -584,3 +584,51 @@ sets the security flavors (`AUTH_SYS` only), the NFSv4 domain and the
 options, a set needing `*IOSYSCFG` (`CPFA1B8`). Docs/NFS.md section 8.2
 has the details and what QS/400 fills where the header leaves a value
 open. `cargo test -p sysapi --test nfs`.
+
+## 15. Network status (`QTOCNETSTS`)
+
+`QtocLstPhyIfcARPTbl` (List Physical Interface ARP Table) and
+`QtocLstNeighborTbl` (List Neighbor Table), `runtime/sysapi/src/netsts.rs`,
+bound procedures of service program `QTOCNETSTS` (OS linkage, every
+argument by address) with the layouts of `QSYSINC/H(QTOCNETSTS)` at
+V7R5M0 (`tools/conformance/oracle/qsysinc/H/QTOCNETSTS.txt`; the
+exports are `tools/conformance/oracle/netdiag/apis.txt`).
+
+| API | Parameters |
+|---|---|
+| `QtocLstPhyIfcARPTbl` | qualified user space `char(20)`, format `ARPT0100`, line `char(10)` (a line description or `*ALL`), error code; a virtual LAN identifier after them is not read |
+| `QtocLstNeighborTbl` | the same with format `NNCT0100` |
+| `QtocRmvARPTblE` | refused: `CPF9898` with Quartz text, until its entry type values are known (they are not in the header) |
+
+Each writes the generic list header (section 1); the input parameter
+section is the user space, format, line, 2 reserved bytes and the
+virtual LAN identifier (0); the header section the user space and
+library used and the line used, 10 bytes each. The entries come from
+the kernel's neighbour cache through the provider's `neighbors(line)`:
+in a job the storage service answers (`tcp` request, `NETSTAT` view
+`NBR`, read with netlink, each link's line from the varied-on line
+descriptions). The ARP list holds the IPv4 entries, the neighbour list
+the IPv6 ones; multicast (`NUD_NOARP`) and empty entries are left out.
+
+`ARPT0100`, 92 bytes: the address dotted (15) and binary (at 16), line
+type 1 (`*ELAN`), Ethernet type 1 (version 2), type of entry 0 dynamic
+or 1 static (a permanent entry), data link connection identifier 0, no
+routing information field, the physical address `XX:XX:XX:XX:XX:XX` (at
+58), the line (at 76), the virtual LAN identifier 0 (at 88).
+
+`NNCT0100`, 168 bytes: the address (45) and its 16 bytes (at 48), the
+link-layer address as text (at 64) and right-aligned in 8 bytes (at
+88), the line (at 96), the reachability state (at 108: 1 incomplete, 2
+reachable or permanent, 3 stale, 4 delay, 5 probe, 7 unreachable for a
+failed entry), when it last changed as `MM/DD/YY` and `HH:MM:SS` (at
+112 and 120, from the kernel's cache information), the error (1 for a
+failed entry), the seconds in the reachable state (-1 otherwise), is a
+router, 0 solicitations sent (the kernel does not count them), and the
+link's `delay_first_probe_time`, `ucast_solicit` and `mcast_solicit`.
+
+A format other than the API's is `CPF3C21`, a line that is neither
+`*ALL` nor known `TCP9509`, a provider without the cache `TCP2640`.
+The values IBM fills where the header names only a field (Ethernet
+type, type of entry) are *QS/400 reading* (`NET_OPEN_QUESTIONS.md`,
+"Network tools" item 13). `cargo test -p sysapi --test netsts`; QEMU
+step 228 lists both tables from an IR program.
