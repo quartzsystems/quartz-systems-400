@@ -700,6 +700,7 @@ dependencies = [
  "mail",
  "mi",
  "msgf",
+ "nettools",
  "ntp",
  "optical",
  "print",
