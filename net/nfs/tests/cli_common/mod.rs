@@ -129,12 +129,24 @@ fn udp(port: u16) -> UdpSocket {
     }
 }
 
+/// The next port to try: below the kernel's ephemeral range (32768 up),
+/// so a client socket cannot take a port while its server is restarting.
+static NEXT_PORT: AtomicUsize = AtomicUsize::new(0);
+
 fn free_port() -> u16 {
-    // A port both TCP and UDP can have.
+    // A port both TCP and UDP can have, from 20000 to 32767, the start
+    // spread by process so concurrent test binaries rarely meet.
+    const LOW: usize = 20_000;
+    const SPAN: usize = 12_768;
+    let base = (std::process::id() as usize * 97) % SPAN;
     loop {
-        let t = TcpListener::bind("127.0.0.1:0").unwrap();
-        let p = t.local_addr().unwrap().port();
+        let n = NEXT_PORT.fetch_add(1, Ordering::Relaxed);
+        let p = u16::try_from(LOW + (base + n) % SPAN).unwrap();
+        let Ok(t) = TcpListener::bind(("127.0.0.1", p)) else {
+            continue;
+        };
         if UdpSocket::bind(("127.0.0.1", p)).is_ok() {
+            drop(t);
             return p;
         }
     }
