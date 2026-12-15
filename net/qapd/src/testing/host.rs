@@ -1112,6 +1112,10 @@ impl ThreadHost for MemThread {
     fn snmp(&mut self) -> Option<&dyn ::snmp::admin::SnmpAdmin> {
         Some(&self.sys.snmp)
     }
+
+    fn netdiag(&mut self) -> Option<&dyn ::netdiag::Diag> {
+        Some(&self.sys.netdiag)
+    }
 }
 
 impl MemThread {

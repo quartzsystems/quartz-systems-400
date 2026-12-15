@@ -806,6 +806,55 @@ Every operation runs as the signed-on profile, concurrently on the connection's 
 - The exit request's target is the community, user or rule named (`*ALL` for the reads, `*SNMPA` for `SetSnmpAttributes`, `*SNMP` or `*TRPMGR` for a start or an end); its detail a community's object access.
 - No event.
 
+### Service 16 `NetDiag`: network diagnostics (version 15, draft)
+
+**Draft until QS/400 ships it.** Version 15 is what a client needs to diagnose the network from the system's side, the diagnostics Navigator's Network > Diagnostics page runs (docs/NAVIGATOR.md): a ping, a trace route, a DNS lookup and a connection test (with an optional TLS handshake) as runs the client polls and may cancel, the connection and neighbour tables, and the communications trace. Nothing in versions 1 to 14 changes; a peer that negotiates 14 or less never sees `NetDiag`.
+
+Every operation runs as the signed-on profile, concurrently on the connection's secondary threads (never in the lane), through the same diagnostics Navigator uses (`netdiag::Diag`). Every request passes the exit point `QS400_QAP_MGMT` first, with server `*QAPDIAG` and the operation's code below. Nothing reaches a shell: the form's fields are checked by `netdiag::check` as the page checks them, and a run is the command engines' own code (`nettools`), not a command line.
+
+- `NetDiagField` = { `name` String, `value` String }. `NetDiagStart` = { `kind` String (`ping`, `route`, `lookup`, `connect`), `fields` list of NetDiagField }. The fields are the page's: `ping` takes `host`, `family` (`*ANY`, `*IP4`, `*IP6`), `packets`, `length`, `wait`, `local`; `route` takes `host`, `family`, `probe` (`*ICMP`, `*UDP`), `hops`, `probes`, `wait`, `lookup` (`*YES`, `*NO`); `lookup` takes `name`, `type` (`A`, `AAAA`, `ANY`, `CAA`, `CNAME`, `MX`, `NS`, `PTR`, `SOA`, `SRV`, `TXT`; an address with none is `PTR`), `server` (blank: the configured ones), `tcp`; `connect` takes `host`, `port`, `timeout`, `tls`. A field not given takes its default; a flag is off when empty, `0`, `no` or `*NO`, on otherwise.
+- `NetDiagRef` = { `id` u32 }.
+- `NetDiagLine` = { `id` String (a message ID, or empty), `text` String }. `NetDiagHop` = { `hop` u8, `addr` String (empty: nothing answered), `name` String, `rtt` list of String (`1.204 ms` or `*`) }. `NetDiagFact` = { `label` String, `value` String }.
+- `NetDiagRun` = { `id` u32, `owner` String, `kind` String, `command` String (the command it is equivalent to, `PING RMTSYS(...) ...`), `state` String (`running`, `done`, `failed`, `cancelled`, `timed-out`), `started` i64 (milliseconds since 1970), `elapsed_ms` u64, `lines` list of NetDiagLine (the job log the command would write), `hops` list of NetDiagHop, `text` list of String (a lookup's answer as `DIG` prints it), `facts` list of NetDiagFact (the address used, the TLS protocol, cipher suite and the peer certificate's subject, issuer, validity, names and SHA-256 fingerprint, a lookup's addresses) }. `NetDiagRuns` = { `runs` list of NetDiagRun, newest first }.
+- `NetDiagConnFilter` = { `port` u16 (0: any), `remote` String (the remote address starts with it; digits, hex digits, `.` and `:` only), `state` String (`listen`, `cnn`, empty for both) }. `NetDiagConnection` = { `protocol`, `local`, `local_port`, `remote`, `remote_port`, `state`, `user`, `job` (`number/user/name`, empty when unknown), `idle`, all String }. `NetDiagConnections` = { `connections` list }.
+- `NetDiagLineRef` = { `line` String (a line description; `*ALL` or empty for every line in `ListNeighbours`) }. `NetDiagNeighbour` = { `line`, `addr`, `mac`, `state`, `kind` String, `age` Option of u32 (seconds) }. `NetDiagNeighbours` = { `lines` list of String (every line, for a choice), `neighbours` list }.
+- `NetDiagTrace` = { `line`, `kind` (`*LIN`), `status` String, as `CHKCMNTRC` reports it }. `NetDiagTraces` = { `lines` list of String, `traces` list }. `NetDiagTraceStart` = { `line` String, `size` String (`MAXSTG`: `128K`, `256K`, `512K`, `1M`, `2M`, `4M`, `8M`, `16M`, `32M`, `64M`), `wrap` flag (`TRCFULL(*WRAP)`, else `*STOPTRC`) }. `NetDiagDump` = { `path` String }.
+
+| Service | Op | Request body | Reply body | Allowed before sign-on |
+| --- | --- | --- | --- | --- |
+| NetDiag | 1 `StartDiagnostic` | `NetDiagStart` | `NetDiagRun` | no |
+| NetDiag | 2 `GetDiagnostic` | `NetDiagRef` | `NetDiagRun` | no |
+| NetDiag | 3 `CancelDiagnostic` | `NetDiagRef` | `NetDiagRun` | no |
+| NetDiag | 4 `ListDiagnostics` | — | `NetDiagRuns` | no |
+| NetDiag | 5 `ListConnections` | `NetDiagConnFilter` | `NetDiagConnections` | no |
+| NetDiag | 6 `ListNeighbours` | `NetDiagLineRef` | `NetDiagNeighbours` | no |
+| NetDiag | 7 `ListTraces` | — | `NetDiagTraces` | no |
+| NetDiag | 8 `StartTrace` | `NetDiagTraceStart` | — | no |
+| NetDiag | 9 `EndTrace` | `NetDiagLineRef` | — | no |
+| NetDiag | 10 `DeleteTrace` | `NetDiagLineRef` | — | no |
+| NetDiag | 11 `DumpTrace` | `NetDiagLineRef` | `NetDiagDump` | no |
+
+| Op | Stands for | Statuses |
+| --- | --- | --- |
+| `StartDiagnostic` | `PING`, `TRACEROUTE`, `DIG`, a TCP connection | `Ok` (the run as it stands; one that ended at once, an unknown host for one, is `failed` with the command's escape as its last line); `InvalidRequest` (the analyzer's `CPD0015`, `CPD0074`, `CPD0078`, `CPD0084`, `CPD0093` naming the parameter); `Busy` (`TCP1D20` too many started this minute, `TCP1D21` too many running) |
+| `GetDiagnostic`, `CancelDiagnostic` | the run | `Ok`; `NotFound` (`TCP1D22`: none of the profile's, or ended more than ten minutes ago) |
+| `ListDiagnostics` | the profile's runs | `Ok` |
+| `ListConnections` | `NETSTAT OPTION(*CNN)` | `Ok`; `InvalidRequest` (a filter not accepted) |
+| `ListNeighbours` | the neighbour cache (`QtocLstNetNbr`'s data) | `Ok`; `NotFound` (`TCP9509`: no such line) |
+| `ListTraces`, `StartTrace`, `EndTrace`, `DeleteTrace` | `CHKCMNTRC`, `STRCMNTRC`, `ENDCMNTRC`, `DLTCMNTRC` | `Ok` (`CPF39A0`, `CPF39A1`, `CPF39A2`); `NotAuthorized` (`CPF39A8`: `*SERVICE` or `QIBM_SERVICE_TRACE`); `Error` (`CPF39AA`: the line has a trace already); `NotFound` (`CPF39B1`) |
+| `DumpTrace` | `DMPCMNTRC ... FORMAT(*PCAP)` | `Ok` (`CPC3929`) with the stream file's path; `NotAuthorized` (`CPF39A8`); `NotFound` (`CPF39B1`) |
+
+**Rules.**
+
+- A run starts on its own thread and answers at once; the client asks `GetDiagnostic` until `state` is no longer `running`. Lines, hops and facts are added as they come.
+- Bounds: a profile has at most 2 runs going, and may start at most 10 a minute; a ping sends at most 20 packets of at most 9000 bytes, a trace route at most 30 hops of 5 probes, a connection test waits at most 30 seconds, and every run ends after 120 seconds (`timed-out`, `TCP1D24`). Ended runs are kept ten minutes, at most 20 a profile.
+- `CancelDiagnostic` ends a run within a fifth of a second (`cancelled`, `TCP1D23`); a run that has ended is answered as it is.
+- A profile sees only its own runs.
+- The connection test (`connect`) is QS/400's: it opens a TCP connection to the host and port (`TCP1D25`, `TCP1D26`, `TCP1D27`) and, with `tls`, completes a TLS handshake (`TCP1D28`, `TCP1D29`). The peer's certificate is shown, not trusted: the handshake accepts any certificate so that an expired or self-signed one can be seen.
+- `DumpTrace` writes the trace as a classic pcap file to `/tmp/qsdiag-<profile>-<line>.pcap` in the integrated file system; the client reads it with the `Ifs` service and removes it.
+- The exit request's target is the host or name (`StartDiagnostic`), the run's number, the line, `*ALL` or `*CNN`; its detail the tool's kind, the filter, or a trace's size and `TRCFULL`.
+- No event.
+
 ### `SignOn` additions (version 2)
 
 | Service | Op | Request body | Reply body | Allowed before sign-on |
@@ -922,6 +971,10 @@ Version 13 is the `Sql` addition above: `SqlFailure`'s `position` and the SQL me
 ### Version 14 (draft)
 
 Version 14 is `Snmp` (service 15) operations 1 `GetSnmpStatus` to 17 `EndSnmp`, with the types and rules above. It introduces no status and no event: every status these operations answer exists in an earlier version (`Exists` is version 5's). A version 1 to 13 peer never receives the `Snmp` service or any of its bodies, and its requests for them get `InvalidRequest`; `Hello` lists service 15 only at version 14 and above. The server accepts versions 1 to 14 and picks the highest both sides support. Until QS/400 ships version 14 its operations and bodies may still change.
+
+### Version 15 (draft)
+
+Version 15 is `NetDiag` (service 16) operations 1 `StartDiagnostic` to 11 `DumpTrace`, with the types and rules above. It introduces no status and no event: every status these operations answer exists in an earlier version. A version 1 to 14 peer never receives the `NetDiag` service or any of its bodies, and its requests for them get `InvalidRequest`; `Hello` lists service 16 only at version 15 and above. The server accepts versions 1 to 15 and picks the highest both sides support. Until QS/400 ships version 15 its operations and bodies may still change.
 
 ## Open questions
 
@@ -1846,6 +1899,32 @@ Version 14, as built on 2026-12-03 (draft; decisions made in the build, for Cody
   holding `*IOSYSCFG`; `net/qapd/tests/snmp.rs` runs each group of
   operations, the authority refusals, the exit point and version 13
   without the service.
+
+Version 15, as built on 2026-12-15 (draft; decisions made in the build, for Cody to review):
+
+- `qap-proto` speaks 1 to 15 (`VERSION` 15, the `qap` lock bumped with
+  it, `ops/netdiag.rs` the draft format `qap-netdiag`). The bodies are
+  prefixed `NetDiag`; the operations are named for what they do.
+- A diagnostic travels as the page's form (`NetDiagStart`: the kind and
+  its fields by name), not as typed parameters, so the server checks it
+  with the page's own checks (`netdiag::check`) and a field the page
+  gains later is not a new protocol version.
+- `net/netdiag` is the one implementation both use: the checks, the
+  runs (`jobs.rs`: threads, the bounds, the cancel flag), the engines
+  over `nettools` (ping and trace route with a stop flag, the connection
+  test and its TLS handshake over `net/tls`), the interface
+  `netdiag::Diag` and `MemDiag`, its sample.
+- `net/qapd/src/netdiag.rs` holds the service over the host's
+  `netdiag::Diag` (`ThreadHost::netdiag`): the conversions, and the
+  statuses of the refusal kinds (`status_of`).
+- The job's host (`work/qsjob/src/work/qap/host.rs`) answers with the
+  job's live diagnostics (`work/qsjob/src/work/netdiag/`) as the
+  signed-on profile: the tables from the storage service, the trace
+  through the commands.
+- The test system (`qapd::testing`) is `netdiag::mem::MemDiag` with
+  `SECOFR` alone holding `*SERVICE`; `net/qapd/tests/netdiag.rs` runs
+  each tool, polling and cancel, the bounds, the checks, the tables, the
+  trace's authority, the exit point and version 14 without the service.
 
 ## Frozen at V1R1M0
 

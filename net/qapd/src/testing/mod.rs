@@ -61,6 +61,8 @@
 //!   administration interface's sample in memory;
 //! - the SNMP agent ([`System::snmp`], version 14, draft): the shipped
 //!   configuration in memory with the agent running;
+//! - the network diagnostics ([`System::netdiag`], version 15, draft):
+//!   canned runs, connections, neighbours and traces;
 //! - the ends a client must meet: the server ending ([`System::end`]:
 //!   every connection gets `ServerEnding` and the [`Listener`] refuses
 //!   connects until [`System::restart`]), an operator ending one job, a
@@ -223,6 +225,9 @@ pub struct System {
     /// shipped configuration, the agent running; `SECOFR` alone has
     /// `*IOSYSCFG`).
     pub snmp: ::snmp::admin::MemAdmin,
+    /// The network diagnostics, in memory (`netdiag::mem::MemDiag`'s
+    /// canned runs and tables; `SECOFR` alone has `*SERVICE`).
+    pub netdiag: ::netdiag::mem::MemDiag,
     /// The commands running, by job, while they run.
     running: Mutex<HashMap<u32, String>>,
     started: Condvar,
@@ -309,6 +314,7 @@ impl System {
                 Box::new(|u, s| u == "SECOFR" && matches!(s, "*ALLOBJ" | "*IOSYSCFG")),
                 EPOCH,
             ),
+            netdiag: ::netdiag::mem::MemDiag::new(Box::new(|u| u == "SECOFR")),
             running: Mutex::new(HashMap::new()),
             started: Condvar::new(),
             sockets: Mutex::new(HashMap::new()),

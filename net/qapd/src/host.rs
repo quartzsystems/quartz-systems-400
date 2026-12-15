@@ -530,6 +530,13 @@ pub trait ThreadHost {
     fn snmp(&mut self) -> Option<&dyn ::snmp::admin::SnmpAdmin> {
         None
     }
+
+    /// The network diagnostics (version 15); `None` for a host without
+    /// them, whose `NetDiag` operations answer `Error` with
+    /// [`crate::manage::NO_MANAGE`].
+    fn netdiag(&mut self) -> Option<&dyn ::netdiag::Diag> {
+        None
+    }
 }
 
 /// The message of a `Messages` operation a host without message queues

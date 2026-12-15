@@ -65,6 +65,10 @@ pub enum Service {
     /// The SNMP agent: attributes, communities, users, VACM rules, trap
     /// managers, start and end (version 14, draft).
     Snmp,
+    /// Network diagnostics: ping, trace route, DNS lookup, connection
+    /// test, the connection and neighbour tables, the communications
+    /// trace (version 15, draft).
+    NetDiag,
 }
 
 wire_enum!(Service {
@@ -84,11 +88,12 @@ wire_enum!(Service {
     13 => Nfs,
     14 => Dirsrv,
     15 => Snmp,
+    16 => NetDiag,
 });
 
 impl Service {
     /// Every service, in value order.
-    pub const ALL: [Service; 16] = [
+    pub const ALL: [Service; 17] = [
         Service::Connection,
         Service::SignOn,
         Service::System,
@@ -105,6 +110,7 @@ impl Service {
         Service::Nfs,
         Service::Dirsrv,
         Service::Snmp,
+        Service::NetDiag,
     ];
 
     /// The protocol version that defines it.
@@ -124,6 +130,7 @@ impl Service {
             Service::Nfs => 11,
             Service::Dirsrv => 12,
             Service::Snmp => 14,
+            Service::NetDiag => 15,
         }
     }
 

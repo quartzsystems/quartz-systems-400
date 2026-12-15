@@ -35,6 +35,8 @@
 //!   directory server's administration interface.
 //! - [`snmp`]: the `Snmp` service (version 14, draft) over the SNMP
 //!   administration.
+//! - [`netdiag`]: the `NetDiag` service (version 15, draft) over the
+//!   network diagnostics Navigator runs.
 //! - [`sessions`], [`tickets`]: the storage service's tables.
 //! - [`testing`]: a system in memory for tests, QS/400 Access's too.
 
@@ -49,6 +51,7 @@ pub mod frames;
 pub mod host;
 pub mod jobs;
 pub mod manage;
+pub mod netdiag;
 pub mod netserver;
 pub mod nfs;
 pub mod sessions;

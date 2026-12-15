@@ -341,6 +341,17 @@ doc = "docs/QAP.md"
 version = ["work/qap-proto/src/lib.rs::VERSION"]
 files = ["work/qap-proto/src/ops/snmp.rs"]
 
+# Version 15's NetDiag service: a draft until QS/400 ships it. The service
+# and operations added to kinds.rs and mod.rs moved the frozen hash with
+# VERSION 15.
+[[format]]
+name = "qap-netdiag"
+frozen_at = "V1R1M0"
+draft = true
+doc = "docs/QAP.md"
+version = ["work/qap-proto/src/lib.rs::VERSION"]
+files = ["work/qap-proto/src/ops/netdiag.rs"]
+
 [[format]]
 name = "host-servers"
 frozen_at = "V1R1M0"

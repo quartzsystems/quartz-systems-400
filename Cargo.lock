@@ -3036,6 +3036,7 @@ dependencies = [
  "ifs",
  "ifscmd",
  "ipc",
+ "netdiag",
  "netsvrcfg",
  "nfs",
  "qap-proto",

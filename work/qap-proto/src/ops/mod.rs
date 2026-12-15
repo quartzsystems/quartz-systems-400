@@ -14,6 +14,7 @@ pub mod ifs;
 pub mod jobs;
 pub mod manage;
 pub mod messages;
+pub mod netdiag;
 pub mod netserver;
 pub mod nfs;
 pub mod signon;
@@ -346,11 +347,34 @@ pub enum Op {
     StartSnmp,
     /// `Snmp` 17: end the agent or the trap manager (version 14).
     EndSnmp,
+    /// `NetDiag` 1: start a diagnostic (version 15).
+    StartDiagnostic,
+    /// `NetDiag` 2: a diagnostic as it stands (version 15).
+    GetDiagnostic,
+    /// `NetDiag` 3: cancel a diagnostic (version 15).
+    CancelDiagnostic,
+    /// `NetDiag` 4: the profile's diagnostics (version 15).
+    ListDiagnostics,
+    /// `NetDiag` 5: connections and listeners (version 15).
+    ListConnections,
+    /// `NetDiag` 6: the neighbour (ARP) table (version 15).
+    ListNeighbours,
+    /// `NetDiag` 7: the communications traces (version 15).
+    ListTraces,
+    /// `NetDiag` 8: start a communications trace (version 15).
+    StartTrace,
+    /// `NetDiag` 9: end a communications trace (version 15).
+    EndTrace,
+    /// `NetDiag` 10: delete a communications trace (version 15).
+    DeleteTrace,
+    /// `NetDiag` 11: dump a communications trace to a stream file
+    /// (version 15).
+    DumpTrace,
 }
 
 impl Op {
     /// Every operation.
-    pub const ALL: [Op; 158] = [
+    pub const ALL: [Op; 169] = [
         Op::Hello,
         Op::Ping,
         Op::SignOn,
@@ -509,6 +533,17 @@ impl Op {
         Op::RemoveVacmRule,
         Op::StartSnmp,
         Op::EndSnmp,
+        Op::StartDiagnostic,
+        Op::GetDiagnostic,
+        Op::CancelDiagnostic,
+        Op::ListDiagnostics,
+        Op::ListConnections,
+        Op::ListNeighbours,
+        Op::ListTraces,
+        Op::StartTrace,
+        Op::EndTrace,
+        Op::DeleteTrace,
+        Op::DumpTrace,
     ];
 
     /// Its service and code.
@@ -674,6 +709,17 @@ impl Op {
             Op::RemoveVacmRule => (Service::Snmp, 15),
             Op::StartSnmp => (Service::Snmp, 16),
             Op::EndSnmp => (Service::Snmp, 17),
+            Op::StartDiagnostic => (Service::NetDiag, 1),
+            Op::GetDiagnostic => (Service::NetDiag, 2),
+            Op::CancelDiagnostic => (Service::NetDiag, 3),
+            Op::ListDiagnostics => (Service::NetDiag, 4),
+            Op::ListConnections => (Service::NetDiag, 5),
+            Op::ListNeighbours => (Service::NetDiag, 6),
+            Op::ListTraces => (Service::NetDiag, 7),
+            Op::StartTrace => (Service::NetDiag, 8),
+            Op::EndTrace => (Service::NetDiag, 9),
+            Op::DeleteTrace => (Service::NetDiag, 10),
+            Op::DumpTrace => (Service::NetDiag, 11),
         }
     }
 
@@ -840,6 +886,17 @@ impl Op {
             | Op::RemoveVacmRule
             | Op::StartSnmp
             | Op::EndSnmp => 14,
+            Op::StartDiagnostic
+            | Op::GetDiagnostic
+            | Op::CancelDiagnostic
+            | Op::ListDiagnostics
+            | Op::ListConnections
+            | Op::ListNeighbours
+            | Op::ListTraces
+            | Op::StartTrace
+            | Op::EndTrace
+            | Op::DeleteTrace
+            | Op::DumpTrace => 15,
         }
     }
 
