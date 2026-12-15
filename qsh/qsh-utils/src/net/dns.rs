@@ -2,12 +2,17 @@
 // licensed under the terms of the MIT license which can be found in the
 // root directory of this project.
 
-//! What `nslookup`, `host` and `dig` share: asking the resolver,
-//! reverse names, and the record types' display forms.
+//! What `nslookup`, `host` and `dig` share: asking the system's
+//! resolver and turning its answer into the forms of the DNS engine
+//! (`nettools::dns`), which prints for the utilities and the CL
+//! commands alike.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::IpAddr;
 
-use qsh::sys::services::rtype;
+use nettools::dns::dig::{Line, Show, Style, View, sections};
+use nettools::dns::name::absolute;
+use nettools::dns::nslookup::{Answer, Ask, Rec, Settings};
+use nettools::dns::types::{rcode, rtype};
 use qsh::sys::{DnsAnswer, DnsQuery, DnsRecord, SysError, UtilCtx};
 
 /// Ask the system's resolver.
@@ -31,85 +36,93 @@ pub fn ip(s: &str) -> Option<IpAddr> {
     s.parse().ok()
 }
 
-/// The `in-addr.arpa` or `ip6.arpa` name of an address.
-pub fn reverse(addr: IpAddr) -> String {
-    match addr {
-        IpAddr::V4(a) => v4_reverse(a),
-        IpAddr::V6(a) => v6_reverse(a),
-    }
-}
-
-fn v4_reverse(a: Ipv4Addr) -> String {
-    let o = a.octets();
-    format!("{}.{}.{}.{}.in-addr.arpa", o[3], o[2], o[1], o[0])
-}
-
-fn v6_reverse(a: Ipv6Addr) -> String {
-    let mut nibbles = Vec::with_capacity(32);
-    for b in a.octets().iter().rev() {
-        nibbles.push(format!("{:x}", b & 0xf));
-        nibbles.push(format!("{:x}", b >> 4));
-    }
-    format!("{}.ip6.arpa", nibbles.join("."))
-}
-
-/// A name with its final dot.
-pub fn absolute(name: &str) -> String {
-    if name.ends_with('.') {
-        name.to_string()
-    } else {
-        format!("{name}.")
-    }
-}
-
-/// A domain name in data without its final dot.
-pub fn bare(name: &str) -> &str {
-    name.strip_suffix('.').unwrap_or(name)
-}
-
 /// The type of a `-type=`/`-t` value, in any case.
 pub fn parse_type(s: &str) -> Option<u16> {
     rtype::parse(s)
 }
 
-/// The SOA data's seven fields.
-pub fn soa_fields(data: &str) -> Option<[&str; 7]> {
-    let f: Vec<&str> = data.split_whitespace().collect();
-    if f.len() != 7 {
-        return None;
+/// A record as the engine's session sees it.
+pub fn rec(r: &DnsRecord) -> Rec {
+    Rec {
+        name: r.name.clone(),
+        rtype: r.rtype,
+        ttl: r.ttl,
+        data: r.data.clone(),
     }
-    Some([f[0], f[1], f[2], f[3], f[4], f[5], f[6]])
 }
 
-/// A record in master-file form (`dig`): name, TTL, class, type, data.
-pub fn master_line(r: &DnsRecord) -> String {
-    format!(
-        "{}\t{}\tIN\t{}\t{}",
-        absolute(&r.name),
-        r.ttl,
-        rtype::name(r.rtype),
-        r.data
-    )
+/// An answer as the engine's session sees it.
+pub fn answer(a: &DnsAnswer) -> Answer {
+    let all = |rs: &[DnsRecord]| rs.iter().map(rec).collect();
+    Answer {
+        server: a.server.clone(),
+        port: a.port,
+        rcode: u16::from(a.rcode),
+        authoritative: a.authoritative,
+        qname: a.qname.clone(),
+        answers: all(&a.answers),
+        authority: all(&a.authority),
+        additional: all(&a.additional),
+        debug: None,
+    }
 }
 
-/// Records of one type.
-pub fn of_type(rs: &[DnsRecord], ty: u16) -> impl Iterator<Item = &DnsRecord> {
-    rs.iter().filter(move |r| r.rtype == ty)
+/// An answer as `dig` prints it: QUERY, id 1, `qr rd ra` and `aa`
+/// when the server has authority.
+pub fn view(a: &DnsAnswer, qname: &str, qtype: u16) -> View {
+    let mut flags = vec!["qr".to_string()];
+    if a.authoritative {
+        flags.push("aa".to_string());
+    }
+    flags.push("rd".to_string());
+    flags.push("ra".to_string());
+    let lines = |rs: &[DnsRecord]| {
+        rs.iter()
+            .map(|r| Line {
+                name: absolute(&r.name),
+                ttl: r.ttl,
+                class: "IN".to_string(),
+                rtype: rtype::name(r.rtype),
+                data: r.data.clone(),
+            })
+            .collect()
+    };
+    let q = if a.qname.is_empty() { qname } else { &a.qname };
+    View {
+        opcode: "QUERY".to_string(),
+        status: rcode::name(u16::from(a.rcode)),
+        id: 1,
+        flags,
+        counts: [1, a.answers.len(), a.authority.len(), a.additional.len()],
+        opt: None,
+        question: vec![(absolute(q), "IN".to_string(), rtype::name(qtype))],
+        answer: lines(&a.answers),
+        authority: lines(&a.authority),
+        additional: lines(&a.additional),
+    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// The header and sections of an answer in QSH's layout.
+pub fn print(a: &DnsAnswer, qname: &str, qtype: u16, show: &Show) -> String {
+    sections(&view(a, qname, qtype), show, Style::Fixed)
+}
 
-    #[test]
-    fn reverse_names() {
-        assert_eq!(
-            reverse(ip("93.184.216.34").unwrap()),
-            "34.216.184.93.in-addr.arpa"
-        );
-        assert!(reverse(ip("2001:db8::1").unwrap()).starts_with("1.0.0.0.0.0.0.0."));
-        assert!(reverse(ip("2001:db8::1").unwrap()).ends_with("8.b.d.0.1.0.0.2.ip6.arpa"));
-        assert_eq!(absolute("a.b"), "a.b.");
-        assert_eq!(bare("a.b."), "a.b");
+/// The engine's session asking through the system's resolver.
+pub struct Resolver<'a, 'b> {
+    /// The utility's context.
+    pub cx: &'a UtilCtx<'b>,
+}
+
+impl Ask for Resolver<'_, '_> {
+    fn ask(
+        &mut self,
+        name: &str,
+        qtype: u16,
+        server: Option<&str>,
+        s: &Settings,
+    ) -> Result<Answer, String> {
+        ask(self.cx, name, qtype, server, s.recurse)
+            .map(|a| answer(&a))
+            .map_err(|e| format!("No name server could be reached: {}", e.errno.text()))
     }
 }

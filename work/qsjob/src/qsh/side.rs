@@ -129,29 +129,14 @@ fn numeric(sql_type: &str) -> bool {
     .any(|k| t.contains(k))
 }
 
-fn rdata(d: &sockets::resolver::codec::Rdata) -> String {
-    use sockets::resolver::codec::Rdata;
-    match d {
-        Rdata::A(a) => a.to_string(),
-        Rdata::Aaaa(a) => a.to_string(),
-        Rdata::Cname(n) | Rdata::Ptr(n) => format!("{}.", n.trim_end_matches('.')),
-        Rdata::Other(b) => {
-            use std::fmt::Write as _;
-            b.iter().fold(String::new(), |mut s, x| {
-                let _ = write!(s, "{x:02x}");
-                s
-            })
-        }
-    }
-}
-
-fn records(v: &[sockets::resolver::codec::Record]) -> Vec<DnsRecord> {
+fn records(v: &[nettools::dns::Record]) -> Vec<DnsRecord> {
     v.iter()
+        .filter(|r| r.rtype != nettools::dns::types::rtype::OPT)
         .map(|r| DnsRecord {
-            name: r.name.trim_end_matches('.').to_string(),
+            name: r.name.bare(),
             rtype: r.rtype,
             ttl: r.ttl,
-            data: rdata(&r.data),
+            data: nettools::dns::dig::data_of(r),
         })
         .collect()
 }
@@ -300,44 +285,47 @@ impl Side for JobSide<'_> {
     }
 
     fn resolve(&mut self, q: &DnsQuery) -> Result<DnsAnswer, SysError> {
-        use sockets::resolver::HostError;
-        use sockets::resolver::codec::Message;
+        use nettools::dns::client::{ClientError, Options, addrs, search};
+        use nettools::dns::types::class;
+        use sockets::resolver::config::DnsProtocol;
         let net = sysapi::net::net(self.job);
-        let mut n = net.borrow_mut();
-        let server = n
-            .resolver
-            .domain()
-            .servers
-            .first()
-            .map(ToString::to_string)
-            .unwrap_or_default();
-        let port = n.resolver.domain().port;
-        match n.resolver.search(&q.name, 1, q.rtype) {
-            Ok(bytes) => {
-                let m = Message::decode(&bytes).map_err(|_| SysError::new(Errno::EIO))?;
-                Ok(DnsAnswer {
-                    server,
-                    port,
-                    rcode: m.header.rcode,
-                    authoritative: m.header.aa,
-                    qname: m
-                        .questions
-                        .first()
-                        .map_or_else(|| q.name.clone(), |x| x.name.clone()),
-                    answers: records(&m.answers),
-                    authority: records(&m.authority),
-                    additional: records(&m.additional),
-                })
-            }
-            Err(HostError::NotFound | HostError::NoData) => Ok(DnsAnswer {
-                server,
-                port,
-                rcode: 3,
-                qname: q.name.clone(),
-                ..DnsAnswer::default()
-            }),
-            Err(_) => Err(SysError::new(Errno::ETIMEDOUT)),
-        }
+        let dom = net.borrow().resolver.domain().clone();
+        let servers = match &q.server {
+            Some(s) => vec![s.parse().map_err(|_| SysError::new(Errno::EINVAL))?],
+            None => dom.servers.clone(),
+        };
+        let list = if dom.search_list.is_empty() {
+            vec![dom.domain_name.clone()]
+        } else {
+            dom.search_list.clone()
+        };
+        let o = Options {
+            servers: addrs(&servers, dom.port),
+            tcp: dom.protocol == DnsProtocol::Tcp,
+            timeout: dom.initial_query_interval,
+            tries: dom.retries + 1,
+            ..Options::default()
+        };
+        let x = search(&q.name, q.rtype, class::IN, &list, 1, q.recurse, &o).map_err(|e| {
+            SysError::new(match e {
+                ClientError::Wire(_) | ClientError::Incomplete => Errno::EIO,
+                _ => Errno::ETIMEDOUT,
+            })
+        })?;
+        let m = &x.answer;
+        Ok(DnsAnswer {
+            server: x.server.ip().to_string(),
+            port: x.server.port(),
+            rcode: m.header.rcode,
+            authoritative: m.header.aa,
+            qname: m
+                .questions
+                .first()
+                .map_or_else(|| q.name.clone(), |x| x.name.bare()),
+            answers: records(&m.answers),
+            authority: records(&m.authority),
+            additional: records(&m.additional),
+        })
     }
 
     fn host_name(&mut self) -> Result<String, SysError> {

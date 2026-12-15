@@ -197,6 +197,7 @@ pub fn use_server(ask: &mut dyn Ask, st: &mut Settings, s: &str) -> Result<(), S
     }
     let mut probe = st.clone();
     probe.qtype = None;
+    probe.recurse = true;
     let found = ask.ask(s, rtype::A, None, &probe).ok().and_then(|a| {
         a.answers
             .iter()
@@ -403,11 +404,13 @@ pub enum Flow {
     Exit,
 }
 
-/// One interactive line: its output into `out`. `default` is the
-/// configured server's address (`set all` shows it).
+/// One interactive line: its output into `out`, a server not reached
+/// into `err` (QSH's standard error; BIND prints it in `out`).
+/// `default` is the configured server's address (`set all` shows it).
 pub fn command(
     ask: &mut dyn Ask,
     out: &mut String,
+    err: &mut String,
     st: &mut Settings,
     line: &str,
     default: &dyn Fn(&mut dyn Ask) -> String,
@@ -461,8 +464,7 @@ pub fn command(
         }
         [name] => {
             if let Err(e) = lookup(ask, out, st, name) {
-                out.push_str(&e);
-                out.push('\n');
+                fail(st, out, err, &e);
             }
         }
         [name, server] => {
@@ -470,8 +472,7 @@ pub fn command(
             match use_server(ask, &mut once, server) {
                 Ok(()) => {
                     if let Err(e) = lookup(ask, out, &once, name) {
-                        out.push_str(&e);
-                        out.push('\n');
+                        fail(st, out, err, &e);
                     }
                 }
                 Err(msg) if bind => {
@@ -487,6 +488,14 @@ pub fn command(
         _ => out.push_str("*** The command is not valid.\n"),
     }
     Flow::Next
+}
+
+/// A lookup that reached no server: BIND prints it with the answers,
+/// QSH on standard error.
+fn fail(st: &Settings, out: &mut String, err: &mut String, e: &str) {
+    let to = if st.style == Style::Columns { out } else { err };
+    to.push_str(e);
+    to.push('\n');
 }
 
 /// BIND's `set debug` text of one exchange.
@@ -579,31 +588,67 @@ mod tests {
     fn interactive_commands() {
         let mut st = Settings::new(Style::Columns);
         let mut out = String::new();
+        let mut err = String::new();
         let dflt = |_: &mut dyn Ask| "10.0.0.53".to_string();
         assert_eq!(
-            command(&mut Fake, &mut out, &mut st, "ls example.test", &dflt),
+            command(
+                &mut Fake,
+                &mut out,
+                &mut err,
+                &mut st,
+                "ls example.test",
+                &dflt
+            ),
             Flow::Next
         );
         assert_eq!(out, "The 'ls' command is not implemented.\n");
         out.clear();
-        command(&mut Fake, &mut out, &mut st, "set timeout=9", &dflt);
-        command(&mut Fake, &mut out, &mut st, "set retry=2", &dflt);
-        command(&mut Fake, &mut out, &mut st, "set debug", &dflt);
-        command(&mut Fake, &mut out, &mut st, "set port=5353", &dflt);
+        command(
+            &mut Fake,
+            &mut out,
+            &mut err,
+            &mut st,
+            "set timeout=9",
+            &dflt,
+        );
+        command(&mut Fake, &mut out, &mut err, &mut st, "set retry=2", &dflt);
+        command(&mut Fake, &mut out, &mut err, &mut st, "set debug", &dflt);
+        command(
+            &mut Fake,
+            &mut out,
+            &mut err,
+            &mut st,
+            "set port=5353",
+            &dflt,
+        );
         assert_eq!(
             (st.timeout, st.retry, st.debug, st.port),
             (9, 2, true, 5353)
         );
-        command(&mut Fake, &mut out, &mut st, "set type=bogus", &dflt);
+        command(
+            &mut Fake,
+            &mut out,
+            &mut err,
+            &mut st,
+            "set type=bogus",
+            &dflt,
+        );
         assert_eq!(out, "unknown query type: bogus\n");
         out.clear();
-        command(&mut Fake, &mut out, &mut st, "server 192.0.2.53", &dflt);
+        command(
+            &mut Fake,
+            &mut out,
+            &mut err,
+            &mut st,
+            "server 192.0.2.53",
+            &dflt,
+        );
         assert_eq!(
             out,
             "Default server: 192.0.2.53\nAddress: 192.0.2.53#5353\n\n"
         );
         assert_eq!(
-            command(&mut Fake, &mut out, &mut st, "exit", &dflt),
+            command(&mut Fake, &mut out, &mut err, &mut st, "exit", &dflt),
             Flow::Exit
         );
     }

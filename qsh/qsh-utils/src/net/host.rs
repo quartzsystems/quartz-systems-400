@@ -8,32 +8,18 @@
 //! `-t` a name is asked for its A, AAAA and MX records. `-a`/`-v` show
 //! the sections as `dig` does.
 
-use qsh::sys::services::{rcode, rtype};
+use nettools::dns::dig::Show;
+use nettools::dns::host::{line, no_record, not_found, server_preamble, trying};
+use nettools::dns::name::reverse;
+use nettools::dns::types::{rcode, rtype};
 use qsh::sys::{DnsAnswer, DnsRecord, UtilCtx};
 
-use super::dig::sections;
-use super::dns::{ask, ip, parse_type, reverse};
+use super::dns::{ask, ip, parse_type, print};
 use crate::common::args::getopt;
 use crate::common::io::Out;
 use crate::common::{complain, usage};
 
 const NAME: &str = "host";
-
-/// The line `host` prints for a record.
-pub fn line(r: &DnsRecord) -> String {
-    let n = &r.name;
-    let d = &r.data;
-    match r.rtype {
-        rtype::A => format!("{n} has address {d}"),
-        rtype::AAAA => format!("{n} has IPv6 address {d}"),
-        rtype::CNAME => format!("{n} is an alias for {d}"),
-        rtype::MX => format!("{n} mail is handled by {d}"),
-        rtype::NS => format!("{n} name server {d}"),
-        rtype::PTR => format!("{n} domain name pointer {d}"),
-        rtype::TXT => format!("{n} descriptive text {d}"),
-        t => format!("{n} has {} record {d}", rtype::name(t)),
-    }
-}
 
 /// Run `host`.
 pub fn run(cx: &mut UtilCtx<'_>) -> i32 {
@@ -68,15 +54,13 @@ pub fn run(cx: &mut UtilCtx<'_>) -> i32 {
         (None, None) => (name.clone(), vec![rtype::A, rtype::AAAA, rtype::MX]),
     };
     if let Some(s) = &server {
-        out.text(&format!(
-            "Using domain server:\nName: {s}\nAddress: {s}#53\nAliases: \n\n"
-        ));
+        out.text(&server_preamble(s, s, 53));
     }
     let mut answers: Vec<DnsAnswer> = Vec::new();
     for t in &types {
         match ask(cx, &qname, *t, server.as_deref(), recurse) {
             Ok(a) => {
-                let stop = a.rcode != rcode::NOERROR;
+                let stop = u16::from(a.rcode) != rcode::NOERROR;
                 answers.push(a);
                 if stop {
                     break;
@@ -93,18 +77,17 @@ pub fn run(cx: &mut UtilCtx<'_>) -> i32 {
             }
         }
     }
-    if let Some(bad) = answers.iter().find(|a| a.rcode != rcode::NOERROR) {
-        out.text(&format!(
-            "Host {qname} not found: {}({})\n",
-            bad.rcode,
-            rcode::name(bad.rcode)
-        ));
+    if let Some(bad) = answers
+        .iter()
+        .find(|a| u16::from(a.rcode) != rcode::NOERROR)
+    {
+        out.text(&not_found(&qname, u16::from(bad.rcode)));
         return out.finish(cx, NAME, 1);
     }
     if verbose {
         for (a, t) in answers.iter().zip(&types) {
-            out.text(&format!("Trying \"{qname}\"\n"));
-            out.text(&sections(a, &qname, *t, &super::dig::Show::all()));
+            out.text(&trying(&qname));
+            out.text(&print(a, &qname, *t, &Show::all()));
         }
         return out.finish(cx, NAME, 0);
     }
@@ -113,14 +96,13 @@ pub fn run(cx: &mut UtilCtx<'_>) -> i32 {
         for r in &a.answers {
             if !seen.contains(&r) {
                 seen.push(r);
-                out.text(&line(r));
+                out.text(&line(&r.name, r.rtype, &r.data));
                 out.text("\n");
             }
         }
     }
     if seen.is_empty() && qtype.is_some() {
-        let t = rtype::name(types[0]);
-        out.text(&format!("{} has no {t} record\n", answers[0].qname));
+        out.text(&no_record(&answers[0].qname, types[0]));
     }
     out.finish(cx, NAME, 0)
 }

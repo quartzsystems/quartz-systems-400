@@ -3100,6 +3100,7 @@ dependencies = [
  "ccsid",
  "certs",
  "ldap",
+ "nettools",
  "qsh",
  "release",
  "snmp",
