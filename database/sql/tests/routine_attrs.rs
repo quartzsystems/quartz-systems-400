@@ -263,13 +263,17 @@ fn sysroutines_shows_the_captured_attributes() {
     }
     // Services the attribute capture predates, captured elsewhere with
     // fewer columns: DNS_LOOKUP_IP in tools/conformance/oracle/netdiag/
-    // sql-services.txt (a scalar function, QSQDNSLKIP).
+    // sql-services.txt (a scalar function, QSQDNSLKIP) and SYSTOOLS.PING
+    // (shapes_net.txt).
     let later = rs
         .rows
         .iter()
-        .filter(|o| shown(&o[0]) == "'QSYS2'" && shown(&o[1]) == "'QSQDNSLKIP'")
+        .filter(|o| {
+            (shown(&o[0]) == "'QSYS2'" && shown(&o[1]) == "'QSQDNSLKIP'")
+                || (shown(&o[0]) == "'SYSTOOLS'" && shown(&o[1]) == "'PING'")
+        })
         .count();
-    assert_eq!(later, 1, "DNS_LOOKUP_IP is listed");
+    assert_eq!(later, 2, "DNS_LOOKUP_IP and PING are listed");
     assert_eq!(
         seen + later,
         rs.rows.len(),

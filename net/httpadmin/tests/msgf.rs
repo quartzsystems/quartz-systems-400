@@ -83,6 +83,9 @@ fn message_file_matches_the_table() {
             m.id
         );
     }
-    let (lib, _, _) = msgf::source::PRODUCT_FILES[0];
-    assert_eq!(lib, "QHTTPSVR");
+    let ours = msgf::source::PRODUCT_FILES
+        .iter()
+        .find(|(_, _, src)| *src == msgf::source::QZHBMSG)
+        .expect("QZHBMSG is a product file");
+    assert_eq!(ours.0, "QHTTPSVR");
 }

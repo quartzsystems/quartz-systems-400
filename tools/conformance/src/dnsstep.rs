@@ -237,7 +237,7 @@ impl Suite {
             "server {HOST} {port}\\nzone example.test\\nupdate add new.example.test 300 A 192.0.2.77\\nsend\\n"
         );
         s.command(
-            &format!("QSH CMD('printf \"{script}\" > /tmp/dnsupd.txt')"),
+            &format!("QSH CMD('printf ''{script}'' > /tmp/dnsupd.txt')"),
             CMD,
         )?;
         let out = expect(
@@ -259,7 +259,7 @@ impl Suite {
             "server {HOST} {port}\\nzone example.test\\nupdate delete new.example.test A\\nsend\\n"
         );
         s.command(
-            &format!("QSH CMD('printf \"{script}\" > /tmp/dnsupd2.txt')"),
+            &format!("QSH CMD('printf ''{script}'' > /tmp/dnsupd2.txt')"),
             CMD,
         )?;
         expect(
