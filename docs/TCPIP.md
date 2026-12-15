@@ -600,14 +600,14 @@ and that directory's `README.md` lists every file and how it was made.
 
 | Command | Alias | Oracle, release | Engine module | Status |
 |---|---|---|---|---|
-| `NSLOOKUP` | `STRDNSQRY` (same definition) | pub400 V7R5M0 (`QDNS` absent on the primary) | `nettools::dns` | planned |
-| `STRDNSQRY` | `NSLOOKUP` | pub400 V7R5M0 | `nettools::dns` | planned |
-| `DIG` | `STRDIGQRY` | pub400 V7R5M0 | `nettools::dns` | planned |
-| `STRDIGQRY` | `DIG` | pub400 V7R5M0 | `nettools::dns` | planned |
-| `HOST` | `STRHOSTQRY` | pub400 V7R5M0 | `nettools::dns` | planned |
-| `STRHOSTQRY` | `HOST` | pub400 V7R5M0 | `nettools::dns` | planned |
-| `NSUPDATE` | `RUNDNSUPD` | pub400 V7R5M0 | `nettools::dns` | planned |
-| `RUNDNSUPD` | `NSUPDATE` | pub400 V7R5M0 | `nettools::dns` | planned |
+| `NSLOOKUP` | `STRDNSQRY` (same definition) | pub400 V7R5M0 (`QDNS` absent on the primary) | `nettools::dns` | exists (see DNS tools) |
+| `STRDNSQRY` | `NSLOOKUP` | pub400 V7R5M0 | `nettools::dns` | exists (see DNS tools) |
+| `DIG` | `STRDIGQRY` | pub400 V7R5M0 | `nettools::dns` | exists (see DNS tools) |
+| `STRDIGQRY` | `DIG` | pub400 V7R5M0 | `nettools::dns` | exists (see DNS tools) |
+| `HOST` | `STRHOSTQRY` | pub400 V7R5M0 | `nettools::dns` | exists (see DNS tools) |
+| `STRHOSTQRY` | `HOST` | pub400 V7R5M0 | `nettools::dns` | exists (see DNS tools) |
+| `NSUPDATE` | `RUNDNSUPD` | pub400 V7R5M0 | `nettools::dns` | exists (see DNS tools) |
+| `RUNDNSUPD` | `NSUPDATE` | pub400 V7R5M0 | `nettools::dns` | exists (see DNS tools) |
 | `WRKTCPSTS` | `NETSTAT` (same CPP and `OPTION`) | primary V7R1M0 (refused to pub400's profile) | `nettools::netstat` | exists |
 | `NETSTAT` | `WRKTCPSTS` | primary V7R1M0, pub400 V7R5M0 | `nettools::netstat` | exists |
 | `TRCCNN` | none | primary V7R1M0 (refused to pub400's profile) | `nettools::trace` | exists ("The traces") |
@@ -978,7 +978,7 @@ program exports `QtocLstPhyIfcARPTbl`, `QtocLstNeighborTbl`,
 `QtocRmvARPTblE`, `QtocLstNetCnn`, `QtocLstNetIfc`, `QtocLstNetRte`,
 `QtocLstPhyIfcDta`, `QtocRtvNetCnnDta`, `QtocRtvNetIfcDta`,
 `QtocRtvTCPA` and `QtocCvtIfcID` (`apis.txt`). QS/400 has the two
-neighbour lists and refuses `QtocRmvARPTblE` (`docs/SYSAPI.md` ง15);
+neighbour lists and refuses `QtocRmvARPTblE` (`docs/SYSAPI.md` ยง15);
 the header `QSYSINC/H(QTOCNETSTS)` at V7R5M0 is
 `tools/conformance/oracle/qsysinc/H/QTOCNETSTS.txt`, whose entries are
 longer than the V7R1M0 sizes below: a line name and a virtual LAN
@@ -1028,7 +1028,7 @@ varchar 45, `AUTHORITATIVE` and `AUTHENTICATED_DATA` varchar 3),
 the views `NETSTAT_INFO`, `NETSTAT_INTERFACE_INFO`, `NETSTAT_JOB_INFO`,
 `NETSTAT_ROUTE_INFO` and `TCPIP_INFO`. There is no `QSYS2.PING` and no
 trace route service. QS/400 has `SYSTOOLS.PING` as a table function of
-the engine's own (`docs/SQL.md` ง9), not as IBM's SQL body.
+the engine's own (`docs/SQL.md` ยง9), not as IBM's SQL body.
 
 ### Not captured
 
@@ -1040,6 +1040,76 @@ the engine's own (`docs/SQL.md` ง9), not as IBM's SQL body.
   primary has none to show; it would not be copied anyway.
 - `WRKTCPSTS`, `TRCCNN`, `TRCTCPAPP` and `DMPCMNTRC` prompts at V7R5M0
   (`CPF9802` for pub400's profile); the primary's V7R1M0 prompts stand.
+
+### DNS tools
+
+The engine is `net/nettools/src/dns/`, one for every DNS client in
+QS/400: `wire` messages with every record type the tools print,
+`client` UDP with retries and TCP when an answer is truncated, EDNS0,
+zone transfers and the search list, `tsig` transaction signatures
+(HMAC-MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512; `-y` specs, BIND
+key files and `K*.private` files), `update` the `nsupdate` language
+(RFC 2136 prerequisites and updates), `dig`, `host` and `nslookup` what
+each tool prints, laid out as BIND 9.16 prints it, `run` each tool from
+an argument list, `resolve` names to addresses and back for SQL,
+`fixture` a small authoritative server that takes updates, for the
+tests and the QEMU steps, and `fuzzing` the fuzz target `dns-response`.
+QSH's `dig`, `host` and `nslookup` (docs/QSH.md) are front ends over it,
+and the job's resolver (`work/qsjob/src/qsh/side.rs`, the sockets'
+`res_*` calls) asks through `client::search`.
+
+**The commands.** The eight are in library `QDNS` (`PRDLIB(QDNS)`,
+messages `QDNS/QTOBMSGF`, help `QHTOBCMD`) with a proxy of each name in
+`QSYS` (`sys_cpps::install`, `inventory.toml`'s `lib`). Their CPPs run
+in the job (`work/qsjob/src/command/dns.rs`) and work as IBM's do: the
+special values map to the BIND option texts captured in the definitions
+(`SHORT(*YES)` is `+short`), the CPP puts them on a command line and
+runs the tool (`nettools::dns::run`). The name servers, port, protocol,
+retries and search list are `CHGTCPDMN`'s unless the command names a
+server. Output goes to the terminal display of an interactive job
+(Enter or F3 leaves it), a spooled file of `QPRINT` in a batch job, the
+service console's text, or `TOSTMF` (a stream file in UTF-8, replaced;
+`DNS0042` completion). A tool that ends with a status other than 0 (no
+answer, `NXDOMAIN` for `HOST`, a refused update) ends the command with
+`DNS0024` after its output.
+
+| Command | Supported | Refused (`DNS0001`, escape) |
+|---|---|---|
+| `NSLOOKUP`, `STRDNSQRY` | every parameter; `HOSTNAME(*NONE)` starts the session at the display, where names and `nslookup`'s commands (`server`, `lserver`, `set` with BIND 9.16's options, `exit`) are typed; a job without a display gets `CPF9B71` | none |
+| `DIG`, `STRDIGQRY` | the server and port, types, classes, reverse (`*IP6INT` too), the search list, source address, batch file, IP version, TCP, the four header flags, every output switch, TSIG by `KEYFILE` or `KEYNAME`, `STOPFAIL`, `UDPTRUNC`, `NSSCH`, `TRACE`, tries, retries, dots, EDNS version and buffer size, `NOEDNS`, `BESTEFFORT`, `DNSSEC` (the `DO` bit and the records shown), `EDNSIDRQS` (NSID) | `SIGCHASE(*YES)`, `TOPDOWN(*YES)` and a `TRUSTEDKEY` file (QS/400 does not validate DNSSEC chains itself); a `SETAAFLAG` value other than `*YES` and `*NO` |
+| `HOST`, `STRHOSTQRY` | every parameter | none |
+| `NSUPDATE`, `RUNDNSUPD` | a batch file, or lines typed at the display (BLOCKED(netdiag): IBM's display was not captured; the QSH terminal display is used); TSIG, the update timeout, UDP interval and retries, TCP, debug, `TOSTMF` | `LOCALHOST(*YES)` (`nsupdate -l`: QS/400 runs no local name server with a session key) |
+
+The interactive `NSLOOKUP` session is on the same terminal display for
+the same reason. `QTOBMSGF` keeps all 125 identifiers of the capture
+with their severities and data; QS/400 sends `DNS0001` (a value
+refused: parameter, value), `DNS0004` (a batch file that cannot be
+read: path, reason), `DNS0016` (a key that cannot be used), `DNS0024`
+(the tool's status: command, last line, status), `DNS0035` (`TOSTMF`
+cannot be written) and `DNS0042` (output written); the others' text
+says QS/400 does not send them. Every text is Quartz-written.
+
+**SQL.** `QSYS2.DNS_LOOKUP` and `DNS_LOOKUP_IP` go to the storage
+service (`lic/slic/src/stgsvc/sqlhost.rs`), which asks through `resolve`
+with `CHGTCPDMN`'s servers, search list and host table (first or last as
+`HOSTSCHPTY` says); `DOMAIN_SERVER` is an address or a host table name.
+`AUTHORITATIVE` and `AUTHENTICATED_DATA` are the answers' `AA` and `AD`
+flags. An unknown name gives no rows; `DNS_LOOKUP_IP` of an address with
+no name is null, of text that is not an address SQL0443. A lookup holds
+the service until the servers answer (BLOCKED(netdiag)).
+
+**Tests.** `cargo test -p nettools` (the engine against the fixture:
+every tool's output, truncation and TCP, time-outs, TSIG, updates,
+transfers), `QSH_CORPUS_FILES=net cargo test -p qsh-utils --test corpus`
+(the QSH tools' output pinned before the move, byte for byte),
+`cargo test -p sys-cpps --test dns_prompts` (the definitions against
+`cmdd75/`, the prompts against `golden/netdiag/prompt-*-75`: the choices
+view matches; the keyword view is ignored while the prompter draws
+V7R1's layout), `cargo test -p sql --test services` (the SQL services
+over a host), `cargo run -p build -- fuzz --target dns-response`, and
+QEMU steps 221 to 223 (`tools/conformance/src/dnsstep.rs`): the
+commands against the fixture on the host, a time-out, TCP after
+truncation, `TOSTMF`, refusals, the SQL services, a signed update.
 
 ## Hardware resources
 

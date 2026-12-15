@@ -33,6 +33,7 @@ qsipart = { path = "../../lic/qsipart", version = "0.1.0" }
 qsi = { path = "../../lic/qsi", version = "0.1.0" }
 qsisess = { path = "../../lic/qsisess", version = "0.1.0" }
 qsisvr = { path = "../../net/qsisvr", version = "0.1.0" }
+nettools = { path = "../../net/nettools", version = "0.1.0" }
 qsitrust = { path = "../../lic/qsitrust", version = "0.1.0" }
 hwqual = { path = "../../lic/hwqual", version = "0.1.0" }
 optical = { path = "../../media/optical", version = "0.1.0" }

@@ -814,6 +814,13 @@ impl Suite {
         // Last: it ends the agent.
         reports.push(self.step(&mut s, "217 SNMP ports, QSSECCHK and end", Self::snmp_end)?);
         reports.push(self.step(&mut s, "108 job accounting", Self::job_accounting)?);
+        reports.push(self.step(&mut s, "221 DNS queries", Self::dns_queries)?);
+        reports.push(self.step(
+            &mut s,
+            "222 DNS time-out, TCP, output file and SQL",
+            Self::dns_edges,
+        )?);
+        reports.push(self.step(&mut s, "223 DNS update with TSIG", Self::dns_update)?);
         reports.push(self.step(&mut s, "200 slow storage request", Self::slow_request)?);
         reports.push(self.step(&mut s, "140 storage thresholds", Self::storage_limits)?);
         reports.push(self.step(&mut s, "120 INSLNG", Self::install_language)?);

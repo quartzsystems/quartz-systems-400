@@ -25,6 +25,7 @@ pub mod db;
 mod ddmstep;
 mod dftpwd;
 mod dirsrvstep;
+mod dnsstep;
 #[cfg(unix)]
 mod display;
 mod dspcmds;
