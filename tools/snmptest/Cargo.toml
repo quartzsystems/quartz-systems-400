@@ -25,10 +25,10 @@ rasn-smi = "=0.30.0"
 # CFB are written by hand over the block ciphers (src/usm/privacy.rs).
 md-5 = "=0.11.0"
 sha1 = "=0.11.0"
-sha2 = "=0.11.0"
+sha2 = "=0.11.3"
 hmac = "=0.13.0"
 des = "=0.9.0"
-aes = "=0.9.3"
+aes = "=0.9.4"
 thiserror = "=2.0.21"
 
 # The USM's key derivation hashes a megabyte a user: optimize the crypto
