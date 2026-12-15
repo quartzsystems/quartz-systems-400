@@ -733,7 +733,7 @@ slab 0.4.12
 smallvec 1.16.3
     MIT OR Apache-2.0
     taken under: MIT
-smb-server 0.10.0
+smb-server 0.12.2
     MIT
     taken under: MIT
 socket2 0.6.5
@@ -6218,7 +6218,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- smb-server 0.10.0 (LICENSE) ----
+---- smb-server 0.12.2 (LICENSE) ----
 
 MIT License
 

@@ -47,9 +47,13 @@ pub(crate) mod testing;
 mod truncate;
 mod unlink;
 mod write;
+// QS/400: the published crate leaves this file out; rustfmt skips it.
 #[cfg(test)]
+#[rustfmt::skip]
 mod wycheproof_gcm;
+// QS/400: the published crate leaves this file out; rustfmt skips it.
 #[cfg(test)]
+#[rustfmt::skip]
 mod wycheproof_siv;
 
 pub use backend::EncryptedBackend;
