@@ -5,7 +5,8 @@
 //! Every message the tools send has a description: the `TCP` ones in
 //! `QTCPMSG`, the communications trace's `CPF39xx` in `QCPFMSG`, with
 //! the oracle's substitution layouts (`messages-qtcpmsg-tools.txt`,
-//! `messages-cmntrc.txt`).
+//! `messages-cmntrc.txt`, and `messages-cpf.txt` for `TRACEROUTE
+//! OUTPUT(*VERBOSE)`'s `CPF9897` and `CPF9898`).
 
 use std::path::Path;
 
@@ -55,7 +56,8 @@ fn every_identifier_is_described_with_the_oracle_layout() {
     let tcp = read("../../runtime/msgf/msgs/qtcpmsg.toml");
     let cpf = read("../../runtime/msgf/msgs/qcpfmsg.toml");
     let tcp_oracle = read("../../tools/conformance/oracle/net/pub400/messages-qtcpmsg-tools.txt");
-    let cpf_oracle = read("../../tools/conformance/oracle/net/pub400/messages-cmntrc.txt");
+    let cpf_oracle = read("../../tools/conformance/oracle/net/pub400/messages-cmntrc.txt")
+        + &read("../../tools/conformance/oracle/net/pub400/messages-cpf.txt");
     for id in nettools::msg::ALL {
         let (toml, oracle) = if id.starts_with("TCP") {
             (&tcp, &tcp_oracle)

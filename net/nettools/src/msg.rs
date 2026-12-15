@@ -119,6 +119,11 @@ pub const TRC_NO_RECORDS: &str = "CPF39B9";
 /// The trace cannot end (still active elsewhere).
 pub const TRC_CANNOT_END: &str = "CPF39C3";
 
+/// `OUTPUT(*VERBOSE)`: a packet's dump, a line of it.
+pub const DUMP: &str = "CPF9897";
+/// `OUTPUT(*VERBOSE)`: what a packet was.
+pub const PACKET: &str = "CPF9898";
+
 /// Every identifier here, for the message file check.
 pub const ALL: &[&str] = &[
     NAME_TOO_LONG,
@@ -138,6 +143,8 @@ pub const ALL: &[&str] = &[
     PROBING,
     HOP,
     SOCKET_FAILED,
+    DUMP,
+    PACKET,
     TRC_STARTED,
     TRC_ENDED,
     TRC_DELETED,

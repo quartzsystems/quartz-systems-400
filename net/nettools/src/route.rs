@@ -10,6 +10,9 @@
 //! hop with the hop number, the node (its name and address in
 //! parentheses, or the address alone) and each probe's time in
 //! milliseconds to three significant digits, `*` for no answer.
+//! `OUTPUT(*VERBOSE)` adds, before each hop's line, what every probe
+//! sent and got back: a `CPF9898` naming the packet and `CPF9897` lines
+//! with its bytes in hexadecimal, as the oracle shows (in our words).
 
 use std::fmt::Write as _;
 use std::net::IpAddr;
@@ -30,6 +33,8 @@ pub struct Options {
     pub wait: Duration,
     /// Look the nodes' names up.
     pub lookup: bool,
+    /// Show each probe's packets (`OUTPUT(*VERBOSE)`).
+    pub verbose: bool,
 }
 
 impl Default for Options {
@@ -40,6 +45,7 @@ impl Default for Options {
             probes: 3,
             wait: Duration::from_secs(3),
             lookup: true,
+            verbose: false,
         }
     }
 }
@@ -62,10 +68,64 @@ pub enum Answer {
     },
 }
 
+/// A packet of a probe, as `OUTPUT(*VERBOSE)` shows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Packet {
+    /// Sent (true) or received.
+    pub sent: bool,
+    /// Where it came from.
+    pub from: IpAddr,
+    /// Where it went.
+    pub to: IpAddr,
+    /// What it is (`ICMP echo request`, `UDP datagram`, ...).
+    pub what: String,
+    /// The ICMP type and code, when it is ICMP.
+    pub icmp: Option<(u8, u8)>,
+    /// The bytes the socket sent or returned (without the IP header,
+    /// which a datagram socket does not see).
+    pub bytes: Vec<u8>,
+}
+
 /// What sends a probe and reads its answer.
 pub trait Prober {
     /// Probe number `n` with TTL `ttl`, waiting up to `wait`.
     fn probe(&mut self, ttl: u8, n: u32, wait: Duration) -> Result<Answer, String>;
+
+    /// The packets of the last probe, oldest first.
+    fn packets(&mut self) -> Vec<Packet> {
+        Vec::new()
+    }
+}
+
+/// A packet as `OUTPUT(*VERBOSE)` messages: what it was, then its bytes
+/// sixteen to a line in groups of two.
+pub fn dump(p: &Packet) -> Vec<Msg> {
+    let way = if p.sent { "Sent" } else { "Received" };
+    let kind = match p.icmp {
+        Some((t, c)) => format!("{} (ICMP type {t}, code {c})", p.what),
+        None => p.what.clone(),
+    };
+    let mut out = vec![Msg::new(
+        msg::PACKET,
+        Kind::Info,
+        format!(
+            "{way} {} bytes, {} to {}: {kind}.",
+            p.bytes.len(),
+            p.from,
+            p.to
+        ),
+    )];
+    for chunk in p.bytes.chunks(16) {
+        let mut line = String::new();
+        for pair in chunk.chunks(2) {
+            line.push(' ');
+            for b in pair {
+                let _ = write!(line, "{b:02X}");
+            }
+        }
+        out.push(Msg::new(msg::DUMP, Kind::Info, line));
+    }
+    out
 }
 
 /// A time in milliseconds to three significant digits: `0.439`, `5.42`,
@@ -119,7 +179,13 @@ pub fn run(
         let mut stop = false;
         for _ in 0..o.probes {
             n += 1;
-            match p.probe(ttl, n, o.wait) {
+            let answer = p.probe(ttl, n, o.wait);
+            if o.verbose {
+                for pk in p.packets() {
+                    out.extend(dump(&pk));
+                }
+            }
+            match answer {
                 Ok(Answer::Timeout) => line.push_str(" *"),
                 Ok(Answer::From {
                     addr,
@@ -232,6 +298,47 @@ mod tests {
         let m = run(&o, &mut Path(vec![]), &mut |_| None);
         assert_eq!(m[0].id, "TCP3252");
         assert_eq!(m[0].kind, Kind::Escape);
+    }
+
+    #[test]
+    fn verbose_dumps_each_packet() {
+        struct Two;
+        impl Prober for Two {
+            fn probe(&mut self, _: u8, _: u32, _: Duration) -> Result<Answer, String> {
+                Ok(Answer::From {
+                    addr: "127.0.0.1".parse().unwrap(),
+                    rtt: Duration::from_micros(439),
+                    done: true,
+                    mark: None,
+                })
+            }
+            fn packets(&mut self) -> Vec<Packet> {
+                let lo: IpAddr = "127.0.0.1".parse().unwrap();
+                vec![Packet {
+                    sent: true,
+                    from: lo,
+                    to: lo,
+                    what: "ICMP echo request".into(),
+                    icmp: Some((8, 0)),
+                    bytes: (0u8..20).collect(),
+                }]
+            }
+        }
+        let o = Options {
+            probes: 1,
+            verbose: true,
+            lookup: false,
+            ..Options::default()
+        };
+        let m = run(&o, &mut Two, &mut |_| None);
+        let ids: Vec<&str> = m.iter().map(|x| x.id).collect();
+        assert_eq!(ids, ["CPF9898", "CPF9897", "CPF9897", "TCP3261"]);
+        assert_eq!(
+            m[0].text,
+            "Sent 20 bytes, 127.0.0.1 to 127.0.0.1: ICMP echo request (ICMP type 8, code 0)."
+        );
+        assert_eq!(m[1].text, " 0001 0203 0405 0607 0809 0A0B 0C0D 0E0F");
+        assert_eq!(m[2].text, " 1011 1213");
     }
 
     #[test]

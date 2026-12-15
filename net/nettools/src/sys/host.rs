@@ -65,6 +65,7 @@ impl RouteProber {
         _local: Option<IpAddr>,
         _kind: ProbeKind,
         _len: usize,
+        _df: Option<bool>,
     ) -> io::Result<Self> {
         unsupported()
     }

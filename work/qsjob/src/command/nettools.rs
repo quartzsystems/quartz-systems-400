@@ -289,6 +289,16 @@ fn trace_cmd(job: &mut Job, host: &Host, p: &Parms) -> Result<String, Fail> {
         probes: u32::try_from(int(p, "PROBES", 3, 1, 64)).unwrap_or(3),
         wait: Duration::from_secs(u64::try_from(int(p, "WAITTIME", 3, 1, 120)).unwrap_or(3)),
         lookup: !matches!(p.name("NAMELOOKUP").as_str(), "*NO" | "0"),
+        verbose: matches!(p.name("OUTPUT").as_str(), "*VERBOSE" | "1"),
+    };
+    // OUTPUT(*DTAQ): the messages go to the data queue instead.
+    let dtaq = matches!(p.name("OUTPUT").as_str(), "*DTAQ" | "-1").then(|| p.qual("DTAQ"));
+    // FRAGMENT: *NO sets don't-fragment, *YES clears it, *TCPA keeps
+    // the system's path MTU setting.
+    let df = match p.name("FRAGMENT").as_str() {
+        "*NO" | "3" => Some(true),
+        "*YES" | "1" => Some(false),
+        _ => None,
     };
     // PKTLEN counts the IP and transport headers.
     let headers = if t.addr.is_ipv6() { 48 } else { 28 };
@@ -302,7 +312,7 @@ fn trace_cmd(job: &mut Job, host: &Host, p: &Parms) -> Result<String, Fail> {
         _ => nettools::sys::ProbeKind::Icmp,
     };
     let mut msgs = vec![route::probing(t.addr, t.name.as_deref(), local, o.max)];
-    let mut prober = match nettools::sys::RouteProber::open(t.addr, local, kind, data) {
+    let mut prober = match nettools::sys::RouteProber::open(t.addr, local, kind, data, df) {
         Ok(x) => x,
         Err(e) => {
             msgs.push(escape(
@@ -316,7 +326,40 @@ fn trace_cmd(job: &mut Job, host: &Host, p: &Parms) -> Result<String, Fail> {
     msgs.extend(route::run(&o, &mut prober, &mut |a| {
         hc.name_of(a).map(str::to_string)
     }));
-    finish(job, &msgs)
+    match dtaq {
+        Some((name, lib)) => to_dtaq(job, host, &name, &lib, &msgs),
+        None => finish(job, &msgs),
+    }
+}
+
+/// `OUTPUT(*DTAQ)`: one entry per message, its identifier (7) and its
+/// text in CCSID 37; an escape still ends the command.
+fn to_dtaq(
+    job: &mut Job,
+    host: &Host,
+    name: &str,
+    lib: &str,
+    msgs: &[Msg],
+) -> Result<String, Fail> {
+    let lib = if lib.is_empty() { "*LIBL" } else { lib };
+    let mut text = String::new();
+    for m in msgs {
+        if m.kind == Kind::Escape {
+            return finish(job, std::slice::from_ref(m));
+        }
+        let mut entry = ccsid::to_ebcdic(m.id).unwrap_or_default();
+        entry.extend(m.text.chars().map(|c| ccsid::byte_of(c).unwrap_or(0x6F)));
+        let user = job.ident.user.clone();
+        if let Err(f) = host
+            .link
+            .borrow_mut()
+            .with(|l| l.api_dtaq_send(lib.into(), name.into(), Vec::new(), entry, user))
+        {
+            return Err(Fail::new(&f.msgid, format!("{} {lib}/{name}", f.msgid)));
+        }
+        let _ = writeln!(text, "{}", m.line());
+    }
+    Ok(text)
 }
 
 /// One view of the service's data.

@@ -993,7 +993,7 @@ note = "as PING"
 
 [cmd.TRACEROUTE]
 site = "job"
-note = "ICMP or UDP probes with IP_RECVERR; TCP3260 and a TCP3261 per hop; OUTPUT(*DTAQ) as *MSG"
+note = "ICMP or UDP probes with IP_RECVERR; TCP3260 and a TCP3261 per hop; *VERBOSE adds CPF9898/CPF9897 per packet; *DTAQ sends each message as an entry; FRAGMENT by IP_MTU_DISCOVER"
 
 [cmd.TRCTCPRTE]
 site = "job"

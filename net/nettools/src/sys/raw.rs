@@ -3,7 +3,8 @@
 // root directory of this project.
 
 //! The socket calls the tools need that the safe crates do not offer:
-//! `setsockopt` of an integer (`IP_RECVERR`, `IP_RECVTTL`, `IP_TTL`),
+//! `setsockopt` of an integer (`IP_RECVERR`, `IP_RECVTTL`, `IP_TTL`,
+//! `IP_MTU_DISCOVER`), `getsockname`,
 //! `recvmsg` with a control buffer (the error queue), and `AF_PACKET`
 //! bound to one link with the `sockaddr_ll` of each frame, and an
 //! `AF_VSOCK` listener for the guest agent. Each is one
@@ -117,6 +118,23 @@ pub fn connect(fd: &OwnedFd, a: &SocketAddr) -> io::Result<()> {
     // SAFETY: as `bind`.
     check(unsafe { libc::connect(fd.as_raw_fd(), std::ptr::from_ref(&ss).cast(), len) })?;
     Ok(())
+}
+
+/// `getsockname`: the address a socket sends from.
+pub fn local_addr(fd: &OwnedFd) -> io::Result<Option<IpAddr>> {
+    // SAFETY: plain bytes; zeros are valid.
+    let mut ss: libc::sockaddr_storage = unsafe { zeroed() };
+    let mut len = len_of::<libc::sockaddr_storage>();
+    // SAFETY: `ss` and `len` live across the call and `len` holds the
+    // storage's size.
+    check(unsafe {
+        libc::getsockname(
+            fd.as_raw_fd(),
+            std::ptr::from_mut(&mut ss).cast(),
+            &raw mut len,
+        )
+    })?;
+    Ok(from_storage(&ss))
 }
 
 /// `send` on a connected socket.
