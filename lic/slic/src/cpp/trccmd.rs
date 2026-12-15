@@ -142,8 +142,10 @@ fn size(parms: &Parms) -> Result<u64, Out> {
     let n = match first.as_str() {
         "*MAX" | "-1" => return Ok(MAX),
         "*MIN" | "-2" => return Ok(128 * 1024),
-        "" => 16_000,
-        t => t.parse::<u64>().unwrap_or(16_000),
+        // The default, 16000, is a special value of its own: it comes
+        // through the parameter block as 0.
+        "" | "0" => 16_000,
+        t => t.parse::<u64>().ok().filter(|n| *n > 0).unwrap_or(16_000),
     };
     let unit = match word(e.get(1).copied().flatten()).as_str() {
         "*MB" | "2" => 1024 * 1024,

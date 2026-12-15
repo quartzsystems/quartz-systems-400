@@ -309,3 +309,39 @@ fn prompts_after_the_prompter_rules() {
         ("prompt-dmpcmntrc-f9", "?DMPCMNTRC", &[9]),
     ]);
 }
+
+/// The values `lic/slic/src/cpp/trccmd.rs` reads, as the analyzer binds
+/// them.
+#[test]
+fn trace_values_as_bound() {
+    let bound = |name: &str, text: &str| {
+        let mut src = cmd::analyze::MemSource::default();
+        src.put(sys_cpps::install::object(name, 0).unwrap().def);
+        let mut env = cmd::analyze::Env::new(&mut src);
+        let r = cmd::analyze(&mut env, text).unwrap_or_else(|e| panic!("{text}: {e}"));
+        cmd::block::Parms::from_bound(&r.def, r.parms.clone())
+    };
+    let p = bound("TRCCNN", "TRCCNN SET(*ON) TRCTYPE(*IP)");
+    let show = |p: &cmd::block::Parms, k: &str| format!("{k}={:?}", p.get(k));
+    for k in ["SET", "TRCTYPE", "SIZE", "TRCFULL", "TRCTBL", "TCPDTA", "RUNPTY", "WCHTIMO"] {
+        println!("{}", show(&p, k));
+    }
+    let p = bound(
+        "TRCCNN",
+        "TRCCNN SET(*OFF) OUTPUT(*STMF) TOSTMF('/tmp/x' *YES)",
+    );
+    for k in ["SET", "OUTPUT", "TOSTMF", "FMTDTA", "CCSID"] {
+        println!("{}", show(&p, k));
+    }
+    let p = bound("TRCTCPAPP", "TRCTCPAPP APP(*FTP)");
+    for k in ["APP", "SET", "MAXSTG", "TRCFULL", "TITLE", "USER", "RMTNETADR", "ADLTRC", "TRCPGM"] {
+        println!("{}", show(&p, k));
+    }
+    let p = bound(
+        "DMPCMNTRC",
+        "DMPCMNTRC CFGOBJ(ETH0) CFGTYPE(*LIN) TOSTMF('/tmp/x')",
+    );
+    for k in ["CFGTYPE", "REPLACE", "FORMAT", "TOSTMF"] {
+        println!("{}", show(&p, k));
+    }
+}
