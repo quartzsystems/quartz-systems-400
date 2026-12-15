@@ -73,13 +73,16 @@ fn authorized(system: &mut System) -> Result<(), Msg> {
 
 fn cfgtype(parms: &Parms) -> Result<CfgType, Msg> {
     let t = parms.name("CFGTYPE");
-    CfgType::parse(&t).ok_or_else(|| {
-        Msg::new(
-            msg::TRC_CANNOT,
-            Kind::Escape,
-            format!("{t} is not a type that can be traced."),
-        )
-    })
+    CfgType::parse(&t).ok_or_else(|| cannot_trace(&t))
+}
+
+/// `t` is not a type a trace can be of.
+fn cannot_trace(t: &str) -> Msg {
+    Msg::new(
+        msg::TRC_CANNOT,
+        Kind::Escape,
+        format!("{t} is not a type that can be traced."),
+    )
 }
 
 /// `MAXSTG`: `128K`, `1M`, `*MAX` (as bytes).
@@ -195,13 +198,7 @@ fn dump(system: &mut System, parms: &Parms) -> CmdReply {
         t => CfgType::parse(t),
     };
     let r = authorized(system).and_then(|()| {
-        let ty = ty.ok_or_else(|| {
-            Msg::new(
-                msg::TRC_CANNOT,
-                Kind::Escape,
-                format!("{tyname} is not a type that can be traced."),
-            )
-        })?;
+        let ty = ty.ok_or_else(|| cannot_trace(&tyname))?;
         Ok((ty, trc::snapshot(&obj, ty)?))
     });
     let (ty, t) = match r {

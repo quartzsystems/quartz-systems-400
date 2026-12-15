@@ -124,19 +124,22 @@ pub fn delete(obj: &str, ty: CfgType) -> Result<Msg, Msg> {
     registry().delete(obj, ty)
 }
 
+/// No trace of `obj` and `ty`.
+fn not_found(obj: &str, ty: CfgType) -> Msg {
+    Msg::new(
+        msg::TRC_NOT_FOUND,
+        Kind::Escape,
+        format!(
+            "There is no communications trace of {obj} type {}.",
+            ty.name()
+        ),
+    )
+}
+
 /// `DMPCMNTRC`: a copy of the trace as it stands.
 pub fn snapshot(obj: &str, ty: CfgType) -> Result<nettools::cmntrc::Trace, Msg> {
     let r = registry();
-    let e = r.get(obj, ty).ok_or_else(|| {
-        Msg::new(
-            msg::TRC_NOT_FOUND,
-            Kind::Escape,
-            format!(
-                "There is no communications trace of {obj} type {}.",
-                ty.name()
-            ),
-        )
-    })?;
+    let e = r.get(obj, ty).ok_or_else(|| not_found(obj, ty))?;
     let t = e.lock().clone();
     Ok(t)
 }
@@ -166,16 +169,7 @@ pub fn check(obj: Option<&str>, ty: Option<CfgType>) -> Result<Vec<Msg>, Msg> {
 /// `PRTCMNTRC`: the listing's lines, times in `QTIMZON`'s zone.
 pub fn listing(system: &System, obj: &str, ty: CfgType, sel: &Select) -> Result<Vec<String>, Msg> {
     let r = registry();
-    let e = r.get(obj, ty).ok_or_else(|| {
-        Msg::new(
-            msg::TRC_NOT_FOUND,
-            Kind::Escape,
-            format!(
-                "There is no communications trace of {obj} type {}.",
-                ty.name()
-            ),
-        )
-    })?;
+    let e = r.get(obj, ty).ok_or_else(|| not_found(obj, ty))?;
     let t = e.lock().clone();
     drop(r);
     if t.records.is_empty() {

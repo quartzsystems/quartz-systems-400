@@ -174,9 +174,12 @@ as it polls IBM i: `STRTCPSVR SERVER(*SNMP)` starts the agent's jobs in
   a parameter whose `PMTCTL` condition depends on another as IBM does.
 - `QtocLstPhyIfcARPTbl` (`ARPT0100`) and `QtocLstNeighborTbl`
   (`NNCT0100`); `SYSTOOLS.PING`.
-- Navigator's Network > Diagnostics page (PING, TRACEROUTE, DNS lookup,
-  connections and listeners, the neighbour table, the communications
-  trace) over QAP's service `NetDiag`.
+- Navigator's Network > Diagnostics page: ping, trace route, DNS
+  lookup, a connection test with TLS, connections and listeners linked
+  to their jobs, the neighbour table, and communications traces (start,
+  end, delete, download as pcap; `*SERVICE`). Long runs are jobs that
+  can be cancelled, with caps and a rate limit per session. QAP 15 adds
+  the service `NetDiag` with the same operations.
 
 **SQL** (`SQL.md`).
 

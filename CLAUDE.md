@@ -39,6 +39,7 @@ kernel is the only inherited component; every process above it is ours.
 | V1R3M0 | SNMP (handoff 04): v1, v2c and v3 with USM and VACM over `net/snmp` (BER, PDUs, messages, the engine, the MIB tree, the agent and the subagent channel, the trap manager), IBM's commands over `QUSRSYS/QATOSCFG` (`cpp/snmpcmd.rs`, `stgsvc/snmp/`), the jobs `QTMSNMP`, `QSNMPSA`, `QTMSNMPTRP` in `QSYSWRK`, `*SNMP` in the servers framework, MIB-II and the standard MIBs with IBM's where QS/400 has the data and `QS400-MIB`, traps and `QSYSOPR` messages as traps, logging to `QUSRSYS/QSNMP`, `QTOMEAPI` (`runtime/snmpmgr`), the QSH `snmp*` tools, Navigator, QAP 14 `Snmp`, `QSSECCHK`; `tools/snmptest`; QEMU steps 211 to 218 | `SNMP.md`, `SNMP_GUIDE.md`, `RELEASE_NOTES_V1R3M0.md` |
 | V1R3M0 | The SQL and RPG gaps of V1R2M0: `ALTER TABLE` with dependents, temporal tables, RCAC, statement and `INSTEAD OF` triggers, result set and host-server LOB locators, `GRANT` on routines, sequences and schemas, `LOCK TABLE`, `SKIP LOCKED`, the data queue and data area services, SQL/XML and `XMLTABLE`, derived result types, the precompile options; RPG stream files (`doc=file`), SQL file references, `%STR`, `%TIMESTAMP`, `ALIGN(*FULL)`, `*JOBRUN`, `CCSID`, `OVERLOAD`, `DCL-ENUM`, PSDS and INFDS as IBM fills them, by-reference arguments as 16-byte pointers (code generator version 2); QEMU step 219 | `SQL.md`, `RPG.md`, `ABI.md`, `RELEASE_NOTES_V1R3M0.md` |
 | V1R3M0 | Security hardening (the December 2026 review): the RFC 4777 sign-on tokens kept sealed (`usrprf` version 3, forms 5 to 7; forms 2 and 3 converted at IPL and on restore, `CPI22B0`), the host servers' change password from the tokens; remote command parameters bounded as the primary bounds them; `qsweb`'s security headers and CSP with no inline script; constant-time compares over `subtle`; random bytes from the kernel or `CPF2225`; every lockfile under `build deny`, Dependabot, actions pinned by SHA, `--dev-signed` for release media and PTFs; the `smb-server` upstream watch and the `smbconn`/`smbmsg` fuzz targets; `QSSECCHK`'s exposure findings, FTP `AUTOSTART(*NO)`, the `telnet-alwssl` and `security-audit` install answers; QEMU step 220 and step 10 from V1R2M0 | `SECURITY.md` §12, `RELEASE_NOTES_V1R3M0.md` |
+| V1R3M0 | Network diagnostics (handoff 13): the DNS tools `NSLOOKUP`, `DIG`, `HOST`, `NSUPDATE` in `QDNS` with `QSYS` proxies over `nettools::dns` (TSIG, the QSH tools, `QSYS2.DNS_LOOKUP` and `DNS_LOOKUP_IP`), `TRCCNN`, `TRCTCPAPP` (`*FTP`, `*TELNET`, `*NTP`) and `DMPCMNTRC` over `nettools::trace` with `ST` audit entries, `WRKTCPSTS`, `TRACEROUTE`'s output options, the prompter's `PMTCTL` rules, `QtocLstPhyIfcARPTbl` and `QtocLstNeighborTbl`, `SYSTOOLS.PING`; Navigator's Network > Diagnostics (`net/netdiag`: ping, trace route, DNS lookup, a TLS connection test, connections, neighbours, communications traces with a pcap download) over QAP 15 `NetDiag`; fuzz targets `dns-response`, `trccnn-filter`, `netdiag-form`; QEMU steps 221 to 230 | `TCPIP.md` "Diagnostic commands", `NAVIGATOR.md`, `QAP.md`, `RELEASE_NOTES_V1R3M0.md` |
 
 Code waiting for later work is marked `BLOCKED(rel): reason`;
 `NEEDS-CODY` marks what needs Cody's hardware or sign-off. No other
@@ -497,8 +498,9 @@ work/         work management: jobs, spooling, process messages
   stg/          storage service protocol: proto.rs the requests (rpc!), link.rs a job's link,
                 src/remote/ the runtime's source traits answered by the service
   qap-proto/    QAP, the Quartz Access Protocol (docs/QAP.md), versions 1 to 6 frozen, 7 (Manage),
-                8 (Develop, Jobs, Sql lists), 9 (Debug) to 13 (SqlFailure's place, ops/sqlfail.rs)
-                drafts: the envelope, services and operations, types, the sign-on secret
+                8 (Develop, Jobs, Sql lists), 9 (Debug) to 13 (SqlFailure's place, ops/sqlfail.rs),
+                14 (Snmp) and 15 (NetDiag) drafts: the envelope, services and operations, types,
+                the sign-on secret
 security/     users, authorities, auditing
   sec/          security: src/profile/ the *USRPRF payload, special authorities, the profile
                 objects and indexes, the shipped profiles, groups and limits; src/password/
@@ -673,7 +675,16 @@ net/          TCP/IP: configuration, sockets, TLS, servers
                 PRTCMNTRC listing), src/sys/ the Linux sockets (raw.rs the libc calls); the
                 service's side lic/slic/src/stgsvc/tcp/netstat.rs, stgsvc/cmntrc.rs,
                 cpp/cmntrc.rs; the job's work/qsjob/src/command/nettools.rs and
-                panels/tcp/netstat.rs (QTOCNETS)
+                panels/tcp/netstat.rs (QTOCNETS); src/dns/ the DNS engine (wire, client,
+                resolve, tsig, update; dig, host and nslookup's text; run/ the commands' runs),
+                src/trace/ TRCCNN's table, filter and listing, TRCTCPAPP's records, pcap; the
+                commands are cpp/trccmd.rs and work/qsjob/src/command/dns.rs, the traces'
+                service side stgsvc/nettrace.rs, the applications' records work/apptrc.rs
+  netdiag/      Navigator's and QAP's network diagnostics (docs/NAVIGATOR.md): model.rs the
+                runs, jobs.rs each run on a thread with caps and cancel, check.rs the forms,
+                engines.rs ping, trace route and DNS over nettools, connect.rs the connection test
+                (TLS through net/tls), api.rs Diag the page's calls, mem.rs a sample system, msg.rs
+                TCP1D2x; the live side is work/qsjob/src/work/netdiag/ and work/httpnav/diag.rs
   ftp/          FTP (docs/FTP.md): src/session/ the server's session (login, dirs, xfer,
                 listing, site, info), host.rs the Host trait, names.rs NAMEFMT 0/1,
                 objects.rs and store.rs objects in a transfer's form, xlate.rs TYPE A/E/I/C,
