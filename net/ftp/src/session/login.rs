@@ -114,6 +114,7 @@ impl<H: Host> Session<H> {
         }
         self.start_place(&p);
         let shown = p.user.clone();
+        self.host.trace(crate::host::Traced::SignedOn(&shown));
         self.user = Some(p);
         Reply::new(230, format!("{shown} signed on."))
     }

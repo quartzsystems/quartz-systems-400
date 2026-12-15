@@ -98,6 +98,21 @@ fn sign_on_rules() {
     assert_eq!(t.code("QUIT"), 221);
 }
 
+/// `TRCTCPAPP APP(*FTP)` sees every line, the password hidden.
+#[test]
+fn the_session_is_traced_without_the_password() {
+    let mut t = T::new(world(), FtpAttrs::default());
+    t.login();
+    t.s.ended();
+    let traced = &t.s.host.traced;
+    assert!(traced[0].starts_with("Connected("), "{traced:?}");
+    assert!(traced.iter().any(|l| l == "Received(\"PASS ********\")"));
+    assert!(traced.iter().any(|l| l == "SignedOn(\"BOB\")"));
+    assert!(traced.iter().any(|l| l.starts_with("Sent(\"230 ")));
+    assert!(traced.iter().all(|l| !l.contains("SECRET")));
+    assert_eq!(traced.last().map(String::as_str), Some("Ended"));
+}
+
 #[test]
 fn the_default_attributes_start_in_the_current_library() {
     // NAMEFMT(*LIB) CURDIR(*CURLIB) LISTFMT(*DFT).

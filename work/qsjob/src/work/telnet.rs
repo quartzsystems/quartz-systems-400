@@ -48,6 +48,7 @@ use wm::dev::{self, FromDevice, ToDevice};
 use wm::obj::jobd::JobD;
 use wm::obj::sbsd::{PoolKind, Sbsd};
 
+use super::apptrc::{self, Dir, Tracer};
 use super::spawn::{self, Spawned};
 use crate::display;
 
@@ -740,6 +741,10 @@ fn session(
             .map(|a| a.ip().to_string())
             .unwrap_or_default(),
     );
+    let local = stream
+        .local_addr()
+        .map(|a| a.to_string())
+        .unwrap_or_default();
     let secure = tls.is_some();
     let s = match tls {
         None => {
@@ -761,10 +766,10 @@ fn session(
         }
     };
     // The session is a job of its own in the active job table.
+    let (tx, rx) = mpsc::channel();
+    ask.send(Ask::JobNumber(tx)).map_err(|e| e.to_string())?;
+    let number = rx.recv().map_err(|e| e.to_string())??;
     let mut link = {
-        let (tx, rx) = mpsc::channel();
-        ask.send(Ask::JobNumber(tx)).map_err(|e| e.to_string())?;
-        let number = rx.recv().map_err(|e| e.to_string())??;
         let chan = Chan::connect(Path::new(stg::SOCKET)).map_err(|e| e.to_string())?;
         let mut l = Link::over(chan);
         l.hello(JobInfo {
@@ -790,7 +795,19 @@ fn session(
         secure,
         ask: Some(ask),
     };
-    serve(s, &at, &mut link, host)
+    // TRCTCPAPP APP(*TELNET): the connection's start and end.
+    let mut trace = Tracer::new(apptrc::TELNET, &format!("{number:06}/QTCP/QTVDEVICE"));
+    trace.ends(&peer, &local);
+    let how = if secure { "TLS" } else { "TCP" };
+    trace.record(&mut link, Dir::Event, &format!("CONNECT {how} {peer}"));
+    let r = serve(s, &at, &mut link, host);
+    let end = match &r {
+        Ok(()) => "END".to_string(),
+        Err(e) => format!("END {e}"),
+    };
+    trace.record(&mut link, Dir::Event, &end);
+    trace.finish(&mut link);
+    r
 }
 
 /// The console's session (`docs/TN5250.md`, "The console as a

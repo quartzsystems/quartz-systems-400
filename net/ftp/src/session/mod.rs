@@ -18,7 +18,7 @@ mod xfer;
 
 use servers::attrs::ftp::{CrtCcsid, FtpAttrs};
 
-use crate::host::{Host, Profile};
+use crate::host::{Host, Profile, Traced};
 use crate::names;
 use crate::net::Net;
 use crate::reply::Reply;
@@ -166,6 +166,7 @@ impl<H: Host> Session<H> {
 
     /// The banner, or the refusal when the request exit says no.
     pub fn greet(&mut self, net: &mut dyn Net) -> Flow {
+        self.host.trace(Traced::Connected(net.peer(), net.local()));
         if !self.validate(net, regfac::formats::tcp::op::SESSION, "*N", b"") {
             let _ = net.send(&Reply::new(
                 421,
@@ -191,7 +192,9 @@ impl<H: Host> Session<H> {
 
     /// Send a reply, counting it.
     fn say(&mut self, net: &mut dyn Net, r: &Reply) {
-        self.ctl_bytes += r.render().len() as u64;
+        let text = r.render();
+        self.ctl_bytes += text.len() as u64;
+        self.host.trace(Traced::Sent(&text));
         if let Err(e) = net.send(r) {
             tracing::debug!("FTP reply not sent: {e}");
         }
@@ -202,6 +205,7 @@ impl<H: Host> Session<H> {
     pub fn handle(&mut self, line: &str, net: &mut dyn Net) -> Flow {
         self.ctl_bytes += line.len() as u64 + 2;
         let line = line.trim_end_matches(['\r', '\n']);
+        self.host.trace(Traced::Received(&masked(line)));
         let (verb, arg) = match line.trim_start().split_once(' ') {
             Some((v, a)) => (v.to_ascii_uppercase(), a.trim().to_string()),
             None => (line.trim().to_ascii_uppercase(), String::new()),
@@ -288,6 +292,7 @@ impl<H: Host> Session<H> {
     /// The session ends: the profile swap goes with the connection.
     pub fn ended(&mut self) {
         self.user = None;
+        self.host.trace(Traced::Ended);
     }
 
     /// `QIBM_QTMF_SERVER_REQ`: whether the operation may go ahead.
@@ -313,6 +318,16 @@ impl<H: Host> Session<H> {
     /// The current library for `NAMEFMT 0`.
     fn curlib(&self) -> Option<String> {
         names::library_of(&self.cwd)
+    }
+}
+
+/// A command line as traced: `PASS`'s argument hidden.
+fn masked(line: &str) -> std::borrow::Cow<'_, str> {
+    let t = line.trim_start();
+    if t.get(..4).is_some_and(|v| v.eq_ignore_ascii_case("PASS")) {
+        "PASS ********".into()
+    } else {
+        line.into()
     }
 }
 

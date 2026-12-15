@@ -188,6 +188,8 @@ pub struct MemHost {
     pub libl: Vec<String>,
     /// File overrides by name.
     pub overrides: Vec<String>,
+    /// What the session traced, as `Debug` text.
+    pub traced: Vec<String>,
 }
 
 fn principal(user: &str) -> Principal {
@@ -287,6 +289,7 @@ impl MemHost {
             ccsid: 37,
             libl: vec!["QGPL".into(), "QTEMP".into()],
             overrides: Vec::new(),
+            traced: Vec::new(),
         }
     }
 
@@ -821,5 +824,9 @@ impl Host for MemHost {
 
     fn utc_offset(&self) -> i64 {
         self.offset
+    }
+
+    fn trace(&mut self, what: crate::host::Traced<'_>) {
+        self.traced.push(format!("{what:?}"));
     }
 }

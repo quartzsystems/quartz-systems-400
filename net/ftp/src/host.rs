@@ -55,6 +55,21 @@ pub struct DbFile {
     pub logical: bool,
 }
 
+/// What a session tells its job for `TRCTCPAPP APP(*FTP)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Traced<'a> {
+    /// The control connection's two ends: the peer, the local end.
+    Connected(std::net::SocketAddr, std::net::SocketAddr),
+    /// A command line received (`PASS`'s argument hidden).
+    Received(&'a str),
+    /// A reply sent.
+    Sent(&'a str),
+    /// The user signed on.
+    SignedOn(&'a str),
+    /// The session ended or was reinitialized.
+    Ended,
+}
+
 /// The job's reach.
 pub trait Host {
     /// The IFS, as the session's user once signed on.
@@ -82,4 +97,7 @@ pub trait Host {
     fn now(&self) -> i64;
     /// The local time's offset from UTC, seconds.
     fn utc_offset(&self) -> i64;
+    /// The session's traffic, for an application trace; nothing by
+    /// default.
+    fn trace(&mut self, _what: Traced<'_>) {}
 }

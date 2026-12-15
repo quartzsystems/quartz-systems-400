@@ -38,7 +38,7 @@ pub mod session;
 pub mod store;
 pub mod xlate;
 
-pub use host::{CmdFail, DbFile, Host, Profile, Refused};
+pub use host::{CmdFail, DbFile, Host, Profile, Refused, Traced};
 pub use reply::Reply;
 pub use session::{Config, Flow, Session};
 

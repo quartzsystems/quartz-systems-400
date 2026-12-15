@@ -24,6 +24,7 @@ use servers::msg;
 use stg::{Client, Shared};
 use wm::ctl::{FromJob, Start};
 
+use super::apptrc::{self, Dir, Tracer};
 use super::netsvc::{self, Ender};
 use crate::platform::clock::SystemClock;
 
@@ -261,7 +262,55 @@ fn record(link: &Shared, p: &Polled, may_adjust: bool, answered: Option<String>)
     }
 }
 
-/// The server on UDP `port`, its requests reported back when logged.
+/// A request the server answered or not: traced, and logged as
+/// `SVRACTLOG` says.
+fn served(trace: &mut Tracer, link: &Shared, a: &NtpAttrs, peer: SocketAddr, answered: bool) {
+    let word = if answered { "ANSWERED" } else { "REFUSED" };
+    trace.ends(&peer.to_string(), &format!("0.0.0.0:{}", a.port));
+    trace.record(&mut link.borrow_mut(), Dir::In, &format!("REQUEST {word}"));
+    if a.svractlog == "*ALL" || (a.svractlog != "*NONE" && !answered) {
+        netsvc::joblog(
+            link,
+            PGM,
+            msg::NTP_SERVED,
+            &format!(
+                "SNTP request from {peer} {}.",
+                if answered { "answered" } else { "not answered" }
+            ),
+        );
+    }
+}
+
+/// A poll's outcome for `TRCTCPAPP APP(*NTP)`.
+fn trace_poll(trace: &mut Tracer, link: &Shared, p: &Polled) {
+    let mut l = link.borrow_mut();
+    match p {
+        Polled::Sample {
+            sample, decision, ..
+        } => {
+            trace.ends(&sample.server, "");
+            trace.record(
+                &mut l,
+                Dir::Event,
+                &format!(
+                    "POLL {} STRATUM {} OFFSET {} DELAY {} {decision:?}",
+                    sample.server,
+                    sample.stratum,
+                    ms(sample.offset),
+                    ms(sample.delay)
+                ),
+            );
+        }
+        Polled::Failed(why) => {
+            for (server, e) in why {
+                trace.ends(server, "");
+                trace.record(&mut l, Dir::Event, &format!("POLL {server} {e}"));
+            }
+        }
+    }
+}
+
+/// The server on UDP `port`, its requests reported back.
 fn start_server(
     a: &NtpAttrs,
     up: &Upstream,
@@ -269,17 +318,12 @@ fn start_server(
 ) -> Result<server::Running, String> {
     let sock =
         UdpSocket::bind(("0.0.0.0", a.port)).map_err(|e| format!("UDP port {}: {e}", a.port))?;
-    let log: Option<server::Log> = if a.svractlog == "*NONE" {
-        None
-    } else {
-        let all = a.svractlog == "*ALL";
-        let tx = Mutex::new(tx.clone());
-        Some(Box::new(move |peer, answered| {
-            if all || !answered {
-                let _ = tx.lock().map(|t| t.send(Event::Served(peer, answered)));
-            }
-        }))
-    };
+    // Every request comes back: the job logs it as SVRACTLOG says and
+    // traces it when TRCTCPAPP APP(*NTP) is on.
+    let tx = Mutex::new(tx.clone());
+    let log: Option<server::Log> = Some(Box::new(move |peer, answered| {
+        let _ = tx.lock().map(|t| t.send(Event::Served(peer, answered)));
+    }));
     server::serve(
         sock,
         Arc::new(ntp::clock::ReadOnly),
@@ -330,6 +374,12 @@ pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
     let mut asked: Option<String> = None;
     let mut in_flight_for: Option<String> = None;
     let mut checked = Instant::now();
+    let mut trace = Tracer::new(
+        apptrc::NTP,
+        &format!("{:06}/{}/{}", start.number, start.user, start.name),
+    );
+    // The server's records have no user.
+    trace.user(&mut link.borrow_mut(), "");
     loop {
         if ender.ended(link, Duration::from_millis(500)) {
             break;
@@ -350,19 +400,12 @@ pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
             match ev {
                 Event::Polled(p) => {
                     in_flight = false;
+                    trace_poll(&mut trace, link, &p);
                     report(link, &a, &p, may_adjust == Some(true), &mut quiet);
                     record(link, &p, may_adjust == Some(true), in_flight_for.take());
                     next = Instant::now() + Duration::from_secs(u64::from(a.pollitv.max(1)) * 60);
                 }
-                Event::Served(peer, answered) => netsvc::joblog(
-                    link,
-                    PGM,
-                    msg::NTP_SERVED,
-                    &format!(
-                        "SNTP request from {peer} {}.",
-                        if answered { "answered" } else { "not answered" }
-                    ),
-                ),
+                Event::Served(peer, answered) => served(&mut trace, link, &a, peer, answered),
             }
         }
         if client && !in_flight && Instant::now() >= next {

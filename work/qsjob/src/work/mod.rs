@@ -6,6 +6,7 @@
 //! processes, the storage pools' cgroups, the subsystem monitor and the
 //! routed (batch) job.
 
+pub mod apptrc;
 pub mod batch;
 pub mod cgroup;
 pub mod chgpwd;

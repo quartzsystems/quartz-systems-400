@@ -21,7 +21,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ftp::host::{CmdFail, DbFile, Host, Profile, Refused};
+use ftp::host::{CmdFail, DbFile, Host, Profile, Refused, Traced};
 use ftp::net::tcp::TcpNet;
 use ftp::session::{Config, Session};
 use ifs::client::IfsClient;
@@ -34,6 +34,7 @@ use stg::tcp::{TcpOp, TcpReply};
 use stg::{Client, Shared};
 use wm::ctl::{FromJob, Start, ToJob};
 
+use super::apptrc::{self, Dir, Tracer};
 use super::spawn::{self, Spawned};
 
 /// The server's attributes from the server table.
@@ -203,6 +204,7 @@ struct JobHost {
     ifs: RemoteIfs,
     console: crate::console::Console,
     ccsid: u16,
+    trace: Tracer,
 }
 
 impl JobHost {
@@ -356,6 +358,29 @@ impl Host for JobHost {
     fn utc_offset(&self) -> i64 {
         i64::from(self.link.borrow_mut().with(Client::now).offset_min) * 60
     }
+
+    fn trace(&mut self, what: Traced<'_>) {
+        let mut guard = self.link.borrow_mut();
+        let link = &mut *guard;
+        let t = &mut self.trace;
+        match what {
+            Traced::Connected(peer, local) => {
+                t.ends(&peer.to_string(), &local.to_string());
+                t.record(link, Dir::Event, &format!("CONNECT {peer}"));
+            }
+            Traced::Received(text) => t.record(link, Dir::In, text),
+            Traced::Sent(text) => {
+                for l in text.lines() {
+                    t.record(link, Dir::Out, l);
+                }
+            }
+            Traced::SignedOn(user) => t.user(link, user),
+            Traced::Ended => {
+                t.record(link, Dir::Event, "END");
+                t.finish(link);
+            }
+        }
+    }
 }
 
 /// The socket the listener passed over the control channel.
@@ -400,6 +425,10 @@ pub fn session(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
         ifs: RemoteIfs::new(Rc::clone(link)),
         console,
         ccsid,
+        trace: Tracer::new(
+            apptrc::FTP,
+            &format!("{:06}/{}/{}", start.number, start.user, start.name),
+        ),
     };
     stg::remote::status(link, wm::job::Status::Timw, "");
     let mut session = Session::new(host, cfg);
