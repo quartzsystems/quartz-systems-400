@@ -353,6 +353,18 @@ What QS/MC's remaining phases asked of QS/400 (section 19), item by item.
 | B7 | `termlook`: Copy and the keypad's toggle on every page | `e8ae3dde1` |
 | B8 | QS/MC's open questions marked QS/400: 13 is B6, 22 B4, 26 B1, 27 B5, 30 A7, 33 A8, 32 B7 and Part C; 31 (a pin's expiry) answered in `QSI.md` section 9; 29 and 34 are not QS/400's | this table, `QSI.md` |
 
+### QS/MC's asks of December 2026
+
+QS/MC's Part A of 2026-12-15, item by item (its `OPEN_QUESTIONS.md` 39, 40 and 49).
+
+| Item | What | Commits |
+|---|---|---|
+| A1 | host: device release, bit 29 (`DEVICE_RELEASE`, with bit 17): operations `0x0011` the list with `Releasable` (whether each device can be released or taken back, and every `Barred` reason), `0x0012` `Release` and `0x0013` `TakeBack` by location code, each answering the device and its group as moved; refusals `QSI1701` to `QSI1708`; a standalone QS/400 refuses them `QSI0003` | `f759e344c`, `28ef9eee2`, `fb991f763` |
+| 39 | `httpc`: a `Host` among a request's headers is sent in place of the URL's; the connection and the TLS server name stay the URL's; a redirect to another host drops it | `96ba03b65` |
+| 40 | `qsweb`: a streamed request's handler answers before the body's end and the answer goes at once (the pump reads only what the handler asks for); the rest is read and dropped, at most 8 MiB for about 5 s (`http::DISCARD_MAX`, `DISCARD_TIME`), a known rest within that keeps the connection, any other closes it | `9104b4131` |
+| 49 | `qsweb`: a body's length said two ways (`Content-Length` with `Transfer-Encoding`, lengths that differ, a coding other than `chunked` alone) refused with 400 and the connection closed before the body is read (`http::request::framing`); a handler's `Connection: close` honoured | `b51027e0b` |
+| A3 | the update service's address is `https://updates.quartzsystems.net` (`UPDATE_PROTOCOL.md`, `QSCHGUPDA`'s and Navigator's default) | `10d3b502e` |
+
 ### Sets for a storage pool (handoff 15)
 
 QS/VS builds its storage pools on `protect`'s sets. Three questions its
