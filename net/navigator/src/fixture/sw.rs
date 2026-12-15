@@ -43,7 +43,7 @@ impl Default for FixtureSoftware {
                 products: products(),
                 ptfs: ptfs(),
                 attrs: UpdateAttrs {
-                    url: "https://updates.quartzsystems.net/qs400".into(),
+                    url: "https://ptfs.quartzsystems.net/qs400".into(),
                     proxy: String::new(),
                     schedule: "*WEEKLY".into(),
                     time: "040000".into(),

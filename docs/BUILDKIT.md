@@ -363,7 +363,7 @@ QS/MC's Part A of 2026-12-15, item by item (its `OPEN_QUESTIONS.md` 39, 40 and 4
 | 39 | `httpc`: a `Host` among a request's headers is sent in place of the URL's; the connection and the TLS server name stay the URL's; a redirect to another host drops it | `96ba03b65` |
 | 40 | `qsweb`: a streamed request's handler answers before the body's end and the answer goes at once (the pump reads only what the handler asks for); the rest is read and dropped, at most 8 MiB for about 5 s (`http::DISCARD_MAX`, `DISCARD_TIME`), a known rest within that keeps the connection, any other closes it | `9104b4131` |
 | 49 | `qsweb`: a body's length said two ways (`Content-Length` with `Transfer-Encoding`, lengths that differ, a coding other than `chunked` alone) refused with 400 and the connection closed before the body is read (`http::request::framing`); a handler's `Connection: close` honoured | `b51027e0b` |
-| A3 | the update service's address is `https://updates.quartzsystems.net` (`UPDATE_PROTOCOL.md`, `QSCHGUPDA`'s and Navigator's default) | `10d3b502e` |
+| A3 | `https://updates.quartzsystems.net` is QS/MC's and QS/VS's update service; QS/400 keeps its own at `https://ptfs.quartzsystems.net` (Cody, 2026-12-15: `10d3b502e` had moved QS/400 too and was undone) | `10d3b502e` and its reversal |
 
 ### Sets for a storage pool (handoff 15)
 

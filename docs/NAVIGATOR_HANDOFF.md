@@ -140,7 +140,7 @@ One step = one commit, ending with the page matching its golden file. Steps are 
 |---|---|---|---|
 | 27 | `nav/audit-journal.html` | `/audit?t=&u=&f=&to=&page=` | `DSPAUDJRNE` over `QSYS/QAUDJRN`, Courier, CSV download |
 | 28 | `nav/licensed-programs.html` | `/licpgm?s=&c=` | `GO LICPGM` options 10/11/12: installed products, install from image catalog (confirmation), delete (confirmation), license keys |
-| 29 | `nav/ptfs.html`, `nav/ptf-confirm.html`, `nav/fixes.html` | `/ptf?p=&s=&id=&page=`, `/ptf/confirm?op=load\|apply\|remove`, `/fixes` | `DSPPTF`, `LODPTF`, `APYPTF` (temp/perm, delayed), `RMVPTF`, cover letters; "Check for fixes" against `updates.quartzsystems.net` with the configured schedule |
+| 29 | `nav/ptfs.html`, `nav/ptf-confirm.html`, `nav/fixes.html` | `/ptf?p=&s=&id=&page=`, `/ptf/confirm?op=load\|apply\|remove`, `/fixes` | `DSPPTF`, `LODPTF`, `APYPTF` (temp/perm, delayed), `RMVPTF`, cover letters; "Check for fixes" against `ptfs.quartzsystems.net` with the configured schedule |
 | 30 | `nav/system-activity.html`, `nav/disk-activity.html` | `/perf/sys?auto=10`, `/perf/disk?auto=10` | `WRKSYSACT` / `WRKSYSSTS` pools, `WRKDSKSTS` I/O rates; `<meta refresh>`; the only "chart" is `table.bar` |
 
 Messages this product issues come from the underlying commands; Navigator adds none of its own except `CPI9801`-style informational rows for its own paging and filter conditions, which may reuse system messages.

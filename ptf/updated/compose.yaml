@@ -7,10 +7,9 @@
 #   QS400_TRUST=<release public key, 64 hex> docker compose up -d --build
 #
 # It serves plain HTTP on port 8080 (QS400_PORT to change it): terminate
-# TLS in front of it for updates.quartzsystems.net, and for the names
-# earlier releases default to while systems on them use those
-# (updates.quartz.systems for V1R1M0, ptfs.quartzsystems.net for
-# V1R2M0; their client follows no redirects), passing paths through as
+# TLS in front of it for ptfs.quartzsystems.net, and for
+# updates.quartz.systems while V1R1M0 systems, which default to it,
+# remain (their client follows no redirects), passing paths through as
 # they are (/qs400/v1/...).
 
 services:

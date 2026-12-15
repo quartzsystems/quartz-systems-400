@@ -44,10 +44,10 @@ sized by `Content-Length`. Every request carries:
 | `X-QS400-Release` | `VxRyMz` |
 
 Paths are under the service URL `QSCHGUPDA` keeps (`URL`, default
-`https://updates.quartzsystems.net/qs400`). Earlier releases as shipped
-default to other names (V1R1M0 `updates.quartz.systems`, V1R2M0
-`ptfs.quartzsystems.net`, the same path), and the client follows no
-redirects: those names serve the same files until no system needs them.
+`https://ptfs.quartzsystems.net/qs400`). V1R1M0 as shipped defaults to
+`updates.quartz.systems` (the same path), and the client follows no
+redirects: that name serves the same files until no system needs it.
+QS/MC and QS/VS have their own service at `updates.quartzsystems.net`.
 The paths:
 
 | Method and path | Answer |
@@ -229,7 +229,7 @@ server speaks plain HTTP or TLS (a `rustls::ServerConfig` from
 ticket. The tests and the harness run it on loopback.
 
 `qs400-updated` (`ptf/updated`) is the service as it runs on
-`updates.quartzsystems.net`: every 15 minutes it mirrors the `ptf-catalog`
+`ptfs.quartzsystems.net`: every 15 minutes it mirrors the `ptf-catalog`
 release (flat: `catalog.toml`, every `QSnnnnn.savf`, the group
 manifests) into its directory, checking the catalog against `--trust`
 keys and each PTF against the catalog's size and SHA-256, writing the
