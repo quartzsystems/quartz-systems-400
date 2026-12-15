@@ -299,6 +299,9 @@ pub fn lookup(
     let first = &answers[0];
     match &st.server {
         Some((label, addr)) => out.push_str(&header(label, addr, st.port)),
+        None if st.style == Style::Columns => {
+            out.push_str(&header(&first.server, &first.server, first.port));
+        }
         None => out.push_str(&header(&first.server, &first.server, st.port)),
     }
     for a in &answers {
