@@ -11,6 +11,10 @@ tree (`cargo run -p kcbuild -- notes --update`).
 
 - A V1R2M0 system upgrades in place with the slip install
   (`INSTALL.md` §4).
+- The update service's default address is now
+  `https://updates.quartzsystems.net` (`UPDATE_PROTOCOL.md`). A system
+  whose address was never set with `QSCHGUPDA` takes the new default;
+  one set by hand keeps its address.
 - New formats, frozen at V1R3M0: the SNMP configuration's records in
   `QUSRSYS/QATOSCFG` (`snmpcfg`, `SNMP.md` §3.2).
 - Formats that grew without a version bump, read by V1R2M0's code
