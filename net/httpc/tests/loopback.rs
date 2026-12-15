@@ -69,3 +69,51 @@ fn requests_over_loopback() {
     let r = httpc::send(&req("GET", "/chunked", b"")).unwrap();
     assert_eq!(r.body, b"ok");
 }
+
+/// Answer one request with its `Host` headers, one a line.
+fn serve_hosts() -> u16 {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        let mut s = l.incoming().next().unwrap().unwrap();
+        let mut r = BufReader::new(s.try_clone().unwrap());
+        let mut hosts = String::new();
+        loop {
+            let mut h = String::new();
+            r.read_line(&mut h).unwrap();
+            if h.trim().is_empty() {
+                break;
+            }
+            if h.to_ascii_lowercase().starts_with("host:") {
+                hosts.push_str(h.trim_end());
+                hosts.push('\n');
+            }
+        }
+        let a = format!(
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{hosts}",
+            hosts.len()
+        );
+        s.write_all(a.as_bytes()).unwrap();
+    });
+    port
+}
+
+#[test]
+fn a_callers_host_replaces_the_urls() {
+    let get = |port: u16, headers: Vec<(String, String)>| httpc::Request {
+        method: "GET".into(),
+        url: format!("http://127.0.0.1:{port}/"),
+        headers,
+        timeout: 5,
+        ..httpc::Request::default()
+    };
+    let port = serve_hosts();
+    let r = httpc::send(&get(port, vec![])).unwrap();
+    assert_eq!(r.body, format!("Host: 127.0.0.1:{port}\n").as_bytes());
+    let port = serve_hosts();
+    let h = vec![("host".to_string(), "10.0.0.5".to_string())];
+    let r = httpc::send(&get(port, h)).unwrap();
+    assert_eq!(r.body, b"Host: 10.0.0.5\n");
+    let h = vec![("Host".to_string(), "a\r\nX: y".to_string())];
+    assert!(httpc::send(&get(port, h)).is_err());
+}

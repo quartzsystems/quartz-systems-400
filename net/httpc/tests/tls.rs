@@ -202,6 +202,11 @@ fn what_a_connection_trusts() {
     // The CA given as a root: accepted.
     let r = httpc::send(&get(url.clone(), Trust::Roots(vec![p.ca.clone()]))).unwrap();
     assert_eq!(r.body, b"hello");
+    // A Host of the caller's: the certificate is still checked against
+    // the URL's name.
+    let mut forwarded = get(url.clone(), Trust::Roots(vec![p.ca.clone()]));
+    forwarded.headers = vec![("Host".into(), "elsewhere.example".into())];
+    assert_eq!(httpc::send(&forwarded).unwrap().body, b"hello");
     // No root, or another root: refused.
     let e = httpc::send(&get(url.clone(), Trust::default())).unwrap_err();
     assert!(matches!(e, Error::Tls(_)), "{e}");

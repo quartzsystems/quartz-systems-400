@@ -15,7 +15,8 @@ const HEAD_MAX: usize = 64 * 1024;
 const BODY_MAX: u64 = 2_147_483_647;
 
 /// Write a request; `agent` is the `User-Agent` sent when `headers`
-/// have none (none when empty).
+/// have none (none when empty). A `Host` in `headers` is sent in place
+/// of `host`, the URL's.
 pub fn write_request(
     w: &mut impl Write,
     method: &str,
@@ -25,6 +26,10 @@ pub fn write_request(
     headers: &[(String, String)],
     body: &[u8],
 ) -> Result<()> {
+    let host = header(headers, "Host").unwrap_or(host);
+    if host.contains(['\r', '\n']) {
+        return Err(Error::Protocol("the host holds a line end".into()));
+    }
     let mut head = format!("{method} {target} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n");
     let has = |n: &str| headers.iter().any(|(k, _)| k.eq_ignore_ascii_case(n));
     if !has("User-Agent") && !agent.is_empty() {
@@ -37,6 +42,9 @@ pub fn write_request(
         head.push_str("Accept: */*\r\n");
     }
     for (k, v) in headers {
+        if k.eq_ignore_ascii_case("Host") {
+            continue;
+        }
         if k.contains(['\r', '\n']) || v.contains(['\r', '\n']) {
             return Err(Error::Protocol(format!("header {k} holds a line end")));
         }

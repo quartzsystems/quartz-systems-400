@@ -23,7 +23,9 @@ pub struct Request {
     pub method: String,
     /// The URL.
     pub url: String,
-    /// Headers.
+    /// Headers. A `Host` here is sent in place of the URL's (the
+    /// connection and the TLS server name stay the URL's); a redirect
+    /// to another host or port drops it.
     pub headers: Vec<(String, String)>,
     /// The body.
     pub body: Vec<u8>,
@@ -137,8 +139,13 @@ pub(crate) fn open(req: &Request, extra: &[(String, String)]) -> Result<Opened> 
     let mut url = Url::parse(&req.url)?;
     let mut method = req.method.clone();
     let mut body = req.body.clone();
+    let first = (url.tls, url.host.clone(), url.port);
     for _ in 0..=req.redirects {
         let mut headers = req.headers.clone();
+        // The caller's Host names the first server only.
+        if (url.tls, url.host.as_str(), url.port) != (first.0, first.1.as_str(), first.2) {
+            headers.retain(|(k, _)| !k.eq_ignore_ascii_case("Host"));
+        }
         headers.extend(extra.iter().cloned());
         if let Some(u) = &url.userinfo
             && !headers

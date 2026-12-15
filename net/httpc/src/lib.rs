@@ -9,6 +9,11 @@
 //! SHA-256, or a configuration of its own. A body is read whole
 //! ([`send`]) or streamed to a writer under a size limit and resumed
 //! by range ([`download`], [`download_file`]).
+//!
+//! A `Host` among a request's headers is sent in place of the URL's,
+//! for a server reached at another address than the one it answers to
+//! (a forward on loopback): the connection, and over TLS the server
+//! name and what the certificate is checked against, stay the URL's.
 
 mod client;
 mod download;
