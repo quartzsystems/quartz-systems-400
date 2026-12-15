@@ -709,11 +709,14 @@ pub fn leaders(label: &str, col: usize) -> String {
         s.push(ch);
         at += 1;
     }
-    // Two blanks after the text, then dots on the odd columns.
+    // A blank after the text, then dots on the odd columns; a text
+    // that reaches column 31 has none (the primary's `Coded character
+    // set identifier`).
+    let dots = at < DOTS_END - 1;
     at += 1;
     s.push(' ');
     while at <= DOTS_END {
-        if at % 2 == 1 {
+        if dots && at % 2 == 1 {
             s.push('.');
         } else {
             s.push(' ');
@@ -737,5 +740,7 @@ mod tests {
         let l = leaders("Library", LABEL_COL + 2);
         assert_eq!(l, "Library  . . . . . . . . . . .");
         assert_eq!(LABEL_COL + 2 + l.chars().count() - 1, DOTS_END);
+        let l = leaders("Coded character set identifier", LABEL_COL);
+        assert_eq!(l.trim_end(), "Coded character set identifier");
     }
 }
