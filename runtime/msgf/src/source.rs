@@ -44,9 +44,14 @@ pub const QZXWMSG: &str = include_str!("../msgs/qzxwmsg.toml");
 /// messages (`QS00RPG`).
 pub const QRPGMSG: &str = include_str!("../msgs/qrpgmsg.toml");
 
+/// The source of `QTOBMSGF`, the DNS tools' messages, in `QDNS` with
+/// the `NSLOOKUP`, `DIG`, `HOST` and `NSUPDATE` commands.
+pub const QTOBMSGF: &str = include_str!("../msgs/qtobmsgf.toml");
+
 /// Message files of product libraries: the library, its text, the
 /// file's source.
 pub const PRODUCT_FILES: &[(&str, &str, &str)] = &[
+    ("QDNS", "Domain Name System tools", QTOBMSGF),
     ("QHTTPSVR", "HTTP server", QZHBMSG),
     ("QRPG", "RPG/400", QRPGMSG),
     ("QUSRSYS", "User system library", QZXWMSG),
@@ -239,6 +244,7 @@ pub fn qsys_file_of(msgid: &str) -> &'static str {
         Some("EDT") => "QEDTMSG",
         Some("TXT") => "QSTXTMSG",
         Some("GLD") => "QGLDMSG",
+        Some("DNS") => "QTOBMSGF",
         _ => "QCPFMSG",
     }
 }

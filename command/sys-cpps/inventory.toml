@@ -991,6 +991,56 @@ note = "ICMP datagram socket from the job; TCP3203/TCP3204, TCP3215, TCP3206, TC
 site = "job"
 note = "as PING"
 
+# --- the DNS tools (work/qsjob/src/command/dns.rs, net/nettools/src/dns):
+# in QDNS with a proxy of the same name in QSYS, as IBM ships them
+[cmd.NSLOOKUP]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBLOOKUP"
+note = "nslookup from the job; interactive at a display without HOSTNAME"
+
+[cmd.STRDNSQRY]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBLOOKUP"
+note = "as NSLOOKUP"
+
+[cmd.DIG]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBDIG"
+note = "dig from the job; SIGCHASE, TOPDOWN and TRUSTEDKEY refused (DNS0001)"
+
+[cmd.STRDIGQRY]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBDIG"
+note = "as DIG"
+
+[cmd.HOST]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBHOST"
+note = "host from the job"
+
+[cmd.STRHOSTQRY]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBHOST"
+note = "as HOST"
+
+[cmd.NSUPDATE]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBUPDATE"
+note = "nsupdate from the job; LOCALHOST(*YES) refused (DNS0001)"
+
+[cmd.RUNDNSUPD]
+site = "job"
+lib = "QDNS"
+cpp = "QTOBUPDATE"
+note = "as NSUPDATE"
+
 [cmd.TRACEROUTE]
 site = "job"
 note = "ICMP or UDP probes with IP_RECVERR; TCP3260 and a TCP3261 per hop; *VERBOSE adds CPF9898/CPF9897 per packet; *DTAQ sends each message as an entry; FRAGMENT by IP_MTU_DISCOVER"

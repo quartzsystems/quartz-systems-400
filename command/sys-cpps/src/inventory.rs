@@ -35,8 +35,12 @@ pub struct Entry {
     pub name: String,
     /// Where it runs.
     pub site: Site,
-    /// The processing program, in `QSYS`.
+    /// The processing program, in [`Entry::lib`].
     pub cpp: String,
+    /// The library the command and its processing program are in:
+    /// `QSYS`, or a product's library with a proxy of the same name in
+    /// `QSYS` (IBM's DNS commands are in `QDNS`).
+    pub lib: String,
     /// The completion message the processor sends when it has no
     /// better one, with the parameters whose values are its data.
     pub comp: Option<(String, Vec<String>)>,
@@ -59,6 +63,8 @@ struct Over {
     site: Option<Site>,
     #[serde(default)]
     cpp: Option<String>,
+    #[serde(default)]
+    lib: Option<String>,
     #[serde(default)]
     comp: Option<String>,
     #[serde(default)]
@@ -115,6 +121,9 @@ pub fn all() -> &'static [Entry] {
                     cpp: o
                         .and_then(|o| o.cpp.clone())
                         .unwrap_or_else(|| default_cpp(name)),
+                    lib: o
+                        .and_then(|o| o.lib.clone())
+                        .unwrap_or_else(|| "QSYS".to_string()),
                     comp: o.and_then(|o| o.comp.clone().map(|c| (c, o.comp_data.clone()))),
                     stub: o.and_then(|o| o.stub.clone()),
                     word: o
@@ -883,6 +892,15 @@ pub const JOB_SITE: &[&str] = &[
     "VFYTCPCNN",
     "TRACEROUTE",
     "TRCTCPRTE",
+    // --- the DNS tools, in QDNS with QSYS proxies (work/qsjob/src/command/dns.rs)
+    "NSLOOKUP",
+    "STRDNSQRY",
+    "DIG",
+    "STRDIGQRY",
+    "HOST",
+    "STRHOSTQRY",
+    "NSUPDATE",
+    "RUNDNSUPD",
     // --- certificates (work/qsjob/src/panels/certs.rs)
     "QSWRKCRT",
     "QSWRKAPPID",

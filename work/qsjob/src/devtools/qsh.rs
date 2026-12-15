@@ -171,3 +171,37 @@ pub fn show_output(host: &Host, text: &str) {
         }
     }
 }
+
+/// A line-at-a-time tool at the terminal display (interactive
+/// `NSLOOKUP` and `NSUPDATE`): `first` shown, then each line typed is
+/// echoed after the prompt and handed to `step`, whose output is shown;
+/// `step` answering `None` ends the session, as F3 and F12 do.
+pub fn line_session(
+    host: &Host,
+    first: &str,
+    prompt: &str,
+    step: &mut dyn FnMut(&str) -> Option<String>,
+) {
+    let mut term = Term::new();
+    term.output(first.as_bytes());
+    let mut surface = Surface::new(host.clone());
+    loop {
+        let Some((key, typed)) = show(&mut surface, &term, true, &mut || false) else {
+            return;
+        };
+        let Some(key) = key else {
+            continue;
+        };
+        match term.key(key, &typed) {
+            Action::Run(line) => {
+                term.output(format!("{prompt}{line}\n").as_bytes());
+                match step(&line) {
+                    Some(out) => term.output(out.as_bytes()),
+                    None => return,
+                }
+            }
+            Action::Exit | Action::Disconnect => return,
+            _ => {}
+        }
+    }
+}

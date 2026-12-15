@@ -53,8 +53,10 @@ fn inventory_is_consistent() {
             e.name,
             e.cpp
         );
+        // A product library's commands share a CPP by pairs, as IBM's DNS
+        // commands do (`DIG` and `STRDIGQRY`); QSYS's names are one each.
         assert!(
-            cpps.insert(e.cpp.clone()),
+            cpps.insert(e.cpp.clone()) || e.lib != "QSYS",
             "{}: CPP {} is used twice",
             e.name,
             e.cpp

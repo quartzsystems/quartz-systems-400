@@ -123,6 +123,13 @@ pub fn run(job: &mut Job, host: &Host, r: &Resolved, out: &mut Outcome) -> Resul
                 return res;
             }
         }
+        // --- the DNS tools in QDNS (command/dns.rs)
+        "NSLOOKUP" | "STRDNSQRY" | "DIG" | "STRDIGQRY" | "HOST" | "STRHOSTQRY" | "NSUPDATE"
+        | "RUNDNSUPD" => {
+            if let Some(res) = super::dns::run(job, host, r) {
+                return res;
+            }
+        }
         // --- RCVJRNE and the TELNET client (command/rcvjrne.rs, telnet.rs)
         "RCVJRNE" => return super::rcvjrne::run(job, host, r),
         "TELNET" | "STRTCPTELN" => return super::telnet::run(job, host, r),

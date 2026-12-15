@@ -12,6 +12,7 @@
 //! own console table (the development commands).
 
 pub mod ddm;
+pub mod dns;
 pub mod exits;
 pub mod ftp;
 pub mod hostsvr;

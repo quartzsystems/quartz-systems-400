@@ -430,6 +430,45 @@ pub fn stats(ms: u128, server: &str, port: u16, when: &str, rcvd: usize) -> Stri
     )
 }
 
+/// The `;; WHEN:` text of `unix` seconds at `offset_min` minutes from
+/// UTC, as `strftime("%a %b %e %H:%M:%S %Z %Y")` gives it; the zone is
+/// `UTC` or its offset.
+#[must_use]
+pub fn when(unix: u64, offset_min: i32) -> String {
+    const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let t = i64::try_from(unix).unwrap_or(0) + i64::from(offset_min) * 60;
+    let days = t.div_euclid(86_400);
+    let secs = t.rem_euclid(86_400);
+    // Howard Hinnant's civil_from_days.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    let zone = if offset_min == 0 {
+        "UTC".to_string()
+    } else {
+        let a = offset_min.unsigned_abs();
+        let sign = if offset_min < 0 { '-' } else { '+' };
+        format!("UTC{sign}{:02}:{:02}", a / 60, a % 60)
+    };
+    format!(
+        "{} {} {day:>2} {:02}:{:02}:{:02} {zone} {year}",
+        DAYS[usize::try_from(days.rem_euclid(7)).unwrap_or(0)],
+        MONTHS[usize::try_from(month - 1).unwrap_or(0)],
+        secs / 3600,
+        secs / 60 % 60,
+        secs % 60,
+    )
+}
+
 /// The first lines `dig` prints (`+cmd`).
 #[must_use]
 pub fn banner(args: &str) -> String {
@@ -443,6 +482,14 @@ pub fn banner(args: &str) -> String {
 mod tests {
     use super::*;
     use crate::dns::name::Name;
+
+    #[test]
+    fn when_text() {
+        // 2026-12-15 12:00:00 UTC is a Tuesday.
+        assert_eq!(when(1_797_336_000, 0), "Tue Dec 15 12:00:00 UTC 2026");
+        assert_eq!(when(1_797_336_000, -300), "Tue Dec 15 07:00:00 UTC-05:00 2026");
+        assert_eq!(when(0, 0), "Thu Jan  1 00:00:00 UTC 1970");
+    }
     use crate::dns::wire::Edns;
 
     #[test]

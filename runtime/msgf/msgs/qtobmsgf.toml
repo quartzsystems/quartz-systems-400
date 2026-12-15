@@ -1,0 +1,857 @@
+# QTOBMSGF: the DNS tools' messages, in QDNS (docs/TCPIP.md, "Diagnostic
+# commands"). Identifiers, severities and substitution layouts are pub400's
+# QDNS/QTOBMSGF at V7R5M0 (tools/conformance/oracle/netdiag/messages-qtobmsgf-75.txt);
+# every text is ours. IBM's text is not known (the capture has none), so QS/400
+# chose which identifiers it sends; the others keep IBM's number and layout with
+# a plain text.
+name = "QTOBMSGF"
+text = "DNS tools messages"
+
+[[msg]]
+id = "DNS0001"
+sev = 40
+text = "Value &2 is not supported for parameter &1."
+help = "QS/400 does not implement this value of parameter &1; its TCP/IP documentation lists the values it supports. The command did not run. Recovery: Specify another value for &1 and run the command again."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0002"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0003"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0004"
+sev = 40
+text = "File &1 cannot be read: &2."
+help = "The command could not read file &1, which it was given as a batch input or key file. The reason: &2. Recovery: Check the path name and the authority to the file, then run the command again."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0005"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0006"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0007"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0008"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0009"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0010"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0011"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0012"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0013"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*BIN 4", "*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "DNS0014"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0015"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0016"
+sev = 40
+text = "Key &1 is not valid."
+help = "The transaction signature key &1 could not be used: its name, algorithm or secret is not valid. Recovery: Give the key as name:secret or algorithm:name:secret with a base64 secret, or name a key file, and run the command again."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0017"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0018"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0019"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0020"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "DNS0021"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "DNS0022"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0023"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0024"
+sev = 40
+text = "Command &1 ended with status &3: &2."
+help = "The query or update ran and ended with status &3: &2. Its output shows what the name server answered, or that none answered. Recovery: Check the output, the name server and the network, then run the command again."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0025"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0026"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0027"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0028"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0029"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0030"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR 10", "*CHAR 10", "*CHAR 10"]
+
+[[msg]]
+id = "DNS0031"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0032"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0033"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0034"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0035"
+sev = 40
+text = "Output file &1 cannot be written: &2."
+help = "The command ran, but its output could not be written to stream file &1. The reason: &2. Recovery: Check the path name and the authority to the directory, then run the command again."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0036"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0037"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0038"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0039"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0040"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0041"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0042"
+sev = 0
+text = "Output was written to &1."
+help = "The output of the command was written to stream file &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0043"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0044"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0045"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0046"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0047"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0048"
+sev = 30
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0049"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR 0", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0050"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0051"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0052"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0053"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0054"
+sev = 20
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0055"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0056"
+sev = 20
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0057"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0058"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR 10"]
+
+[[msg]]
+id = "DNS0059"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR 10", "*CHAR 10", "*BIN 4"]
+
+[[msg]]
+id = "DNS0060"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0061"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0062"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0063"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0064"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0065"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0066"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0067"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0068"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0069"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0070"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0071"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0072"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0073"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0074"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0075"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0076"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0077"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0078"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "DNS0079"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0080"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0081"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0082"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0083"
+sev = 10
+text = "DNS tools notice."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0084"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0201"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*BIN 4", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0202"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0203"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0204"
+sev = 30
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*BIN 4", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0205"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0206"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0207"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0208"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0209"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0210"
+sev = 30
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0211"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0213"
+sev = 99
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0214"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0217"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0218"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*BIN 4", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0219"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0220"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0221"
+sev = 30
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0222"
+sev = 0
+text = "DNS tools information."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0300"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*BIN 4", "*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "DNS0301"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0302"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0303"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR 8"]
+
+[[msg]]
+id = "DNS0304"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0305"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR 8"]
+
+[[msg]]
+id = "DNS0306"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS0307"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0308"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*CHAR 8"]
+
+[[msg]]
+id = "DNS0309"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS030A"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR 4", "*CHAR *VARY 2"]
+
+[[msg]]
+id = "DNS030B"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS030C"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS030D"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS030E"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS030F"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*CHAR *VARY 2", "*BIN 4"]
+
+[[msg]]
+id = "DNS0310"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2."
+vars = ["*BIN 4", "*BIN 4"]
+
+[[msg]]
+id = "DNS0311"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0312"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0313"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data."
+
+[[msg]]
+id = "DNS0314"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1."
+vars = ["*BIN 4"]
+
+[[msg]]
+id = "DNS0315"
+sev = 40
+text = "DNS tools error."
+help = "QS/400 does not send this message; it keeps IBM's identifier and data. Its data: &1, &2, &3."
+vars = ["*CHAR *VARY 2", "*BIN 4", "*BIN 4"]

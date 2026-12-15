@@ -88,6 +88,11 @@ pub fn create(txn: &mut Txn<'_>, qsys: ObjectId, stamp: &wm::obj::Stamp) -> Resu
         msgf::store::add_missing_descriptions(txn, qsys),
     )?;
     r.made += piece(
+        "DNS tools messages",
+        msgf::store::install_product_files(txn, &mctx, qsys, "QDNS"),
+    )?
+    .len();
+    r.made += piece(
         "work management objects",
         wm::obj::shipped::install(txn, qsys, stamp),
     )?;
