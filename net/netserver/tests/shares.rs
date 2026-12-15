@@ -390,6 +390,40 @@ async fn files_round_trip_through_the_ifs() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn delete_on_close_removes_only_the_file_it_was_set_on() {
+    let fs = Fs::new();
+    let j = job(&fs, "ALICE");
+    let mut c = alice(j.addr, "HOME").await;
+    for (name, data) in [
+        ("doomed.txt", &b"doomed"[..]),
+        ("other.txt", b"another file"),
+    ] {
+        let id = c.create(mk(name)).await.unwrap().file_id;
+        c.write(id, 0, data).await.unwrap();
+        c.close(id).await;
+    }
+    let me = fs.client("ALICE");
+    let id = c.open("doomed.txt", DELETE, SHARE_ALL).await.unwrap();
+    assert_eq!(c.set_delete(id, true).await, STATUS_SUCCESS);
+    // Another job puts another file under the name while the delete waits.
+    me.rename(
+        "/home/ALICE/other.txt",
+        "/home/ALICE/doomed.txt",
+        ifs::ops::RenameMode::Unlink,
+    )
+    .unwrap();
+    c.close(id).await;
+    let st = me.stat("/home/ALICE/doomed.txt", true).unwrap();
+    assert_eq!(st.size, 12, "the file renamed onto the name stays");
+    // The file it now names goes when a delete is set on it.
+    let id = c.open("doomed.txt", DELETE, SHARE_ALL).await.unwrap();
+    assert_eq!(c.set_delete(id, true).await, STATUS_SUCCESS);
+    c.close(id).await;
+    assert!(me.stat("/home/ALICE/doomed.txt", true).is_err());
+    me.release();
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn dos_attributes_are_the_ifs_attributes() {
     let fs = Fs::new();
     let j = job(&fs, "ALICE");

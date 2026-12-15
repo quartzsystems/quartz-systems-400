@@ -127,6 +127,23 @@ pub fn stat_path(c: &dyn IfsClient, path: &str) -> ifs::Result<(Stat, Vec<Attr>)
     c.stat_attrs(path, WANTED, true)
 }
 
+/// The [`file_index`] of what `path` names now, as an open's stat reports
+/// it (a last symbolic link followed).
+///
+/// # Errors
+///
+/// The stat's.
+pub fn index_at(c: &dyn IfsClient, path: &str) -> ifs::Result<u64> {
+    let (st, attrs) = c.stat_attrs(path, &[AttrId::FileId], true)?;
+    Ok(attrs
+        .iter()
+        .find_map(|a| match a {
+            Attr::FileId(id) => Some(file_index(id.fs, id.ino, id.generation)),
+            _ => None,
+        })
+        .unwrap_or_else(|| file_index(st.dev, st.ino, st.ino_gen)))
+}
+
 /// The attribute changes that make the IFS's match `attributes`.
 #[must_use]
 pub fn attr_changes(attributes: u32, directory: bool) -> Vec<Attr> {

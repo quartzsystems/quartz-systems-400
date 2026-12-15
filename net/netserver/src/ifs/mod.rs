@@ -152,6 +152,16 @@ fn parent(path: &str) -> &str {
     }
 }
 
+/// Removes the file or empty directory `path` names.
+fn remove(c: &dyn IfsClient, path: &str) -> ifs::Result<()> {
+    let st = c.stat(path, false)?;
+    if st.mode & S_IFMT == S_IFDIR {
+        c.rmdir(path)
+    } else {
+        c.unlink(path)
+    }
+}
+
 /// The `O_SHARE_*` of a CREATE's `ShareAccess`.
 fn share_flag(share: Option<u32>) -> u32 {
     match share.map(|s| (s & SHARE_READ != 0, s & SHARE_WRITE != 0)) {
@@ -398,12 +408,28 @@ impl ShareBackend for IfsShare {
         self.io
             .call(move |c| {
                 let p = short::long_path(c, &root, &p);
-                let st = c.stat(&p, false)?;
-                if st.mode & S_IFMT == S_IFDIR {
-                    c.rmdir(&p)
-                } else {
-                    c.unlink(&p)
+                remove(c, &p)
+            })
+            .await
+            .map_err(smb_error)
+    }
+
+    /// Delete on close: the name is removed only while it still names the
+    /// file the open was on (its IFS file ID); a file another job or
+    /// client put under the name since stays.
+    async fn unlink_open(&self, path: &SmbPath, file_index: u64) -> SmbResult<()> {
+        if file_index == 0 {
+            return self.unlink(path).await;
+        }
+        let p = self.ifs_path(path);
+        let root = self.root.clone();
+        self.io
+            .call(move |c| {
+                let p = short::long_path(c, &root, &p);
+                if info::index_at(c, &p)? != file_index {
+                    return Err(Errno::ENOENT);
                 }
+                remove(c, &p)
             })
             .await
             .map_err(smb_error)
