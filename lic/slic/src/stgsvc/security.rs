@@ -55,8 +55,41 @@ pub fn install(system: &mut System) -> Result<sec::profile::shipped::Installed, 
     let d = sec::profile::shipped::install(&mut txn, qsys, qsecurity, pwdlvl, now)
         .map_err(|e| e.to_string())?;
     sec::profile::shipped::narrow_system_objects(&mut txn, qsys).map_err(|e| e.to_string())?;
+    if d.profiles > 0 {
+        grant_shipped(&mut txn, qsys, None);
+    }
     txn.commit().map_err(|e| e.to_string())?;
     Ok(d)
+}
+
+/// The private authorities the shipped commands carry
+/// (`sys_cpps::inventory::PRIVATE_USE`, `*USE` for `QSRV` and
+/// `QSRVBAS`), for the commands `only` names (all for `None`): given
+/// when a command is made or replaced, or when the profiles are first
+/// made. A profile that does not exist yet is skipped.
+pub fn grant_shipped(txn: &mut store::txn::Txn<'_>, qsys: store::obj::ObjectId, only: Option<&[String]>) {
+    let Ok(lib) = store::obj::library::Library::load(txn, qsys) else {
+        return;
+    };
+    for (cmd, profile) in sys_cpps::inventory::PRIVATE_USE {
+        if only.is_some_and(|o| !o.iter().any(|n| n == cmd)) {
+            continue;
+        }
+        let Ok(name) = qsname::Name::parse(cmd) else {
+            continue;
+        };
+        let Ok(Some(id)) = lib.lookup(txn, store::obj::types::CMD, name) else {
+            continue;
+        };
+        if !sec::profile::objects::exists(txn, qsys, profile) {
+            continue;
+        }
+        if let Err(e) = sec::guard::as_system(|| {
+            sec::auth::grant::set_private(txn, qsys, id, profile, Some(sec::auth::bits::Auth::USE))
+        }) {
+            eprintln!("qsstg: {cmd} for {profile}: {e}");
+        }
+    }
 }
 
 /// The profiles an older release left with forms 2 and 3 (passwords

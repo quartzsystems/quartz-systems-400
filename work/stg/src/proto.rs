@@ -1110,6 +1110,14 @@ ipc::rpc! {
     /// One QSI operation (`crate::qsi`): the identity, the pins and the
     /// pairing password, the system a console asks about.
     1600 => fn qsi / Qsi (op: crate::qsi::QsiOp) -> crate::qsi::QsiReply;
+    // --- the application traces (1610-1619; crate::trace, stgsvc/nettrace.rs)
+    /// Whether TCP/IP application `app` (`TRCTCPAPP`'s number: 1 `*FTP`,
+    /// 4 `*TELNET`, 18 `*NTP`) is traced and collecting.
+    1610 => fn apptrc_on / ApptrcOn (app: u8) -> bool;
+    /// A server's records for application `app`, each kept when the
+    /// trace's `USER`, `RMTNETADR` and `LCLNETADR` let it; `false` once
+    /// the application is no longer traced.
+    1611 => fn apptrc_emit / ApptrcEmit (app: u8, recs: Vec<crate::trace::AppRec>) -> bool;
 }
 
 /// What `machine` answers. Each string is empty when unknown.

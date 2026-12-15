@@ -44,6 +44,7 @@ pub(crate) mod licpgm;
 pub(crate) mod media;
 pub(crate) mod msgs;
 pub(crate) mod netsvr;
+pub(crate) mod nettrace;
 pub(crate) mod nfs;
 pub(crate) mod nslogon;
 mod pdm;
@@ -390,6 +391,7 @@ fn install(system: &mut System) -> Result<usize, String> {
     for p in &r.problems {
         eprintln!("qsstg: {p}");
     }
+    security::grant_shipped(&mut txn, qsys, Some(&r.commands_new));
     let mut made = r.made + r.commands_replaced;
     made += usize::from(crate::svc::neta::ensure(&mut txn, qsys, stamp.now)?);
     made += usize::from(dirconf::ensure_library(&mut txn, qsys, &stamp)?);

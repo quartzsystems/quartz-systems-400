@@ -2703,6 +2703,15 @@ impl Service for Served<'_> {
         super::qsi::request(self.system, self.ctx, op)
     }
 
+    // --- the application traces (1610-1619; stgsvc/nettrace.rs)
+    fn apptrc_on(&mut self, app: u8) -> bool {
+        super::nettrace::apptrc_on(app, &self.ctx.job.name)
+    }
+
+    fn apptrc_emit(&mut self, app: u8, recs: Vec<stg::trace::AppRec>) -> bool {
+        super::nettrace::apptrc_emit(app, &self.ctx.job.name, recs)
+    }
+
     fn netsvr(&mut self, op: stg::netsvr::NsOp) -> stg::netsvr::NsReply {
         let job = self.ctx.job.clone();
         self.system.current_job = job.number;

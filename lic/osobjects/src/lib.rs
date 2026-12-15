@@ -53,6 +53,8 @@ pub struct Report {
     pub made: usize,
     /// Commands whose shipped definition replaced an older one.
     pub commands_replaced: usize,
+    /// Commands created or replaced, by name.
+    pub commands_new: Vec<String>,
     /// Commands that did not install: name and why.
     pub failed_commands: Vec<(String, String)>,
     /// Pieces that failed without stopping the rest.
@@ -130,6 +132,7 @@ pub fn create(txn: &mut Txn<'_>, qsys: ObjectId, stamp: &wm::obj::Stamp) -> Resu
     let done = piece("commands", sys_cpps::install::install(txn, &cctx, qsys))?;
     r.made += done.created.len();
     r.commands_replaced = done.replaced.len();
+    r.commands_new = done.created.iter().chain(&done.replaced).cloned().collect();
     r.failed_commands = done.failed;
     match qstrup::install(txn, qsys, stamp) {
         Ok(made) => r.made += usize::from(made),

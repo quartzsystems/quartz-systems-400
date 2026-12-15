@@ -60,6 +60,7 @@ pub(crate) mod svccmd;
 mod sysinfo;
 pub(crate) mod tapcpy;
 pub(crate) mod tcpcmd;
+mod trccmd;
 mod trgcmd;
 pub(crate) mod tzcmd;
 mod uicmd;
@@ -144,6 +145,7 @@ fn run_cpp(system: &mut System, name: &str, parms: &Parms, typed: &str) -> CmdRe
             .or_else(|| objcmd::run(system, name, parms))
             .or_else(|| cmncmd::run(system, name, parms))
             .or_else(|| cmntrc::run(system, name, parms))
+            .or_else(|| trccmd::run(system, name, parms))
             .or_else(|| certcmd::run(system, name, parms))
             .or_else(|| sysinfo::run(system, name, parms))
             .or_else(|| hwcmd::run(system, name, parms))

@@ -259,3 +259,37 @@ pub fn app_not_here(app: &str) -> Msg {
         format!("TCP/IP application {app} cannot be traced on this system."),
     )
 }
+
+/// Why a value is refused, for [`not_allowed`].
+pub mod why {
+    /// `SET(*FORMAT)`: QS/400 never spools an unformatted trace.
+    pub const FORMAT: &str = "SET(*FORMAT) formats a spooled trace, and this system keeps \
+         traces in memory; end the trace with SET(*OFF) for its listing";
+    /// `TRCTYPE(*SSL)`.
+    pub const SSL: &str = "the TLS sessions of this system cannot be traced yet";
+    /// A watch parameter.
+    pub const WATCH: &str = "this system has no watch support";
+    /// `TRCPGM`.
+    pub const TRCPGM: &str = "this system calls no trace program";
+    /// `SIZE` over 1 GiB.
+    pub const SIZE: &str = "a trace holds at most 1 GB on this system";
+    /// A `TRCTCPAPP` parameter the traced applications do not use.
+    pub const APP_PARM: &str = "the application traces of this system do not select by it";
+    /// `ADLTRC` other than `*NONE`.
+    pub const ADLTRC: &str = "this system starts no additional traces";
+    /// `CCSID` of characters this system cannot show.
+    pub const CCSID: &str = "the characters of this CCSID cannot be shown";
+    /// A `TCPDTA` element.
+    pub fn filter(e: &crate::trace::filter::FilterError) -> String {
+        e.to_string()
+    }
+}
+
+/// The trace failed or its table was full and stopped; `why` the cause.
+pub fn cnn_stopped(table: &str, why: &str) -> Msg {
+    Msg::new(
+        crate::msg::TRC_FAILED,
+        Kind::Diag,
+        format!("Connection trace {table} stopped collecting: {why}"),
+    )
+}

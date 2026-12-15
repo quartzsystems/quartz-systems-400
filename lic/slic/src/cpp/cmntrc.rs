@@ -5,7 +5,8 @@
 //! The communications trace commands: `STRCMNTRC`, `ENDCMNTRC`,
 //! `DLTCMNTRC`, `CHKCMNTRC` and `PRTCMNTRC` over the traces of
 //! `stgsvc::cmntrc`. Each needs `*SERVICE` (`CPF39A8` otherwise).
-//! `PRTCMNTRC` spools its listing to `QSYSPRT`.
+//! `PRTCMNTRC` spools its listing to `QSYSPRT`; `DMPCMNTRC` copies a
+//! trace to a stream file, in its own byte form or as libpcap.
 
 use std::net::IpAddr;
 
@@ -21,6 +22,9 @@ use crate::stgsvc::cmntrc as trc;
 
 /// Run one of the commands; `None` when it is not one.
 pub fn run(system: &mut System, name: &str, parms: &Parms) -> Option<CmdReply> {
+    if name == "DMPCMNTRC" {
+        return Some(dump(system, parms));
+    }
     if !matches!(
         name,
         "STRCMNTRC" | "ENDCMNTRC" | "DLTCMNTRC" | "CHKCMNTRC" | "PRTCMNTRC"
@@ -177,6 +181,64 @@ fn print(system: &mut System, parms: &Parms, obj: &str) -> Result<Vec<Msg>, Msg>
             ty.name()
         ),
     )])
+}
+
+/// `DMPCMNTRC`: the trace to `TOSTMF`, `FORMAT(*CMNTRC)` its byte form,
+/// `*PCAP` a libpcap file; an `ST` entry for each.
+fn dump(system: &mut System, parms: &Parms) -> CmdReply {
+    let obj = parms.name("CFGOBJ");
+    let tyname = parms.name("CFGTYPE");
+    let ty = match tyname.as_str() {
+        "1" => Some(CfgType::Line),
+        "2" => Some(CfgType::Nwi),
+        "3" => Some(CfgType::Nws),
+        t => CfgType::parse(t),
+    };
+    let r = authorized(system).and_then(|()| {
+        let ty = ty.ok_or_else(|| {
+            Msg::new(
+                msg::TRC_CANNOT,
+                Kind::Escape,
+                format!("{tyname} is not a type that can be traced."),
+            )
+        })?;
+        Ok((ty, trc::snapshot(&obj, ty)?))
+    });
+    let (ty, t) = match r {
+        Ok(v) => v,
+        Err(m) => return escape(&m, &obj, &tyname),
+    };
+    let path = parms.text("TOSTMF");
+    let replace = matches!(parms.name("REPLACE").as_str(), "*YES" | "Y");
+    let pcap = matches!(parms.name("FORMAT").as_str(), "*PCAP" | "P");
+    let bytes = if pcap {
+        nettools::trace::pcap::from_cmntrc(&t)
+    } else {
+        t.encode()
+    };
+    if let Err((m, d)) = super::trccmd::write_stmf(system, &path, &bytes, 65535, replace) {
+        return CmdReply {
+            text: format!("{}\n", m.line()),
+            escape: Some(CmdMsg {
+                msgid: m.id.into(),
+                kind: 7,
+                data: d,
+            }),
+            ..CmdReply::default()
+        };
+    }
+    let format = if pcap { "*PCAP" } else { "*CMNTRC" };
+    super::trccmd::audit("CT", "F", &[("ONAM", &obj), ("ETRC", format), ("FLRP", &path)]);
+    let m = nettools::trace::msg::dumped(&obj, ty.name(), &path);
+    CmdReply {
+        text: format!("{}\n", m.line()),
+        messages: vec![CmdMsg {
+            msgid: m.id.into(),
+            kind: kind_code(m.kind),
+            data: cmd::error::data(&[(&obj, 30)]),
+        }],
+        ..CmdReply::default()
+    }
 }
 
 fn kind_code(k: Kind) -> u8 {

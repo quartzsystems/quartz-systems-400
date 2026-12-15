@@ -32,6 +32,7 @@ pub mod snmp_host;
 pub mod snmp_mgr;
 pub mod snmpadmin;
 pub mod tcp;
+pub mod trace;
 
 pub use link::{Link, Shared};
 pub use proto::{

@@ -490,6 +490,17 @@ fn addr(a: Option<&NetAdr>) -> String {
     )
 }
 
+/// The listing's title: `TITLE`, or for `*DFT` (or blank) one naming
+/// the application.
+pub fn title(app: App, given: &str) -> String {
+    let g = given.trim();
+    if g.is_empty() || g.eq_ignore_ascii_case("*DFT") {
+        format!("Trace of TCP/IP application {}", app.name())
+    } else {
+        g.to_string()
+    }
+}
+
 /// The `SET(*OFF)` listing (132 columns): the title, the trace's
 /// attributes, then a line per record with its time, direction, job,
 /// user and peer, and the text (long text continues on its own lines).

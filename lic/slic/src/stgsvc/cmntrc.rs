@@ -124,6 +124,23 @@ pub fn delete(obj: &str, ty: CfgType) -> Result<Msg, Msg> {
     registry().delete(obj, ty)
 }
 
+/// `DMPCMNTRC`: a copy of the trace as it stands.
+pub fn snapshot(obj: &str, ty: CfgType) -> Result<nettools::cmntrc::Trace, Msg> {
+    let r = registry();
+    let e = r.get(obj, ty).ok_or_else(|| {
+        Msg::new(
+            msg::TRC_NOT_FOUND,
+            Kind::Escape,
+            format!(
+                "There is no communications trace of {obj} type {}.",
+                ty.name()
+            ),
+        )
+    })?;
+    let t = e.lock().clone();
+    Ok(t)
+}
+
 /// Every trace as the service tools list it: object, type, status.
 pub fn rows() -> Vec<(String, String, String)> {
     registry()
