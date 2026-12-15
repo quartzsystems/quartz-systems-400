@@ -363,6 +363,34 @@ pub struct IfsObject {
     pub autl: String,
 }
 
+/// `SYSTOOLS.PING`'s echo requests.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PingRequest {
+    /// Whom to ask.
+    pub addr: std::net::IpAddr,
+    /// The local address to send from; any when `None`.
+    pub local: Option<std::net::IpAddr>,
+    /// Packets to send.
+    pub count: u32,
+    /// Data bytes per packet.
+    pub len: usize,
+    /// Seconds each packet waits for its reply.
+    pub wait: u32,
+}
+
+/// What the echo requests found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PingResult {
+    /// Packets sent.
+    pub sent: u32,
+    /// The round trips of the answered ones, in milliseconds.
+    pub times: Vec<u32>,
+}
+
+/// A long host call's turn for the others: `Some(true)` it gave one,
+/// `Some(false)` it cannot (wait without), `None` the statement ends.
+pub type Turn<'a> = &'a mut dyn FnMut() -> Option<bool>;
+
 /// An HTTP request.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HttpRequest {
@@ -719,6 +747,12 @@ pub trait SystemHost {
 
     /// An HTTP request.
     fn http(&self, _req: &HttpRequest) -> Option<Result<HttpResponse, String>> {
+        None
+    }
+
+    /// Echo requests (`SYSTOOLS.PING`), calling `turn` while they are
+    /// out so the other statements run.
+    fn ping(&self, _req: &PingRequest, _turn: Turn<'_>) -> Option<Result<PingResult, String>> {
         None
     }
 

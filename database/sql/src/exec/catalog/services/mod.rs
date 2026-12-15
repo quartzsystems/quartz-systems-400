@@ -36,6 +36,7 @@ mod netstat;
 mod netsvr;
 mod nfs;
 mod objects;
+mod ping;
 pub mod plancache;
 pub mod procs;
 mod products;
@@ -680,6 +681,12 @@ const FUNCTIONS: &[Function] = &[
         specific: "QSQDNSLKUP",
         no_value: &[],
         rows: sysconf::dns,
+    },
+    Function {
+        schema: "SYSTOOLS",
+        specific: "PING",
+        no_value: &[],
+        rows: ping::rows,
     },
     Function {
         schema: "SYSTOOLS",

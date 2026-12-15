@@ -557,6 +557,14 @@ impl SystemHost for SqlHost {
         })
     }
 
+    fn ping(
+        &self,
+        req: &host::PingRequest,
+        turn: host::Turn<'_>,
+    ) -> Option<Result<host::PingResult, String>> {
+        Some(ping(req, turn))
+    }
+
     fn dns_lookup(
         &self,
         name: &str,
@@ -676,4 +684,46 @@ fn object(c: &dyn ifs::client::IfsClient, path: &str, s: &ifs::ops::Stat) -> hos
         text: String::new(),
         autl: String::new(),
     }
+}
+
+/// `SYSTOOLS.PING`'s echo requests on a thread of their own, the
+/// statement taking turns with the others until they are done.
+fn ping(req: &host::PingRequest, turn: host::Turn<'_>) -> Result<host::PingResult, String> {
+    use std::time::{Duration, Instant};
+    let target = nettools::ping::Target {
+        rmtsys: req.addr.to_string(),
+        name: None,
+        addr: req.addr,
+    };
+    let o = nettools::ping::Options {
+        count: req.count,
+        len: req.len.min(nettools::ping::max_len(req.addr.is_ipv6())),
+        wait: Duration::from_secs(u64::from(req.wait)),
+        verbose: false,
+        escape: false,
+    };
+    let mut pinger = nettools::sys::Pinger::open(req.addr, req.local, None, 0)
+        .map_err(|e| format!("The echo socket could not be opened: {e}."))?;
+    let count = req.count;
+    let worker = std::thread::spawn(move || {
+        nettools::ping::run(&target, &o, &mut pinger, &mut Instant::now)
+    });
+    while !worker.is_finished() {
+        match turn() {
+            Some(true) => std::thread::sleep(Duration::from_millis(5)),
+            Some(false) => break,
+            None => return Err("The statement ended.".into()),
+        }
+    }
+    let out = worker
+        .join()
+        .map_err(|_| "The echo requests failed.".to_string())?;
+    Ok(host::PingResult {
+        sent: count,
+        times: out
+            .times
+            .iter()
+            .map(|t| u32::try_from(*t).unwrap_or(u32::MAX))
+            .collect(),
+    })
 }

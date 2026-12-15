@@ -624,6 +624,26 @@ impl SystemHost for Mock {
         })
     }
 
+    fn ping(
+        &self,
+        req: &host::PingRequest,
+        turn: host::Turn<'_>,
+    ) -> Option<Result<host::PingResult, String>> {
+        // A turn is offered as a real host does while packets are out.
+        let _ = turn();
+        Some(if req.addr.is_loopback() {
+            Ok(host::PingResult {
+                sent: req.count,
+                times: (1..=req.count).collect(),
+            })
+        } else {
+            Ok(host::PingResult {
+                sent: req.count,
+                times: Vec::new(),
+            })
+        })
+    }
+
     fn ifs_authorities(&self, path: &str) -> Option<Result<host::IfsAuthorities, String>> {
         use store::obj::header::Authority as A;
         if path != "/home/a.txt" {
@@ -2234,6 +2254,36 @@ fn exits_environment_ptf_groups_and_network() {
     assert_eq!(
         db.code("SELECT * FROM TABLE(QSYS2.DNS_LOOKUP('nowhere')) X"),
         -443
+    );
+    // SYSTOOLS.PING: one row, a name resolved through the host.
+    assert_eq!(
+        db.rows(
+            "SELECT RESULT, PERCENT_SUCCESSFUL, PACKETS_SENT, RESPONSES_RETURNED, ROUND_TRIP_AVG, ROUND_TRIP_MIN, ROUND_TRIP_MAX, REMOTE_HOST_NAME, REMOTE_IP_ADDRESS FROM TABLE(SYSTOOLS.PING('localhost', ADDRESS_VERSION_FORMAT => '*IP4')) X"
+        ),
+        vec![row(&["SUCCESS", "100", "5", "5", "3", "1", "5", "localhost", "127.0.0.1"])]
+    );
+    assert_eq!(
+        db.rows(
+            "SELECT RESULT, PERCENT_SUCCESSFUL, PACKETS_SENT, REMOTE_IP_ADDRESS FROM TABLE(SYSTOOLS.PING(REMOTE_IP_ADDRESS => '192.0.2.1', NUMBER_PACKETS_TO_SEND => 2)) X"
+        ),
+        vec![row(&["FAILURE", "0", "2", "192.0.2.1"])]
+    );
+    assert_eq!(
+        db.rows("SELECT REMOTE_IP_ADDRESS FROM TABLE(SYSTOOLS.PING('localhost', ADDRESS_VERSION_FORMAT => '*IP6')) X"),
+        vec![row(&["::1"])]
+    );
+    assert_eq!(db.code("SELECT * FROM TABLE(SYSTOOLS.PING()) X"), -443);
+    assert_eq!(
+        db.code("SELECT * FROM TABLE(SYSTOOLS.PING('nowhere')) X"),
+        -443
+    );
+    assert_eq!(
+        db.code("SELECT * FROM TABLE(SYSTOOLS.PING(REMOTE_IP_ADDRESS => '::1', WAIT_TIME => 0)) X"),
+        -171
+    );
+    assert_eq!(
+        db.code("SELECT * FROM TABLE(SYSTOOLS.PING('localhost', REMOTE_IP_ADDRESS => '::1')) X"),
+        -171
     );
 }
 

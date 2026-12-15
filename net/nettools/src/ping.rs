@@ -81,6 +81,8 @@ pub struct Outcome {
     pub msgs: Vec<Msg>,
     /// Replies received.
     pub ok: u32,
+    /// The round trips of the answered packets, in milliseconds.
+    pub times: Vec<u128>,
 }
 
 impl Outcome {
@@ -206,7 +208,7 @@ pub fn run(
         kind,
         format!("{ok} of {} packets answered ({pct} %).", o.count),
     ));
-    Outcome { msgs, ok }
+    Outcome { msgs, ok, times }
 }
 
 /// `PKTLEN`'s data bytes for an address family: the IP and ICMP

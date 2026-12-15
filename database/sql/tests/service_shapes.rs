@@ -233,3 +233,47 @@ fn same(case: &str, file: &str) {
         "{file} differs from the capture; QS400_UPDATE_SHAPES=1 rewrites it"
     );
 }
+
+/// `shapes_net.txt` against the netdiag capture's parameters, result
+/// columns and defaults (pipe-separated, `-` for none).
+#[test]
+fn network_shapes_are_the_netdiag_capture() {
+    let capture =
+        std::fs::read_to_string(root().join("tools/conformance/oracle/netdiag/sql-services.txt"))
+            .expect("the capture");
+    let rows: Vec<Vec<&str>> = capture
+        .lines()
+        .filter(|l| l.starts_with("SYSTOOLS|PING|"))
+        .map(|l| l.trim_end().split('|').collect())
+        .collect();
+    // The parameters and result columns have eleven fields, the
+    // defaults five.
+    let default = |pos: &str| {
+        rows.iter()
+            .find(|r| r.len() == 5 && r[2] == pos)
+            .map_or("-", |r| r[4])
+    };
+    let num = |s: &str| s.parse::<u32>().unwrap_or(0);
+    let mut want = String::from("F SYSTOOLS PING PING T\n");
+    for r in rows.iter().filter(|r| r.len() == 11) {
+        let (ty, len) = parm_type(r[6], num(r[7]), num(r[8]));
+        let null = if r[10] == "YES" { "Y" } else { "N" };
+        let scale = num(r[9]);
+        let _ = match r[3] {
+            "P" => writeln!(
+                want,
+                "p {} {} {ty} {len} {scale} {null} 0 {}",
+                r[4],
+                r[5],
+                default(r[2])
+            ),
+            _ => writeln!(want, "c {} - {ty} {len} {scale} {null} 0", r[5]),
+        };
+    }
+    let have = std::fs::read_to_string(
+        root().join("database/sql/src/exec/catalog/services/shapes_net.txt"),
+    )
+    .expect("shapes_net.txt")
+    .replace("\r\n", "\n");
+    assert_eq!(have, want);
+}
