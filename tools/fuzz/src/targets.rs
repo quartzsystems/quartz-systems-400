@@ -522,6 +522,18 @@ fn ebcdic(data: &[u8]) {
     }
 }
 
+/// `TRCCNN`'s `TCPDTA` as a command string writes it, then the rest as a
+/// frame the filter judges, sent and received.
+fn trccnn_filter(data: &[u8]) {
+    let cut = data.iter().position(|b| *b == b'\n').unwrap_or(data.len());
+    let text = String::from_utf8_lossy(&data[..cut]);
+    if let Ok(f) = nettools::trace::filter::Filter::parse_text(&text) {
+        let frame = data.get(cut + 1..).unwrap_or_default();
+        let _ = f.keeps(frame, true, Some("ETHLINE"));
+        let _ = f.keeps(frame, false, None);
+    }
+}
+
 /// Every target.
 pub const TARGETS: &[Target] = &[
     Target {
@@ -1004,6 +1016,18 @@ pub const TARGETS: &[Target] = &[
         seeds: snmp::fuzzing::TEXT_SEEDS,
         dict: &[b".", b"*", b"0x", b":", b"4294967295"],
         max_len: 512,
+    },
+    Target {
+        name: "trccnn-filter",
+        what: "TRCCNN's TCPDTA filter: the value as written, then frames judged by it",
+        run: trccnn_filter,
+        seeds: &[
+            b"*TCP (21) (1024 65535) '10.1.1.1' *N ETHLINE\n",
+            b"*UDP *N (53) *N '::1/64'\n",
+            b"*ICMP\n\x00\x11\x22\x33\x44\x55\x66\x77\x88\x99\xaa\xbb\x08\x00\x45\x00\x00\x1c",
+        ],
+        dict: &[b"*TCP", b"*UDP", b"*ICMP", b"*N", b"(", b")", b"'", b"/", b"::", b"65535"],
+        max_len: 2048,
     },
 ];
 
