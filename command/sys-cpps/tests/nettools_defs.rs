@@ -216,8 +216,9 @@ fn ping_prompts() {
     check("prompt-vfytcpcnn", "?VFYTCPCNN", &[]);
 }
 
+/// F10 shows `INTNETADR` with `RMTSYS` blank: a condition whose
+/// controlling parameter is empty is shown once F10 is pressed.
 #[test]
-#[ignore = "the oracle's F10 shows INTNETADR, conditioned on RMTSYS(*INTNETADR), with RMTSYS blank; our prompter keeps a PMTCTL condition (docs/NET_OPEN_QUESTIONS.md, Network tools)"]
 fn ping_prompts_f10() {
     check("prompt-ping-f10", "?PING", &[10]);
     check("prompt-vfytcpcnn-f10", "?VFYTCPCNN", &[10]);

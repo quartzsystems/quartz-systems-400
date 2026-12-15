@@ -780,7 +780,7 @@ controller, MAC, SAP, protocol and address filters), `RMTCTL`,
 
 ### Prompt control
 
-`command/sys-cpps/tests/nettools_defs.rs` ignores `ping_prompts_f10`:
+`command/sys-cpps/tests/nettools_defs.rs` ignored `ping_prompts_f10`:
 the oracle's F10 display of `PING` shows `INTNETADR` (conditioned on
 `RMTSYS(*INTNETADR)`) while `RMTSYS` is blank. The primary does the
 same at V7R1M0, and the other captures say what the rule is:
@@ -799,11 +799,13 @@ same at V7R1M0, and the other captures say what the rule is:
   `TRCTCPAPP` have no additional parameters, and F10 is refused there
   with a message.
 
-So QS/400's prompter should test a condition only against a value that
-was entered (typed or from the command string), treat an empty
-controlling parameter as "show" once F10 is pressed, and keep F10
-answering when there is nothing more to show only if the command has
-`PMTRQS` parameters. With that, the ignored test can run.
+QS/400's prompter does this (`command/cmd/src/prompt/layout.rs`,
+`pmtctl_holds`; `docs/CMD.md`): a condition is tested only against a
+value that was entered (typed or from the command string), an empty
+controlling parameter shows its conditioned parameters once F10 is
+pressed, and F10 answers only on a command with `PMTRQS` parameters.
+`ping_prompts_f10` runs; `command/cmd/tests/prompt.rs`
+(`pmtctl_tests_entered_values_only`) holds the `TRCTCPAPP` cases.
 
 ### Messages
 

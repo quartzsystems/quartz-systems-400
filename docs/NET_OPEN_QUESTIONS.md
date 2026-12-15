@@ -735,7 +735,10 @@ displays and the prompts were in `golden/phase10` already.
    the F10 goldens of `PING` and `VFYTCPCNN` are not matched (the test
    is ignored with this reason). The primary shows the same at
    V7R1M0; the captures of 2026-12-15 give the rule (`docs/TCPIP.md`,
-   "Diagnostic commands", "Prompt control").
+   "Diagnostic commands", "Prompt control"). Settled 2026-12-15: a
+   condition is tested only against an entered value, never a default,
+   and after F10 one over an empty controlling parameter shows; the
+   test runs.
 7. **`MSGMODE(* *ESCAPE)`.** The oracle sent the escape with 0 of 1
    answered. QS/400 makes `TCP3210` the escape whenever a packet went
    unanswered; whether IBM escapes on a partial loss was not tried.

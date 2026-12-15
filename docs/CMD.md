@@ -201,7 +201,12 @@ per page, `More...` or `Bottom` on row 21, the keys on rows 22 and 23
 `Additional Parameters` title stay with their parameter. Parameters
 with `PMTCTL(*PMTRQS)` appear after `F10=Additional parameters`;
 `PMTCTL(label)` parameters appear when their condition holds, the
-display re-evaluated after Enter; a condition over a parameter with no
+display re-evaluated after Enter. A condition is tested only against a
+value that was entered (on the command string or typed on the
+display), never a default: a controlling parameter left at its default
+makes the condition false (`TRCTCPAPP` with `SET` at `*ON` hides
+`MAXSTG`), and a special value is compared as what it maps to when the
+condition names a plain value. A condition over a parameter with no
 value yet is undecided, and the display stops at that parameter until
 it is decided (or `F10` shows everything, on a command that has
 `*PMTRQS` parameters; without any, `F10` is refused). On the key

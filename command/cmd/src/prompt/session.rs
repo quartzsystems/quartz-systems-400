@@ -85,6 +85,9 @@ pub struct Prompter {
     initial: HashMap<Path, String>,
     defaults: HashMap<Path, String>,
     specified: Vec<bool>,
+    /// Parameters given on the command line or typed on the display:
+    /// the only values a `PMTCTL` condition is tested against.
+    entered: Vec<bool>,
     sel: Vec<Option<Sel>>,
     /// The original values of parameters with `?&`, `?*` and `?-`.
     originals: Vec<Option<Value>>,
@@ -163,6 +166,7 @@ impl Prompter {
             texts,
             defaults,
             specified: r.parms.iter().map(|b| b.specified).collect(),
+            entered: r.parms.iter().map(|b| b.specified).collect(),
             sel: r.parms.iter().map(|b| b.sel).collect(),
             originals,
             page: 0,
@@ -535,6 +539,7 @@ impl Prompter {
         View {
             texts: &self.texts,
             specified: &self.specified,
+            entered: &self.entered,
             sel: &self.sel,
             additional: self.additional,
             all: self.all,
@@ -590,8 +595,11 @@ impl Prompter {
                 }
                 continue;
             }
-            self.texts
-                .insert(path.clone(), typed.trim_end().to_string());
+            let typed = typed.trim_end().to_string();
+            if self.texts.get(path).map_or("", String::as_str) != typed {
+                self.enter(path.parm);
+            }
+            self.texts.insert(path.clone(), typed);
         }
         self.message.clear();
         self.error = None;
@@ -601,6 +609,9 @@ impl Prompter {
                     let n = self.expanded.entry(parm).or_insert(1);
                     if let Some(v) = more_value {
                         self.texts.insert(Path::parm(parm).step(*n), v);
+                        if let Some(e) = self.entered.get_mut(parm) {
+                            *e = true;
+                        }
                     }
                     *n += 1;
                     return Step::Show;
@@ -628,6 +639,7 @@ impl Prompter {
             }
             5 => {
                 self.texts = self.initial.clone();
+                self.entered.clone_from(&self.specified);
                 Step::Show
             }
             7 | PAGE_UP => {
@@ -712,9 +724,17 @@ impl Prompter {
             && n >= 1
             && n <= values.len()
         {
+            self.enter(path.parm);
             self.texts.insert(path, values[n - 1].clone());
         }
         Step::Show
+    }
+
+    /// A parameter's value was typed on the display.
+    fn enter(&mut self, parm: usize) {
+        if let Some(e) = self.entered.get_mut(parm) {
+            *e = true;
+        }
     }
 
     /// Page Down past the last page: a required parameter on the

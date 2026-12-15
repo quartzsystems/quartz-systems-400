@@ -229,6 +229,92 @@ fn crtsbsd_pmtctl_two_step() {
     );
 }
 
+/// `TRCTCPAPP`'s shape: a condition on a parameter with a default.
+const TRCAPP: &str = "\
+ CMD PROMPT('Trace TCP/IP Application') MAXPOS(2)
+ PARM KWD(APP) TYPE(*INT4) MIN(1) RSTD(*YES) SPCVAL((*FTP 1) (*TELNET 4) (*DDM 12)) PROMPT('TCP/IP application')
+ PARM KWD(SET) TYPE(*CHAR) LEN(4) RSTD(*YES) DFT(*ON) VALUES(*ON *OFF *END *CHK) PROMPT('Trace option setting')
+ PARM KWD(MAXSTG) TYPE(*INT4) DFT(*APP) RANGE(1 16000) SPCVAL((*APP 0)) PMTCTL(ON) PROMPT('Maximum storage')
+ PARM KWD(TITLE) TYPE(*CHAR) LEN(50) DFT(*DFT) PMTCTL(OFF) PROMPT('Trace title')
+ PARM KWD(USER) TYPE(*SNAME) LEN(10) PMTCTL(FTPON) PROMPT('User')
+ ON: PMTCTL CTL(SET) COND((*EQ *ON))
+ OFF: PMTCTL CTL(SET) COND((*EQ *OFF))
+ FTPON: PMTCTL CTL(APP) COND((*EQ 1) (*EQ 4)) NBRTRUE(*EQ 1)
+ PMTCTL CTL(SET) COND((*EQ *ON)) LGLREL(*AND)
+";
+
+/// The prompt texts of the parameters a display shows.
+fn shown(p: &Prompter) -> Vec<String> {
+    p.screen()
+        .rows
+        .iter()
+        .skip(4)
+        .take(16)
+        .filter_map(|r| {
+            let t: String = r.chars().take(33).collect();
+            let t = t.trim_end_matches(['.', ' ', '>']).trim().to_string();
+            (!t.is_empty()).then_some(t)
+        })
+        .collect()
+}
+
+#[test]
+fn pmtctl_tests_entered_values_only() {
+    let mut src = MemSource::default();
+    src.add("TRCAPP", TRCAPP).unwrap();
+    let open = |src: &mut MemSource, text: &str| {
+        let mut env = Env::new(src);
+        env.setting.interactive = true;
+        Prompter::new(&analyze(&mut env, &format!("?{text}")).unwrap())
+    };
+    // SET left at its default *ON: MAXSTG is not shown, with or
+    // without APP (the primary's prompt-trctcpapp and -ftp).
+    let p = open(&mut src, "TRCAPP");
+    assert_eq!(shown(&p), ["TCP/IP application", "Trace option setting"]);
+    let p = open(&mut src, "TRCAPP APP(*FTP)");
+    assert_eq!(shown(&p), ["TCP/IP application", "Trace option setting"]);
+    // SET entered on the command string: tested.
+    let p = open(&mut src, "TRCAPP APP(*FTP) SET(*OFF)");
+    assert_eq!(
+        shown(&p),
+        ["TCP/IP application", "Trace option setting", "Trace title"]
+    );
+    let p = open(&mut src, "TRCAPP APP(*FTP) SET(*ON)");
+    assert_eq!(
+        shown(&p),
+        [
+            "TCP/IP application",
+            "Trace option setting",
+            "Maximum storage",
+            "User"
+        ]
+    );
+    // Typed on the display: Enter brings the conditioned ones back.
+    let mut p = open(&mut src, "TRCAPP APP(*DDM)");
+    let fields: Vec<String> = p
+        .screen()
+        .fields
+        .iter()
+        .map(|f| {
+            if f.value == "*ON" {
+                "*OFF".into()
+            } else {
+                f.value.clone()
+            }
+        })
+        .collect();
+    let mut env = Env::new(&mut src);
+    assert_eq!(p.key(0, &fields, &mut env), Step::Show);
+    assert_eq!(
+        shown(&p),
+        ["TCP/IP application", "Trace option setting", "Trace title"]
+    );
+    // F5 forgets what was typed.
+    let fields: Vec<String> = p.screen().fields.iter().map(|f| f.value.clone()).collect();
+    assert_eq!(p.key(5, &fields, &mut env), Step::Show);
+    assert_eq!(shown(&p), ["TCP/IP application", "Trace option setting"]);
+}
+
 #[test]
 fn help_key_names_the_parameter_under_the_cursor() {
     let text = CRTLIB.replacen("MAXPOS(2)", "MAXPOS(2) HLPPNLGRP(QHLICMD) HLPID(CRTLIB)", 1);

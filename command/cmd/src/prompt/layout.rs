@@ -108,6 +108,10 @@ pub struct View<'a> {
     pub texts: &'a HashMap<Path, String>,
     /// Parameters given on the command line.
     pub specified: &'a [bool],
+    /// Parameters given on the command line or typed on the display;
+    /// a `PMTCTL` condition is tested only against these, never
+    /// against a default.
+    pub entered: &'a [bool],
     /// Selective-prompt prefixes.
     pub sel: &'a [Option<Sel>],
     /// `F10`: the `*PMTRQS` parameters show.
@@ -239,7 +243,7 @@ pub fn lines(def: &CmdDef, v: &View<'_>) -> Lines {
                     v.additional
                 }
                 Some(PmtCtlRef::Label { .. }) if undecided => true,
-                Some(PmtCtlRef::Label { label }) => pmtctl_holds(def, label, v.texts),
+                Some(PmtCtlRef::Label { label }) => pmtctl_holds(def, label, v.texts, v.entered),
             };
         if !shown {
             continue;
@@ -287,9 +291,18 @@ pub fn pmtctl_decided(def: &CmdDef, label: &str, texts: &HashMap<Path, String>) 
     })
 }
 
-/// Whether a `PMTCTL` chain holds for the current values.
+/// Whether a `PMTCTL` chain holds for the current values. A
+/// condition is tested only against a value that was entered (on the
+/// command line or on the display): a controlling parameter left at
+/// its default makes its condition false, as the primary's prompts
+/// show (`TRCTCPAPP` with `SET` at `*ON` hides `MAXSTG`).
 #[allow(clippy::implicit_hasher)] // one map type throughout the prompter
-pub fn pmtctl_holds(def: &CmdDef, label: &str, texts: &HashMap<Path, String>) -> bool {
+pub fn pmtctl_holds(
+    def: &CmdDef,
+    label: &str,
+    texts: &HashMap<Path, String>,
+    entered: &[bool],
+) -> bool {
     let chain = def.pmtctl(label);
     let mut result = true;
     for (k, c) in chain.iter().enumerate() {
@@ -301,21 +314,38 @@ pub fn pmtctl_holds(def: &CmdDef, label: &str, texts: &HashMap<Path, String>) ->
             .or_else(|| texts.get(&Path::parm(idx).step(0)))
             .cloned()
             .unwrap_or_default();
+        let given = entered.get(idx).copied().unwrap_or(false) && !value.trim().is_empty();
+        // A special value is compared as what it maps to when the
+        // condition names a plain value (`TRCTCPAPP`'s `APP(*FTP)` is 1).
+        let mapped = def.parms[idx]
+            .spcval
+            .iter()
+            .chain(&def.parms[idx].sngval)
+            .find(|s| s.from.eq_ignore_ascii_case(value.trim()))
+            .and_then(|s| s.to.clone());
         let truths: Vec<bool> = c
             .conds
             .iter()
             .map(|(op, want)| match want.as_str() {
-                "*SPCFD" => !value.is_empty(),
-                "*UNSPCFD" => value.is_empty(),
-                w => compare_text(&value, *op, w),
+                "*SPCFD" => given,
+                "*UNSPCFD" => !given,
+                w => match mapped.as_deref() {
+                    Some(m) if !w.starts_with('*') => compare_text(m, *op, w),
+                    _ => compare_text(&value, *op, w),
+                },
             })
             .collect();
         let n = truths.iter().filter(|t| **t).count();
-        let holds = match c.nbrtrue {
-            crate::def::NbrTrue::All => n == truths.len(),
-            crate::def::NbrTrue::None => n == 0,
-            crate::def::NbrTrue::Count { op, n: want } => op.holds(n.cmp(&usize::from(want))),
-        };
+        let spcfd = c
+            .conds
+            .iter()
+            .all(|(_, w)| w == "*SPCFD" || w == "*UNSPCFD");
+        let holds = (given || spcfd)
+            && match c.nbrtrue {
+                crate::def::NbrTrue::All => n == truths.len(),
+                crate::def::NbrTrue::None => n == 0,
+                crate::def::NbrTrue::Count { op, n: want } => op.holds(n.cmp(&usize::from(want))),
+            };
         result = match (k, c.lglrel) {
             (0, _) => holds,
             (_, Some(crate::def::LglRel::Or)) => result || holds,
