@@ -664,6 +664,8 @@ impl Suite {
         reports.push(self.step(&mut s, "64 TCP servers", Self::tcp_servers)?);
         reports.push(self.step(&mut s, "68 host servers", Self::host_servers)?);
         reports.push(self.step(&mut s, "66 network tools", Self::net_tools)?);
+        reports.push(self.step(&mut s, "227 WRKTCPSTS and NETSTAT", Self::wrktcpsts_screens)?);
+        reports.push(self.step(&mut s, "228 network diagnostics", Self::net_diagnostics)?);
         reports.push(self.step(&mut s, "69 small servers", Self::small_servers)?);
         reports.push(self.step(&mut s, "67 FTP server", Self::ftp_server)?);
         reports.push(self.step(&mut s, "70 certificates", Self::certificates)?);

@@ -58,6 +58,7 @@ mod medlib;
 mod nameddev;
 mod navstep;
 mod netauto;
+mod netdiag;
 mod netinst;
 mod netsvrinterop;
 mod netsvrprobe;
