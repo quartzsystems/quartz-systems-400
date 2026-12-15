@@ -2230,6 +2230,541 @@ interface, or every autostart one.
 :EPARML.
 :P.Also accepted&colon. *AUTOSTART.
 :EHELP.
+:HELP NAME=TRCTCPAPP.Trace TCP/IP Application (TRCTCPAPP)
+:P.Use the Trace TCP/IP Application (TRCTCPAPP) command to trace what a
+TCP/IP application does&colon. start a trace, end it and print its
+records, discard it or check whether it is on.
+:P.QS/400 traces *FTP, *TELNET and *NTP; any other application is
+refused with message TCP45B0. ADLTRC other than *NONE, TRCPGM,
+TRCPGMITV, a RUNPTY other than 25, the watch parameters and the
+parameters of the applications QS/400 does not trace are refused with
+message CPD0084.
+:EHELP.
+:HELP NAME='TRCTCPAPP/APP'.TCP/IP application (APP)
+:P.The application to trace.
+:P.A value is required.
+:PARML.
+:PT.:PK.*DDM:EPK.
+:PD.DDM.
+:EPARML.
+:P.Also accepted&colon. *FTP, *SMTPSVR, *SMTPCLT, *TELNET, *VTAPI,
+*CENTRAL, *DTAQ, *RMTCMD, *SIGNON, *NETPRT, *SVRMAP, *VPN, *CERTSRV,
+*L2TP, *PPP, *QOS, *NTP, *HTTP, *DIRSRV, *DATABASE, *PKTRULES, *POP,
+*MSF, *SMTPAPI, *REXEC.
+:EHELP.
+:HELP NAME='TRCTCPAPP/SET'.Trace option setting (SET)
+:P.Whether the trace starts (*ON), ends and is printed (*OFF), ends and
+is discarded (*END), or is checked (*CHK).
+:PARML.
+:PT.:PK DEF.*ON:EPK.
+:PD.On.
+:PT.:PK.*OFF:EPK.
+:PD.Off.
+:PT.:PK.*END:EPK.
+:PD.The end.
+:EPARML.
+:P.Also accepted&colon. *CHK.
+:EHELP.
+:HELP NAME='TRCTCPAPP/MAXSTG'.Maximum storage for trace (MAXSTG)
+:P.How many megabytes the trace records may use. With *APP the
+application's own amount is used.
+:PARML.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 16000.
+:EPARML.
+:P.Also accepted&colon. *APP.
+:EHELP.
+:HELP NAME='TRCTCPAPP/TRCFULL'.Trace full action (TRCFULL)
+:P.What happens when the trace's storage is full&colon. the oldest
+records are dropped (*WRAP) or the trace stops (*STOPTRC).
+:PARML.
+:PT.:PK DEF.*WRAP:EPK.
+:PD.When full, the oldest entries are overwritten.
+:PT.:PK.*STOPTRC:EPK.
+:PD.When full, the trace stops.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/ADLTRC'.Additional traces (ADLTRC)
+:P.Further traces started with this one. QS/400 accepts only *NONE.
+:P.Up to 11 values can be given.
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:PT.:PK.*DEVD:EPK.
+:PD.The value of the device description.
+:PT.:PK.*JOB:EPK.
+:PD.The value of the job.
+:PT.:PK.*USER:EPK.
+:PD.The user.
+:EPARML.
+:P.Also accepted&colon. *CMNARB, *CMNTRC, *DEVMGR, *SOCKETS, *SRCSINK,
+*SYSARB, *TCPIP, *USERDEVD.
+:EHELP.
+:HELP NAME='TRCTCPAPP/TRCPGM'.Trace program (TRCPGM)
+:P.A program that would be called to decide when the trace ends. QS/400
+refuses a value.
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:EPARML.
+:PARML.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:P.Library&colon. the name can be qualified by it.
+:PARML.
+:PT.:PK DEF.*LIBL:EPK.
+:PD.The library list of the job is searched; the first match is used.
+:PT.:PK.*CURLIB:EPK.
+:PD.The current library of the job. When the job has none, QGPL is used.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/TITLE'.Trace title (TITLE)
+:P.The title printed on the trace's listing.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 50 characters.
+:EPARML.
+:P.When no value is given, *DFT is used.
+:EHELP.
+:HELP NAME='TRCTCPAPP/USER'.User profile (USER)
+:P.Only the records of this user are kept. Telnet's and NTP's records
+have no user.
+:PARML.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/MAILADR'.Recipient mail address (MAILADR)
+:P.A mail recipient whose mail is traced. Not used by QS/400, which
+refuses a value.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/HOST'.Recipient host name (HOST)
+:P.A mail host whose mail is traced. Not used by QS/400, which refuses a
+value.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/RMTNETADR'.Remote network address (RMTNETADR)
+:P.Only the records of connections from this remote address, mask or
+prefix length, and port are kept.
+:P.The value has 4 parts, given in order&colon.
+:H4.Part 1&colon. Address family
+:PARML.
+:PT.:PK DEF.*CALC:EPK.
+:PD.The system calculates the value.
+:EPARML.
+:H4.Part 2&colon. IP address
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:H4.Part 3&colon. Subnet mask or Prefix length
+:PARML.
+:PT.:PK DEF.*HOST:EPK.
+:PD.A host route&colon. the address names a single host.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 45 characters.
+:EPARML.
+:H4.Part 4&colon. Port number
+:PARML.
+:PT.:PK DEF.*ANY:EPK.
+:PD.Any value matches.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 65535.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/LCLNETADR'.Local network address (LCLNETADR)
+:P.Only the records of connections to this local address, mask or prefix
+length, and port are kept. QS/400 refuses *UNIX.
+:P.The value has 4 parts, given in order&colon.
+:H4.Part 1&colon. Address family
+:PARML.
+:PT.:PK DEF.*CALC:EPK.
+:PD.The system calculates the value.
+:EPARML.
+:P.Also accepted&colon. *UNIX.
+:H4.Part 2&colon. IP address or UNIX path
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 126 characters.
+:EPARML.
+:H4.Part 3&colon. Subnet mask or Prefix length
+:PARML.
+:PT.:PK DEF.*HOST:EPK.
+:PD.A host route&colon. the address names a single host.
+:EPARML.
+:H4.Part 4&colon. Port number
+:PARML.
+:PT.:PK DEF.*ANY:EPK.
+:PD.Any value matches.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 65535.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/DEVD'.Device description (DEVD)
+:P.The device descriptions traced. Not used by QS/400, which refuses a
+value.
+:PARML.
+:PT.:PV.generic-name:EPV.
+:PD.Type a name of up to 10 characters, or a generic name&colon.
+characters that end with an asterisk (*) select every name that starts
+with them.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/DEVTYPE'.Device type (DEVTYPE)
+:P.The device types traced. Not used by QS/400, which refuses a value.
+:P.Up to 6 values can be given.
+:P.Also accepted&colon. *DSP, *PRT, 5251, 5291, 5292, 3196, 3488, 3487,
+3179, 3180, 5555, 3477, 3277, 3278, 3279, V100, 3812, 5553.
+:EHELP.
+:HELP NAME='TRCTCPAPP/TRCPNT'.Trace point (TRCPNT)
+:P.The trace points of the application. Not used by QS/400, which
+refuses a value.
+:P.Up to 12 values can be given.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 8 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/ARGLIST'.Argument list (ARGLIST)
+:P.Arguments for the trace. Not used by QS/400, which refuses a value.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 255 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/VPNSVR'.Virtual private network server (VPNSVR)
+:P.The virtual private network servers traced. Not used by QS/400, which
+refuses a value.
+:P.Up to 2 values can be given.
+:P.Also accepted&colon. *KEYMGR, *CNNMGR.
+:EHELP.
+:HELP NAME='TRCTCPAPP/CERTTYPE'.Certificate services type (CERTTYPE)
+:P.The certificate services traced. Not used by QS/400, which refuses a
+value.
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.All of them.
+:PT.:PK.*OTHER:EPK.
+:PD.Other.
+:EPARML.
+:P.Also accepted&colon. *DCM, *KEYMGR, *SSL, *OBJSIGN.
+:EHELP.
+:HELP NAME='TRCTCPAPP/DNS'.Domain name service (DNS)
+:P.Whether the domain name server is traced. Not used by QS/400, which
+refuses a value.
+:PARML.
+:PT.:PK DEF.*NO:EPK.
+:PD.No.
+:PT.:PK.*YES:EPK.
+:PD.Yes.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/PPPCNNPRF'.PPP connection profile (PPPCNNPRF)
+:P.The PPP connection profile traced. Not used by QS/400, which refuses
+a value.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/TCPTRCDTA'.TCP/IP data to trace (TCPTRCDTA)
+:P.The PPP data traced. Not used by QS/400, which refuses a value.
+:P.Also accepted&colon. *PPPALL, *LCPNCP.
+:EHELP.
+:HELP NAME='TRCTCPAPP/QOSTRCTYPE'.QOS trace type (QOSTRCTYPE)
+:P.The quality of service servers traced. Not used by QS/400, which
+refuses a value.
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.All of them.
+:EPARML.
+:P.Also accepted&colon. *POLICYD, *RSVPD.
+:EHELP.
+:HELP NAME='TRCTCPAPP/HTTPSVR'.HTTP server instance (HTTPSVR)
+:P.The HTTP server traced. Not used by QS/400, which refuses a value.
+:PARML.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/INSTANCE'.Instance (INSTANCE)
+:P.The instance of the application traced. Not used by QS/400, which
+refuses a value.
+:PARML.
+:PT.:PK DEF.*DFT:EPK.
+:PD.The default value.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 32 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/TRCLVL'.Trace level (TRCLVL)
+:P.How much is traced. Not used by QS/400, which refuses a value.
+:PARML.
+:PT.:PK.*INFO:EPK.
+:PD.An informational message.
+:EPARML.
+:P.Also accepted&colon. *ERROR, *VERBOSE.
+:EHELP.
+:HELP NAME='TRCTCPAPP/PKTTRCPNT'.Packet rules trace points (PKTTRCPNT)
+:P.The packet rules trace points. Not used by QS/400, which refuses a
+value.
+:P.Also accepted&colon. *TRAFFIC, *LOAD.
+:EHELP.
+:HELP NAME='TRCTCPAPP/CFGOBJ'.Configuration object (CFGOBJ)
+:P.The configuration object traced. Not used by QS/400, which refuses a
+value.
+:PARML.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/CFGTYPE'.Type (CFGTYPE)
+:P.The type of the configuration object. Not used by QS/400, which
+refuses a value.
+:P.Also accepted&colon. *LIN, *NWI, *NWS.
+:EHELP.
+:HELP NAME='TRCTCPAPP/WCHMSG'.Watch for message (WCHMSG)
+:P.A message that would end the trace when it is sent. QS/400 refuses a
+value.
+:P.Up to 5 values can be given.
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.The value has 6 parts, given in order&colon.
+:H4.Part 1&colon. Message to watch
+:PARML.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PK.*IMMED:EPK.
+:PD.At once, without waiting.
+:PT.:PV.generic-name:EPV.
+:PD.Type a name of up to 7 characters, or a generic name&colon.
+characters that end with an asterisk (*) select every name that starts
+with them.
+:EPARML.
+:H4.Part 2&colon. Comparison data
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 72 characters.
+:EPARML.
+:H4.Part 3&colon. Compare against
+:P.Also accepted&colon. *MSGDTA, *FROMPGM, *TOPGM.
+:H4.Part 4&colon. Message type
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.All of them.
+:PT.:PK.*INFO:EPK.
+:PD.An informational message.
+:PT.:PK.*INQ:EPK.
+:PD.An inquiry message, which waits for a reply.
+:PT.:PK.*NOTIFY:EPK.
+:PD.The user is notified that a message arrived.
+:EPARML.
+:P.Also accepted&colon. *COMP, *DIAG, *ESCAPE, *SCOPE, *STATUS.
+:H4.Part 5&colon. Relational operator
+:PARML.
+:PT.:PK DEF.*GE:EPK.
+:PD.Greater than or equal to.
+:PT.:PK.*EQ:EPK.
+:PD.Equal to.
+:PT.:PK.*GT:EPK.
+:PD.Greater than.
+:PT.:PK.*LT:EPK.
+:PD.Less than.
+:PT.:PK.*LE:EPK.
+:PD.Less than or equal to.
+:EPARML.
+:H4.Part 6&colon. Severity code
+:PARML.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 0 to 99.
+:EPARML.
+:P.When no value is given, 00 is used.
+:EHELP.
+:HELP NAME='TRCTCPAPP/WCHMSGQ'.Watched message queue (WCHMSGQ)
+:P.The message queues watched for WCHMSG. QS/400 refuses a value.
+:P.Up to 3 values can be given.
+:P.The value has 1 parts, given in order&colon.
+:H4.Part 1&colon. Message queue
+:PARML.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:P.Library&colon. the name can be qualified by it.
+:PARML.
+:PT.:PK DEF.*LIBL:EPK.
+:PD.The library list of the job is searched; the first match is used.
+:PT.:PV.name:EPV.
+:PD.Type a name of up to 10 characters.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/WCHJOB'.Watched job (WCHJOB)
+:P.The jobs watched for WCHMSG. QS/400 refuses a value.
+:P.Up to 5 values can be given.
+:PARML.
+:EPARML.
+:P.Also accepted&colon. *.
+:P.The value has 1 parts, given in order&colon.
+:H4.Part 1&colon. Job name
+:PARML.
+:PT.:PV.generic-name:EPV.
+:PD.Type a name of up to 10 characters, or a generic name&colon.
+characters that end with an asterisk (*) select every name that starts
+with them.
+:EPARML.
+:P.User&colon. the name can be qualified by it.
+:PARML.
+:PT.:PV.generic-name:EPV.
+:PD.Type a name of up to 10 characters, or a generic name&colon.
+characters that end with an asterisk (*) select every name that starts
+with them.
+:EPARML.
+:P.Number&colon. the name can be qualified by it.
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 6 characters. The value must be from 000001 to 999999.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/WCHLICLOG'.Watch for LIC log entry (WCHLICLOG)
+:P.A LIC log entry that would end the trace. QS/400 refuses a value.
+:P.Up to 5 values can be given.
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.The value has 4 parts, given in order&colon.
+:H4.Part 1&colon. Major code
+:PARML.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 4 characters.
+:EPARML.
+:H4.Part 2&colon. Minor code
+:PARML.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 4 characters.
+:EPARML.
+:H4.Part 3&colon. Comparison data
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 72 characters.
+:EPARML.
+:H4.Part 4&colon. Compare against
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.All of them.
+:EPARML.
+:P.Also accepted&colon. *TDENBR, *TASKNAME, *SVRTYPE, *JOBNAME, *JOBUSR,
+*JOBNBR, *THDID, *EXCPID, *MODNAME, *MODRUNAME, *MODEPNAME, *MODOFFSET,
+*MODTSP.
+:EHELP.
+:HELP NAME='TRCTCPAPP/WCHPAL'.Watch for PAL entry (WCHPAL)
+:P.A product activity log entry that would end the trace. QS/400 refuses
+a value.
+:P.Up to 5 values can be given.
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:EPARML.
+:P.The value has 3 parts, given in order&colon.
+:H4.Part 1&colon. System reference code
+:PARML.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 8 characters.
+:EPARML.
+:H4.Part 2&colon. Comparison data
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 10 characters.
+:EPARML.
+:H4.Part 3&colon. Compare against
+:P.Also accepted&colon. *RSCNAME, *RSCTYPE, *RSCMODEL.
+:EHELP.
+:HELP NAME='TRCTCPAPP/WCHTIMO'.Length of time to watch (WCHTIMO)
+:P.How long the watch would last. QS/400 refuses a value.
+:PARML.
+:PT.:PK DEF.*NOMAX:EPK.
+:PD.No limit.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 43200.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/TRCPGMITV'.Time interval (TRCPGMITV)
+:P.How often the trace program would be called. QS/400 refuses a value.
+:PARML.
+:PT.:PK DEF.*NONE:EPK.
+:PD.None.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 9999.
+:EPARML.
+:EHELP.
+:HELP NAME='TRCTCPAPP/RUNPTY'.Run priority (RUNPTY)
+:P.The run priority of the trace. QS/400 accepts only 25.
+:PARML.
+:PT.:PV.number:EPV.
+:PD.Type a whole number. The value must be from 1 to 99.
+:EPARML.
+:P.When no value is given, 25 is used.
+:EHELP.
+:HELP NAME='TRCTCPAPP/JOB'.Jobs (JOB)
+:P.The jobs traced. Not used by QS/400, which refuses a value.
+:P.Up to 16 values can be given.
+:PARML.
+:EPARML.
+:P.Also accepted&colon. *.
+:P.The value has 1 parts, given in order&colon.
+:H4.Part 1&colon. Job name
+:PARML.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.generic-name:EPV.
+:PD.Type a name of up to 10 characters, or a generic name&colon.
+characters that end with an asterisk (*) select every name that starts
+with them.
+:EPARML.
+:P.User&colon. the name can be qualified by it.
+:PARML.
+:PT.:PK.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.generic-name:EPV.
+:PD.Type a name of up to 10 characters, or a generic name&colon.
+characters that end with an asterisk (*) select every name that starts
+with them.
+:EPARML.
+:P.Number&colon. the name can be qualified by it.
+:PARML.
+:PT.:PK DEF.*ALL:EPK.
+:PD.All of them.
+:PT.:PV.character-value:EPV.
+:PD.Type up to 6 characters. The value must be from 000001 to 999999.
+:EPARML.
+:EHELP.
 :HELP NAME=WRKNETTBLE.Work with Network Table Entries (WRKNETTBLE)
 :P.Use the Work with Network Table Entries (WRKNETTBLE) command to work
 with the network table.
