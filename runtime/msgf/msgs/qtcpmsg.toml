@@ -336,6 +336,76 @@ help = "The table holds as many entries as it can."
 vars = ["*CHAR 128"]
 
 [[msg]]
+id = "TCP1D20"
+sev = 30
+text = "Too many diagnostics were started; at most &1 may start in a minute. Wait and try again."
+help = "Each session may start only a few network diagnostics a minute, so that the system is not used to flood another host."
+vars = ["*CHAR 10"]
+
+[[msg]]
+id = "TCP1D21"
+sev = 30
+text = "User &1 already has &2 diagnostics running. Wait for one to end, or cancel one."
+help = "A user may have only a few network diagnostics running at once."
+vars = ["*CHAR 10", "*CHAR 10"]
+
+[[msg]]
+id = "TCP1D22"
+sev = 30
+text = "Diagnostic &1 is not known; it may have ended some time ago."
+help = "The results of a diagnostic are kept for ten minutes after it ends, and only for the user who started it."
+vars = ["*CHAR 20"]
+
+[[msg]]
+id = "TCP1D23"
+sev = 10
+text = "Diagnostic &1 was cancelled."
+help = "The diagnostic was ended at a user's request. What it found before then is shown."
+vars = ["*CHAR 20"]
+
+[[msg]]
+id = "TCP1D24"
+sev = 20
+text = "Diagnostic &1 stopped at its limit of &2 seconds."
+help = "Every network diagnostic is ended when it reaches its time limit. What it found before then is shown."
+vars = ["*CHAR 20", "*CHAR 10"]
+
+[[msg]]
+id = "TCP1D25"
+sev = 0
+text = "Connected to &1 port &2 in &3 ms."
+help = "A TCP connection to the host and port was opened and then closed again."
+vars = ["*CHAR 255", "*CHAR 5", "*CHAR 10"]
+
+[[msg]]
+id = "TCP1D26"
+sev = 30
+text = "The connection to &1 port &2 failed: &3."
+help = "The host refused the connection or could not be reached. Check the host name, the port, and that the server is listening there."
+vars = ["*CHAR 255", "*CHAR 5", "*CHAR 128"]
+
+[[msg]]
+id = "TCP1D27"
+sev = 30
+text = "Nothing answered on &1 port &2 within &3 seconds."
+help = "No answer came before the time-out. A firewall may drop the connection, or the host may be down."
+vars = ["*CHAR 255", "*CHAR 5", "*CHAR 10"]
+
+[[msg]]
+id = "TCP1D28"
+sev = 0
+text = "The TLS handshake with &1 completed: &2, &3."
+help = "The protocol and cipher suite the two sides agreed are shown, with the certificate the server presented. The certificate is shown, not checked against the trusted authorities."
+vars = ["*CHAR 255", "*CHAR 20", "*CHAR 64"]
+
+[[msg]]
+id = "TCP1D29"
+sev = 30
+text = "The TLS handshake with &1 failed: &2."
+help = "The connection opened but the TLS handshake did not complete. The server may not use TLS on that port, or the two sides share no protocol or cipher suite."
+vars = ["*CHAR 255", "*CHAR 128"]
+
+[[msg]]
 id = "TCP2640"
 sev = 20
 text = "The request needs TCP/IP, which is not active."

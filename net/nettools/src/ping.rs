@@ -126,6 +126,19 @@ fn reply_msg(n: u32, ms: u128, r: &Reply, dup: bool) -> Msg {
     )
 }
 
+/// The messages so far, each also handed on.
+struct Sent<'a> {
+    msgs: Vec<Msg>,
+    each: &'a mut dyn FnMut(&Msg),
+}
+
+impl Sent<'_> {
+    fn push(&mut self, m: Msg) {
+        (self.each)(&m);
+        self.msgs.push(m);
+    }
+}
+
 /// Ping `t` through `e`; `clock` reads the time (a fake one in tests).
 pub fn run(
     t: &Target,
@@ -133,7 +146,23 @@ pub fn run(
     e: &mut dyn Echoer,
     clock: &mut dyn FnMut() -> Instant,
 ) -> Outcome {
-    let mut msgs = vec![first(t)];
+    run_each(t, o, e, clock, &mut |_| {})
+}
+
+/// [`run`], each message also given to `each` as it is sent (a page
+/// that shows the run as it goes).
+pub fn run_each(
+    t: &Target,
+    o: &Options,
+    e: &mut dyn Echoer,
+    clock: &mut dyn FnMut() -> Instant,
+    each: &mut dyn FnMut(&Msg),
+) -> Outcome {
+    let mut out = Sent {
+        msgs: Vec::new(),
+        each,
+    };
+    out.push(first(t));
     let mut times: Vec<u128> = Vec::new();
     // When each packet went, and whether it was answered, by number.
     let mut sent: Vec<(Instant, bool)> = Vec::new();
@@ -142,7 +171,7 @@ pub fn run(
         let start = clock();
         sent.push((start, false));
         if let Err(text) = e.send(seq, o.len) {
-            msgs.push(Msg::new(msg::SOCKET_FAILED, Kind::Diag, text));
+            out.push(Msg::new(msg::SOCKET_FAILED, Kind::Diag, text));
             continue;
         }
         let deadline = start + o.wait;
@@ -155,7 +184,7 @@ pub fn run(
                     let ms = clock().saturating_duration_since(slot.0).as_millis();
                     if slot.1 {
                         if o.verbose {
-                            msgs.push(reply_msg(u32::from(r.seq), ms, &r, true));
+                            out.push(reply_msg(u32::from(r.seq), ms, &r, true));
                         }
                         continue;
                     }
@@ -166,19 +195,19 @@ pub fn run(
                     slot.1 = true;
                     times.push(ms);
                     if o.verbose {
-                        msgs.push(reply_msg(n, ms, &r, false));
+                        out.push(reply_msg(n, ms, &r, false));
                     }
                     break;
                 }
                 Ok(None) => break,
                 Err(text) => {
-                    msgs.push(Msg::new(msg::SOCKET_FAILED, Kind::Diag, text));
+                    out.push(Msg::new(msg::SOCKET_FAILED, Kind::Diag, text));
                     break;
                 }
             }
         }
         if !sent[sent.len() - 1].1 && o.verbose {
-            msgs.push(Msg::new(
+            out.push(Msg::new(
                 msg::NO_REPLY,
                 Kind::Diag,
                 format!(
@@ -191,7 +220,7 @@ pub fn run(
     let ok = u32::try_from(times.len()).unwrap_or(u32::MAX);
     if let (Some(min), Some(max)) = (times.iter().min(), times.iter().max()) {
         let avg = times.iter().sum::<u128>() / times.len() as u128;
-        msgs.push(Msg::new(
+        out.push(Msg::new(
             msg::ROUND_TRIP,
             Kind::Info,
             format!("Round trip in milliseconds, least/average/most: {min}/{avg}/{max}."),
@@ -203,12 +232,16 @@ pub fn run(
     } else {
         Kind::Comp
     };
-    msgs.push(Msg::new(
+    out.push(Msg::new(
         msg::STATS,
         kind,
         format!("{ok} of {} packets answered ({pct} %).", o.count),
     ));
-    Outcome { msgs, ok, times }
+    Outcome {
+        msgs: out.msgs,
+        ok,
+        times,
+    }
 }
 
 /// `PKTLEN`'s data bytes for an address family: the IP and ICMP

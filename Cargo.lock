@@ -2532,6 +2532,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "netdiag"
+version = "0.1.0"
+dependencies = [
+ "nettools",
+ "tls",
+ "x509kit",
+]
+
+[[package]]
 name = "netlink"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,15 @@
+[package]
+name = "netdiag"
+description = "QS/400 network diagnostics for a page or a client: ping, trace route, DNS lookups and connection tests as runs that can be followed and cancelled, the connections, neighbours and communications traces"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nettools = { path = "../nettools", version = "0.1.0" }
+tls = { path = "../tls", version = "0.1.0" }
+x509kit = { path = "../x509kit", version = "0.1.0" }
+
+[lints]
+workspace = true

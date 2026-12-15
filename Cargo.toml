@@ -138,6 +138,7 @@ members = [
     "net/navigator",
     "net/accessweb",
     "net/nettools",
+    "net/netdiag",
     "net/ntp",
     "net/lpd",
     "net/mail",
