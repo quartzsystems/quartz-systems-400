@@ -326,6 +326,8 @@ fn trace_values_as_bound() {
     for k in ["SET", "TRCTYPE", "SIZE", "TRCFULL", "TRCTBL", "TCPDTA", "RUNPTY", "WCHTIMO"] {
         println!("{}", show(&p, k));
     }
+    assert_eq!(p.name("SET"), "ON");
+    assert_eq!(p.name("TRCFULL"), "W");
     let p = bound(
         "TRCCNN",
         "TRCCNN SET(*OFF) OUTPUT(*STMF) TOSTMF('/tmp/x' *YES)",
@@ -337,6 +339,8 @@ fn trace_values_as_bound() {
     for k in ["APP", "SET", "MAXSTG", "TRCFULL", "TITLE", "USER", "RMTNETADR", "ADLTRC", "TRCPGM"] {
         println!("{}", show(&p, k));
     }
+    assert_eq!(p.int("APP"), Some(1));
+    assert!(!p.specified("USER"));
     let p = bound(
         "DMPCMNTRC",
         "DMPCMNTRC CFGOBJ(ETH0) CFGTYPE(*LIN) TOSTMF('/tmp/x')",
@@ -344,4 +348,6 @@ fn trace_values_as_bound() {
     for k in ["CFGTYPE", "REPLACE", "FORMAT", "TOSTMF"] {
         println!("{}", show(&p, k));
     }
+    assert_eq!(p.name("CFGTYPE"), "1");
+    assert_eq!(p.name("FORMAT"), "C");
 }
