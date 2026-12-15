@@ -99,6 +99,7 @@ pub fn rows(txn: &mut Txn<'_>, ctx: &SqlContext, args: &Args, out: &mut Out) -> 
         let found = ask(txn, ctx, "the resolver", |h| h.dns_lookup(&rmtsys, None))?
             .map_err(|e| no_system(format!("{rmtsys} was not found: {e}")))?;
         found
+            .addrs
             .into_iter()
             .find(|a| fits(&fmt, *a))
             .ok_or_else(|| no_system(format!("{rmtsys} has no {fmt} address")))?
