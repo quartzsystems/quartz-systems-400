@@ -1,6 +1,6 @@
 [package]
 name = "nettools"
-description = "QS/400 network tools: PING, TRACEROUTE, the NETSTAT views and the communications trace"
+description = "QS/400 network tools: PING, TRACEROUTE, the NETSTAT views, the communications trace and the DNS tools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,6 +8,12 @@ publish.workspace = true
 
 [dependencies]
 ccsid = { path = "../../storage/ccsid", version = "0.1.0" }
+release = { path = "../../lic/release", version = "0.1.0" }
+hmac = "0.13.0"
+md-5 = "0.11.0"
+sha1 = "0.11.0"
+sha2.workspace = true
+subtle.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

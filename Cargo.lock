@@ -2580,7 +2580,13 @@ name = "nettools"
 version = "0.1.0"
 dependencies = [
  "ccsid",
+ "hmac 0.13.0",
  "libc",
+ "md-5 0.11.0",
+ "release",
+ "sha1",
+ "sha2 0.11.0",
+ "subtle",
  "thiserror 2.0.21",
 ]
 

@@ -16,6 +16,7 @@
 //!   `PRTCMNTRC` report.
 //! - [`trace`]: the connection and application traces (`TRCCNN`,
 //!   `TRCTCPAPP`) and the pcap form of a communications trace.
+//! - [`dns`]: the DNS tools' engine (queries, updates, what they print).
 //! - [`sys`]: the Linux sockets (ICMP datagram, UDP with `IP_RECVERR`,
 //!   `AF_PACKET`); elsewhere every call fails.
 //!
@@ -26,6 +27,7 @@
 
 pub mod cmntrc;
 pub mod cmsg;
+pub mod dns;
 pub mod icmp;
 pub mod msg;
 pub mod netstat;
