@@ -24,6 +24,7 @@ pub mod inter;
 pub mod lpd;
 pub mod menu;
 pub mod monitor;
+pub mod netdiag;
 pub mod netsvc;
 pub mod netsvr;
 pub mod nfs;

@@ -81,7 +81,7 @@ fn unquote(s: &str) -> String {
 
 /// A name's addresses: the host table first when it says so, then the
 /// name servers.
-fn resolve(hc: &HostConfig, name: &str, v6: Option<bool>) -> Vec<IpAddr> {
+pub(crate) fn resolve(hc: &HostConfig, name: &str, v6: Option<bool>) -> Vec<IpAddr> {
     let fits = |a: &IpAddr| v6.is_none_or(|six| a.is_ipv6() == six);
     let table: Vec<IpAddr> = hc.lookup(name).into_iter().filter(fits).collect();
     if !table.is_empty() && (hc.host_sch_pty_local || hc.dns.is_empty()) {

@@ -392,6 +392,8 @@ pub struct JobThread {
     snmp: stg::snmpadmin::Remote<ThreadSnmp>,
     /// The debugger over the thread's link.
     debug: super::debug::thread::Thread,
+    /// The network diagnostics over the thread's link.
+    diag: crate::work::netdiag::LiveDiag<super::netdiag::ThreadSource>,
 }
 
 impl JobThread {
@@ -413,6 +415,9 @@ impl JobThread {
             debug: super::debug::thread::Thread::new(Rc::clone(&shared)),
             dir: stg::diradmin::Remote(ThreadDir(Rc::clone(&shared))),
             snmp: stg::snmpadmin::Remote(ThreadSnmp(Rc::clone(&shared))),
+            diag: crate::work::netdiag::LiveDiag {
+                src: super::netdiag::ThreadSource(Rc::clone(&shared)),
+            },
             shared,
         }
     }
@@ -773,6 +778,10 @@ impl ThreadHost for JobThread {
 
     fn snmp(&mut self) -> Option<&dyn snmp::admin::SnmpAdmin> {
         Some(&self.snmp)
+    }
+
+    fn netdiag(&mut self) -> Option<&dyn ::netdiag::Diag> {
+        Some(&self.diag)
     }
 
     fn power_down(&mut self, req: &PowerDown) -> Result<(), Refusal> {

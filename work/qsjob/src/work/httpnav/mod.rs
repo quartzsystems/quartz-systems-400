@@ -15,6 +15,7 @@
 
 mod config;
 mod db;
+mod diag;
 mod directory;
 mod msgs;
 mod net;
@@ -79,6 +80,18 @@ impl Link {
         let (u, line) = (user.to_string(), command.to_string());
         self.bridge
             .call(move |m| super::web::run_as(m, Some(&u), &line))
+            .unwrap_or_else(|| Err(gone()))
+    }
+
+    /// [`Link::run`], with the command's output text beside its
+    /// completion.
+    pub fn run_text(&self, user: &str, command: &str) -> Result<(Message, String), Message> {
+        let (u, line) = (user.to_string(), command.to_string());
+        self.bridge
+            .call(move |m| {
+                let (r, text) = super::web::run_text_as(m, Some(&u), &line)?;
+                r.map(|msg| (msg, text))
+            })
             .unwrap_or_else(|| Err(gone()))
     }
 }
@@ -146,6 +159,9 @@ pub fn run(ctl: Chan, link: &Shared, start: &Start) -> ! {
         db: Arc::new(db::LiveDb { link: l.clone() }),
         sec: Arc::new(sec::LiveSecurity { link: l.clone() }),
         snmp: Arc::new(stg::snmpadmin::Remote(snmp::LiveSnmp { link: l.clone() })),
+        diag: Arc::new(crate::work::netdiag::LiveDiag {
+            src: diag::LiveSource { link: l.clone() },
+        }),
         sw: Arc::new(sw::LiveSoftware::new(l.clone())),
         perf: Arc::new(perf::LivePerf { link: l.clone() }),
     };
@@ -165,6 +181,7 @@ mod tests {
         let sources = [
             ("config.rs", include_str!("config.rs")),
             ("db.rs", include_str!("db.rs")),
+            ("diag.rs", include_str!("diag.rs")),
             ("directory.rs", include_str!("directory.rs")),
             ("msgs.rs", include_str!("msgs.rs")),
             ("net.rs", include_str!("net.rs")),

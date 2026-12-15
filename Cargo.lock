@@ -2525,6 +2525,7 @@ name = "navigator"
 version = "0.1.0"
 dependencies = [
  "dirsrv",
+ "netdiag",
  "netsvrcfg",
  "qsweb",
  "release",
@@ -3220,6 +3221,7 @@ dependencies = [
  "mi",
  "msgf",
  "navigator",
+ "netdiag",
  "netserver",
  "netsvrcfg",
  "nettools",
