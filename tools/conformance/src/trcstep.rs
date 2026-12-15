@@ -76,7 +76,7 @@ impl Suite {
         expect(s, "TRCCNN SET(*ON) TRCTYPE(*IP) TRCTBL(T224)", &["CPF39C0"])?;
         expect(
             s,
-            "TRCCNN SET(*ON) TRCTYPE(*IP) TRCTBL(T224F) TCPDTA(*TCP *N (21))",
+            "TRCCNN SET(*ON) TRCTYPE(*IP) TRCTBL(T224F) TCPDTA(*TCP (21))",
             &["CPC3901"],
         )?;
         expect(
