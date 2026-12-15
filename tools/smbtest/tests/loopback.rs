@@ -9,7 +9,7 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use md4::{Digest, Md4};
 use smb_server::{
     Access, LocalFsBackend, Logon, LogonVerifier, Share, SmbServer, SmbServerBuilder,

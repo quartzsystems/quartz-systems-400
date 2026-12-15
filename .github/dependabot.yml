@@ -44,6 +44,11 @@ updates:
     directory: /tools/smbtest
     schedule:
       interval: weekly
+    # smb 0.13.0 refuses the unsigned STATUS_LOGON_FAILURE of a failed
+    # session setup when signing is required (QEMU step 167).
+    ignore:
+      - dependency-name: smb
+        versions: [">= 0.13.0"]
     groups:
       cargo-smbtest:
         patterns: ["*"]
