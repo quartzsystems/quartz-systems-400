@@ -23,6 +23,8 @@ pub const DOTS_END: usize = 33;
 pub const MARKER_COL: usize = 35;
 /// Column of the field.
 pub const FIELD_COL: usize = 37;
+/// Column of the field under `F11`, the keyword at column 35 before it.
+pub const KEYWORD_FIELD_COL: usize = 50;
 /// First row of parameters.
 pub const FIRST_ROW: usize = 5;
 /// Rows of parameters on a page.
@@ -414,7 +416,8 @@ struct Item<'a> {
 }
 
 impl<'a> Item<'a> {
-    fn sub(&self, path: &'a Path, indents: (usize, usize), label: &'a str) -> Item<'a> {
+    /// A part or element under its owner.
+    fn sub(path: &'a Path, indents: (usize, usize), label: &'a str) -> Item<'a> {
         Item {
             path,
             indents,
@@ -516,7 +519,7 @@ fn group_or_qual(
                         inherited: &handed,
                     }
                 } else {
-                    it.sub(&path, (indent + 2, findent + 2), q.prompt_text())
+                    Item::sub(&path, (indent + 2, findent + 2), q.prompt_text())
                 };
                 value_line(q, &sub, sel, v, out);
             }
@@ -533,8 +536,11 @@ fn group_or_qual(
             });
             for (k, e) in p.items.iter().enumerate() {
                 let path = it.path.step(k);
-                let mut sub = it.sub(&path, (indent + 2, findent), e.prompt_text());
-                if k == 0 {
+                let mut sub = Item::sub(&path, (indent + 2, findent), e.prompt_text());
+                // A first element with a default of its own keeps its
+                // choices (the primary's `TRCCNN SIZE`: `1-998000,
+                // 16000`, not `*MAX`).
+                if k == 0 && e.dft.is_none() {
                     sub.inherited = &handed;
                 }
                 item_lines(def, e, &sub, sel, v, out);
@@ -553,8 +559,13 @@ fn value_line(p: &Parm, it: &Item<'_>, sel: Option<Sel>, v: &View<'_>, out: &mut
     } else {
         (Some((width, text)), None)
     };
+    let col = if v.keywords {
+        KEYWORD_FIELD_COL
+    } else {
+        FIELD_COL
+    };
     let rows = if field.is_some() {
-        Line::rows_of(width, FIELD_COL + it.indents.1)
+        Line::rows_of(width, col + it.indents.1)
     } else {
         1
     };

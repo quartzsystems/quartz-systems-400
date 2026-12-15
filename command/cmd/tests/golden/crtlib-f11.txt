@@ -2,16 +2,16 @@
                                                                                 
  Type choices, press Enter.                                                     
                                                                                 
- Library  . . . . . . . . . . . . > TESTLIB       LIB                           
- Library type . . . . . . . . . .   *PROD         TYPE                          
- Description  . . . . . . . . . . > 'Test library'                              
+ Library  . . . . . . . . . . . . LIB          > TESTLIB                        
+ Library type . . . . . . . . . . TYPE           *PROD                          
+ Description  . . . . . . . . . . TEXT         > 'Test library'                 
                                                                                 
                                                                                 
                             Additional Parameters                               
                                                                                 
- Auxiliary storage pool . . . . .   1             ASP                           
- Public authority . . . . . . . .   *LIBCRTAUT    AUT                           
- Authority for new objects  . . .   *SYSVAL       CRTAUT                        
+ Auxiliary storage pool . . . . . ASP            1                              
+ Public authority . . . . . . . . AUT            *LIBCRTAUT                     
+ Authority for new objects  . . . CRTAUT         *SYSVAL                        
                                                                                 
                                                                                 
                                                                                 

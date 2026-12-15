@@ -14,7 +14,7 @@
                                                                                 
                                                                                 
  To call stack entry queue:                                                     
-   Relationship . . . . . . . . .   *PRV          *EXT, *PRV, *SAME             
+   Relationship . . . . . . . . .   *PRV          *PRV, *SAME                   
    Call stack entry . . . . . . .   *             Character value, *...         
      Module . . . . . . . . . . .     *NONE       Name, *NONE                   
      Bound program  . . . . . . .     *NONE       Name, *NONE                   

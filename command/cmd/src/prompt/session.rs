@@ -12,7 +12,8 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use super::layout::{
-    self, DOTS_END, FIELD_COL, FIRST_ROW, LABEL_COL, Line, MARKER_COL, PAGE_ROWS, View,
+    self, DOTS_END, FIELD_COL, FIRST_ROW, KEYWORD_FIELD_COL, LABEL_COL, Line, MARKER_COL,
+    PAGE_ROWS, View,
 };
 use super::{COLS, Path, Screen};
 
@@ -100,6 +101,9 @@ pub struct Prompter {
     conds_closed: bool,
     expanded: HashMap<usize, usize>,
     message: String,
+    /// `F9` found required parameters without a value: the pages it
+    /// moves to say so until Enter.
+    pending: bool,
     error: Option<Path>,
     errors: Vec<String>,
     window: Option<Window>,
@@ -178,6 +182,7 @@ impl Prompter {
             conds_closed: false,
             expanded,
             message: String::new(),
+            pending: false,
             error: None,
             errors: Vec::new(),
             window: None,
@@ -314,7 +319,7 @@ impl Prompter {
         let end = pages.get(page + 1).copied().unwrap_or(lines.items.len());
         let mut row = FIRST_ROW;
         for line in &lines.items[start..end] {
-            Self::draw(&mut s, row, line);
+            Self::draw(&mut s, row, line, self.keywords);
             row += 1;
         }
         // IBM's rows: More... or Bottom on 21, the keys on 22 and 23,
@@ -367,7 +372,9 @@ impl Prompter {
         }
     }
 
-    fn draw(s: &mut Screen, row: usize, line: &Line) {
+    /// One line; under `F11` (`keywords`) a value row has the keyword
+    /// at column 35 and its field at 50, as the primary's `F11` shows.
+    fn draw(s: &mut Screen, row: usize, line: &Line, keywords: bool) {
         match line {
             Line::Blank | Line::Cont => {}
             // `Additional Parameters` sits at column 29: centred, the odd
@@ -399,6 +406,21 @@ impl Prompter {
                         LABEL_COL + indent,
                         &layout::leaders(label, LABEL_COL + indent),
                     );
+                }
+                if keywords {
+                    if !choices.is_empty() {
+                        s.put(row, MARKER_COL, choices);
+                    }
+                    if *marker {
+                        s.put(row, KEYWORD_FIELD_COL - 2 + field_indent, ">");
+                    }
+                    let col = KEYWORD_FIELD_COL + field_indent;
+                    match (field, protected) {
+                        (Some((w, v)), _) => s.field(row, col, *w, v, Some(path.clone())),
+                        (None, Some(t)) => s.put(row, col, t),
+                        (None, None) => {}
+                    }
+                    return;
                 }
                 if *marker {
                     s.put(row, MARKER_COL + indent, ">");
@@ -457,6 +479,8 @@ impl Prompter {
                 // field at 35, a list of values a value's field at 37.
                 let (field, width) = if *groups {
                     (MARKER_COL + indent, 1)
+                } else if keywords {
+                    (KEYWORD_FIELD_COL + indent, *width)
                 } else {
                     (FIELD_COL + indent, *width)
                 };
@@ -608,6 +632,7 @@ impl Prompter {
         self.error = None;
         match key {
             0 => {
+                self.pending = false;
                 if let Some(parm) = more {
                     let n = self.expanded.entry(parm).or_insert(1);
                     if let Some(v) = more_value {
@@ -650,6 +675,7 @@ impl Prompter {
                     self.message = "Already at the first page.".into();
                 }
                 self.page = self.page.saturating_sub(1);
+                self.still_pending();
                 Step::Show
             }
             8 | PAGE_DOWN => {
@@ -660,10 +686,19 @@ impl Prompter {
                 } else if !self.missing_required(&shown) {
                     self.message = "Already at the last page.".into();
                 }
+                self.still_pending();
                 Step::Show
             }
             9 => {
+                // Every parameter shows, and the required ones of the
+                // page without a value are named, as the
+                // primary's F9 does (`TRCCNN`: `SET`).
                 self.all = !self.all;
+                self.pending = false;
+                if self.all {
+                    let now = self.screen();
+                    self.pending = self.missing_required(&now);
+                }
                 Step::Show
             }
             10 => {
@@ -731,6 +766,13 @@ impl Prompter {
             self.texts.insert(path, values[n - 1].clone());
         }
         Step::Show
+    }
+
+    /// Another page after `F9`'s check: its messages still wait.
+    fn still_pending(&mut self) {
+        if self.pending && self.message.is_empty() {
+            self.message = "Messages wait on another page: Enter checks the values.".into();
+        }
     }
 
     /// A parameter's value was typed on the display.
@@ -1098,7 +1140,8 @@ fn default_texts(p: &Parm, path: &Path, top: bool, out: &mut HashMap<Path, Strin
             // A parameter's single value leaves the other qualifiers
             // blank; an element's shows their defaults (the primary's
             // `TRCCNN WCHMSGQ`, `*SYSOPR` and `*LIBL`).
-            let single = top && matches!(toks.as_slice(), [Tok::Word(w)]
+            let single = top
+                && matches!(toks.as_slice(), [Tok::Word(w)]
                 if !w.contains('/') && p.sngval.iter().any(|s| s.from.eq_ignore_ascii_case(w)));
             if let [one] = toks.as_slice() {
                 tok_texts(p, one, path, out);
