@@ -156,24 +156,48 @@ pub fn read_head(r: &mut dyn Read, pending: &mut Vec<u8>) -> Result<Request, Rea
     Ok(req)
 }
 
-/// How `req` says its body is framed: chunked, `Content-Length`, or
-/// none.
+/// How `req` says its body is framed: `Content-Length`, chunked, or
+/// none. A request that says it two ways, which two readers could take
+/// differently, is [`ReadError::Malformed`]: `Transfer-Encoding` with
+/// `Content-Length`, a `Transfer-Encoding` other than `chunked` alone,
+/// given twice or in HTTP/1.0, or lengths that differ or are not plain
+/// digits.
 pub fn framing(req: &Request) -> Result<Framing, ReadError> {
-    if req
-        .header("transfer-encoding")
-        .is_some_and(|t| t.to_ascii_lowercase().contains("chunked"))
-    {
-        Ok(Framing::Chunked {
+    let values = |n: &str| -> Vec<&str> {
+        req.headers
+            .iter()
+            .filter(|(k, _)| k == n)
+            .map(|(_, v)| v.trim())
+            .collect()
+    };
+    let te = values("transfer-encoding");
+    let cl = values("content-length");
+    if !te.is_empty() {
+        if te.len() > 1
+            || !te[0].eq_ignore_ascii_case("chunked")
+            || !cl.is_empty()
+            || req.version == "HTTP/1.0"
+        {
+            return Err(ReadError::Malformed);
+        }
+        return Ok(Framing::Chunked {
             left: 0,
             started: false,
-        })
-    } else if let Some(len) = req.header("content-length") {
-        Ok(Framing::Length(
-            len.trim().parse().map_err(|_| ReadError::Malformed)?,
-        ))
-    } else {
-        Ok(Framing::Done)
+        });
     }
+    let Some(first) = cl.first() else {
+        return Ok(Framing::Done);
+    };
+    if cl.iter().any(|v| v != first)
+        || first.is_empty()
+        || !first.bytes().all(|b| b.is_ascii_digit())
+    {
+        return Err(ReadError::Malformed);
+    }
+    first
+        .parse()
+        .map(Framing::Length)
+        .map_err(|_| ReadError::Malformed)
 }
 
 /// Read `req`'s body whole, up to [`BODY_MAX`].
@@ -497,6 +521,45 @@ mod tests {
         assert!(!s.finished());
         let mut all = Vec::new();
         assert!(s.read_to_end(&mut all).is_err());
+    }
+
+    #[test]
+    fn a_body_said_two_ways_is_refused() {
+        for head in [
+            "Content-Length: 3\r\nTransfer-Encoding: chunked",
+            "Transfer-Encoding: chunked\r\nContent-Length: 3",
+            "Content-Length: 3\r\nContent-Length: 4",
+            "Content-Length: 3, 3",
+            "Content-Length: +3",
+            "Content-Length: ",
+            "Transfer-Encoding: gzip, chunked",
+            "Transfer-Encoding: chunked, chunked",
+            "Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked",
+            "Transfer-Encoding: identity",
+        ] {
+            let wire = format!("POST / HTTP/1.1\r\n{head}\r\n\r\n");
+            let req = read_head(&mut wire.as_bytes(), &mut Vec::new()).unwrap();
+            assert_eq!(framing(&req), Err(ReadError::Malformed), "{head}");
+        }
+        let wire = "POST / HTTP/1.0\r\nTransfer-Encoding: chunked\r\n\r\n";
+        let req = read_head(&mut wire.as_bytes(), &mut Vec::new()).unwrap();
+        assert_eq!(framing(&req), Err(ReadError::Malformed));
+        // One way, or the same length twice: read.
+        for (head, want) in [
+            ("Content-Length: 3\r\nContent-Length: 3", Framing::Length(3)),
+            (
+                "Transfer-Encoding: Chunked",
+                Framing::Chunked {
+                    left: 0,
+                    started: false,
+                },
+            ),
+            ("X: y", Framing::Done),
+        ] {
+            let wire = format!("POST / HTTP/1.1\r\n{head}\r\n\r\n");
+            let req = read_head(&mut wire.as_bytes(), &mut Vec::new()).unwrap();
+            assert_eq!(framing(&req), Ok(want), "{head}");
+        }
     }
 
     #[test]

@@ -23,6 +23,12 @@
 //!   [`DISCARD_MAX`] bytes for about [`DISCARD_TIME`], so the client
 //!   sees the answer and not a reset. A rest of a known length within
 //!   that keeps the connection; any other closes it once read so far;
+//! - a request that states its body's length two ways (`Content-Length`
+//!   with `Transfer-Encoding`, two lengths that differ, a coding other
+//!   than `chunked` alone) is refused with 400 before its body is read,
+//!   and the connection closed ([`request::framing`]);
+//! - a handler's `Connection: close` closes the connection after its
+//!   response;
 //! - at most 200 requests on one connection; HTTP/1.0 and 1.1 only.
 //!
 //! A large download is a [`Body::Stream`] (chunked) or a
@@ -233,6 +239,10 @@ fn serve_with<C: Read + Write>(
             Err(ReadError::Gone) => return,
             Err(e) => return refuse(conn, e),
         };
+        // A body said two ways: refused before it is read, and closed.
+        if let Err(e) = request::framing(&req) {
+            return refuse(conn, e);
+        }
         let streamed = respond.streams(&req);
         if !streamed && let Err(e) = request::read_body(conn, &mut pending, &mut req) {
             if e != ReadError::Gone {
@@ -286,8 +296,17 @@ fn serve_with<C: Read + Write>(
         if let response::Body::Upgrade(_) = resp.body {
             return upgrade(conn, resp, std::mem::take(&mut pending), timeout);
         }
+        // A handler's `Connection: close` ends the connection; the loop
+        // writes the header itself.
+        let close = resp
+            .headers
+            .iter()
+            .filter(|(k, _)| k.eq_ignore_ascii_case("connection"))
+            .any(|(_, v)| v.split(',').any(|t| t.trim().eq_ignore_ascii_case("close")));
+        resp.headers
+            .retain(|(k, _)| !k.eq_ignore_ascii_case("connection"));
         headers::apply(&mut resp, secure);
-        let keep = keep && more;
+        let keep = keep && more && !close;
         if resp.write(conn, &server, head_only, keep).is_err() {
             return;
         }
@@ -461,6 +480,89 @@ mod tests {
             assert_eq!(out.matches(&csp).count(), 2, "{out}");
             let hsts = out.matches("Strict-Transport-Security: max-age=31536000\r\n");
             assert_eq!(hsts.count(), if secure { 2 } else { 0 }, "{out}");
+        }
+    }
+
+    /// Closes when the path says so.
+    struct Closer;
+    impl Handler for Closer {
+        fn handle(&self, req: &Request, _: &Peer) -> Response {
+            let mut r = Response::html(200, format!("{} {}", req.method, req.path));
+            if req.path == "/bye" {
+                r.headers.push(("Connection".into(), "Close".into()));
+            }
+            r
+        }
+        fn server(&self) -> String {
+            "Closer/1".into()
+        }
+    }
+
+    #[test]
+    fn a_handlers_close_ends_the_connection() {
+        let mut d = Duplex {
+            input: io::Cursor::new(
+                b"GET /a HTTP/1.1\r\n\r\nGET /bye HTTP/1.1\r\n\r\nGET /c HTTP/1.1\r\n\r\n".to_vec(),
+            ),
+            output: Vec::new(),
+        };
+        let peer = Peer {
+            addr: "127.0.0.1:1".parse().unwrap(),
+            secure: false,
+        };
+        serve(&mut d, &peer, &Closer);
+        let out = String::from_utf8(d.output).unwrap();
+        assert!(out.contains("GET /a") && out.contains("GET /bye"), "{out}");
+        assert!(!out.contains("GET /c"), "{out}");
+        assert_eq!(out.matches("Connection: ").count(), 2, "{out}");
+        assert_eq!(out.matches("Connection: close\r\n").count(), 1, "{out}");
+    }
+
+    #[test]
+    fn a_smuggled_request_is_never_answered() {
+        let peer = Peer {
+            addr: "127.0.0.1:1".parse().unwrap(),
+            secure: false,
+        };
+        // Each hides "GET /smuggled" in a body one reader sees and
+        // another does not.
+        let hidden = "GET /smuggled HTTP/1.1\r\n\r\n";
+        let cases = [
+            format!(
+                "POST /a HTTP/1.1\r\nContent-Length: {}\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n{hidden}",
+                5 + hidden.len()
+            ),
+            format!(
+                "POST /a HTTP/1.1\r\nTransfer-Encoding: chunked\r\nContent-Length: 0\r\n\r\n{:x}\r\n{hidden}\r\n0\r\n\r\n",
+                hidden.len()
+            ),
+            format!(
+                "POST /a HTTP/1.1\r\nContent-Length: 0\r\nContent-Length: {}\r\n\r\n{hidden}",
+                hidden.len()
+            ),
+            format!("POST /a HTTP/1.1\r\nTransfer-Encoding: xchunked\r\n\r\n0\r\n\r\n{hidden}"),
+        ];
+        for wire in cases {
+            for guarded in [false, true] {
+                let mut d = Duplex {
+                    input: io::Cursor::new(wire.clone().into_bytes()),
+                    output: Vec::new(),
+                };
+                if guarded {
+                    let h: Arc<dyn Handler> = Arc::new(Echo);
+                    serve_guarded(&mut d, &peer, &h);
+                } else {
+                    serve(&mut d, &peer, &Echo);
+                }
+                let out = String::from_utf8(d.output).unwrap();
+                assert!(out.starts_with("HTTP/1.1 400 "), "{out}");
+                assert!(out.contains("Connection: close\r\n"), "{out}");
+                assert_eq!(out.matches("HTTP/1.1 ").count(), 1, "{out}");
+                assert!(
+                    !out.contains("smuggled") && !out.contains("POST /a"),
+                    "{out}"
+                );
+            }
         }
     }
 
