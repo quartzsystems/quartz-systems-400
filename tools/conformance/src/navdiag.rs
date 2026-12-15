@@ -6,7 +6,8 @@
 //! live system (`NAVIGATOR` started, over 2002).
 //!
 //! - 229: as `QSECOFR`, each form: a ping of QEMU's gateway, a trace
-//!   route to it, a DNS lookup, a connection test to the page's own
+//!   route to it, DNS lookups through the DNS fixture of steps 221-223
+//!   (a name, an address's name), a connection test to the page's own
 //!   port and with TLS to 2005; a value out of range refused with the
 //!   form kept; a ping that would run long cancelled; the connections
 //!   filtered to port 2002 with the `NAVIGATOR` job; the neighbour
@@ -209,7 +210,7 @@ impl Suite {
         r
     }
 
-    fn nav_diagnostics_body(&self, _s: &mut Session) -> Result<String, String> {
+    fn nav_diagnostics_body(&self, s: &mut Session) -> Result<String, String> {
         let port = forward_port(self, GUEST, 2002)?;
         let sid = sign_on(port, "QSECOFR", SECOFR_PASSWORD)?;
         page(
@@ -242,22 +243,29 @@ impl Suite {
             ),
             &["Completed", GATEWAY],
         )?;
-        // BLOCKED(netdiag): the lookup needs nettools::dns; until it lands
-        // the run fails with its message, which is taken too.
-        let id = start(
+        // The lookup: CHGTCPDMN to the DNS fixture (steps 221-223's), a
+        // name and an address's name.
+        let (dns, _) = crate::dnsstep::fixture()?;
+        s.command(
+            &format!(
+                "CHGTCPDMN DMNNAME('example.test') DMNSCHLIST('example.test') INTNETADR('{GATEWAY}') PORT({dns}) PROTOCOL(*UDP)"
+            ),
+            CMD,
+        )?;
+        run(
             port,
             &sid,
             "lookup",
-            "name=localhost&type=A&server=&run=Run",
+            "name=www.example.test&type=A&server=&run=Run",
+            &["Completed", "ANSWER SECTION", "192.0.2.10"],
         )?;
-        let lookup = ended(port, &sid, id, Duration::from_secs(60))?;
-        let dns = if lookup.contains("Completed") && lookup.contains("127.0.0.1") {
-            "answered"
-        } else if lookup.contains("CPF9898") {
-            "not available"
-        } else {
-            return Err(format!("the lookup of localhost:\n{lookup}"));
-        };
+        run(
+            port,
+            &sid,
+            "lookup",
+            "name=192.0.2.10&type=PTR&server=&run=Run",
+            &["Completed", "www.example.test."],
+        )?;
         run(
             port,
             &sid,
@@ -288,7 +296,7 @@ impl Suite {
         cancel_and_lists(port, &sid)?;
         let _ = nav(port, "GET", "/signoff", Some(&sid), None);
         Ok(format!(
-            "ping and trace route of {GATEWAY}, the lookup {dns}, connection tests to 2002 and over TLS to 2005, 99 packets refused, a ping of {SILENT} cancelled, the 2002 listener with NAVIGATOR, {GATEWAY} among the neighbours"
+            "ping and trace route of {GATEWAY}, lookups of a name and an address through the DNS fixture, connection tests to 2002 and over TLS to 2005, 99 packets refused, a ping of {SILENT} cancelled, the 2002 listener with NAVIGATOR, {GATEWAY} among the neighbours"
         ))
     }
 
@@ -352,16 +360,15 @@ impl Suite {
             Some(&sid),
             None,
         )?;
-        // BLOCKED(netdiag): DMPCMNTRC comes with nettools::trace; until
-        // then the download answers with the command's message.
-        let dump =
-            if d.status == 200 && d.header("Content-Type").is_some_and(|t| t.contains("pcap")) {
-                format!("{} bytes of pcap", d.body.len())
-            } else if d.status == 303 {
-                "the dump's message".to_string()
-            } else {
-                return Err(format!("the download:\n{}", d.brief()));
-            };
+        if d.status != 200
+            || !d
+                .header("Content-Disposition")
+                .is_some_and(|h| h.contains(".pcap"))
+            || d.body.len() <= 24
+        {
+            return Err(format!("the download:\n{}", d.brief()));
+        }
+        let dump = format!("{} bytes of pcap", d.body.len());
         let del = post(
             port,
             &sid,

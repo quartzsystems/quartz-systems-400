@@ -38,7 +38,7 @@ struct Fixture {
 static FIXTURE: Mutex<Option<Fixture>> = Mutex::new(None);
 
 /// The fixture's port, started on first use.
-fn fixture() -> Result<(u16, u16), String> {
+pub(crate) fn fixture() -> Result<(u16, u16), String> {
     let mut f = FIXTURE.lock().map_err(|e| e.to_string())?;
     if f.is_none() {
         let mut data = sample();
