@@ -7,9 +7,10 @@
 //! (`qap`): `netdiag::Diag` over a [`Source`], what the job asks of the
 //! storage service and its commands as the signed-on user.
 //!
-//! - The runs (ping, trace route, the connection test) are the job's
-//!   threads in one table ([`jobs`]); names resolve from the TCP/IP
-//!   configuration, read again at each start ([`HostNames`]).
+//! - The runs (ping, trace route, the DNS lookup, the connection test)
+//!   are the job's threads in one table ([`jobs`]); names resolve from
+//!   the TCP/IP configuration, read again at each start ([`HostNames`]);
+//!   the lookup is `dig` ([`dns`]).
 //! - The connections and the neighbour cache are `NETSTAT`'s views
 //!   (`CNN`, `CNN6`, `CNN8`, `NBR`).
 //! - The communications trace is its commands, run as the user
@@ -17,6 +18,7 @@
 //!   so the authority is the commands' own; the dump is read from the
 //!   stream file and removed.
 
+mod dns;
 mod parse;
 
 use std::net::IpAddr;
@@ -80,11 +82,11 @@ fn shared() -> &'static (Arc<HostNames>, Jobs) {
     static S: OnceLock<(Arc<HostNames>, Jobs)> = OnceLock::new();
     S.get_or_init(|| {
         let names = Arc::new(HostNames::default());
-        // BLOCKED(netdiag): DNS lookups wait for nettools::dns (agent
-        // nd-dns); until then a lookup answers that it is not available.
         let live = Live {
             names: names.clone(),
-            lookups: None,
+            lookups: Some(Arc::new(dns::DnsLookups {
+                names: names.clone(),
+            })),
         };
         (names, Jobs::new(Arc::new(live)))
     })
@@ -212,8 +214,6 @@ impl<S: Source> Diag for LiveDiag<S> {
     }
 
     fn dump_trace(&self, user: &str, line: &str, path: &str) -> Answer {
-        // BLOCKED(netdiag): DMPCMNTRC comes with nettools::trace (agent
-        // nd-trace); until it is on main the command is not found.
         run(
             &self.src,
             user,

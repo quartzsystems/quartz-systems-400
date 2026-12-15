@@ -433,8 +433,12 @@ browser and a client get the same checks, limits and messages.
   `work/httpnav/diag.rs` (the job's thread, swapped to the user); QAP's
   is `work/qap/netdiag.rs` (the connection's thread, already the
   user). Ping and trace route run `nettools`' engines in the job, so
-  `PING`'s and `TRACEROUTE`'s rules apply. QEMU steps 229 and 230
-  (`tools/conformance/src/navdiag.rs`) drive the page.
+  `PING`'s and `TRACEROUTE`'s rules apply; the lookup is `dig`
+  (`nettools::dns`, `work/netdiag/dns.rs`) against `CHGTCPDMN`'s name
+  servers or the form's, a failure `DNS0024` as `DIG` ends; the dump
+  is `DMPCMNTRC FORMAT(*PCAP)`. QEMU steps 229 and 230
+  (`tools/conformance/src/navdiag.rs`) drive the page, the lookups
+  through steps 221-223's DNS fixture.
 
 ## The live server
 
@@ -605,4 +609,4 @@ The handoff's build order, one commit each; `tests/behavior.rs`'s
 | 32 | NFS | done (approved pages; live) |
 | 33 | Directory server | done (approved pages; live once `dir_admin` is answered, `BLOCKED(rel)`) |
 | 34 | SNMP | done (approved pages; live) |
-| 35 | Diagnostics | done (approved pages; live; DNS and the dump wait for `nettools`, `BLOCKED(netdiag)`) |
+| 35 | Diagnostics | done (approved pages; live; QEMU steps 229, 230) |
