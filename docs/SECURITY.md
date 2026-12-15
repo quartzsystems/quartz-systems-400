@@ -1726,7 +1726,7 @@ fresh install except the update mirror, which ships `https://`.
 | SMB signing required | not required (message authentication offered) | not required (`netsvrcfg` `message_auth` 0; SMB2 always offers signing) | required (2), or encryption required | Decided 2026-12-12 (Cody): IBM's kept; every SMB2/3 client signs when asked, so requiring it may become the default at a later minor release |
 | `QAUDCTL` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | `*AUDLVL` with `QAUDLVL(*AUTFAIL *SECURITY)` and `QSYS/QAUDJRN` | Decided 2026-12-12 (Cody): IBM's kept; the response file's `security-audit = Y` turns auditing on at install as `CHGSECAUD QAUDCTL(*AUDLVL) QAUDLVL(*AUTFAIL *SECURITY)` would |
 | `QINACTITV` | `*NONE` | `*NONE` (`lic/sysval/catalog.toml`) | 60 minutes with `QINACTMSGQ(*DSCJOB)` | Decided 2026-12-12 (Cody): IBM's kept; it changes every interactive job |
-| `http://` update mirrors | none: IBM's fix service is reached over HTTPS only | `QSCHGUPDA URL()` takes `http://` (`ptf/update` `Url`); shipped `https://ptfs.quartzsystems.net/qs400` | refuse `http://` except for a loopback or private mirror | Decided 2026-12-12 (Cody): kept as today, `http://` accepted (catalog and PTFs are signed); `QSSECCHK` warns |
+| `http://` update mirrors | none: IBM's fix service is reached over HTTPS only | `QSCHGUPDA URL()` takes `http://` (`ptf/update` `Url`); shipped `https://updates.quartzsystems.net/qs400` | refuse `http://` except for a loopback or private mirror | Decided 2026-12-12 (Cody): kept as today, `http://` accepted (catalog and PTFs are signed); `QSSECCHK` warns |
 
 ### 12.9 Review coverage
 

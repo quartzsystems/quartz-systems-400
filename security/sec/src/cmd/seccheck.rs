@@ -1302,7 +1302,7 @@ mod tests {
         assert_eq!(update("http://mirror.example/qs400").status, Status::Warn);
         assert_eq!(update("HTTP://mirror.example").status, Status::Warn);
         assert_eq!(
-            update("https://ptfs.quartzsystems.net/qs400").status,
+            update("https://updates.quartzsystems.net/qs400").status,
             Status::Pass
         );
     }
