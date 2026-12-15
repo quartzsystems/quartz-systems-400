@@ -11,8 +11,12 @@ use crate::audit::kind::Kind;
 use crate::rec::{Layout, field};
 
 /// The version of these layouts (frozen at V1R1M0, `docs/SECURITY.md` §7;
-/// version 2 adds `VP`, `DI` and `QI`).
-pub const FORMAT_VERSION: u16 = 2;
+/// version 2 adds `VP`, `DI` and `QI`; version 3 gives `ST` IBM's
+/// `QASYSTJ4` fields, the first three in version 2's places).
+pub const FORMAT_VERSION: u16 = 3;
+
+/// The size of a version 2 `ST` entry, read padded to version 3's.
+pub const ST_V2_SIZE: usize = 13;
 
 /// `AF`: authority failure.
 pub static AF: Layout = Layout {
@@ -376,11 +380,27 @@ pub static SF: Layout = Layout {
 /// `ST`: service tools used.
 pub static ST: Layout = Layout {
     name: "AuditST",
-    size: Some(13),
+    size: Some(249),
     fields: &[
         field("STETYP", 0, 1),
-        field("STSRVT", 1, 2),
-        field("STUSRP", 3, 10),
+        field("STFUNC", 1, 2),
+        field("STONAM", 3, 10),
+        field("STOLIB", 13, 10),
+        field("STOTYP", 23, 8),
+        field("STJNAM", 31, 10),
+        field("STJUSR", 41, 10),
+        field("STJNUM", 51, 6),
+        field("STDNAM", 57, 30),
+        field("STDLIB", 87, 30),
+        field("STDTYP", 117, 8),
+        field("STFLRN", 125, 12),
+        field("STRES3", 137, 8),
+        field("STFLRP", 145, 63),
+        field("STJUID", 208, 10),
+        field("STETRC", 218, 10),
+        field("STTRCI", 228, 1),
+        field("STTAPP", 229, 10),
+        field("STTPRF", 239, 10),
     ],
 };
 

@@ -1032,15 +1032,37 @@ Spooled file action.
 | 53 | 10 | SFOQLB | its library |
 | 63 | 10 | SFOWNR | the file's user |
 
-### `AuditST` (13 bytes)
+### `AuditST` (249 bytes)
 
-Service tools used.
+Service tools used. IBM's `QASYSTJ4` entry fields in its order
+(`tools/conformance/oracle/netdiag/audit-and-usage.txt`). Version 3;
+version 2's entry was the first 13 bytes (`STSRVT` and `STUSRP` where
+`STFUNC` and `STONAM` are), read padded with blanks. The oracle gave
+the fields, not the values IBM writes in them: the function codes and
+the trace values are QS/400's (NEEDS-CODY: an `ST` entry of the primary
+for each trace command).
 
 | Offset | Size | Field | Notes |
 |---|---|---|---|
 | 0 | 1 | STETYP | `A` used |
-| 1 | 2 | STSRVT | `DS` DST sign-on, `SC` service console sign-on |
-| 3 | 10 | STUSRP | service tools user |
+| 1 | 2 | STFUNC | `DS` DST sign-on, `SC` service console sign-on, `TC` `TRCCNN`, `TA` `TRCTCPAPP`, `CT` `DMPCMNTRC` |
+| 3 | 10 | STONAM | the service tools user (`DS`, `SC`); the trace table (`TC`); the configuration object (`CT`) |
+| 13 | 10 | STOLIB | blank |
+| 23 | 8 | STOTYP | blank |
+| 31 | 10 | STJNAM | blank |
+| 41 | 10 | STJUSR | blank |
+| 51 | 6 | STJNUM | blank |
+| 57 | 30 | STDNAM | blank |
+| 87 | 30 | STDLIB | blank |
+| 117 | 8 | STDTYP | blank |
+| 125 | 12 | STFLRN | blank |
+| 137 | 8 | STRES3 | reserved |
+| 145 | 63 | STFLRP | the stream file `DMPCMNTRC` wrote, cut to 63 |
+| 208 | 10 | STJUID | blank |
+| 218 | 10 | STETRC | the trace type: `*IP`, `*IPV4`, `*IPV6`, `*SSL` (`TC`); `*CMNTRC` or `*PCAP` (`CT`) |
+| 228 | 1 | STTRCI | `A` started, `O` ended and written, `E` ended and discarded, `C` checked (`*CHK`), `F` written (`CT`) |
+| 229 | 10 | STTAPP | the application (`TA`): `*FTP` ... |
+| 239 | 10 | STTPRF | `USER` of `TRCTCPAPP` |
 
 ### `AuditSV` (511 bytes)
 
@@ -1901,6 +1923,10 @@ its operation; `AuditQI`, `QI` selected by `*SECCFG`, a refused pairing by
 `*AUTFAIL`); the entries of version 1 are unchanged. All three were
 added inside version 2 before V1R2M0 shipped, `fmtcheck update --force`
 re-locking the hash.
+
+Since V1R3M0: the audit layouts are version 3, `AuditST` IBM's
+`QASYSTJ4` fields (249 bytes) for the trace commands; a version 2 `ST`
+entry (13 bytes) is read padded with blanks, its fields where they were.
 
 Since V1R2M0: the `*USRPRF` payload is version 3 (forms 5 to 7, the
 sealed tokens; forms 2 and 3 read and converted, never written;

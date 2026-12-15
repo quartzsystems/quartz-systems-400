@@ -161,6 +161,15 @@ impl Event {
     #[must_use]
     pub fn decode(kind: Kind, data: &[u8]) -> Option<Self> {
         let l = layout::of(kind)?;
+        // A version 2 `ST` entry: version 3's first fields, blanks after.
+        let mut padded = Vec::new();
+        let data = if kind == Kind::St && data.len() == layout::ST_V2_SIZE {
+            padded.extend_from_slice(data);
+            padded.resize(l.size.unwrap_or(0), 0x40);
+            &padded[..]
+        } else {
+            data
+        };
         let r = Rec::read(l, data).ok()?;
         let mut e = Self::new(kind);
         for f in l.fields {
@@ -301,6 +310,25 @@ pub fn audits_access(object_value: &str, user_value: &str, change: bool) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn version_2_st_entries_read_padded() {
+        // ETYP A, FUNC DS, the user: version 2's 13 bytes.
+        let mut old = crate::rec::text_bytes("ADS", 3);
+        old.extend(crate::rec::text_bytes("QSECOFR", 10));
+        let e = Event::decode(Kind::St, &old).unwrap();
+        assert_eq!(e.get("FUNC"), "DS");
+        assert_eq!(e.get("ONAM"), "QSECOFR");
+        assert_eq!(e.get("TAPP"), "");
+        let new = Event::new(Kind::St)
+            .set("ETYP", "A")
+            .set("FUNC", "TA")
+            .set("TRCI", "A")
+            .set("TAPP", "*FTP");
+        let b = new.encode();
+        assert_eq!(b.len(), 249);
+        assert_eq!(Event::decode(Kind::St, &b).unwrap().get("TAPP"), "*FTP");
+    }
 
     #[test]
     fn encode_select() {

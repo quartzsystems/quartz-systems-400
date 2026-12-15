@@ -821,8 +821,8 @@ pub fn audit_lic(events: &[(String, String, String)]) {
         let e = match kind.as_str() {
             "ST" => Event::new(Kind::St)
                 .set("ETYP", "A")
-                .set("SRVT", code.as_str())
-                .set("USRP", user.as_str()),
+                .set("FUNC", code.as_str())
+                .set("ONAM", user.as_str()),
             "DS" => Event::new(Kind::Ds)
                 .set("USRP", user.as_str())
                 .set("RTYP", code.as_str()),
