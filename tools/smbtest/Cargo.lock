@@ -2436,14 +2436,13 @@ dependencies = [
 
 [[package]]
 name = "smb-server"
-version = "0.10.0"
+version = "0.12.2"
 dependencies = [
  "aes 0.8.4",
  "aes-gcm 0.10.3",
  "async-trait",
  "binrw",
  "bytes",
- "cap-primitives",
  "cap-std",
  "ccm 0.5.0",
  "cmac 0.7.2",

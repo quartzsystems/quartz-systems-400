@@ -53,6 +53,14 @@ pub struct OpenOptions {
     pub non_directory: bool,
     /// `FILE_DELETE_ON_CLOSE` was set on CREATE.
     pub delete_on_close: bool,
+    /// QS/400: the ShareAccess of a client's CREATE (`FILE_SHARE_READ`
+    /// 0x1, `FILE_SHARE_WRITE` 0x2, `FILE_SHARE_DELETE` 0x4) when it was
+    /// granted access to the data (read, write, append or execute), for a
+    /// backend whose storage is shared with other processes to enforce
+    /// there too. `None` for an attribute-only open and for the server's
+    /// own opens, which deny nothing. The protocol layer has already
+    /// checked it against the opens it knows.
+    pub share_access: Option<u32>,
 }
 
 impl Default for OpenOptions {
@@ -65,6 +73,7 @@ impl Default for OpenOptions {
             directory: false,
             non_directory: false,
             delete_on_close: false,
+            share_access: None,
         }
     }
 }
@@ -136,6 +145,12 @@ pub struct FileInfo {
     /// are ignored: `read_only` and `is_directory` give READONLY and
     /// DIRECTORY. `0` for a backend that stores none of them.
     pub file_attributes: u32,
+    /// QS/400: the file's 8.3 short name ([MS-FSCC] 2.1.5.2.1), which
+    /// FileBothDirectoryInformation and FileIdBothDirectoryInformation
+    /// listings carry; `None` for a file without one. Only listings read
+    /// it; FileAlternateNameInformation asks [`Handle::short_name`].
+    /// [`crate::short_name`] makes them for a backend that stores none.
+    pub short_name: Option<String>,
 }
 
 // File attributes (MS-FSCC 2.6).
@@ -178,6 +193,7 @@ impl FileInfo {
             unix_mode: None,
             ea_size: 0,
             file_attributes: 0,
+            short_name: None,
         }
     }
 
@@ -583,6 +599,22 @@ pub trait Handle: Send + Sync {
     /// there.
     async fn set_attributes(&self, attributes: u32) -> SmbResult<()>;
 
+    /// QS/400: a byte-range lock the protocol layer has just granted on
+    /// this open, exclusive or shared, for a backend whose storage is
+    /// shared with other processes to take there too. An error refuses
+    /// the lock (STATUS_LOCK_NOT_GRANTED for [`SmbError::Sharing`]) and
+    /// the protocol layer undoes it. The default grants it.
+    async fn lock_range(&self, _offset: u64, _len: u64, _exclusive: bool) -> SmbResult<()> {
+        Ok(())
+    }
+
+    /// QS/400: a byte-range lock of this open released by UNLOCK (or undone
+    /// after a failed request). Locks still held when the handle closes
+    /// go with [`Handle::close`]. The default does nothing.
+    async fn unlock_range(&self, _offset: u64, _len: u64) -> SmbResult<()> {
+        Ok(())
+    }
+
     /// Truncate (or extend) to `len` bytes; bytes added by extending read as
     /// zeros. For directories: the protocol layer rejects this before
     /// reaching the backend.
@@ -633,12 +665,35 @@ pub trait Handle: Send + Sync {
         Ok(self.list_dir(None).await?.is_empty())
     }
 
+    /// QS/400: the most caching (`SMB2_LEASE_*_CACHING` bits) the lease
+    /// `lease` may have on this open, asked just before the server grants
+    /// the state `want` a CREATE requested: what other processes holding or
+    /// using the file allow. The server grants no more than this and what
+    /// its own rules allow. The default allows `want`.
+    async fn lease_limit(&self, _lease: crate::LeaseKey, want: u32) -> u32 {
+        want
+    }
+
     /// Watch this directory for changes to its entries made by anyone,
     /// including outside the server. The server asks one open of a watched
     /// directory and shares the watch among every watch of that directory;
     /// it may outlive the handle, and is dropped with the directory's last
     /// watch. The default returns `Ok(None)`: the server then reports only
     /// the changes made through it.
+    ///
+    /// QS/400: the 8.3 short name of the file or directory this handle is
+    /// open on, answered by FileAlternateNameInformation; `None` (the
+    /// default, and always for the share root) fails that query with
+    /// STATUS_OBJECT_NAME_NOT_FOUND, as for a file without one.
+    async fn short_name(&self) -> SmbResult<Option<String>> {
+        Ok(None)
+    }
+
+    /// QS/400: a backend that also sees changes below the directory may
+    /// report them by their path there (`sub\name`); only the directory's
+    /// tree watches hear those, and the server does not match them with
+    /// its own changes, so the backend leaves out the ones made through
+    /// this server.
     async fn watch(&self) -> SmbResult<Option<Box<dyn DirWatch>>> {
         Ok(None)
     }

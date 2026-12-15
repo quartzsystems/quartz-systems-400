@@ -828,6 +828,7 @@ async fn special_files_and_escaping_links_list_without_finder_data() {
             directory: false,
             non_directory: false,
             delete_on_close: false,
+            share_access: None,
         };
         let (file, _) = backend.open(&path, opts).await.unwrap();
         let stream = "AFP_AfpInfo".parse().unwrap();
@@ -896,6 +897,7 @@ async fn a_link_out_of_a_listed_subdirectory_has_no_finder_data() {
         directory: false,
         non_directory: false,
         delete_on_close: false,
+        share_access: None,
     };
     let stream: crate::StreamName = "AFP_AfpInfo".parse().unwrap();
     for name in ["other\\f", "sub\\g.txt"] {

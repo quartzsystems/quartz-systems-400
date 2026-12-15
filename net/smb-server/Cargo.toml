@@ -35,6 +35,8 @@ all-features = true
 
 [features]
 default = ["localfs"]
+# QS/400: `smb_server::fuzzing` without `--cfg fuzzing`, for tools/fuzz.
+fuzzing = []
 discovery = [
     "dep:mdns-sd",
     "dep:zbus",
@@ -74,6 +76,30 @@ s3 = [
 [lib]
 name = "smb_server"
 path = "src/lib.rs"
+
+[[test]]
+name = "qs400_hooks"
+path = "tests/qs400_hooks.rs"
+
+[[test]]
+name = "qs400_patches"
+path = "tests/qs400_patches.rs"
+
+[[test]]
+name = "qs400_spoolss"
+path = "tests/qs400_spoolss.rs"
+
+[[test]]
+name = "qs400_leases"
+path = "tests/qs400_leases.rs"
+
+[[test]]
+name = "qs400_notify"
+path = "tests/qs400_notify.rs"
+
+[[test]]
+name = "qs400_short_names"
+path = "tests/qs400_short_names.rs"
 
 [[test]]
 name = "auth_commands"

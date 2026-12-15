@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 # The vendored server library: its wire types build the requests.
-smb-server = { path = "../../net/smb-server", version = "=0.10.0", default-features = false }
+smb-server = { path = "../../net/smb-server", version = "=0.12.2", default-features = false }
 tokio = { version = "=1.53.3", features = ["rt", "rt-multi-thread", "net", "io-util", "sync", "time", "macros"] }
 # NTLMv2, SMB 2.x signing and SMB 3.x keys and ciphers (the helpers').
 hmac = "=0.12.1"

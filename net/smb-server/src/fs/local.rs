@@ -1249,6 +1249,7 @@ pub(super) fn file_info_from_metadata(
         unix_mode: unix_mode(md),
         ea_size: 0,
         file_attributes: host_attributes(md),
+        short_name: None, // QS/400
     }
 }
 
@@ -2965,6 +2966,7 @@ pub(super) mod tests {
             directory: false,
             non_directory: false,
             delete_on_close: false,
+            share_access: None,
         }
     }
 
@@ -2977,6 +2979,7 @@ pub(super) mod tests {
             directory: false,
             non_directory: false,
             delete_on_close: false,
+            share_access: None,
         }
     }
 
@@ -2989,6 +2992,7 @@ pub(super) mod tests {
             directory: false,
             non_directory: false,
             delete_on_close: false,
+            share_access: None,
         }
     }
 
@@ -3001,6 +3005,7 @@ pub(super) mod tests {
             directory: true,
             non_directory: false,
             delete_on_close: false,
+            share_access: None,
         }
     }
 

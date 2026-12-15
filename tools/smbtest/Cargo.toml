@@ -25,7 +25,7 @@ tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "
 
 [dev-dependencies]
 # The vendored server, with its local-directory backend, for the loopback test.
-smb-server = { path = "../../net/smb-server", version = "=0.10.0", features = ["localfs"] }
+smb-server = { path = "../../net/smb-server", version = "=0.12.2", features = ["localfs"] }
 hmac = "=0.13.0"
 md4 = "=0.11.0"
 md-5 = "=0.11.0"
