@@ -129,9 +129,11 @@ fn run(port: u16, sid: &str, kind: &str, fields: &str, needles: &[&str]) -> Resu
     }
 }
 
-/// The first line the trace form offers.
+/// The first line the trace form offers (the neighbour filter's comes
+/// before it, with `*ALL`).
 fn first_line(body: &str) -> Option<String> {
-    let at = body.find("<select name=\"line\"")?;
+    let trace = body.find("<h2>Communications trace</h2>")?;
+    let at = body[trace..].find("<select name=\"line\"")? + trace;
     let rest = &body[at..];
     let end = rest.find("</select>")?;
     let opt = rest[..end].find("<option")?;
@@ -407,8 +409,11 @@ impl Suite {
 mod tests {
     #[test]
     fn the_first_line_offered() {
-        let b = "<select name=\"line\"><option>ETHLIN01</option></select>";
+        let b = "<select name=\"line\"><option>*ALL</option></select><h2>Communications trace</h2><select name=\"line\"><option>ETHLIN01</option></select>";
         assert_eq!(super::first_line(b).as_deref(), Some("ETHLIN01"));
-        assert_eq!(super::first_line("<select name=\"line\"></select>"), None);
+        assert_eq!(
+            super::first_line("<h2>Communications trace</h2><select name=\"line\"></select>"),
+            None
+        );
     }
 }
