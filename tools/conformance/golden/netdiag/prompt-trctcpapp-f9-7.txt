@@ -1,0 +1,24 @@
+                      Trace TCP/IP Application (TRCTCPAPP)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Watch for PAL entry:                                                           
+   System reference code  . . . .   *NONE         Character value, *NONE, *ALL  
+   Comparison data  . . . . . . .                 Character value, *NONE        
+   Compare against  . . . . . . .                 *RSCNAME, *RSCTYPE, *RSCMODEL 
+                + for more values                                               
+ Length of time to watch  . . . .   *NOMAX        1-43200, *NOMAX               
+ Time interval  . . . . . . . . .   *NONE         1-9999, *NONE                 
+ Run priority . . . . . . . . . .   25            1-99                          
+ Jobs:                                                                          
+   Job name . . . . . . . . . . .   *             Name, generic*, *, *ALL       
+     User . . . . . . . . . . . .                 Name, generic*, *ALL          
+     Number . . . . . . . . . . .                 000001-999999, *ALL           
+                + for more values                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Messages pending on other displays.                                            

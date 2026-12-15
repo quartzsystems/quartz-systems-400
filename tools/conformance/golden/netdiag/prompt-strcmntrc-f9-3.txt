@@ -1,0 +1,24 @@
+                     Start Communications Trace (STRCMNTRC)                     
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Watched message queue:                                                         
+   Message queue  . . . . . . . .   *SYSOPR       Name, *SYSOPR, *JOBLOG...     
+     Library  . . . . . . . . . .     *LIBL       Name, *LIBL                   
+                + for more values                                               
+ Watched job:                                                                   
+   Job name . . . . . . . . . . .   *             Name, generic*, *             
+     User . . . . . . . . . . . .                 Name, generic*                
+     Number . . . . . . . . . . .                 000001-999999, *ALL           
+                + for more values                                               
+ Watch for LIC log entry:                                                       
+   Major code . . . . . . . . . .   *NONE         0000-FFFF, *ALL, *NONE        
+   Minor code . . . . . . . . . .                 0000-FFFF, *ALL               
+   Comparison data  . . . . . . .                                               
+                                                                                
+   Compare against  . . . . . . .                 *ALL, *TDENBR, *TASKNAME...   
+                + for more values                                               
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Messages pending on other displays.                                            

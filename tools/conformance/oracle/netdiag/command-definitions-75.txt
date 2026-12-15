@@ -1,0 +1,301 @@
+# QCDRCMDD CMDD0100 on pub400 (V7R5M0), 2026-12-15, summarized from cmdd75/*.xml the same way.
+# The QSYS DNS commands are proxies: the XML is their QDNS target's.
+
+CMD QSYS/ARPING HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=SNDARPRQS MaxPos=2 MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM INTNETADR Type=CHAR Len=15 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM LIND Type=ELEM Min=1 Max=1 Rstd=NO Expr=NO Full=NO
+    ELEM Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+    ELEM Type=INT4 Min=0 Max=1 Dft=*NONE Rstd=NO RangeMinVal=1 RangeMaxVal=4094 Expr=NO Full=NO Choice=1-4094 spc:*NONE=0
+  PARM MSGMODE Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*VERBOSE Rstd=YES Expr=YES Full=NO Choice=*VERBOSE,_*QUIET spc:*VERBOSE=*VERBOSE spc:*QUIET=*QUIET
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*COMP Rstd=YES Expr=YES Full=NO Choice=*COMP,_*ESCAPE spc:*COMP=*COMP spc:*ESCAPE=*ESCAPE
+
+CMD QDNS/CHKDNSCFG HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=CHKDNSCFG MaxPos=1 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM CFGFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*DFT Rstd=NO Expr=YES Full=NO Choice=Path_name spc:*DFT=
+  PARM CHKDNSJRNF Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6091'
+  PARM CHKZONEF Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'60A9'
+  PARM DMPCFGF Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6097'
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QDNS/CHKDNSZNE HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=CHKDNSZNE MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM ZONEDMN Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+  PARM ZONEDTAF Type=PNAME Len=5000 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Path_name
+  PARM DEBUG Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6084'
+  PARM QUIET Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6098'
+  PARM CHKDNSJRNF Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6091'
+  PARM CLASS Type=CHAR Len=9 Min=0 Max=1 Dft=*IN Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*IN,_*CH,_*HS spc:*IN=X'8995' spc:*CH=X'8388' spc:*HS=X'88A2'
+  PARM CHKDTAITG Type=CHAR Len=13 Min=0 Max=1 Dft=*NONE Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NONE,_*FULL,_*FULLNOSIBL... spc:*NONE=X'95969585' spc:*FULL=X'86A49393' spc:*FULLNOSIBL=X'86A4939360A2898293899587' spc:*LOCAL=X'9396838193' spc:*LOCALNOSIBL=X'939683819360A2898293899587'
+  PARM INFMT Type=CHAR Len=5 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*TEXT,_*RAW spc:*DFT= spc:*TEXT=X'A385A7A3' spc:*RAW=X'9981A6'
+  PARM OUTFMT Type=CHAR Len=5 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*TEXT,_*RAW spc:*DFT= spc:*TEXT=X'A385A7A3' spc:*RAW=X'9981A6'
+  PARM DETAIL Type=CHAR Len=8 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*FULL,_*BASIC spc:*DFT= spc:*FULL=X'86A49393' spc:*BASIC=X'84858681A493A3'
+  PARM CANONICAL Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=-D
+  PARM ZONESTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+  PARM CHKLBL Type=CHAR Len=7 Min=0 Max=1 Dft=*WARN Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*WARN,_*FAIL,_*IGNORE spc:*WARN=X'A6819995' spc:*FAIL=X'86818993' spc:*IGNORE=X'898795969985'
+  PARM CHKMXADR Type=CHAR Len=7 Min=0 Max=1 Dft=*WARN Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*WARN,_*FAIL,_*IGNORE spc:*WARN=X'A6819995' spc:*FAIL=X'86818993' spc:*IGNORE=X'898795969985'
+  PARM CHKMXNAME Type=CHAR Len=7 Min=0 Max=1 Dft=*WARN Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*WARN,_*FAIL,_*IGNORE spc:*WARN=X'A6819995' spc:*FAIL=X'86818993' spc:*IGNORE=X'898795969985'
+  PARM CHKNSADR Type=CHAR Len=7 Min=0 Max=1 Dft=*WARN Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*WARN,_*FAIL,_*IGNORE spc:*WARN=X'A6819995' spc:*FAIL=X'86818993' spc:*IGNORE=X'898795969985'
+  PARM CHKSRVNAME Type=CHAR Len=7 Min=0 Max=1 Dft=*WARN Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*WARN,_*FAIL,_*IGNORE spc:*WARN=X'A6819995' spc:*FAIL=X'86818993' spc:*IGNORE=X'898795969985'
+  PARM CHKWLDCRD Type=CHAR Len=7 Min=0 Max=1 Dft=*WARN Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*WARN,_*IGNORE spc:*WARN=X'A6819995' spc:*IGNORE=X'898795969985'
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QDNS/DIG HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=STRDIGQRY MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM HOSTNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*DFT Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*DFT=
+  PARM TYPE Type=CHAR Len=10 Min=0 Max=1 Dft=*A Rstd=YES Expr=YES Full=NO Choice=*A,_*AAAA,_*ANY,_*AXFR... spc:*A=X'81' spc:*AAAA=X'81818181' spc:*ANY=X'8195A8' spc:*AXFR=X'81A78699' spc:*CNAME=X'8395819485' spc:*MX=X'94A7' spc:*NS=X'95A2' spc:*PTR=X'97A399' spc:*SOA=X'A29681' spc:*SRV=X'A299A5' spc:*TXT=X'A3A7A3'
+  PARM CLASS Type=CHAR Len=4 Min=0 Max=1 Dft=*IN Rstd=YES Expr=YES Full=NO Choice=*IN,_*CH,_*HS,_*ANY spc:*IN=X'8995' spc:*CH=X'8388' spc:*HS=X'88A2' spc:*ANY=X'8195A8'
+  PARM REVERSE Type=CHAR Len=7 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES,_*IP6INT spc:*NO= spc:*YES=X'60A7' spc:*IP6INT=X'60894060A7'
+  PARM DMNNAMSVR Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO Expr=YES Full=NO Choice=Character_value
+  PARM PORT Type=UINT2 Min=0 Max=1 Dft=53 Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535
+  PARM TIMEOUT Type=UINT2 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=100 Expr=NO Full=NO Choice=1-100
+  PARM USEDMNSCHL Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4EA28581998388' spc:*NO=X'4E9596A28581998388'
+  PARM DMNSCHLIST Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*CFG=*CFG spc:*NONE=
+  PARM SRCADR Type=CHAR Len=53 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*DFT= spc:*ANY4=0.0.0.0 spc:*LOOPBACK4=127.0.0.1 spc:*ANY6=:: spc:*LOOPBACK6=::1
+  PARM BCHFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM IPVSN Type=CHAR Len=9 Min=0 Max=1 Dft=*ALL Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*ALL,_*IPV4ONLY,_*IPV6ONLY spc:*ALL= spc:*IPV4ONLY=-4 spc:*IPV6ONLY=-6
+  PARM PROTOCOL Type=CHAR Len=6 Min=0 Max=1 Dft=*UDP Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*UDP,_*TCP spc:*UDP=X'4E9596A38397' spc:*TCP=X'4EA38397'
+  PARM SETRDFLAG Type=CHAR Len=10 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E998583A499A285' spc:*NO=X'4E9596998583A499A285'
+  PARM SETAAFLAG Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*NO=X'4E95968181969593A8' spc:*YES=X'4E8181969593A8'
+  PARM SETADFLAG Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596818486938187' spc:*YES=X'4E818486938187'
+  PARM SETCDFLAG Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596838486938187' spc:*YES=X'4E838486938187'
+  PARM MULTILINE Type=CHAR Len=12 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E959694A493A38993899585' spc:*YES=X'4E94A493A38993899585'
+  PARM SHORT Type=CHAR Len=8 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596A2889699A3' spc:*YES=X'4EA2889699A3'
+  PARM IDENTIFY Type=CHAR Len=11 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E959689848595A38986A8' spc:*YES=X'4E89848595A38986A8'
+  PARM PRTQRY Type=CHAR Len=5 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E95969899' spc:*YES=X'4E9899'
+  PARM PRTCLASS Type=CHAR Len=5 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E8393' spc:*NO=X'4E95968393'
+  PARM PRTTTL Type=CHAR Len=8 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4EA3A3938984' spc:*NO=X'4E9596A3A3938984'
+  PARM PRTALL Type=CHAR Len=6 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E819393' spc:*NO=X'4E9596819393'
+  PARM CMD Type=CHAR Len=6 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E839484' spc:*NO=X'4E9596839484'
+  PARM COMMENTS Type=CHAR Len=11 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E839694948595A3A2' spc:*NO=X'4E9596839694948595A3A2'
+  PARM STATS Type=CHAR Len=8 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4EA2A381A3A2' spc:*NO=X'4E9596A2A381A3A2'
+  PARM QUESTION Type=CHAR Len=11 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E98A485A2A3899695' spc:*NO=X'4E959698A485A2A3899695'
+  PARM ANSWER Type=CHAR Len=9 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E8195A2A68599' spc:*NO=X'4E95968195A2A68599'
+  PARM AUTHORITY Type=CHAR Len=12 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E81A4A388969989A3A8' spc:*NO=X'4E959681A4A388969989A3A8'
+  PARM ADDITIONAL Type=CHAR Len=13 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E81848489A38996958193' spc:*NO=X'4E959681848489A38996958193'
+  PARM KEYFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM KEYNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*NONE=
+  PARM STOPFAIL Type=CHAR Len=7 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E86818993' spc:*NO=X'4E959686818993'
+  PARM UDPTRUNC Type=CHAR Len=9 Min=0 Max=1 Dft=*RETRY Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*RETRY,_*IGNORE spc:*RETRY=X'4E9596898795969985' spc:*IGNORE=X'4E898795969985'
+  PARM NSSCH Type=CHAR Len=11 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E959695A2A28581998388' spc:*YES=X'4E95A2A28581998388'
+  PARM TRACE Type=CHAR Len=8 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596A399818385' spc:*YES=X'4EA399818385'
+  PARM UDPTRIES Type=UINT2 Min=0 Max=1 Dft=3 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=100 Expr=NO Full=NO Choice=1-100
+  PARM UDPNBRRTY Type=UINT2 Min=0 Max=1 Dft=2 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=100 Expr=NO Full=NO Choice=0-100
+  PARM NBRDOTS Type=UINT2 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=10 Expr=NO Full=NO Choice=0-10
+  PARM BUFSIZE Type=UINT2 Min=0 Max=1 Dft=0 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=65535 Expr=NO Full=NO Choice=0-65535
+  PARM EDNS Type=UINT2 Min=0 Max=1 Dft=0 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=255 Expr=NO Full=NO Choice=0-255
+  PARM NOEDNS Type=CHAR Len=7 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4E9596858495A2'
+  PARM BESTEFFORT Type=CHAR Len=13 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E95968285A2A38586869699A3' spc:*YES=X'4E8285A2A38586869699A3'
+  PARM DNSSEC Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4E8495A2A28583'
+  PARM SIGCHASE Type=CHAR Len=11 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4EA28987838881A285'
+  PARM TRUSTEDKEY Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM TOPDOWN Type=CHAR Len=10 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4EA396978496A695'
+  PARM EDNSIDRQS Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4E95A28984'
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QDNS/HOST HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=STRHOSTQRY MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM HOSTNAME Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+  PARM TYPE Type=CHAR Len=10 Min=0 Max=1 Dft=*A Rstd=YES Expr=YES Full=NO Choice=*A,_*AAAA,_*ANY,_*AXFR... spc:*A=X'81' spc:*AAAA=X'81818181' spc:*ANY=X'8195A8' spc:*AXFR=X'81A78699' spc:*CNAME=X'8395819485' spc:*MX=X'94A7' spc:*NS=X'95A2' spc:*PTR=X'97A399' spc:*SOA=X'A29681' spc:*SRV=X'A299A5' spc:*TXT=X'A3A7A3'
+  PARM CLASS Type=CHAR Len=4 Min=0 Max=1 Dft=*IN Rstd=YES Expr=YES Full=NO Choice=*IN,_*CH,_*HS,_*ANY spc:*IN=X'8995' spc:*CH=X'8388' spc:*HS=X'88A2' spc:*ANY=X'8195A8'
+  PARM DMNNAMSVR Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM SOA Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=-C
+  PARM AXFR Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6093'
+  PARM IP6INT Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6089'
+  PARM SETRDFLAG Type=CHAR Len=4 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES= spc:*NO=X'6099'
+  PARM PROTOCOL Type=CHAR Len=4 Min=0 Max=1 Dft=*UDP Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*UDP,_*TCP spc:*UDP= spc:*TCP=-T
+  PARM DEBUG Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'60A5'
+  PARM IPVSN Type=CHAR Len=5 Min=0 Max=1 Dft=*ALL Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*ALL,_*IPV4ONLY,_*IPV6ONLY spc:*ALL= spc:*IPV4ONLY=-4 spc:*IPV6ONLY=-6
+  PARM NBRDOTS Type=UINT2 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=10 Expr=NO Full=NO Choice=0-10
+  PARM TIMEOUT Type=UINT2 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=100 Expr=NO Full=NO Choice=1-100
+  PARM UDPNBRRTY Type=UINT2 Min=0 Max=1 Dft=2 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=100 Expr=NO Full=NO Choice=0-100
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QSYS/NDPING HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=SNDNGHSOL MaxPos=2 MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM INTNETADR Type=CHAR Len=39 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM LIND Type=ELEM Min=1 Max=1 Rstd=NO Expr=NO Full=NO
+    ELEM Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+    ELEM Type=INT4 Min=0 Max=1 Dft=*NONE Rstd=NO RangeMinVal=1 RangeMaxVal=4094 Expr=NO Full=NO Choice=1-4094 spc:*NONE=0
+  PARM MSGMODE Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*VERBOSE Rstd=YES Expr=YES Full=NO Choice=*VERBOSE,_*QUIET spc:*VERBOSE=*VERBOSE spc:*QUIET=*QUIET
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*COMP Rstd=YES Expr=YES Full=NO Choice=*COMP,_*ESCAPE spc:*COMP=*COMP spc:*ESCAPE=*ESCAPE
+
+CMD QSYS/NETSTAT HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=NETSTAT MaxPos=1 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM OPTION Type=INT4 Min=0 Max=1 Dft=*SELECT Rstd=YES Expr=NO Full=NO Choice=*SELECT,_*IFC,_*RTE,_*CNN... spc:*SELECT=0 spc:*IFC=1 spc:*RTE=2 spc:*CNN=3 spc:*IFC6=4 spc:*RTE6=5 spc:*CNN6=6 spc:*STATUS=10
+
+CMD QDNS/NSLOOKUP HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=STRDNSQRY MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM HOSTNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=
+  PARM DMNNAMSVR Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO Expr=YES Full=NO Choice=Character_value
+
+CMD QDNS/NSUPDATE HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=RUNDNSUPD MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM BCHFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM DEBUG Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6084'
+  PARM KEYNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*NONE=
+  PARM KEYFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM TIMEOUT Type=UINT2 Min=0 Max=1 Dft=300 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=300 Expr=NO Full=NO Choice=1-300 spc:*NOMAX=0
+  PARM UDPRTYITV Type=UINT2 Min=0 Max=1 Dft=3 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535 spc:*CALC=0
+  PARM UDPNBRRTY Type=UINT2 Min=0 Max=1 Dft=3 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=100 Expr=NO Full=NO Choice=0-100
+  PARM PROTOCOL Type=CHAR Len=4 Min=0 Max=1 Dft=*UDP Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*UDP,_*TCP spc:*UDP= spc:*TCP=X'60A5'
+  PARM LOCALHOST Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6093'
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QSYS/PING HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=VFYTCPCNN MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*INTNETADR=*INTNETADR
+  PARM INTNETADR Type=CHAR Len=64 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=RMTSYS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*INTNETADR
+  PARM ADRVERFMT Type=CHAR Len=10 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=*CALC spc:*IP4=*IP4 spc:*IP6=*IP6
+  PARM MSGMODE Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*VERBOSE Rstd=YES Expr=YES Full=NO Choice=*VERBOSE,_*QUIET spc:*VERBOSE=*VERBOSE spc:*QUIET=*QUIET
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*COMP Rstd=YES Expr=YES Full=NO Choice=*COMP,_*ESCAPE spc:*COMP=*COMP spc:*ESCAPE=*ESCAPE
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=256 Rstd=NO PmtCtl=PMTRQS RangeMinVal=8 RangeMaxVal=65500 Expr=NO Full=NO Choice=8-65500
+  PARM NBRPKT Type=INT4 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=999 Expr=NO Full=NO Choice=1-999
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM TOS Type=INT2 Min=0 Max=1 Dft=*NORMAL Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*MINDELAY,_*MAXTHRPUT... spc:*MINDELAY=2 spc:*MAXTHRPUT=3 spc:*MAXRLB=4 spc:*MINCOST=5 spc:*NORMAL=6
+  PARM IPTTL Type=INT4 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=255 Expr=YES Full=NO Choice=1-255 spc:*DFT=0
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=CPD0150 parms: INTNETADR@SPCFD:
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: INTNETADR@NE:X'404040404040404040404040404040'
+  DEP CtlKwd=INTNETADR CtlKwdRel=NE CmpVal=X'404040404040404040404040404040' NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: RMTSYS@EQ:*INTNETADR
+
+CMD QDNS/RUNDNSUPD HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=RUNDNSUPD MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM BCHFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM DEBUG Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6084'
+  PARM KEYNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*NONE=
+  PARM KEYFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM TIMEOUT Type=UINT2 Min=0 Max=1 Dft=300 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=300 Expr=NO Full=NO Choice=1-300 spc:*NOMAX=0
+  PARM UDPRTYITV Type=UINT2 Min=0 Max=1 Dft=3 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535 spc:*CALC=0
+  PARM UDPNBRRTY Type=UINT2 Min=0 Max=1 Dft=3 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=100 Expr=NO Full=NO Choice=0-100
+  PARM PROTOCOL Type=CHAR Len=4 Min=0 Max=1 Dft=*UDP Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*UDP,_*TCP spc:*UDP= spc:*TCP=X'60A5'
+  PARM LOCALHOST Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6093'
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QDNS/STRDIGQRY HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=STRDIGQRY MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM HOSTNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*DFT Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*DFT=
+  PARM TYPE Type=CHAR Len=10 Min=0 Max=1 Dft=*A Rstd=YES Expr=YES Full=NO Choice=*A,_*AAAA,_*ANY,_*AXFR... spc:*A=X'81' spc:*AAAA=X'81818181' spc:*ANY=X'8195A8' spc:*AXFR=X'81A78699' spc:*CNAME=X'8395819485' spc:*MX=X'94A7' spc:*NS=X'95A2' spc:*PTR=X'97A399' spc:*SOA=X'A29681' spc:*SRV=X'A299A5' spc:*TXT=X'A3A7A3'
+  PARM CLASS Type=CHAR Len=4 Min=0 Max=1 Dft=*IN Rstd=YES Expr=YES Full=NO Choice=*IN,_*CH,_*HS,_*ANY spc:*IN=X'8995' spc:*CH=X'8388' spc:*HS=X'88A2' spc:*ANY=X'8195A8'
+  PARM REVERSE Type=CHAR Len=7 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES,_*IP6INT spc:*NO= spc:*YES=X'60A7' spc:*IP6INT=X'60894060A7'
+  PARM DMNNAMSVR Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO Expr=YES Full=NO Choice=Character_value
+  PARM PORT Type=UINT2 Min=0 Max=1 Dft=53 Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535
+  PARM TIMEOUT Type=UINT2 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=100 Expr=NO Full=NO Choice=1-100
+  PARM USEDMNSCHL Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4EA28581998388' spc:*NO=X'4E9596A28581998388'
+  PARM DMNSCHLIST Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*CFG=*CFG spc:*NONE=
+  PARM SRCADR Type=CHAR Len=53 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*DFT= spc:*ANY4=0.0.0.0 spc:*LOOPBACK4=127.0.0.1 spc:*ANY6=:: spc:*LOOPBACK6=::1
+  PARM BCHFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM IPVSN Type=CHAR Len=9 Min=0 Max=1 Dft=*ALL Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*ALL,_*IPV4ONLY,_*IPV6ONLY spc:*ALL= spc:*IPV4ONLY=-4 spc:*IPV6ONLY=-6
+  PARM PROTOCOL Type=CHAR Len=6 Min=0 Max=1 Dft=*UDP Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*UDP,_*TCP spc:*UDP=X'4E9596A38397' spc:*TCP=X'4EA38397'
+  PARM SETRDFLAG Type=CHAR Len=10 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E998583A499A285' spc:*NO=X'4E9596998583A499A285'
+  PARM SETAAFLAG Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*NO=X'4E95968181969593A8' spc:*YES=X'4E8181969593A8'
+  PARM SETADFLAG Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596818486938187' spc:*YES=X'4E818486938187'
+  PARM SETCDFLAG Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596838486938187' spc:*YES=X'4E838486938187'
+  PARM MULTILINE Type=CHAR Len=12 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E959694A493A38993899585' spc:*YES=X'4E94A493A38993899585'
+  PARM SHORT Type=CHAR Len=8 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596A2889699A3' spc:*YES=X'4EA2889699A3'
+  PARM IDENTIFY Type=CHAR Len=11 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E959689848595A38986A8' spc:*YES=X'4E89848595A38986A8'
+  PARM PRTQRY Type=CHAR Len=5 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E95969899' spc:*YES=X'4E9899'
+  PARM PRTCLASS Type=CHAR Len=5 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E8393' spc:*NO=X'4E95968393'
+  PARM PRTTTL Type=CHAR Len=8 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4EA3A3938984' spc:*NO=X'4E9596A3A3938984'
+  PARM PRTALL Type=CHAR Len=6 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E819393' spc:*NO=X'4E9596819393'
+  PARM CMD Type=CHAR Len=6 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E839484' spc:*NO=X'4E9596839484'
+  PARM COMMENTS Type=CHAR Len=11 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E839694948595A3A2' spc:*NO=X'4E9596839694948595A3A2'
+  PARM STATS Type=CHAR Len=8 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4EA2A381A3A2' spc:*NO=X'4E9596A2A381A3A2'
+  PARM QUESTION Type=CHAR Len=11 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E98A485A2A3899695' spc:*NO=X'4E959698A485A2A3899695'
+  PARM ANSWER Type=CHAR Len=9 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E8195A2A68599' spc:*NO=X'4E95968195A2A68599'
+  PARM AUTHORITY Type=CHAR Len=12 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E81A4A388969989A3A8' spc:*NO=X'4E959681A4A388969989A3A8'
+  PARM ADDITIONAL Type=CHAR Len=13 Min=0 Max=1 Dft=*DFT Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*DFT,_*YES,_*NO spc:*DFT= spc:*YES=X'4E81848489A38996958193' spc:*NO=X'4E959681848489A38996958193'
+  PARM KEYFILE Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM KEYNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Character_value spc:*NONE=
+  PARM STOPFAIL Type=CHAR Len=7 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES=X'4E86818993' spc:*NO=X'4E959686818993'
+  PARM UDPTRUNC Type=CHAR Len=9 Min=0 Max=1 Dft=*RETRY Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*RETRY,_*IGNORE spc:*RETRY=X'4E9596898795969985' spc:*IGNORE=X'4E898795969985'
+  PARM NSSCH Type=CHAR Len=11 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E959695A2A28581998388' spc:*YES=X'4E95A2A28581998388'
+  PARM TRACE Type=CHAR Len=8 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E9596A399818385' spc:*YES=X'4EA399818385'
+  PARM UDPTRIES Type=UINT2 Min=0 Max=1 Dft=3 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=100 Expr=NO Full=NO Choice=1-100
+  PARM UDPNBRRTY Type=UINT2 Min=0 Max=1 Dft=2 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=100 Expr=NO Full=NO Choice=0-100
+  PARM NBRDOTS Type=UINT2 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=10 Expr=NO Full=NO Choice=0-10
+  PARM BUFSIZE Type=UINT2 Min=0 Max=1 Dft=0 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=65535 Expr=NO Full=NO Choice=0-65535
+  PARM EDNS Type=UINT2 Min=0 Max=1 Dft=0 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=255 Expr=NO Full=NO Choice=0-255
+  PARM NOEDNS Type=CHAR Len=7 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4E9596858495A2'
+  PARM BESTEFFORT Type=CHAR Len=13 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=X'4E95968285A2A38586869699A3' spc:*YES=X'4E8285A2A38586869699A3'
+  PARM DNSSEC Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4E8495A2A28583'
+  PARM SIGCHASE Type=CHAR Len=11 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4EA28987838881A285'
+  PARM TRUSTEDKEY Type=PNAME Len=5000 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*NONE=
+  PARM TOPDOWN Type=CHAR Len=10 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4EA396978496A695'
+  PARM EDNSIDRQS Type=CHAR Len=9 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'4E95A28984'
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QDNS/STRDNSQRY HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=STRDNSQRY MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM HOSTNAME Type=CHAR Len=255 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=
+  PARM DMNNAMSVR Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO Expr=YES Full=NO Choice=Character_value
+
+CMD QDNS/STRHOSTQRY HlpPnlGrp=QHTOBCMD HlpPnlGrpLib=__LIBL HlpID=STRHOSTQRY MaxPos=2 PrdLib=QDNS MsgF=QTOBMSGF MsgFLib=__LIBL
+  PARM HOSTNAME Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+  PARM TYPE Type=CHAR Len=10 Min=0 Max=1 Dft=*A Rstd=YES Expr=YES Full=NO Choice=*A,_*AAAA,_*ANY,_*AXFR... spc:*A=X'81' spc:*AAAA=X'81818181' spc:*ANY=X'8195A8' spc:*AXFR=X'81A78699' spc:*CNAME=X'8395819485' spc:*MX=X'94A7' spc:*NS=X'95A2' spc:*PTR=X'97A399' spc:*SOA=X'A29681' spc:*SRV=X'A299A5' spc:*TXT=X'A3A7A3'
+  PARM CLASS Type=CHAR Len=4 Min=0 Max=1 Dft=*IN Rstd=YES Expr=YES Full=NO Choice=*IN,_*CH,_*HS,_*ANY spc:*IN=X'8995' spc:*CH=X'8388' spc:*HS=X'88A2' spc:*ANY=X'8195A8'
+  PARM DMNNAMSVR Type=CHAR Len=255 Min=0 Max=1 Dft=*CFG Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM SOA Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=-C
+  PARM AXFR Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6093'
+  PARM IP6INT Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'6089'
+  PARM SETRDFLAG Type=CHAR Len=4 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*YES,_*NO spc:*YES= spc:*NO=X'6099'
+  PARM PROTOCOL Type=CHAR Len=4 Min=0 Max=1 Dft=*UDP Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*UDP,_*TCP spc:*UDP= spc:*TCP=-T
+  PARM DEBUG Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*NO,_*YES spc:*NO= spc:*YES=X'60A5'
+  PARM IPVSN Type=CHAR Len=5 Min=0 Max=1 Dft=*ALL Rstd=YES PmtCtl=PMTRQS Expr=YES Full=NO Choice=*ALL,_*IPV4ONLY,_*IPV6ONLY spc:*ALL= spc:*IPV4ONLY=-4 spc:*IPV6ONLY=-6
+  PARM NBRDOTS Type=UINT2 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=10 Expr=NO Full=NO Choice=0-10
+  PARM TIMEOUT Type=UINT2 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=100 Expr=NO Full=NO Choice=1-100
+  PARM UDPNBRRTY Type=UINT2 Min=0 Max=1 Dft=2 Rstd=NO PmtCtl=PMTRQS RangeMinVal=0 RangeMaxVal=100 Expr=NO Full=NO Choice=0-100
+  PARM TOSTMF Type=PNAME Len=5000 Min=0 Max=1 Dft=*STDOUT Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO Choice=Path_name spc:*STDOUT=
+
+CMD QSYS/TRACEROUTE HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=TRCTCPRTE MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM RANGE Type=ELEM Min=0 Max=1 Rstd=NO Expr=NO Full=NO
+    ELEM Type=INT2 Min=0 Max=1 Dft=1 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+    ELEM Type=INT2 Min=0 Max=1 Dft=30 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+  PARM PROBES Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=64 Expr=NO Full=NO Choice=1-64
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=40 Rstd=NO RangeMinVal=40 RangeMaxVal=65535 Expr=NO Full=NO Choice=40-65535
+  PARM OUTPUT Type=INT4 Min=0 Max=1 Dft=*MSG Rstd=YES Expr=NO Full=NO Choice=*MSG,_*VERBOSE,_*DTAQ spc:*MSG=0 spc:*VERBOSE=1 spc:*DTAQ=-1
+  PARM DTAQ Type=QUAL Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:-1
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=NO Full=NO Choice=Name spc:*CURLIB=*CURLIB    spc:*LIBL=*LIBL
+  PARM ADRVERFMT Type=INT4 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=1 spc:*IP4=4 spc:*IP6=6
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM RMTPORT Type=INT4 Min=0 Max=1 Dft=33434 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535
+  PARM NAMELOOKUP Type=INT4 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*YES,_*NO spc:*YES=1 spc:*NO=0
+  PARM PROBEPCL Type=INT4 Min=0 Max=1 Dft=*ICMP Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*ICMP,_*UDP spc:*ICMP=1 spc:*UDP=0
+  PARM FRAGMENT Type=INT4 Min=0 Max=1 Dft=*TCPA Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*TCPA,_*NO,_*YES spc:*TCPA=0 spc:*NO=3 spc:*YES=1
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=-1 NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3250 parms: DTAQ@SPCFD:
+  DEP CtlKwd=DTAQ CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3251 parms: OUTPUT@EQ:-1
+
+CMD QSYS/TRCTCPRTE HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=TRCTCPRTE MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM RANGE Type=ELEM Min=0 Max=1 Rstd=NO Expr=NO Full=NO
+    ELEM Type=INT2 Min=0 Max=1 Dft=1 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+    ELEM Type=INT2 Min=0 Max=1 Dft=30 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+  PARM PROBES Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=64 Expr=NO Full=NO Choice=1-64
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=40 Rstd=NO RangeMinVal=40 RangeMaxVal=65535 Expr=NO Full=NO Choice=40-65535
+  PARM OUTPUT Type=INT4 Min=0 Max=1 Dft=*MSG Rstd=YES Expr=NO Full=NO Choice=*MSG,_*VERBOSE,_*DTAQ spc:*MSG=0 spc:*VERBOSE=1 spc:*DTAQ=-1
+  PARM DTAQ Type=QUAL Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:-1
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=NO Full=NO Choice=Name spc:*CURLIB=*CURLIB    spc:*LIBL=*LIBL
+  PARM ADRVERFMT Type=INT4 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=1 spc:*IP4=4 spc:*IP6=6
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM RMTPORT Type=INT4 Min=0 Max=1 Dft=33434 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535
+  PARM NAMELOOKUP Type=INT4 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*YES,_*NO spc:*YES=1 spc:*NO=0
+  PARM PROBEPCL Type=INT4 Min=0 Max=1 Dft=*ICMP Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*ICMP,_*UDP spc:*ICMP=1 spc:*UDP=0
+  PARM FRAGMENT Type=INT4 Min=0 Max=1 Dft=*TCPA Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*TCPA,_*NO,_*YES spc:*TCPA=0 spc:*NO=3 spc:*YES=1
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=-1 NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3250 parms: DTAQ@SPCFD:
+  DEP CtlKwd=DTAQ CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3251 parms: OUTPUT@EQ:-1
+
+CMD QSYS/VFYTCPCNN HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=VFYTCPCNN MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*INTNETADR=*INTNETADR
+  PARM INTNETADR Type=CHAR Len=64 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=RMTSYS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*INTNETADR
+  PARM ADRVERFMT Type=CHAR Len=10 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=*CALC spc:*IP4=*IP4 spc:*IP6=*IP6
+  PARM MSGMODE Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*VERBOSE Rstd=YES Expr=YES Full=NO Choice=*VERBOSE,_*QUIET spc:*VERBOSE=*VERBOSE spc:*QUIET=*QUIET
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*COMP Rstd=YES Expr=YES Full=NO Choice=*COMP,_*ESCAPE spc:*COMP=*COMP spc:*ESCAPE=*ESCAPE
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=256 Rstd=NO PmtCtl=PMTRQS RangeMinVal=8 RangeMaxVal=65500 Expr=NO Full=NO Choice=8-65500
+  PARM NBRPKT Type=INT4 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=999 Expr=NO Full=NO Choice=1-999
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM TOS Type=INT2 Min=0 Max=1 Dft=*NORMAL Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*MINDELAY,_*MAXTHRPUT... spc:*MINDELAY=2 spc:*MAXTHRPUT=3 spc:*MAXRLB=4 spc:*MINCOST=5 spc:*NORMAL=6
+  PARM IPTTL Type=INT4 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=255 Expr=YES Full=NO Choice=1-255 spc:*DFT=0
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=CPD0150 parms: INTNETADR@SPCFD:
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: INTNETADR@NE:X'404040404040404040404040404040'
+  DEP CtlKwd=INTNETADR CtlKwdRel=NE CmpVal=X'404040404040404040404040404040' NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: RMTSYS@EQ:*INTNETADR

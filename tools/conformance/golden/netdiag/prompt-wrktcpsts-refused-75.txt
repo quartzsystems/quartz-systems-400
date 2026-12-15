@@ -1,0 +1,24 @@
+                                 Command Entry                         PUB400   
+                                                           Request level:   4   
+ Previous commands and messages:                                                
+      Command prompting ended when user pressed F12.                            
+    > NSUPDATE                                                                  
+      Command prompting ended when user pressed F12.                            
+    > RUNDNSUPD                                                                 
+      Command prompting ended when user pressed F12.                            
+    > PING RMTSYS(*INTNETADR)                                                   
+      Command prompting ended when user pressed F12.                            
+    > VFYTCPCNN RMTSYS(*INTNETADR)                                              
+      Command prompting ended when user pressed F12.                            
+    > wrktcpsts                                                                 
+      Not authorized to command WRKTCPSTS in library *LIBL.                     
+      Error found on WRKTCPSTS command.                                         
+                                                                         Bottom 
+ Type command, press Enter.                                                     
+ ===> wrktcpsts                                                                 
+                                                                                
+                                                                                
+                                                                                
+ F3=Exit   F4=Prompt   F9=Retrieve   F10=Include detailed messages              
+ F11=Display full      F12=Cancel    F13=Information Assistant   F24=More keys  
+                                                                                

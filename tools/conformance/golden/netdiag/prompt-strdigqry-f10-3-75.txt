@@ -1,0 +1,24 @@
+                           Start DIG Query (STRDIGQRY)                          
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Print short answer . . . . . . . SHORT          *NO                            
+ Print server in short answer . . IDENTIFY       *NO                            
+ Print query  . . . . . . . . . . PRTQRY         *NO                            
+ Print RR class . . . . . . . . . PRTCLASS       *YES                           
+ Print RR TTL . . . . . . . . . . PRTTTL         *YES                           
+ Print all query detail . . . . . PRTALL         *YES                           
+ Print query command  . . . . . . CMD            *DFT                           
+ Print query comments . . . . . . COMMENTS       *DFT                           
+ Print query statistics . . . . . STATS          *DFT                           
+ Print question section . . . . . QUESTION       *DFT                           
+ Print answer section . . . . . . ANSWER         *DFT                           
+ Print authority section  . . . . AUTHORITY      *DFT                           
+ Print additional section . . . . ADDITIONAL     *DFT                           
+ Key file . . . . . . . . . . . . KEYFILE        *NONE                          
+                                                                                
+                                                                                
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

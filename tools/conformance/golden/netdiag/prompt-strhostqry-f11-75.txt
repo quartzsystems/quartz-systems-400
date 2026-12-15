@@ -1,0 +1,24 @@
+                          Start HOST Query (STRHOSTQRY)                         
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Query name . . . . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Query type . . . . . . . . . . .   *A            *A, *AAAA, *ANY, *AXFR...     
+ Query class  . . . . . . . . . .   *IN           *IN, *CH, *HS, *ANY           
+ Domain name server . . . . . . .   *CFG                                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F10=Additional parameters   F12=Cancel      
+ F13=How to use this display        F24=More keys                               
+                                                                                

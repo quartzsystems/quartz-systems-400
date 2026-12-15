@@ -1,0 +1,24 @@
+                          Start HOST Query (STRHOSTQRY)                         
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Recursion desired  . . . . . . . SETRDFLAG      *YES                           
+ Network protocol . . . . . . . . PROTOCOL       *UDP                           
+ Show debug information . . . . . DEBUG          *NO                            
+ IP Version . . . . . . . . . . . IPVSN          *ALL                           
+ Number of dots . . . . . . . . . NBRDOTS        1                              
+ Query timeout  . . . . . . . . . TIMEOUT        5                              
+ UDP retry  . . . . . . . . . . . UDPNBRRTY      2                              
+ Output file  . . . . . . . . . . TOSTMF         *STDOUT                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Messages pending on other displays.                                            

@@ -1,0 +1,24 @@
+                      Dump Communications Trace (DMPCMNTRC)                     
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Configuration object . . . . . . CFGOBJ                                        
+ Type . . . . . . . . . . . . . . CFGTYPE                                       
+ To stream file . . . . . . . . . TOSTMF                                        
+                                                                                
+ Replace file . . . . . . . . . . REPLACE        *NO                            
+ Stream file format . . . . . . . FORMAT         *CMNTRC                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

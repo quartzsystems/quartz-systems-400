@@ -1,0 +1,24 @@
+                      Verify TCP/IP Connection (VFYTCPCNN)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Remote system  . . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Remote internet address  . . . .                                               
+                                                                                
+                                                                                
+                            Additional Parameters                               
+                                                                                
+ Address version format . . . . .   *CALC         *CALC, *IP4, *IP6             
+ Message mode:                                                                  
+   Response message detail  . . .   *VERBOSE      *VERBOSE, *QUIET              
+   Summary, if response errors  .   *COMP         *COMP, *ESCAPE                
+ Packet length (in bytes) . . . .   256           8-65500                       
+ Number of packets  . . . . . . .   5             1-999                         
+ Wait time (in seconds) . . . . .   1             1-120                         
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

@@ -1,0 +1,799 @@
+# QCDRCMDD CMDD0100 on the primary (V7R1M0), 2026-12-15, summarized from cmdd71/*.xml: command
+# attributes, every PARM/ELEM/QUAL with type, length, MIN/MAX, default, restrictions,
+# PMTCTL groups (CtlKwd, relation, conditions), DEP groups, special (spc), single (sng) and
+# list (val) values. Prompt text is in the XML and the prompt goldens, not here.
+
+CMD QSYS/ARPING HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=SNDARPRQS MaxPos=2 MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM INTNETADR Type=CHAR Len=15 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM LIND Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+
+CMD QSYS/CHKCMNTRC HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=CHKCMNTRC MaxPos=2 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM CFGOBJ Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name spc:*ALL=*ALL
+  PARM CFGTYPE Type=CHAR Len=1 Min=1 Max=1 Rstd=YES Expr=NO Full=NO Choice=*LIN,_*NWI,_*NWS spc:*LIN=1 spc:*NWI=2 spc:*NWS=3
+
+CMD QSYS/DLTCMNTRC HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=DLTCMNTRC MaxPos=2 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM CFGOBJ Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+  PARM CFGTYPE Type=CHAR Len=1 Min=1 Max=1 Rstd=YES Expr=NO Full=NO Choice=*LIN,_*NWI,_*NWS spc:*LIN=1 spc:*NWI=2 spc:*NWS=3
+
+CMD QSYS/DMPCMNTRC HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=DMPCMNTRC MaxPos=3 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM CFGOBJ Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+  PARM CFGTYPE Type=CHAR Len=1 Min=1 Max=1 Rstd=YES Expr=YES Full=NO Choice=*LIN,_*NWI,_*NWS spc:*LIN=1 spc:*NWI=2 spc:*NWS=3
+  PARM TOSTMF Type=PNAME Len=5000 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Path_name
+  PARM REPLACE Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES Expr=YES Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+  PARM FORMAT Type=CHAR Len=1 Min=0 Max=1 Dft=*CMNTRC Rstd=YES Expr=YES Full=NO Choice=*CMNTRC,_*PCAP spc:*CMNTRC=C spc:*PCAP=P
+
+CMD QSYS/ENDCMNTRC HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=ENDCMNTRC MaxPos=2 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM CFGOBJ Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+  PARM CFGTYPE Type=CHAR Len=1 Min=1 Max=1 Rstd=YES Expr=NO Full=NO Choice=*LIN,_*NWI,_*NWS spc:*LIN=1 spc:*NWI=2 spc:*NWS=3
+
+CMD QSYS/NETSTAT HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=NETSTAT MaxPos=1 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM OPTION Type=INT4 Min=0 Max=1 Dft=*SELECT Rstd=YES Expr=NO Full=NO Choice=*SELECT,_*IFC,_*RTE,_*CNN... spc:*SELECT=0 spc:*IFC=1 spc:*RTE=2 spc:*CNN=3 spc:*IFC6=4 spc:*RTE6=5 spc:*CNN6=6 spc:*STATUS=10
+
+CMD QSYS/PING HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=VFYTCPCNN MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*INTNETADR=*INTNETADR
+  PARM INTNETADR Type=CHAR Len=64 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=RMTSYS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*INTNETADR
+  PARM ADRVERFMT Type=CHAR Len=10 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=*CALC spc:*IP4=*IP4 spc:*IP6=*IP6
+  PARM MSGMODE Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*VERBOSE Rstd=YES Expr=YES Full=NO Choice=*VERBOSE,_*QUIET spc:*VERBOSE=*VERBOSE spc:*QUIET=*QUIET
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*COMP Rstd=YES Expr=YES Full=NO Choice=*COMP,_*ESCAPE spc:*COMP=*COMP spc:*ESCAPE=*ESCAPE
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=256 Rstd=NO PmtCtl=PMTRQS RangeMinVal=8 RangeMaxVal=65500 Expr=NO Full=NO Choice=8-65500
+  PARM NBRPKT Type=INT4 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=999 Expr=NO Full=NO Choice=1-999
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM TOS Type=INT2 Min=0 Max=1 Dft=*NORMAL Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*MINDELAY,_*MAXTHRPUT... spc:*MINDELAY=2 spc:*MAXTHRPUT=3 spc:*MAXRLB=4 spc:*MINCOST=5 spc:*NORMAL=6
+  PARM IPTTL Type=INT4 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=255 Expr=YES Full=NO Choice=1-255 spc:*DFT=0
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=CPD0150 parms: INTNETADR@SPCFD:
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: INTNETADR@NE:X'404040404040404040404040404040'
+  DEP CtlKwd=INTNETADR CtlKwdRel=NE CmpVal=X'404040404040404040404040404040' NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: RMTSYS@EQ:*INTNETADR
+
+CMD QSYS/PRTCMNTRC HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=PRTCMNTRC MaxPos=2 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM CFGOBJ Type=NAME Len=10 Min=0 Max=1 Rstd=NO PmtCtlPgm=QSCPMTCT PmtCtlLib=QSYS Expr=YES Full=NO Choice=Name
+  PARM CFGTYPE Type=CHAR Len=1 Min=0 Max=1 Rstd=YES PmtCtl=PMTCTL Expr=YES Full=NO Choice=*LIN,_*NWI,_*NWS spc:*LIN=1 spc:*NWI=2 spc:*NWS=3
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FROMSTMF Type=PNAME Len=5000 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Path_name
+  PARM OUTPUT Type=CHAR Len=1 Min=0 Max=1 Dft=*PRINT Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*PRINT,_*OUTFILE spc:*PRINT=P spc:*OUTFILE=O
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM OUTFILE Type=QUAL Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:O
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=NO Full=NO Choice=Name spc:*LIBL=*LIBL spc:*CURLIB=*CURLIB   
+  PARM OUTMBR Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:O
+    ELEM Type=NAME Len=10 Min=0 Max=1 Dft=*FIRST Rstd=NO Expr=NO Full=NO Choice=Name spc:*FIRST=*FIRST
+    ELEM Type=CHAR Len=7 Min=0 Max=1 Dft=*REPLACE Rstd=YES Expr=NO Full=NO Choice=*REPLACE,_*ADD spc:*REPLACE=REPLACE spc:*ADD=ADD
+  PARM CODE Type=CHAR Len=1 Min=0 Max=1 Dft=*CALC Rstd=YES Expr=NO Full=NO Choice=*EBCDIC,_*ASCII,_*CALC spc:*EBCDIC=2 spc:*ASCII=1 spc:*CALC=3
+  PARM SLTLIND Type=NAME Len=10 Min=0 Max=1 Dft=*ALL Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Name spc:*ALL=*ALL
+    PMTCTL CtlKwd=CFGTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:2
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM SLTCTLD Type=NAME Len=10 Min=0 Max=1 Dft=*ALL Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Name spc:*ALL=*ALL
+    PMTCTL CtlKwd=CFGTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:1
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=EQ NbrTrue=1 LglRel=AND 
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:P
+  PARM FMTSNA Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:P
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:S EQ:H EQ:C EQ:E EQ:D EQ:X EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FMTRR Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:P
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:S EQ:H EQ:C EQ:E EQ:I EQ:D EQ:X EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FMTTCP Type=CHAR Len=1 Min=0 Max=1 Dft=*LINTYPE Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*LINTYPE,_*YES,_*NO spc:*LINTYPE=L spc:*YES=Y spc:*NO=N
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND NE:O
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:H EQ:C EQ:E EQ:X EQ:P EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FMTLCP Type=CHAR Len=1 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*YES,_*NO spc:*YES=Y spc:*NO=N
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND NE:O
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:P EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FMTNCP Type=CHAR Len=1 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*YES,_*NO spc:*YES=Y spc:*NO=N
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND NE:O
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:P EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM TCPIPADR Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=FMTTCP NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:Y
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+    ELEM Type=CHAR Len=45 Min=0 Max=1 Dft=*ALL Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*ALL=*ALL
+    ELEM Type=CHAR Len=45 Min=0 Max=1 Dft=*ALL Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*ALL=*ALL
+  PARM SLTPORT Type=DEC Len=5.0 Min=0 Max=1 Dft=*ALL Rstd=NO PmtCtl=PMTCTL Rel=LE RelVal=65535 Expr=NO Full=NO Choice=Number spc:*ALL=0
+    PMTCTL CtlKwd=FMTTCP NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:Y
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FMTUI Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND NE:O
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:C EQ:E EQ:X EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FMTMAC Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND NE:O
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:C EQ:X EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM FMTETH Type=CHAR Len=1 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:P
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:E EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=AND 
+    PMTCTL CtlKwd=FMTTCP NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:N
+  PARM FMTCCD Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:P
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:I EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=AND 
+    PMTCTL CtlKwd=FMTTCP NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:N
+  PARM FMTBCD Type=CHAR Len=1 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:P
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:C EQ:E EQ:X EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=- 
+  PARM EXCLMI Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:P
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:F EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=AND 
+    PMTCTL CtlKwd=FMTTCP NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:N
+  PARM FMTLMI Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:P
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:F EQ:*
+    PMTCTL CtlKwd=FROMSTMF NbrTrueRel=EQ NbrTrue=1 LglRel=AND 
+    PMTCTL CtlKwd=FMTTCP NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:N
+  PARM FMTHPRIP Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:C EQ:E EQ:X EQ:P EQ:*
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:P
+  PARM FMTLDLCIP Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=AND EQ:C EQ:E EQ:X EQ:P EQ:*
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:P
+  DEP CtlKwdRel=ALWAYS NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39B1 parms: CFGOBJ@SPCFD: FROMSTMF@SPCFD:
+  DEP CtlKwd=CFGOBJ CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39B2 parms: CFGTYPE@SPCFD:
+  DEP CtlKwd=CFGTYPE CtlKwdRel=EQ CmpVal=3 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39AE parms: OUTPUT@EQ:P
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=O NbrTrueRel=EQ NbrTrue=1 MsgID=CPD9861 parms: OUTFILE@NE:X'40'
+  DEP CtlKwd=FMTLMI CtlKwdRel=EQ CmpVal=Y NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39A0 parms: EXCLMI@NE:Y
+  DEP CtlKwd=TCPIPADR CtlKwdRel=SPCFD NbrTrueRel=LE NbrTrue=1 MsgID=CPD39AD parms: FMTTCP@EQ:Y FROMSTMF@EQ:*SPCFD
+  DEP CtlKwd=FMTHPRIP CtlKwdRel=EQ CmpVal=Y NbrTrueRel=LE NbrTrue=1 MsgID=CPD39B3 parms: CFGTYPE@EQ:1 FROMSTMF@EQ:*SPCFD
+  DEP CtlKwd=FMTLDLCIP CtlKwdRel=EQ CmpVal=Y NbrTrueRel=LE NbrTrue=1 MsgID=CPD39B4 parms: CFGTYPE@EQ:1 FROMSTMF@EQ:*SPCFD
+  DEP CtlKwd=SLTPORT CtlKwdRel=SPCFD NbrTrueRel=LE NbrTrue=1 MsgID=CPD3511 parms: FMTTCP@EQ:Y FROMSTMF@EQ:*SPCFD
+
+CMD QSYS/STRCMNTRC HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=STRCMNTRC MaxPos=2 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM CFGOBJ Type=NAME Len=10 Min=1 Max=1 Rstd=NO PmtCtlPgm=QSCPMTCT PmtCtlLib=QSYS Expr=NO Full=NO Choice=Name
+  PARM CFGTYPE Type=CHAR Len=1 Min=1 Max=1 Rstd=YES Expr=NO Full=NO Choice=*LIN,_*NWI,_*NWS spc:*LIN=1 spc:*NWI=2 spc:*NWS=3
+  PARM MAXSTG Type=INT4 Min=0 Max=1 Dft=128K Rstd=NO Rel=GE RelVal=128 Expr=NO Full=NO Choice=Number spc:*MIN=-1 spc:*MAX=-2 spc:128K=128 spc:256K=256 spc:2M=2048 spc:4M=4096 spc:6M=6144 spc:8M=8192 spc:16M=16384 spc:32M=32768 spc:64M=65536 spc:128M=131072 spc:256M=262144 spc:512M=524288 spc:1G=1048576 spc:2G=2097152 spc:4G=4194304
+  PARM DTADIR Type=CHAR Len=1 Min=0 Max=1 Dft=*BOTH Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*SND,_*RCV,_*BOTH spc:*SND=1 spc:*RCV=2 spc:*BOTH=3
+    PMTCTL CtlKwd=CFGTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:3
+  PARM TRCFULL Type=CHAR Len=1 Min=0 Max=1 Dft=*WRAP Rstd=YES Expr=NO Full=NO Choice=*WRAP,_*STOPTRC spc:*WRAP=1 spc:*STOPTRC=2
+  PARM USRDTA Type=ELEM Min=0 Max=1 Dft=*CALC Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=*CALC,_*MAX sng:*CALC=0 sng:*MAX=1
+    PMTCTL CtlKwd=CFGTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:3
+    ELEM Type=DEC Len=5.0 Min=1 Max=1 Rstd=NO Rel=GE RelVal=72 Expr=NO Full=NO Choice=Number
+    ELEM Type=DEC Len=5.0 Min=1 Max=1 Rstd=NO Rel=GE RelVal=72 Expr=NO Full=NO Choice=Number spc:*CALC=0
+  PARM CMNTRCOPTS Type=CHAR Len=1 Min=0 Max=1 Dft=*ALLDTA Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*ALLDTA,_*RMTCTL,_*RMTMAC... spc:*ALLDTA=0 spc:*RMTCTL=1 spc:*RMTMAC=2 spc:*RMTSAP=3 spc:*LCLSAP=4 spc:*IPPCLNUM=5 spc:*RMTIPADR=6
+    PMTCTL CtlKwd=CFGTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:1
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*
+  PARM DDITRCOPTS Type=CHAR Len=1 Min=0 Max=1 Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*ALLDTA,_*RMTCTL,_*RMTMAC... spc:*ALLDTA=0 spc:*RMTCTL=1 spc:*RMTMAC=2 spc:*RMTSAP=3 spc:*LCLSAP=4 spc:*IPPCLNUM=5 spc:*RMTIPADR=6
+    PMTCTL CtlKwd=TRCFULL NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:0
+  PARM RMTCTL Type=NAME Len=10 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Name
+    PMTCTL CtlKwd=CMNTRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:1
+    PMTCTL CtlKwd=DDITRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:1
+  PARM RMTMAC Type=HEX Len=6 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=YES Choice=Hexadecimal_value
+    PMTCTL CtlKwd=CMNTRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:2
+    PMTCTL CtlKwd=DDITRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:2
+  PARM RMTSAP Type=HEX Len=1 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Hexadecimal_value
+    PMTCTL CtlKwd=CMNTRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:3
+    PMTCTL CtlKwd=DDITRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:3
+  PARM LCLSAP Type=HEX Len=1 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Hexadecimal_value
+    PMTCTL CtlKwd=CMNTRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:4
+    PMTCTL CtlKwd=DDITRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:4
+  PARM IPPCLNUM Type=DEC Len=3.0 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL RangeMinVal=0 RangeMaxVal=255 Expr=NO Full=NO Choice=0-255 spc:*ICMP=1 spc:*IGMP=2 spc:*TCP=6 spc:*EGP=8 spc:*IGP=9 spc:*UDP=17 spc:*ICMPV6=58
+    PMTCTL CtlKwd=CMNTRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:5
+    PMTCTL CtlKwd=DDITRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:5
+  PARM RMTIPADR Type=CHAR Len=38 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=CMNTRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:6
+    PMTCTL CtlKwd=DDITRCOPTS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:6
+  PARM LMITRCOPTS Type=CHAR Len=1 Min=0 Max=1 Dft=*ALLDTA Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*ALLDTA,_*NOLMI,_*LMIONLY spc:*ALLDTA=0 spc:*NOLMI=6 spc:*LMIONLY=3
+    PMTCTL CtlKwd=CFGTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:2
+    PMTCTL CtlKwd=CFGOBJ NbrTrueRel=GT NbrTrue=0 LglRel=- EQ:Y EQ:*
+  PARM NWSTRCOPTS Type=CHAR Len=1 Min=0 Max=1 Dft=*NETBIOS Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NETBIOS,_*INTERNAL,_*TCPIP spc:*NETBIOS=1 spc:*INTERNAL=2 spc:*TCPIP=3
+    PMTCTL CtlKwd=CFGTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:3
+  PARM WCHMSG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    ELEM Type=GENERIC Len=7 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL spc:*IMMED=*IMMED
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*MSGDTA Rstd=YES Expr=NO Full=NO Choice=*MSGDTA,_*FROMPGM,_*TOPGM spc:*MSGDTA=D spc:*FROMPGM=F spc:*TOPGM=T
+    ELEM Type=INT2 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*COMP,_*DIAG... spc:*ALL=0 spc:*COMP=1 spc:*DIAG=2 spc:*ESCAPE=15 spc:*INFO=4 spc:*INQ=5 spc:*NOTIFY=14 spc:*SCOPE=3 spc:*STATUS=11
+    ELEM Type=INT2 Min=0 Max=1 Dft=*GE Rstd=YES Expr=NO Full=NO Choice=*GE,_*EQ,_*GT,_*LT,_*LE spc:*GE=4 spc:*EQ=0 spc:*GT=1 spc:*LT=2 spc:*LE=3
+    ELEM Type=INT2 Min=0 Max=1 Dft=00 Rstd=NO RangeMinVal=0 RangeMaxVal=99 Expr=YES Full=NO Choice=0-99
+  PARM WCHMSGQ Type=ELEM Min=0 Max=3 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Dft=*SYSOPR Rstd=NO Expr=YES Full=NO Choice=*SYSOPR,_*JOBLOG,_*HSTLOG sng:*SYSOPR=*SYSOPR sng:*JOBLOG=*JOBLOG sng:*HSTLOG=*HSTLOG
+      QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+      QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL
+  PARM WCHJOB Type=ELEM Min=0 Max=5 Dft=* Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=* sng:*=*
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Rstd=NO Expr=YES Full=NO
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=CHAR Len=6 Min=0 Max=1 Dft=*ALL Rstd=NO RangeMinVal=000001 RangeMaxVal=999999 Expr=YES Full=YES Choice=000001-999999 spc:*ALL=*ALL
+  PARM WCHLICLOG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=*NONE sng:*NONE=NONE
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL,_*NONE spc:*ALL=*ALL
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL spc:*ALL=*ALL
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*TDENBR,_*TASKNAME... spc:*ALL=*ALL spc:*TDENBR=*TDENBR spc:*TASKNAME=*TASKNAME spc:*SVRTYPE=*SVRTYPE spc:*JOBNAME=*JOBNAME spc:*JOBUSR=*JOBUSR spc:*JOBNBR=*JOBNBR spc:*THDID=*THDID spc:*EXCPID=*EXCPID spc:*MODNAME=*MODNAME spc:*MODRUNAME=*MODRUNAME spc:*MODEPNAME=*MODEPNAME spc:*MODOFFSET=*MODOFFSET spc:*MODTSP=*MODTSP
+  PARM WCHPAL Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    ELEM Type=CHAR Len=8 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*ALL=*ALL
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*RSCNAME Rstd=YES Expr=NO Full=NO Choice=*RSCNAME,_*RSCTYPE,_*RSCMODEL spc:*RSCNAME=N spc:*RSCTYPE=T spc:*RSCMODEL=M
+  PARM WCHTIMO Type=INT4 Min=0 Max=1 Dft=*NOMAX Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=43200 Expr=YES Full=NO Choice=1-43200 spc:*NOMAX=0
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM TRCPGM Type=QUAL Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL
+  PARM TRCPGMITV Type=INT2 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=9999 Expr=YES Full=NO Choice=1-9999 spc:*NONE=0
+    PMTCTL CtlKwd=TRCPGM NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM RUNPTY Type=INT2 Min=0 Max=1 Dft=25 Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=99 Expr=NO Full=NO Choice=1-99
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM TEXT Type=CHAR Len=20 Min=0 Max=1 Dft=*BLANK Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*BLANK=X'4040404040404040404040404040404040404040'
+  DEP CtlKwdRel=ALWAYS NbrTrueRel=LT NbrTrue=2 MsgID=CPD3935 parms: DDITRCOPTS@SPCFD: CMNTRCOPTS@SPCFD:
+  DEP CtlKwd=CMNTRCOPTS CtlKwdRel=EQ CmpVal=1 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3584 parms: RMTCTL@SPCFD:
+  DEP CtlKwd=DDITRCOPTS CtlKwdRel=EQ CmpVal=1 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39A1 parms: RMTCTL@SPCFD:
+  DEP CtlKwd=CMNTRCOPTS CtlKwdRel=EQ CmpVal=2 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3585 parms: RMTMAC@SPCFD:
+  DEP CtlKwd=DDITRCOPTS CtlKwdRel=EQ CmpVal=2 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39A2 parms: RMTMAC@SPCFD:
+  DEP CtlKwd=CMNTRCOPTS CtlKwdRel=EQ CmpVal=3 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3586 parms: RMTSAP@SPCFD:
+  DEP CtlKwd=DDITRCOPTS CtlKwdRel=EQ CmpVal=3 NbrTrueRel=GT NbrTrue=0 MsgID=CPD39A3 parms: RMTSAP@SPCFD:
+  DEP CtlKwd=CMNTRCOPTS CtlKwdRel=EQ CmpVal=4 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3587 parms: LCLSAP@SPCFD:
+  DEP CtlKwd=DDITRCOPTS CtlKwdRel=EQ CmpVal=4 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39A4 parms: LCLSAP@SPCFD:
+  DEP CtlKwd=CMNTRCOPTS CtlKwdRel=EQ CmpVal=5 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3588 parms: IPPCLNUM@SPCFD:
+  DEP CtlKwd=DDITRCOPTS CtlKwdRel=EQ CmpVal=5 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39A5 parms: IPPCLNUM@SPCFD:
+  DEP CtlKwd=CMNTRCOPTS CtlKwdRel=EQ CmpVal=6 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3589 parms: RMTIPADR@SPCFD:
+  DEP CtlKwd=DDITRCOPTS CtlKwdRel=EQ CmpVal=6 NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39A6 parms: RMTIPADR@SPCFD:
+  DEP CtlKwd=RMTCTL CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39A7 parms: CMNTRCOPTS@EQ:1 DDITRCOPTS@EQ:1
+  DEP CtlKwd=RMTMAC CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39A8 parms: CMNTRCOPTS@EQ:2 DDITRCOPTS@EQ:2
+  DEP CtlKwd=RMTSAP CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39A9 parms: CMNTRCOPTS@EQ:3 DDITRCOPTS@EQ:3
+  DEP CtlKwd=LCLSAP CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39AA parms: CMNTRCOPTS@EQ:4 DDITRCOPTS@EQ:4
+  DEP CtlKwd=IPPCLNUM CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39AB parms: CMNTRCOPTS@EQ:5 DDITRCOPTS@EQ:5
+  DEP CtlKwd=RMTIPADR CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39AC parms: CMNTRCOPTS@EQ:6 DDITRCOPTS@EQ:6
+  DEP CtlKwd=NWSTRCOPTS CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39AF parms: CFGTYPE@EQ:3
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39C1 parms: TRCPGM@NE:*NONE
+  DEP CtlKwd=WCHMSG CtlKwdRel=EQ CmpVal=*NONE NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39C3 parms: WCHMSGQ@SPCFD: WCHJOB@SPCFD:
+  DEP CtlKwd=WCHMSGQ CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHJOB CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHTIMO CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCPGM CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=RUNPTY CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+
+CMD QSYS/TRACEROUTE HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=TRCTCPRTE MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM RANGE Type=ELEM Min=0 Max=1 Rstd=NO Expr=NO Full=NO
+    ELEM Type=INT2 Min=0 Max=1 Dft=1 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+    ELEM Type=INT2 Min=0 Max=1 Dft=30 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+  PARM PROBES Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=64 Expr=NO Full=NO Choice=1-64
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=40 Rstd=NO RangeMinVal=40 RangeMaxVal=65535 Expr=NO Full=NO Choice=40-65535
+  PARM OUTPUT Type=INT4 Min=0 Max=1 Dft=*MSG Rstd=YES Expr=NO Full=NO Choice=*MSG,_*VERBOSE,_*DTAQ spc:*MSG=0 spc:*VERBOSE=1 spc:*DTAQ=-1
+  PARM DTAQ Type=QUAL Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:-1
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=NO Full=NO Choice=Name spc:*CURLIB=*CURLIB    spc:*LIBL=*LIBL
+  PARM ADRVERFMT Type=INT4 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=1 spc:*IP4=4 spc:*IP6=6
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM RMTPORT Type=INT4 Min=0 Max=1 Dft=33434 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535
+  PARM NAMELOOKUP Type=INT4 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*YES,_*NO spc:*YES=1 spc:*NO=0
+  PARM PROBEPCL Type=INT4 Min=0 Max=1 Dft=*ICMP Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*ICMP,_*UDP spc:*ICMP=1 spc:*UDP=0
+  PARM FRAGMENT Type=INT4 Min=0 Max=1 Dft=*TCPA Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*TCPA,_*NO,_*YES spc:*TCPA=0 spc:*NO=3 spc:*YES=1
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=-1 NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3250 parms: DTAQ@SPCFD:
+  DEP CtlKwd=DTAQ CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3251 parms: OUTPUT@EQ:-1
+
+CMD QSYS/TRCCNN HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=TRCCNN MaxPos=1 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM SET Type=CHAR Len=2 Min=1 Max=1 Rstd=YES Expr=YES Full=NO Choice=*ON,_*OFF,_*END,_*FORMAT spc:*ON=ON spc:*OFF=OF spc:*END=CN spc:*FORMAT=FT
+  PARM TRCTYPE Type=CHAR Len=1 Min=0 Max=2 Rstd=YES PmtCtl=PMTCTL Expr=YES Full=NO Choice=*IP,_*SSL,_*IPV4,_*IPV6 spc:*IP=I spc:*SSL=S spc:*IPV4=4 spc:*IPV6=6
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:ON
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:FT
+  PARM TRCFULL Type=CHAR Len=1 Min=0 Max=1 Dft=*WRAP Rstd=YES PmtCtl=PMTCTL Expr=YES Full=NO Choice=*WRAP,_*STOPTRC spc:*WRAP=W spc:*STOPTRC=S
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+  PARM TRCTBL Type=CHAR Len=30 Min=0 Max=1 Dft=*GEN Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Character_value spc:*GEN=*GEN
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:FT
+  PARM SIZE Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*MAX,_*MIN sng:*MAX=-1 sng:*MIN=-2
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=INT4 Min=0 Max=1 Dft=16000 Rstd=NO RangeMinVal=1 RangeMaxVal=998000 Expr=YES Full=NO Choice=1-998000 spc:16000=16000
+    ELEM Type=INT2 Min=0 Max=1 Dft=*KB Rstd=YES Expr=YES Full=NO Choice=*KB,_*MB spc:*KB=1 spc:*MB=2
+  PARM OUTPUT Type=CHAR Len=1 Min=0 Max=1 Dft=*PRINT Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*PRINT,_*STMF spc:*PRINT=P spc:*STMF=F
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:OF
+  PARM FMTDTA Type=DEC Len=5.0 Min=0 Max=1 Dft=*CALC Rstd=NO PmtCtl=PMTCTL RangeMinVal=72 RangeMaxVal=99999 Expr=YES Full=NO Choice=72-99999 spc:*CALC=0
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:OF
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:P
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:FT
+  PARM CCSID Type=DEC Len=5.0 Min=0 Max=1 Dft=*EBCDIC Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=65533 Expr=NO Full=NO Choice=1-65533 spc:*EBCDIC=37 spc:*ASCII=819
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:OF
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:P
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:FT
+  PARM JOB Type=QUAL Min=0 Max=1 Dft=* Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=* sng:*=*
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:FT
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    QUAL Type=CHAR Len=6 Min=0 Max=1 Rstd=NO RangeMinVal=000000 RangeMaxVal=999999 Expr=YES Full=YES Choice=000000-999999
+  PARM SPLNBR Type=INT4 Min=0 Max=1 Dft=*LAST Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=999999 Expr=YES Full=NO Choice=1-999999 spc:*ONLY=0 spc:*LAST=-1
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:FT
+  PARM JOBSYSNAME Type=NAME Len=8 Min=0 Max=1 Dft=*ONLY Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name spc:*ONLY=*ONLY spc:*CURRENT=*CURRENT spc:*ANY=*ANY
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:FT
+  PARM CRTDATE Type=ELEM Min=0 Max=1 Dft=*ONLY Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*ONLY,_*LAST sng:*ONLY=0000000 sng:*LAST=0999999
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:FT
+    ELEM Type=DATE Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Date
+    ELEM Type=TIME Min=0 Max=1 Dft=*ONLY Rstd=NO Expr=YES Full=NO Choice=Time spc:*ONLY=999998 spc:*LAST=999999
+  PARM TCPDTA Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=INT2 Min=0 Max=1 Rstd=YES Expr=YES Full=NO Choice=*TCP,_*UDP,_*ICMP,_*IGMP... spc:*TCP=1 spc:*UDP=2 spc:*ICMP=3 spc:*IGMP=4 spc:*ARP=5 spc:*ICMP6=6
+    ELEM Type=INT4 Min=0 Max=2 Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=YES Full=NO Choice=1-65535
+    ELEM Type=INT4 Min=0 Max=2 Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=YES Full=NO Choice=1-65535
+    ELEM Type=CHAR Len=46 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+    ELEM Type=CHAR Len=46 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+    ELEM Type=NAME Len=10 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+  PARM WCHMSG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=GENERIC Len=7 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL spc:*IMMED=*IMMED
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*MSGDTA Rstd=YES Expr=NO Full=NO Choice=*MSGDTA,_*FROMPGM,_*TOPGM spc:*MSGDTA=D spc:*FROMPGM=F spc:*TOPGM=T
+    ELEM Type=INT2 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*COMP,_*DIAG... spc:*ALL=0 spc:*COMP=1 spc:*DIAG=2 spc:*ESCAPE=15 spc:*INFO=4 spc:*INQ=5 spc:*NOTIFY=14 spc:*SCOPE=3 spc:*STATUS=11
+    ELEM Type=INT2 Min=0 Max=1 Dft=*GE Rstd=YES Expr=NO Full=NO Choice=*GE,_*EQ,_*GT,_*LT,_*LE spc:*GE=4 spc:*EQ=0 spc:*GT=1 spc:*LT=2 spc:*LE=3
+    ELEM Type=INT2 Min=0 Max=1 Dft=00 Rstd=NO RangeMinVal=0 RangeMaxVal=99 Expr=YES Full=NO Choice=0-99
+  PARM WCHMSGQ Type=ELEM Min=0 Max=3 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Dft=*SYSOPR Rstd=NO Expr=YES Full=NO Choice=*SYSOPR,_*JOBLOG,_*HSTLOG sng:*SYSOPR=*SYSOPR sng:*JOBLOG=*JOBLOG sng:*HSTLOG=*HSTLOG
+      QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+      QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL
+  PARM WCHJOB Type=ELEM Min=0 Max=5 Dft=* Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=* sng:*=*
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Rstd=NO Expr=YES Full=NO
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=CHAR Len=6 Min=0 Max=1 Dft=*ALL Rstd=NO RangeMinVal=000001 RangeMaxVal=999999 Expr=YES Full=YES Choice=000001-999999 spc:*ALL=*ALL
+  PARM WCHLICLOG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL,_*NONE spc:*ALL=*ALL
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL spc:*ALL=*ALL
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*TDENBR,_*TASKNAME... spc:*ALL=*ALL spc:*TDENBR=*TDENBR spc:*TASKNAME=*TASKNAME spc:*SVRTYPE=*SVRTYPE spc:*JOBNAME=*JOBNAME spc:*JOBUSR=*JOBUSR spc:*JOBNBR=*JOBNBR spc:*THDID=*THDID spc:*EXCPID=*EXCPID spc:*MODNAME=*MODNAME spc:*MODRUNAME=*MODRUNAME spc:*MODEPNAME=*MODEPNAME spc:*MODOFFSET=*MODOFFSET spc:*MODTSP=*MODTSP
+  PARM WCHPAL Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=CHAR Len=8 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*ALL=*ALL
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*RSCNAME Rstd=YES Expr=NO Full=NO Choice=*RSCNAME,_*RSCTYPE,_*RSCMODEL spc:*RSCNAME=N spc:*RSCTYPE=T spc:*RSCMODEL=M
+  PARM WCHTIMO Type=INT4 Min=0 Max=1 Dft=*NOMAX Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=43200 Expr=YES Full=NO Choice=1-43200 spc:*NOMAX=0
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM TRCPGM Type=QUAL Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL
+  PARM TRCPGMITV Type=INT2 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=9999 Expr=YES Full=NO Choice=1-9999 spc:*NONE=0
+    PMTCTL CtlKwd=TRCPGM NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM RUNPTY Type=INT2 Min=0 Max=1 Dft=25 Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=99 Expr=NO Full=NO Choice=1-99
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM TOSTMF Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:F
+    ELEM Type=PNAME Len=5000 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Path_name
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+  DEP CtlKwd=SET CtlKwdRel=EQ CmpVal=ON NbrTrueRel=EQ NbrTrue=1 MsgID=CPD368D parms: TRCTYPE@SPCFD:
+  DEP CtlKwd=SET CtlKwdRel=EQ CmpVal=FT NbrTrueRel=EQ NbrTrue=1 MsgID=CPD368D parms: TRCTYPE@SPCFD:
+  DEP CtlKwd=TRCTYPE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3883 parms: SET@EQ:ON SET@EQ:FT
+  DEP CtlKwd=FMTDTA CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD368F parms: SET@EQ:OF SET@EQ:FT
+  DEP CtlKwd=CCSID CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39D2 parms: SET@EQ:OF SET@EQ:FT
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=F NbrTrueRel=EQ NbrTrue=0 MsgID=CPD368F parms: FMTDTA@SPCFD:
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=F NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39D2 parms: CCSID@SPCFD:
+  DEP CtlKwd=SET CtlKwdRel=NE CmpVal=ON NbrTrueRel=EQ NbrTrue=0 MsgID=CPD368E parms: SIZE@SPCFD: TRCFULL@SPCFD: TCPDTA@SPCFD: WCHMSG@SPCFD: WCHMSGQ@SPCFD: WCHJOB@SPCFD: WCHLICLOG@SPCFD: WCHPAL@SPCFD: WCHTIMO@SPCFD: TRCPGM@SPCFD: TRCPGMITV@SPCFD: RUNPTY@SPCFD:
+  DEP CtlKwd=SET CtlKwdRel=NE CmpVal=FT NbrTrueRel=EQ NbrTrue=0 MsgID=CPD3881 parms: JOB@SPCFD: SPLNBR@SPCFD: JOBSYSNAME@SPCFD: CRTDATE@SPCFD:
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39C1 parms: TRCPGM@NE:*NONE
+  DEP CtlKwd=WCHMSG CtlKwdRel=EQ CmpVal=*NONE NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39C3 parms: WCHMSGQ@SPCFD: WCHJOB@SPCFD:
+  DEP CtlKwd=WCHMSGQ CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHJOB CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHTIMO CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCPGM CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=RUNPTY CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=SET CtlKwdRel=NE CmpVal=OF NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39D3 parms: OUTPUT@SPCFD:
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=F NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39D0 parms: TOSTMF@SPCFD:
+  DEP CtlKwd=OUTPUT CtlKwdRel=NE CmpVal=F NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39D1 parms: TOSTMF@SPCFD:
+
+CMD QSYS/TRCINT HlpPnlGrp=QHSCCMD HlpPnlGrpLib=__LIBL HlpID=TRCINT MaxPos=4 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM SET Type=CHAR Len=2 Min=1 Max=1 Rstd=YES Expr=YES Full=NO Choice=*ON,_*OFF,_*END,_*HOLD... spc:*ON=ON spc:*OFF=OF spc:*END=CN spc:*HOLD=HD spc:*SAVE=SV spc:*SIZE=SZ spc:*PRINT=PT
+  PARM TRCTYPE Type=CHAR Len=6 Min=0 Max=50 Rstd=NO PmtCtl=PMTCTL RangeMinVal=000000 RangeMaxVal=999999 Expr=YES Full=YES Choice=000000-999999 spc:*SVL=030000 spc:*MPL=040000 spc:*TNS=080000 spc:*TTPERF=090000 spc:*ACTCALL=014400 spc:*ALTTCP=016900 spc:*APPCOVRTCP=014203 spc:*APPCPS=014301 spc:*APPNALL=012506 spc:*APPNCPM=012501 spc:*APPNCPPS=012504 spc:*APPNDS=012502 spc:*APPNLM=012505 spc:*APPNMST=012507 spc:*APPNTRS=012503 spc:*AUTMGT=010900 spc:*AUXSTGALL=011104 spc:*AUXSTGMGT=011101 spc:*BSSMGT=012600 spc:*CCIOM=011900 spc:*CLUE=016402 spc:*CMNACCMTH=015900 spc:*CMNTRC=012300 spc:*CMTMGT=011700 spc:*COMMON=011200 spc:*CRPSRV=013600 spc:*CSTALL=016400 spc:*CSTCMN=016401 spc:*CTXMGT=011000 spc:*DBGINT=014500 spc:*DBMGT=010400 spc:*DLUR=015400 spc:*DSPPASTHR=010804 spc:*EREP=012200 spc:*ERRLOG=012100 spc:*EVTMGT=010600 spc:*EXCMGT=010200 spc:*FRCA=016600 spc:*HDWRSC=014700 spc:*HEAPMGT=013400 spc:*IDXMGT=011400 spc:*IFS=014800 spc:*IPCF=012000 spc:*ISCSI=017000 spc:*ISDN=012700 spc:*JRNMGT=011600 spc:*LNKTST=012400 spc:*LODDMP=010801 spc:*MCHOBS=011300 spc:*MITFMALL=015100 spc:*MITFMEVAL=015101 spc:*MITFMHEAP=015102 spc:*MITFMINT=015103 spc:*MITFMMI=015104 spc:*MITFMSTG=015105 spc:*MODMGT=013100 spc:*MOD2=012800 spc:*MSCP=010802 spc:*MSMCALL=011102 spc:*MSMDTL=011103 spc:*M36ALL=014600 spc:*M36ASC=014605 spc:*M36BSC=014604 spc:*M36CSP=014611 spc:*M36DKT=014607 spc:*M36DSK=014610 spc:*M36ILAN=014612 spc:*M36PRT=014609 spc:*M36SDLC=014601 spc:*M36TAP=014606 spc:*M36TRN=014602 spc:*M36WS=014608 spc:*M36X25=014603 spc:*NTBTCP=015700 spc:*OPC=015500 spc:*PASE=016100 spc:*PFRCOLSRV=016200 spc:*PGMBND=013200 spc:*PGMMGT=010300 spc:*PORTUTIL=015200 spc:*PRCMGT=010500 spc:*PRCTBL=015300 spc:*PSEUDOTERM=016500 spc:*PWRMGT=012900 spc:*QMGT=010700 spc:*QSMGT=013300 spc:*RCYMGT=013500 spc:*RMTSPT=016300 spc:*RSCMGT=010100 spc:*SCK=014000 spc:*SCKASCIO=014002 spc:*SCKNET=014004 spc:*SCKOTHER=014007 spc:*SCKOVRMPTN=014201 spc:*SCKOVRPEC=014202 spc:*SCKRSLV=014005 spc:*SCKSEL=014003 spc:*SCKSSL=014006 spc:*SCKSTDIO=014001 spc:*SIG=015600 spc:*SMBSVR=015800 spc:*SPCOBJMGT=011500 spc:*SRCSINK=010803 spc:*STGMGTALL=011105 spc:*STM=013900 spc:*SYNCMGT=013700 spc:*SYSCALL=015200 spc:*SYSJRNMGT=014100 spc:*TCPIP=013800 spc:*TLI=016000 spc:*TRXMGT=016800 spc:*VRTDEVMGT=013000 spc:*VRTIO=016700
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+  PARM DEV Type=NAME Len=10 Min=0 Max=16 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:010803
+  PARM TRCFULL Type=CHAR Len=1 Min=0 Max=1 Dft=*NOCHG Rstd=YES PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NOCHG,_*WRAP,_*STOPTRC spc:*NOCHG=N spc:*WRAP=W spc:*STOPTRC=S
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+  PARM TRCTBL Type=CHAR Len=30 Min=0 Max=1 Dft=*SYSDFT Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Character_value spc:*SYSDFT=SYSTEM
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:PT
+  PARM SIZE Type=ELEM Min=0 Max=1 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NOCHG,_*MAX,_*MIN sng:*NOCHG=0 sng:*MAX=-1 sng:*MIN=-2
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:SZ
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=INT4 Min=1 Max=1 Rstd=NO RangeMinVal=1 RangeMaxVal=998000 Expr=YES Full=NO Choice=1-998000
+    ELEM Type=INT4 Min=0 Max=1 Dft=*KB Rstd=YES Expr=YES Full=NO Choice=*KB,_*MB spc:*KB=1024 spc:*MB=1048576
+  PARM JOB Type=QUAL Min=0 Max=10 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NOCHG sng:*NOCHG=*NOCHG
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    QUAL Type=GENERIC Len=10 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL
+    QUAL Type=GENERIC Len=10 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL
+    QUAL Type=CHAR Len=6 Min=0 Max=1 Rstd=NO RangeMinVal=000000 RangeMaxVal=999999 Expr=YES Full=YES Choice=000000-999999 spc:*ALL=*ALL
+  PARM SLTTHD Type=HEX Len=4 Min=0 Max=20 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=NO Full=YES Choice=Thread_ID,_*ALL,_*SELECT sng:*NOCHG=00000000 sng:*ALL=FFFFFFFF sng:*SELECT=5CE2D3E3
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+  PARM SVRTYPE Type=GENERIC Len=30 Min=0 Max=5 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name,_generic* sng:*ALL=*ALL sng:*NOCHG=*NOCHG
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+  PARM TASK Type=GENERIC Len=16 Min=0 Max=10 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name,_generic* sng:*ALL=*ALL sng:*NOCHG=*NOCHG
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+  PARM TASKNBR Type=HEX Len=6 Min=0 Max=10 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=NO Full=YES Choice=Task_number,_*ALL,_*NOCHG sng:*ALL=000000000000 sng:*NOCHG=FFFFFFFFFFFF
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+  PARM SLTTRCPNT Type=ELEM Min=0 Max=5 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NOCHG sng:*NOCHG=-1
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=INT4 Min=1 Max=1 Rstd=NO RangeMinVal=0 RangeMaxVal=65535 Expr=YES Full=NO Choice=0-65535
+    ELEM Type=INT4 Min=0 Max=1 Rstd=NO RangeMinVal=0 RangeMaxVal=65535 Expr=YES Full=NO Choice=0-65535
+  PARM OMTTRCPNT Type=ELEM Min=0 Max=5 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NOCHG sng:*NOCHG=-1
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=INT4 Min=1 Max=1 Rstd=NO RangeMinVal=0 RangeMaxVal=65535 Expr=YES Full=NO Choice=0-65535
+    ELEM Type=INT4 Min=0 Max=1 Rstd=NO RangeMinVal=0 RangeMaxVal=65535 Expr=YES Full=NO Choice=0-65535
+  PARM STOPTRCPNT Type=ELEM Min=0 Max=4 Dft=*NOCHG Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NOCHG sng:*NOCHG=00
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=CHAR Len=2 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=Character_value
+    ELEM Type=INT4 Min=1 Max=1 Rstd=NO RangeMinVal=0 RangeMaxVal=65535 Expr=YES Full=NO Choice=0-65535
+    ELEM Type=INT4 Min=0 Max=1 Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=YES Full=NO Choice=1-65535
+    ELEM Type=HEX Len=4 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Hexadecimal_value
+    ELEM Type=CHAR Len=16 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+  PARM JOBTYPE Type=CHAR Len=5 Min=0 Max=12 Dft=*DFT Rstd=YES PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE,_*ALL,_*DFT,_*ASJ... spc:*DFT=*DFT spc:*ASJ=*ASJ spc:*BCH=*BCH spc:*EVK=*EVK spc:*INT=*INT spc:*MRT=*MRT spc:*RDR=*RDR spc:*SBS=*SBS spc:*SYS=*SYS spc:*WTR=*WTR spc:*PDJ=*PDJ spc:*PJ=*PJ spc:*BCI=*BCI sng:*NONE=*NONE sng:*ALL=*ALL
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:040000
+  PARM JOBTRCITV Type=DEC Len=2.1 Min=0 Max=1 Dft=0.5 Rstd=NO PmtCtl=PMTCTL RangeMinVal=0.1 RangeMaxVal=9.9 Expr=YES Full=NO Choice=.1_-_9.9_seconds
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:040000
+  PARM TCPDTA Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=GE NbrTrue=1 LglRel=- EQ:013800 EQ:014000 EQ:014001 EQ:014002 EQ:014003 EQ:014004 EQ:014005 EQ:014006 EQ:014007 EQ:016600 EQ:015800
+    ELEM Type=INT2 Min=0 Max=1 Rstd=YES Expr=YES Full=NO Choice=*TCP,_*UDP,_*ICMP,_*IGMP... spc:*TCP=1 spc:*UDP=2 spc:*ICMP=3 spc:*IGMP=4 spc:*ARP=5 spc:*ICMP6=6
+    ELEM Type=INT4 Min=0 Max=2 Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=YES Full=NO Choice=1-65535
+    ELEM Type=INT4 Min=0 Max=2 Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=YES Full=NO Choice=1-65535
+    ELEM Type=CHAR Len=46 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+    ELEM Type=CHAR Len=46 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value
+    ELEM Type=NAME Len=10 Min=0 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    ELEM Type=INT2 Min=0 Max=1 Rstd=YES Expr=YES Full=NO Choice=*PPP,_*OPC spc:*PPP=1 spc:*OPC=2
+  PARM SCKDTA Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=GE NbrTrue=1 LglRel=- EQ:014000 EQ:014001 EQ:014002 EQ:014003 EQ:014004 EQ:014005 EQ:014006 EQ:014007
+    ELEM Type=INT2 Min=0 Max=1 Rstd=YES Expr=YES Full=NO Choice=*INET,_*UNIX,_*INET6... spc:*INET=2 spc:*UNIX=1 spc:*INET6=6 spc:*NETBIOS=200
+    ELEM Type=INT2 Min=0 Max=1 Rstd=YES Expr=YES Full=NO Choice=*STREAM,_*DGRAM,_*RAW... spc:*STREAM=1 spc:*DGRAM=2 spc:*RAW=3 spc:*SEQPACKET=5
+    ELEM Type=INT4 Min=0 Max=2 Rstd=NO RangeMinVal=0 RangeMaxVal=65535 Expr=YES Full=NO Choice=0-65535
+    ELEM Type=INT2 Min=0 Max=1 Rstd=YES Expr=YES Full=NO Choice=*SODEBUG spc:*SODEBUG=10
+  PARM CTL Type=ELEM Min=0 Max=16 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:010803
+    ELEM Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*NODEV Rstd=YES Expr=YES Full=NO Choice=*NODEV,_*ALLDEV spc:*NODEV=N spc:*ALLDEV=A
+  PARM LIN Type=ELEM Min=0 Max=16 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:010803
+    ELEM Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*NOCTL Rstd=YES Expr=YES Full=NO Choice=*NOCTL,_*ALLCTL spc:*NOCTL=N spc:*ALLCTL=A
+  PARM NWI Type=NAME Len=10 Min=0 Max=16 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:010803
+  PARM NWS Type=NAME Len=10 Min=0 Max=16 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:010803
+  PARM RSRCNAME Type=NAME Len=10 Min=0 Max=10 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:ON
+    PMTCTL CtlKwd=TRCTYPE NbrTrueRel=GE NbrTrue=1 LglRel=- EQ:014700 EQ:011900
+  PARM OUTDEV Type=NAME Len=10 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Name
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:SV
+  PARM TASKINF Type=CHAR Len=2 Min=0 Max=1 Dft=*TRCREF Rstd=YES PmtCtl=PMTCTL Expr=YES Full=NO Choice=*ALL,_*TRCREF spc:*ALL=AL spc:*TRCREF=TR
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:SV
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:OF
+  PARM OUTPUT Type=CHAR Len=1 Min=0 Max=1 Dft=*PRINT Rstd=YES PmtCtl=PMTCTL Expr=YES Full=NO Choice=*PRINT,_*OUTFILE,_*STMF spc:*PRINT=P spc:*OUTFILE=O spc:*STMF=F
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=OR EQ:PT
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:OF
+  PARM OUTFILE Type=QUAL Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:O
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL spc:*CURLIB=*CURLIB   
+  PARM OUTMBR Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:O
+    ELEM Type=NAME Len=10 Min=0 Max=1 Dft=*FIRST Rstd=NO Expr=YES Full=NO Choice=Name spc:*FIRST=*FIRST
+    ELEM Type=CHAR Len=7 Min=0 Max=1 Dft=*REPLACE Rstd=YES Expr=YES Full=NO Choice=*REPLACE,_*ADD spc:*REPLACE=REPLACE spc:*ADD=ADD
+  PARM WCHMSG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=GENERIC Len=7 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL spc:*IMMED=*IMMED
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*MSGDTA Rstd=YES Expr=NO Full=NO Choice=*MSGDTA,_*FROMPGM,_*TOPGM spc:*MSGDTA=D spc:*FROMPGM=F spc:*TOPGM=T
+    ELEM Type=INT2 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*COMP,_*DIAG... spc:*ALL=0 spc:*COMP=1 spc:*DIAG=2 spc:*ESCAPE=15 spc:*INFO=4 spc:*INQ=5 spc:*NOTIFY=14 spc:*SCOPE=3 spc:*STATUS=11
+    ELEM Type=INT2 Min=0 Max=1 Dft=*GE Rstd=YES Expr=NO Full=NO Choice=*GE,_*EQ,_*GT,_*LT,_*LE spc:*GE=4 spc:*EQ=0 spc:*GT=1 spc:*LT=2 spc:*LE=3
+    ELEM Type=INT2 Min=0 Max=1 Dft=00 Rstd=NO RangeMinVal=0 RangeMaxVal=99 Expr=YES Full=NO Choice=0-99
+  PARM WCHMSGQ Type=ELEM Min=0 Max=3 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Dft=*SYSOPR Rstd=NO Expr=YES Full=NO Choice=*SYSOPR,_*JOBLOG,_*HSTLOG sng:*SYSOPR=*SYSOPR sng:*JOBLOG=*JOBLOG sng:*HSTLOG=*HSTLOG
+      QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+      QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL
+  PARM WCHJOB Type=ELEM Min=0 Max=5 Dft=* Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=* sng:*=*
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Rstd=NO Expr=YES Full=NO
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=CHAR Len=6 Min=0 Max=1 Dft=*ALL Rstd=NO RangeMinVal=000001 RangeMaxVal=999999 Expr=YES Full=YES Choice=000001-999999 spc:*ALL=*ALL
+  PARM WCHLICLOG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL,_*NONE spc:*ALL=*ALL
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL spc:*ALL=*ALL
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*TDENBR,_*TASKNAME... spc:*ALL=*ALL spc:*TDENBR=*TDENBR spc:*TASKNAME=*TASKNAME spc:*SVRTYPE=*SVRTYPE spc:*JOBNAME=*JOBNAME spc:*JOBUSR=*JOBUSR spc:*JOBNBR=*JOBNBR spc:*THDID=*THDID spc:*EXCPID=*EXCPID spc:*MODNAME=*MODNAME spc:*MODRUNAME=*MODRUNAME spc:*MODEPNAME=*MODEPNAME spc:*MODOFFSET=*MODOFFSET spc:*MODTSP=*MODTSP
+  PARM WCHPAL Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:ON
+    ELEM Type=CHAR Len=8 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*ALL=*ALL
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*RSCNAME Rstd=YES Expr=NO Full=NO Choice=*RSCNAME,_*RSCTYPE,_*RSCMODEL spc:*RSCNAME=N spc:*RSCTYPE=T spc:*RSCMODEL=M
+  PARM WCHTIMO Type=INT4 Min=0 Max=1 Dft=*NOMAX Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=43200 Expr=YES Full=NO Choice=1-43200 spc:*NOMAX=0
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM TRCPGM Type=QUAL Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL
+  PARM TRCPGMITV Type=INT2 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=9999 Expr=YES Full=NO Choice=1-9999 spc:*NONE=0
+    PMTCTL CtlKwd=TRCPGM NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM RUNPTY Type=INT2 Min=0 Max=1 Dft=25 Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=99 Expr=NO Full=NO Choice=1-99
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM TOSTMF Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:F
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:OF
+    ELEM Type=PNAME Len=5000 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Path_name
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*NO Rstd=YES Expr=NO Full=NO Choice=*NO,_*YES spc:*NO=N spc:*YES=Y
+  PARM FROMSTMF Type=PNAME Len=5000 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=Path_name
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:PT
+  DEP CtlKwd=SET CtlKwdRel=EQ CmpVal=ON NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3934 parms: TRCTYPE@SPCFD:
+  DEP CtlKwd=TRCFULL CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD3683 parms: SET@EQ:ON SET@EQ:CN
+  DEP CtlKwd=OUTDEV CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD36C0 parms: SET@EQ:SV
+  DEP CtlKwd=SIZE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD36C1 parms: SET@EQ:SZ SET@EQ:ON
+  DEP CtlKwd=TASKINF CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD36CD parms: SET@EQ:SV SET@EQ:OF
+  DEP CtlKwd=SET CtlKwdRel=NE CmpVal=ON NbrTrueRel=EQ NbrTrue=0 MsgID=CPD3684 parms: TRCTYPE@SPCFD: SLTTRCPNT@SPCFD: OMTTRCPNT@SPCFD: STOPTRCPNT@SPCFD: JOBTYPE@SPCFD: JOBTRCITV@SPCFD: TCPDTA@SPCFD: SCKDTA@SPCFD: DEV@SPCFD: CTL@SPCFD: LIN@SPCFD: NWI@SPCFD: NWS@SPCFD: RSRCNAME@SPCFD: JOB@SPCFD: SLTTHD@SPCFD: SVRTYPE@SPCFD: TASK@SPCFD: TASKNBR@SPCFD:
+  DEP CtlKwd=SET CtlKwdRel=NE CmpVal=ON NbrTrueRel=EQ NbrTrue=0 MsgID=CPD3684 parms: WCHMSG@SPCFD: WCHMSGQ@SPCFD: WCHJOB@SPCFD: WCHLICLOG@SPCFD: WCHTIMO@SPCFD: TRCPGM@SPCFD: TRCPGMITV@SPCFD: WCHPAL@SPCFD: RUNPTY@SPCFD:
+  DEP CtlKwd=SET CtlKwdRel=EQ CmpVal=ON NbrTrueRel=LT NbrTrue=2 MsgID=CPD3685 parms: SLTTRCPNT@SPCFD: OMTTRCPNT@SPCFD:
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=O NbrTrueRel=EQ NbrTrue=0 MsgID=CPD9861 parms: OUTFILE@EQ:X'40'
+  DEP CtlKwd=OUTMBR CtlKwdRel=NE CmpVal=*FIRST NbrTrueRel=EQ NbrTrue=0 MsgID=CPD9867 parms: OUTFILE@EQ:X'40'
+  DEP CtlKwd=OUTPUT CtlKwdRel=NE CmpVal=O NbrTrueRel=EQ NbrTrue=1 MsgID=CPD9862 parms: OUTFILE@EQ:X'40'
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39C1 parms: TRCPGM@NE:*NONE
+  DEP CtlKwd=WCHMSG CtlKwdRel=EQ CmpVal=*NONE NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39C3 parms: WCHMSGQ@SPCFD: WCHJOB@SPCFD:
+  DEP CtlKwd=WCHMSGQ CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHJOB CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHTIMO CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCPGM CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=RUNPTY CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCTBL CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39D5 parms: SET@EQ:PT
+  DEP CtlKwd=OUTPUT CtlKwdRel=SPCFD NbrTrueRel=NE NbrTrue=0 MsgID=CPD3642 parms: SET@EQ:OF SET@EQ:PT
+  DEP CtlKwd=SET CtlKwdRel=EQ CmpVal=PT NbrTrueRel=NE NbrTrue=1 MsgID=CPD39D6 parms: OUTPUT@EQ:F
+  DEP CtlKwd=TOSTMF CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39D1 parms: OUTPUT@EQ:F
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=F NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39D0 parms: TOSTMF@SPCFD:
+  DEP CtlKwd=FROMSTMF CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39D7 parms: SET@NE:PT
+  DEP CtlKwd=SET CtlKwdRel=EQ CmpVal=PT NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39D8 parms: FROMSTMF@SPCFD:
+
+CMD QSYS/TRCTCPAPP HlpPnlGrp=QHTOCCMD HlpPnlGrpLib=__LIBL HlpID=TRCTCPAPP MaxPos=99 MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM APP Type=INT4 Min=1 Max=1 Rstd=YES Expr=NO Full=NO Choice=*FTP,_*SMTPSVR,_*SMTPCLT... spc:*FTP=1 spc:*SMTPSVR=2 spc:*SMTPCLT=3 spc:*TELNET=4 spc:*VTAPI=5 spc:*CENTRAL=6 spc:*DTAQ=7 spc:*RMTCMD=8 spc:*SIGNON=9 spc:*NETPRT=10 spc:*SVRMAP=11 spc:*DDM=12 spc:*VPN=13 spc:*CERTSRV=14 spc:*L2TP=15 spc:*PPP=16 spc:*QOS=17 spc:*NTP=18 spc:*HTTP=19 spc:*DIRSRV=20 spc:*DATABASE=21 spc:*PKTRULES=22 spc:*POP=23 spc:*MSF=24 spc:*SMTPAPI=25 spc:*REXEC=26
+  PARM SET Type=CHAR Len=4 Min=0 Max=1 Dft=*ON Rstd=YES Expr=NO Full=NO Choice=*ON,_*OFF,_*END,_*CHK val:*ON val:*OFF val:*END val:*CHK
+  PARM MAXSTG Type=INT4 Min=0 Max=1 Dft=*APP Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=16000 Expr=NO Full=NO Choice=1-16000 spc:*APP=0
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM TRCFULL Type=CHAR Len=8 Min=0 Max=1 Dft=*WRAP Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*WRAP,_*STOPTRC val:*WRAP val:*STOPTRC
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM ADLTRC Type=CHAR Len=10 Min=0 Max=11 Dft=*NONE Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NONE,_*CMNARB,_*CMNTRC... spc:*CMNARB=*CMNARB spc:*CMNTRC=*CMNTRC spc:*DEVD=*DEVD spc:*DEVMGR=*DEVMGR spc:*JOB=*JOB spc:*SOCKETS=*SOCKETS spc:*SRCSINK=*SRCSINK spc:*SYSARB=*SYSARB spc:*TCPIP=*TCPIP spc:*USER=*USER spc:*USERDEVD=*USERDEVD sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM TRCPGM Type=QUAL Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL spc:*CURLIB=*CURLIB   
+  PARM TITLE Type=CHAR Len=50 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*OFF
+  PARM USER Type=SNAME Len=10 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Name
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:1 EQ:4
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM MAILADR Type=CHAR Len=255 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:2 EQ:3
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM HOST Type=CHAR Len=255 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:3
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM RMTNETADR Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:1 EQ:2 EQ:4 EQ:5 EQ:6 EQ:7 EQ:8 EQ:9 EQ:10 EQ:11 EQ:12 EQ:15 EQ:21
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+    ELEM Type=CHAR Len=8 Min=0 Max=1 Dft=*CALC Rstd=YES Expr=NO Full=NO Choice=*CALC val:*CALC
+    ELEM Type=CHAR Len=45 Min=0 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+    ELEM Type=CHAR Len=45 Min=0 Max=1 Dft=*HOST Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*HOST=*HOST
+    ELEM Type=INT4 Min=0 Max=1 Dft=*ANY Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535 spc:*ANY=0
+  PARM LCLNETADR Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:4 EQ:5 EQ:6 EQ:7 EQ:8 EQ:9 EQ:10 EQ:11 EQ:12 EQ:21
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+    ELEM Type=CHAR Len=8 Min=0 Max=1 Dft=*CALC Rstd=YES Expr=NO Full=NO Choice=*CALC,_*UNIX val:*CALC val:*UNIX
+    ELEM Type=CHAR Len=126 Min=0 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+    ELEM Type=CHAR Len=45 Min=0 Max=1 Dft=*HOST Rstd=YES Expr=NO Full=NO Choice=*HOST val:*HOST
+    ELEM Type=INT4 Min=0 Max=1 Dft=*ANY Rstd=NO RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535 spc:*ANY=0
+  PARM DEVD Type=GENERIC Len=10 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Name,_generic*
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:4 EQ:5
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM DEVTYPE Type=CHAR Len=10 Min=0 Max=6 Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*DSP,_*PRT,_5251,_5291... spc:5251=5251 spc:5291=5291 spc:5292=5292 spc:3196=3196 spc:3488=3488 spc:3487=3487 spc:3179=3179 spc:3180=3180 spc:5555=5555 spc:3477=3477 spc:3277=3277 spc:3278=3278 spc:3279=3279 spc:V100=V100 spc:3812=3812 spc:5553=5553 sng:*DSP=*DSP sng:*PRT=*PRT
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:4 EQ:5
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM TRCPNT Type=CHAR Len=8 Min=0 Max=12 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:4 EQ:5 EQ:6 EQ:7 EQ:8 EQ:9 EQ:10 EQ:11 EQ:12 EQ:21
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM ARGLIST Type=CHAR Len=255 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:13 EQ:16 EQ:17 EQ:20 EQ:22
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM VPNSVR Type=CHAR Len=7 Min=0 Max=2 Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*KEYMGR,_*CNNMGR spc:*KEYMGR=*KEYMGR spc:*CNNMGR=*CNNMGR
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:13
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM CERTTYPE Type=CHAR Len=8 Min=0 Max=1 Dft=*ALL Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*ALL,_*DCM,_*KEYMGR,_*SSL... val:*ALL val:*DCM val:*KEYMGR val:*SSL val:*OBJSIGN val:*OTHER
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:14
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM DNS Type=CHAR Len=4 Min=0 Max=1 Dft=*NO Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*NO,_*YES val:*NO val:*YES
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:3
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM PPPCNNPRF Type=CHAR Len=10 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:16
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM TCPTRCDTA Type=CHAR Len=7 Min=0 Max=1 Dft=*PPPALL Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*PPPALL,_*LCPNCP spc:*PPPALL=*PPPALL spc:*LCPNCP=*LCPNCP
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:16
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM QOSTRCTYPE Type=CHAR Len=8 Min=0 Max=1 Dft=*ALL Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*ALL,_*POLICYD,_*RSVPD spc:*ALL=*ALL spc:*POLICYD=*POLICYD spc:*RSVPD=*RSVPD
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:17
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM HTTPSVR Type=CHAR Len=10 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=3 LglRel=AND EQ:19 EQ:25 EQ:26
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM INSTANCE Type=CHAR Len=32 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value spc:*DFT=*DFT spc:*ALL=*ALL
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:20
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*CHK
+  PARM TRCLVL Type=CHAR Len=8 Min=0 Max=1 Dft=*ERROR Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*ERROR,_*INFO,_*VERBOSE val:*ERROR val:*INFO val:*VERBOSE
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=3 LglRel=AND EQ:19 EQ:25 EQ:26
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM PKTTRCPNT Type=CHAR Len=8 Min=0 Max=1 Dft=*TRAFFIC Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*TRAFFIC,_*LOAD val:*TRAFFIC val:*LOAD
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND EQ:22
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM CFGOBJ Type=NAME Len=10 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Name
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND NE:16
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM CFGTYPE Type=CHAR Len=4 Min=0 Max=1 Rstd=YES PmtCtl=PMTCTL Expr=NO Full=NO Choice=*LIN,_*NWI,_*NWS val:*LIN val:*NWI val:*NWS
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=1 LglRel=AND NE:16
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+  PARM WCHMSG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+    ELEM Type=GENERIC Len=7 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL spc:*IMMED=*IMMED
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*MSGDTA Rstd=YES Expr=NO Full=NO Choice=*MSGDTA,_*FROMPGM,_*TOPGM spc:*MSGDTA=D spc:*FROMPGM=F spc:*TOPGM=T
+    ELEM Type=INT2 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*COMP,_*DIAG... spc:*ALL=0 spc:*COMP=1 spc:*DIAG=2 spc:*ESCAPE=15 spc:*INFO=4 spc:*INQ=5 spc:*NOTIFY=14 spc:*SCOPE=3 spc:*STATUS=11
+    ELEM Type=INT2 Min=0 Max=1 Dft=*GE Rstd=YES Expr=NO Full=NO Choice=*GE,_*EQ,_*GT,_*LT,_*LE spc:*GE=4 spc:*EQ=0 spc:*GT=1 spc:*LT=2 spc:*LE=3
+    ELEM Type=INT2 Min=0 Max=1 Dft=00 Rstd=NO RangeMinVal=0 RangeMaxVal=99 Expr=YES Full=NO Choice=0-99
+  PARM WCHMSGQ Type=ELEM Min=0 Max=3 Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Dft=*SYSOPR Rstd=NO Expr=YES Full=NO Choice=*SYSOPR,_*JOBLOG,_*HSTLOG sng:*SYSOPR=*SYSOPR sng:*JOBLOG=*JOBLOG sng:*HSTLOG=*HSTLOG
+      QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name
+      QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=YES Full=NO Choice=Name spc:*LIBL=*LIBL
+  PARM WCHJOB Type=ELEM Min=0 Max=5 Dft=* Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=* sng:*=*
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+    ELEM Type=QUAL Min=0 Max=1 Rstd=NO Expr=YES Full=NO
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic*
+      QUAL Type=CHAR Len=6 Min=0 Max=1 Dft=*ALL Rstd=NO RangeMinVal=000001 RangeMaxVal=999999 Expr=YES Full=YES Choice=000001-999999 spc:*ALL=*ALL
+  PARM WCHLICLOG Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL,_*NONE spc:*ALL=*ALL
+    ELEM Type=CHAR Len=4 Min=1 Max=1 Rstd=NO Expr=YES Full=YES Choice=0000-FFFF,_*ALL spc:*ALL=*ALL
+    ELEM Type=CHAR Len=72 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*ALL Rstd=YES Expr=NO Full=NO Choice=*ALL,_*TDENBR,_*TASKNAME... spc:*ALL=*ALL spc:*TDENBR=*TDENBR spc:*TASKNAME=*TASKNAME spc:*SVRTYPE=*SVRTYPE spc:*JOBNAME=*JOBNAME spc:*JOBUSR=*JOBUSR spc:*JOBNBR=*JOBNBR spc:*THDID=*THDID spc:*EXCPID=*EXCPID spc:*MODNAME=*MODNAME spc:*MODRUNAME=*MODRUNAME spc:*MODEPNAME=*MODEPNAME spc:*MODOFFSET=*MODOFFSET spc:*MODTSP=*MODTSP
+  PARM WCHPAL Type=ELEM Min=0 Max=5 Dft=*NONE Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=*NONE sng:*NONE=*NONE
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+    ELEM Type=CHAR Len=8 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*ALL=*ALL
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*NONE Rstd=NO Expr=YES Full=NO Choice=Character_value spc:*NONE=*NONE
+    ELEM Type=CHAR Len=1 Min=0 Max=1 Dft=*RSCNAME Rstd=YES Expr=NO Full=NO Choice=*RSCNAME,_*RSCTYPE,_*RSCMODEL spc:*RSCNAME=N spc:*RSCTYPE=T spc:*RSCMODEL=M
+  PARM WCHTIMO Type=INT4 Min=0 Max=1 Dft=*NOMAX Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=43200 Expr=YES Full=NO Choice=1-43200 spc:*NOMAX=0
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM TRCPGMITV Type=INT2 Min=0 Max=1 Dft=*NONE Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=9999 Expr=YES Full=NO Choice=1-9999 spc:*NONE=0
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM RUNPTY Type=INT2 Min=0 Max=1 Dft=25 Rstd=NO PmtCtl=PMTCTL RangeMinVal=1 RangeMaxVal=99 Expr=NO Full=NO Choice=1-99
+    PMTCTL CtlKwd=WCHMSG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:*NONE
+    PMTCTL CtlKwd=WCHLICLOG NbrTrueRel=EQ NbrTrue=1 LglRel=OR NE:NONE
+    PMTCTL CtlKwd=WCHPAL NbrTrueRel=EQ NbrTrue=1 LglRel=- NE:*NONE
+  PARM JOB Type=ELEM Min=0 Max=16 Dft=* Rstd=NO PmtCtl=PMTCTL Expr=YES Full=NO Choice=* sng:*=*
+    PMTCTL CtlKwd=APP NbrTrueRel=EQ NbrTrue=3 LglRel=AND EQ:4 EQ:25 EQ:26
+    PMTCTL CtlKwd=SET NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*ON
+    ELEM Type=QUAL Min=0 Max=1 Rstd=NO Expr=YES Full=NO
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL
+      QUAL Type=GENERIC Len=10 Min=1 Max=1 Rstd=NO Expr=YES Full=NO Choice=Name,_generic* spc:*ALL=*ALL
+      QUAL Type=CHAR Len=6 Min=0 Max=1 Dft=*ALL Rstd=NO RangeMinVal=000001 RangeMaxVal=999999 Expr=YES Full=YES Choice=000001-999999 spc:*ALL=*ALL
+  DEP CtlKwd=APP CtlKwdRel=EQ CmpVal=1 NbrTrueRel=LE NbrTrue=1 MsgID=TCP458C parms: USER@SPCFD: RMTNETADR@SPCFD:
+  DEP CtlKwd=APP CtlKwdRel=EQ CmpVal=2 NbrTrueRel=LE NbrTrue=1 MsgID=TCP458D parms: MAILADR@SPCFD: RMTNETADR@SPCFD:
+  DEP CtlKwd=APP CtlKwdRel=EQ CmpVal=3 NbrTrueRel=LE NbrTrue=1 MsgID=TCP458E parms: MAILADR@SPCFD: HOST@SPCFD: DNS@SPCFD:
+  DEP CtlKwd=MAXSTG CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP4520 parms: SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=TRCFULL CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP4521 parms: SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=TITLE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP452E parms: SET@EQ:*OFF SET@EQ:*CHK
+  DEP CtlKwd=USER CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4522 parms: APP@EQ:1 APP@EQ:4 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=MAILADR CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4523 parms: APP@EQ:2 APP@EQ:3 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=HOST CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4524 parms: APP@EQ:3 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=RMTNETADR CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4525 parms: APP@EQ:1 APP@EQ:2 APP@EQ:4 APP@EQ:5 APP@EQ:6 APP@EQ:7 APP@EQ:8 APP@EQ:9 APP@EQ:10 APP@EQ:11 APP@EQ:12 APP@EQ:15 APP@EQ:21 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=LCLNETADR CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4526 parms: APP@EQ:4 APP@EQ:5 APP@EQ:6 APP@EQ:7 APP@EQ:8 APP@EQ:9 APP@EQ:10 APP@EQ:11 APP@EQ:12 APP@EQ:21 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=DEVD CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4527 parms: APP@EQ:4 APP@EQ:5 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=DEVTYPE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4528 parms: APP@EQ:4 APP@EQ:5 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=TRCPNT CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4529 parms: APP@EQ:4 APP@EQ:5 APP@EQ:6 APP@EQ:7 APP@EQ:8 APP@EQ:9 APP@EQ:10 APP@EQ:11 APP@EQ:12 APP@EQ:21 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=ARGLIST CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP452A parms: APP@EQ:13 APP@EQ:17 APP@EQ:20 APP@EQ:22 APP@EQ:16 APP@EQ:12 SET@EQ:*ON SET@EQ:*CHK SET@EQ:*OFF
+  DEP CtlKwd=VPNSVR CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP452B parms: APP@EQ:13 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=CERTTYPE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP452C parms: APP@EQ:14 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=DNS CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP452D parms: APP@EQ:3 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=PPPCNNPRF CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4533 parms: APP@EQ:16 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=PPPCNNPRF CtlKwdRel=EQ CmpVal=X'40404040404040404040' NbrTrueRel=NE NbrTrue=2 MsgID=TCP4592 parms: APP@EQ:16 SET@EQ:*ON
+  DEP CtlKwd=TCPTRCDTA CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4531 parms: APP@EQ:16 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=ADLTRC CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP452F parms: SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=TRCPGM CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP4535 parms: SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=CFGOBJ CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP453B parms: APP@NE:16 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=CFGTYPE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP453C parms: APP@NE:16 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=QOSTRCTYPE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4532 parms: APP@EQ:17 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=HTTPSVR CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4534 parms: APP@EQ:19 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=HTTPSVR CtlKwdRel=EQ CmpVal=X'40404040404040404040' NbrTrueRel=NE NbrTrue=2 MsgID=TCP4593 parms: APP@EQ:19 SET@EQ:*ON
+  DEP CtlKwd=INSTANCE CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP1618 parms: APP@EQ:20 SET@EQ:*ON SET@EQ:*CHK SET@EQ:*OFF SET@EQ:*END
+  DEP CtlKwd=TRCLVL CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP4591 parms: APP@EQ:19 APP@EQ:25 APP@EQ:26 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=PKTTRCPNT CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=2 MsgID=TCP453A parms: APP@EQ:22 SET@EQ:*ON SET@EQ:*CHK
+  DEP CtlKwd=WCHMSG CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP4596 parms: SET@EQ:*ON
+  DEP CtlKwd=WCHLICLOG CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP4597 parms: SET@EQ:*ON
+  DEP CtlKwd=WCHPAL CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3230 parms: SET@EQ:*ON
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=CPD39C1 parms: TRCPGM@NE:*NONE
+  DEP CtlKwd=WCHMSG CtlKwdRel=EQ CmpVal=*NONE NbrTrueRel=EQ NbrTrue=0 MsgID=CPD39C3 parms: WCHMSGQ@SPCFD: WCHJOB@SPCFD:
+  DEP CtlKwd=WCHMSGQ CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHJOB CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=WCHTIMO CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=TRCPGMITV CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=RUNPTY CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=CPD39C2 parms: WCHMSG@NE:*NONE WCHLICLOG@NE:NONE WCHPAL@NE:*NONE
+  DEP CtlKwd=JOB CtlKwdRel=SPCFD NbrTrueRel=GT NbrTrue=0 MsgID=TCP4542 parms: APP@EQ:4 APP@EQ:25 APP@EQ:26
+
+CMD QSYS/TRCTCPRTE HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=TRCTCPRTE MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value
+  PARM RANGE Type=ELEM Min=0 Max=1 Rstd=NO Expr=NO Full=NO
+    ELEM Type=INT2 Min=0 Max=1 Dft=1 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+    ELEM Type=INT2 Min=0 Max=1 Dft=30 Rstd=NO RangeMinVal=1 RangeMaxVal=255 Expr=NO Full=NO Choice=1-255
+  PARM PROBES Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=64 Expr=NO Full=NO Choice=1-64
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=3 Rstd=NO RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=40 Rstd=NO RangeMinVal=40 RangeMaxVal=65535 Expr=NO Full=NO Choice=40-65535
+  PARM OUTPUT Type=INT4 Min=0 Max=1 Dft=*MSG Rstd=YES Expr=NO Full=NO Choice=*MSG,_*VERBOSE,_*DTAQ spc:*MSG=0 spc:*VERBOSE=1 spc:*DTAQ=-1
+  PARM DTAQ Type=QUAL Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO
+    PMTCTL CtlKwd=OUTPUT NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:-1
+    QUAL Type=NAME Len=10 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Name
+    QUAL Type=NAME Len=10 Min=0 Max=1 Dft=*LIBL Rstd=NO Expr=NO Full=NO Choice=Name spc:*CURLIB=*CURLIB    spc:*LIBL=*LIBL
+  PARM ADRVERFMT Type=INT4 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=1 spc:*IP4=4 spc:*IP6=6
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM RMTPORT Type=INT4 Min=0 Max=1 Dft=33434 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=65535 Expr=NO Full=NO Choice=1-65535
+  PARM NAMELOOKUP Type=INT4 Min=0 Max=1 Dft=*YES Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*YES,_*NO spc:*YES=1 spc:*NO=0
+  PARM PROBEPCL Type=INT4 Min=0 Max=1 Dft=*ICMP Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*ICMP,_*UDP spc:*ICMP=1 spc:*UDP=0
+  PARM FRAGMENT Type=INT4 Min=0 Max=1 Dft=*TCPA Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*TCPA,_*NO,_*YES spc:*TCPA=0 spc:*NO=3 spc:*YES=1
+  DEP CtlKwd=OUTPUT CtlKwdRel=EQ CmpVal=-1 NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3250 parms: DTAQ@SPCFD:
+  DEP CtlKwd=DTAQ CtlKwdRel=SPCFD NbrTrueRel=EQ NbrTrue=1 MsgID=TCP3251 parms: OUTPUT@EQ:-1
+
+CMD QSYS/VFYTCPCNN HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=VFYTCPCNN MaxPos=1 PrdLib=QSYS MsgF=QTCPMSG MsgFLib=__LIBL
+  PARM RMTSYS Type=CHAR Len=255 Min=1 Max=1 Rstd=NO Expr=NO Full=NO Choice=Character_value spc:*INTNETADR=*INTNETADR
+  PARM INTNETADR Type=CHAR Len=64 Min=0 Max=1 Rstd=NO PmtCtl=PMTCTL Expr=NO Full=NO Choice=Character_value
+    PMTCTL CtlKwd=RMTSYS NbrTrueRel=EQ NbrTrue=1 LglRel=- EQ:*INTNETADR
+  PARM ADRVERFMT Type=CHAR Len=10 Min=0 Max=1 Dft=*CALC Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*CALC,_*IP4,_*IP6 spc:*CALC=*CALC spc:*IP4=*IP4 spc:*IP6=*IP6
+  PARM MSGMODE Type=ELEM Min=0 Max=1 Rstd=NO PmtCtl=PMTRQS Expr=YES Full=NO
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*VERBOSE Rstd=YES Expr=YES Full=NO Choice=*VERBOSE,_*QUIET spc:*VERBOSE=*VERBOSE spc:*QUIET=*QUIET
+    ELEM Type=CHAR Len=10 Min=0 Max=1 Dft=*COMP Rstd=YES Expr=YES Full=NO Choice=*COMP,_*ESCAPE spc:*COMP=*COMP spc:*ESCAPE=*ESCAPE
+  PARM PKTLEN Type=INT4 Min=0 Max=1 Dft=256 Rstd=NO PmtCtl=PMTRQS RangeMinVal=8 RangeMaxVal=65500 Expr=NO Full=NO Choice=8-65500
+  PARM NBRPKT Type=INT4 Min=0 Max=1 Dft=5 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=999 Expr=NO Full=NO Choice=1-999
+  PARM WAITTIME Type=INT4 Min=0 Max=1 Dft=1 Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=120 Expr=NO Full=NO Choice=1-120
+  PARM LCLINTNETA Type=CHAR Len=64 Min=0 Max=1 Dft=*ANY Rstd=NO PmtCtl=PMTRQS Expr=NO Full=NO Choice=Character_value spc:*ANY=*ANY
+  PARM TOS Type=INT2 Min=0 Max=1 Dft=*NORMAL Rstd=YES PmtCtl=PMTRQS Expr=NO Full=NO Choice=*MINDELAY,_*MAXTHRPUT... spc:*MINDELAY=2 spc:*MAXTHRPUT=3 spc:*MAXRLB=4 spc:*MINCOST=5 spc:*NORMAL=6
+  PARM IPTTL Type=INT4 Min=0 Max=1 Dft=*DFT Rstd=NO PmtCtl=PMTRQS RangeMinVal=1 RangeMaxVal=255 Expr=YES Full=NO Choice=1-255 spc:*DFT=0
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=CPD0150 parms: INTNETADR@SPCFD:
+  DEP CtlKwd=RMTSYS CtlKwdRel=EQ CmpVal=*INTNETADR NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: INTNETADR@NE:X'404040404040404040404040404040'
+  DEP CtlKwd=INTNETADR CtlKwdRel=NE CmpVal=X'404040404040404040404040404040' NbrTrueRel=EQ NbrTrue=1 MsgID=TCP9095 parms: RMTSYS@EQ:*INTNETADR
+
+CMD QSYS/WRKTCPSTS HlpPnlGrp=QHTONCMD HlpPnlGrpLib=__LIBL HlpID=WRKTCPSTS MaxPos=1 MsgF=QCPFMSG MsgFLib=__LIBL
+  PARM OPTION Type=INT4 Min=0 Max=1 Dft=*SELECT Rstd=YES Expr=NO Full=NO Choice=*SELECT,_*IFC,_*RTE,_*CNN... spc:*SELECT=0 spc:*IFC=1 spc:*RTE=2 spc:*CNN=3 spc:*IFC6=4 spc:*RTE6=5 spc:*CNN6=6 spc:*STATUS=10

@@ -1,0 +1,24 @@
+                          Start HOST Query (STRHOSTQRY)                         
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Query name . . . . . . . . . . . HOSTNAME                                      
+                                                                                
+                                                                                
+                                                                                
+ Query type . . . . . . . . . . . TYPE           *A                             
+ Query class  . . . . . . . . . . CLASS          *IN                            
+ Domain name server . . . . . . . DMNNAMSVR      *CFG                           
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                            Additional Parameters                               
+                                                                                
+ Display SOA records  . . . . . . SOA            *NO                            
+ List all hosts . . . . . . . . . AXFR           *NO                            
+ Use IP6.INT domain . . . . . . . IP6INT         *NO                            
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Parameter HOSTNAME required.                                                   

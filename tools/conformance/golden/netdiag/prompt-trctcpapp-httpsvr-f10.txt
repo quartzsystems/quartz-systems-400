@@ -1,0 +1,24 @@
+                      Trace TCP/IP Application (TRCTCPAPP)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ TCP/IP application . . . . . . . > *HTTPSVR      *FTP, *SMTPSVR, *SMTPCLT...   
+ Trace option setting . . . . . .   *ON           *ON, *OFF, *END, *CHK         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Function key not allowed.                                                    + 

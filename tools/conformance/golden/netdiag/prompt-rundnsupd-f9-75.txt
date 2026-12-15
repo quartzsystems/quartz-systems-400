@@ -1,0 +1,24 @@
+                           Run DNS Update (RUNDNSUPD)                           
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Batch input file . . . . . . . . BCHFILE        *NONE                          
+                                                                                
+ Show debug information . . . . . DEBUG          *NO                            
+                                                                                
+                            Additional Parameters                               
+                                                                                
+ Key name . . . . . . . . . . . . KEYNAME        *NONE                          
+                                                                                
+                                                                                
+                                                                                
+ Key file . . . . . . . . . . . . KEYFILE        *NONE                          
+                                                                                
+ Update timeout . . . . . . . . . TIMEOUT        300                            
+ UDP timeout  . . . . . . . . . . UDPRTYITV      3                              
+ UDP retry  . . . . . . . . . . . UDPNBRRTY      3                              
+ Network protocol . . . . . . . . PROTOCOL       *UDP                           
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

@@ -1,0 +1,1858 @@
+[[golden]]
+name = "prompt-wrktcpsts"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-wrktcpsts-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-wrktcpsts-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-wrktcpsts-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-netstat"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f9-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f9-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f9-4"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-f9-5"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f9-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f9-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f9-4"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f9-5"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f10-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f9-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-ping"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f10-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f9-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f10-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f9-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f10-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f9-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc-f9-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc-f9-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strcmntrc-f9-4"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-arping"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f11"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f9"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-nslookup-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strdnsqry-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-dig-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-host-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-nsupdate-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-rundnsupd-refused"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "netstat-menu"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "wrktcpsts-menu"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f9-6"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-f9-7"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-on"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-on-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-on-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-on-f10-3"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-off"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-off-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-format"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-format-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-end"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trccnn-end-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-ftp"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-ftp-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-ftp-off"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-ftp-off-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-httpsvr"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-httpsvr-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-httpsvr-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-ddm"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-trctcpapp-ddm-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-cnn"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-cnn-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-pcap"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-pcap-f10"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-pcap-f10-2"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "prompts-netdiag71b"
+width = 80
+
+
+[[golden]]
+name = "netstat-1-ifc"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "netstat71"
+width = 80
+
+[[golden]]
+name = "netstat-4-ifc6"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "netstat71"
+width = 80
+
+[[golden]]
+name = "netstat-5-rte6"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "netstat71"
+width = 80
+
+[[golden]]
+name = "netstat-10-status"
+source = "oracle"
+release = "V7R1M0"
+date = "2026-12-15"
+script = "netstat71"
+width = 80
+
+
+[[golden]]
+name = "prompt-netstat-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-netstat-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-trctcprte-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-traceroute-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-arping-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-arping-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ndping-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ndping-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ndping-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ndping-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ndping-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nslookup-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nslookup-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nslookup-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nslookup-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdnsqry-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdnsqry-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdnsqry-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdnsqry-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f10-4-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f10-5-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f9-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f9-4-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dig-f9-5-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f10-4-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f10-5-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f9-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f9-4-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strdigqry-f9-5-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-host-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-host-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-host-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-host-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-host-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-host-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-host-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-f10-3-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-strhostqry-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nsupdate-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nsupdate-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nsupdate-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nsupdate-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nsupdate-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-nsupdate-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-rundnsupd-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-rundnsupd-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-rundnsupd-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-rundnsupd-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-rundnsupd-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-rundnsupd-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-ping-intnetadr-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-f11-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-f10-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-f10-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-f9-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-vfytcpcnn-intnetadr-f9-2-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-wrktcpsts-refused-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+
+[[golden]]
+name = "prompt-dmpcmntrc-refused-75"
+source = "pub400"
+release = "V7R5M0"
+date = "2026-12-15"
+script = "prompts-netdiag75"
+width = 80
+

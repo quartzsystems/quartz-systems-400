@@ -1,0 +1,24 @@
+                     Start Communications Trace (STRCMNTRC)                     
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Watch for PAL entry:                                                           
+   System reference code  . . . .   *NONE         Character value, *NONE, *ALL  
+   Comparison data  . . . . . . .                 Character value, *NONE        
+   Compare against  . . . . . . .                 *RSCNAME, *RSCTYPE, *RSCMODEL 
+                + for more values                                               
+ Length of time to watch  . . . .   *NOMAX        1-43200, *NOMAX               
+ Trace program  . . . . . . . . .   *NONE         Name, *NONE                   
+   Library  . . . . . . . . . . .                 Name, *LIBL                   
+ Time interval  . . . . . . . . .   *NONE         1-9999, *NONE                 
+ Run priority . . . . . . . . . .   25            1-99                          
+ Trace description  . . . . . . .   *BLANK                                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Messages pending on other displays.                                            

@@ -1,0 +1,24 @@
+                            Trace Connection (TRCCNN)                           
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Trace option setting . . . . . . > *ON           *ON, *OFF, *END, *FORMAT      
+ Trace type . . . . . . . . . . .                 *IP, *SSL, *IPV4, *IPV6       
+                                                                                
+ Trace full . . . . . . . . . . .   *WRAP         *WRAP, *STOPTRC               
+ Trace table name . . . . . . . .   *GEN                                        
+ Size:                                                                          
+   Number of units  . . . . . . .   16000         1-998000, 16000               
+   Unit of measure  . . . . . . .   *KB           *KB, *MB                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Function key not allowed.                                                      

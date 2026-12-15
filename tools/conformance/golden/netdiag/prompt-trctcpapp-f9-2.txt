@@ -1,0 +1,24 @@
+                      Trace TCP/IP Application (TRCTCPAPP)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Recipient host name  . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Remote network address:                                                        
+   Address family . . . . . . . .   *CALC         *CALC                         
+   IP address . . . . . . . . . .                                               
+                                                                                
+   Subnet mask or Prefix length     *HOST                                       
+                                                                                
+   Port number  . . . . . . . . .   *ANY          1-65535, *ANY                 
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Messages pending on other displays.                                            

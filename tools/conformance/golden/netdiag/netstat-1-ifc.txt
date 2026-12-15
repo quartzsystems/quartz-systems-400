@@ -1,0 +1,24 @@
+                       Work with TCP/IP Interface Status                        
+                                                             System:   SYSNAME  
+ Type options, press Enter.                                                     
+   5=Display details   8=Display associated routes   9=Start   10=End           
+   12=Work with configuration status   14=Display multicast groups              
+                                                                                
+      Internet         Network             Line      Interface                  
+ Opt  Address          Address          Description  Status                     
+      IPADDR           IPADDR           ETHLINE      Active                     
+      127.0.0.1        127.0.0.0        *LOOPBACK    Active                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F9=Command line   F11=Display line information    F12=Cancel         
+ F13=Sort by column          F20=Work with IPv6 interfaces   F24=More keys      
+                                                                                

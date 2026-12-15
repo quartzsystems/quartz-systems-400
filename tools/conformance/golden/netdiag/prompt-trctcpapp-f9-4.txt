@@ -1,0 +1,24 @@
+                      Trace TCP/IP Application (TRCTCPAPP)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Argument list  . . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Virtual private network server                   *KEYMGR, *CNNMGR              
+                                                                                
+ Certificate services type  . . .   *ALL          *ALL, *DCM, *KEYMGR, *SSL...  
+ Domain name service  . . . . . .   *NO           *NO, *YES                     
+ PPP connection profile . . . . .                 Character value               
+ TCP/IP data to trace . . . . . .   *PPPALL       *PPPALL, *LCPNCP              
+ QOS trace type . . . . . . . . .   *ALL          *ALL, *POLICYD, *RSVPD        
+ HTTP server instance . . . . . .                 Character value               
+ Instance . . . . . . . . . . . .   *DFT                                        
+ Trace level  . . . . . . . . . .   *ERROR        *ERROR, *INFO, *VERBOSE       
+ Packet rules trace points  . . .   *TRAFFIC      *TRAFFIC, *LOAD               
+ Configuration object . . . . . .                 Name                          
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Messages pending on other displays.                                            

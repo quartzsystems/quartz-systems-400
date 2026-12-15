@@ -1,0 +1,24 @@
+                      Dump Communications Trace (DMPCMNTRC)                     
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Configuration object . . . . . .                 Name                          
+ Type . . . . . . . . . . . . . .                 *LIN, *NWI, *NWS              
+ To stream file . . . . . . . . .                                               
+                                                                                
+ Replace file . . . . . . . . . .   *NO           *NO, *YES                     
+ Stream file format . . . . . . .   *CMNTRC       *CMNTRC, *PCAP                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Parameter CFGOBJ required.                                                   + 

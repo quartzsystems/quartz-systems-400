@@ -1,0 +1,24 @@
+                           Start DIG Query (STRDIGQRY)                          
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Use domain search list . . . . . USEDMNSCHL     *NO                            
+ Domain search list . . . . . . . DMNSCHLIST     *CFG                           
+                                                                                
+                                                                                
+                                                                                
+ Source address . . . . . . . . . SRCADR         *DFT                           
+                                                                                
+ Batch input file . . . . . . . . BCHFILE        *NONE                          
+                                                                                
+ IP Version . . . . . . . . . . . IPVSN          *ALL                           
+ Network protocol . . . . . . . . PROTOCOL       *UDP                           
+ Recursion desired  . . . . . . . SETRDFLAG      *YES                           
+ Authoritative answers only . . . SETAAFLAG      *NO                            
+ Authentic data . . . . . . . . . SETADFLAG      *NO                            
+ Disable DNSSEC checking  . . . . SETCDFLAG      *NO                            
+ Print multiple lines . . . . . . MULTILINE      *NO                            
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

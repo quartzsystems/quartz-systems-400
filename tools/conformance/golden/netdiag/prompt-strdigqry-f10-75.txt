@@ -1,0 +1,24 @@
+                           Start DIG Query (STRDIGQRY)                          
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Query name . . . . . . . . . . . HOSTNAME       *DFT                           
+                                                                                
+                                                                                
+                                                                                
+ Query type . . . . . . . . . . . TYPE           *A                             
+ Query class  . . . . . . . . . . CLASS          *IN                            
+ Reverse lookup . . . . . . . . . REVERSE        *NO                            
+ Domain name server . . . . . . . DMNNAMSVR      *CFG                           
+                                                                                
+                                                                                
+                                                                                
+ Domain name server port  . . . . PORT           53                             
+                                                                                
+                            Additional Parameters                               
+                                                                                
+ Query timeout  . . . . . . . . . TIMEOUT        5                              
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                

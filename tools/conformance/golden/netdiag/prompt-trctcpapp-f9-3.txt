@@ -1,0 +1,24 @@
+                      Trace TCP/IP Application (TRCTCPAPP)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Local network address:                                                         
+   Address family . . . . . . . .   *CALC         *CALC, *UNIX                  
+   IP address or UNIX path  . . .                                               
+                                                                                
+                                                                                
+   Subnet mask or Prefix length     *HOST                                       
+                                                                                
+   Port number  . . . . . . . . .   *ANY          1-65535, *ANY                 
+ Device description . . . . . . .                 Name, generic*                
+ Device type  . . . . . . . . . .                 *DSP, *PRT, 5251, 5291...     
+                + for more values                                               
+ Trace point  . . . . . . . . . .                 Character value               
+                + for more values                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Messages pending on other displays.                                            

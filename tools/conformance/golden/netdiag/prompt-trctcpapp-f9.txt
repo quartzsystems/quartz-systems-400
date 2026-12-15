@@ -1,0 +1,24 @@
+                      Trace TCP/IP Application (TRCTCPAPP)                      
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ TCP/IP application . . . . . . .                 *FTP, *SMTPSVR, *SMTPCLT...   
+ Trace option setting . . . . . .   *ON           *ON, *OFF, *END, *CHK         
+ Maximum storage for trace  . . .   *APP          1-16000, *APP                 
+ Trace full action  . . . . . . .   *WRAP         *WRAP, *STOPTRC               
+ Additional traces  . . . . . . .   *NONE         *NONE, *CMNARB, *CMNTRC...    
+                + for more values                                               
+ Trace program  . . . . . . . . .   *NONE         Name, *NONE                   
+   Library  . . . . . . . . . . .                 Name, *LIBL, *CURLIB          
+ Trace title  . . . . . . . . . .   *DFT                                        
+                                                                                
+ User profile . . . . . . . . . .                 Name                          
+ Recipient mail address . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Parameter APP required.                                                        

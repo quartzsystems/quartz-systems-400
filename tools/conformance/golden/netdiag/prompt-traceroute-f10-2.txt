@@ -1,0 +1,24 @@
+                         Trace TCP/IP Route (TRACEROUTE)                        
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Remote system  . . . . . . . . .                                               
+                                                                                
+                                                                                
+                                                                                
+ Range of hops to probe:                                                        
+   Starting probe TTL (hop limit)   1             1-255                         
+   Maximum probe TTL (hop limit)    30            1-255                         
+ Probes sent per hop  . . . . . .   3             1-64                          
+ Response wait time . . . . . . .   3             1-120                         
+ Packet length (in bytes) . . . .   40            40-65535                      
+ Output . . . . . . . . . . . . .   *MSG          *MSG, *VERBOSE, *DTAQ         
+                                                                                
+                            Additional Parameters                               
+                                                                                
+ Address version format . . . . .   *CALC         *CALC, *IP4, *IP6             
+                                                                                
+                                                                        More... 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+ Parameter RMTSYS required.                                                     

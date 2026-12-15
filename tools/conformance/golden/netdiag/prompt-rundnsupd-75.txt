@@ -1,0 +1,24 @@
+                           Run DNS Update (RUNDNSUPD)                           
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Batch input file . . . . . . . . BCHFILE        *NONE                          
+                                                                                
+ Show debug information . . . . . DEBUG          *NO                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F10=Additional parameters   F12=Cancel      
+ F13=How to use this display        F24=More keys                               
+                                                                                

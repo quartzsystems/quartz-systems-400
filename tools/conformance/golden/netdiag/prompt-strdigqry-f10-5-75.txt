@@ -1,0 +1,24 @@
+                           Start DIG Query (STRDIGQRY)                          
+                                                                                
+ Type choices, press Enter.                                                     
+                                                                                
+ Chase DNSSEC chains  . . . . . . SIGCHASE       *NO                            
+ Trusted keys file  . . . . . . . TRUSTEDKEY     *NONE                          
+                                                                                
+ DNSSEC top down validation . . . TOPDOWN        *NO                            
+ Include EDNS ID request  . . . . EDNSIDRQS      *NO                            
+ Output file  . . . . . . . . . . TOSTMF         *STDOUT                        
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                         Bottom 
+ F3=Exit   F4=Prompt   F5=Refresh   F12=Cancel   F13=How to use this display    
+ F24=More keys                                                                  
+                                                                                
