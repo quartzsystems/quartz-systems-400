@@ -1029,6 +1029,14 @@ pub const TARGETS: &[Target] = &[
         dict: &[b"*TCP", b"*UDP", b"*ICMP", b"*N", b"(", b")", b"'", b"/", b"::", b"65535"],
         max_len: 2048,
     },
+    Target {
+        name: "dns-response",
+        what: "DNS messages from a name server: header, names with compression, every record type the tools print, EDNS and TSIG; printed as dig prints them and written again",
+        run: nettools::dns::fuzzing::response,
+        seeds: nettools::dns::fuzzing::SEEDS,
+        dict: &[b"\xc0\x0c", b"\xc0", b"\x00\x29", b"\x00\xfa", b"\x00\x06", b"\x00\x10", b"\x3f"],
+        max_len: 4096,
+    },
 ];
 
 /// The target named `name`.

@@ -16,11 +16,13 @@
 //! - [`resolve`]: names to addresses and back (the SQL services).
 //! - [`run`]: `dig`, `host`, `nslookup` and `nsupdate` from an argument
 //!   list, as BIND runs them (the CL commands build one, as IBM's do).
+//! - [`fuzzing`]: the fuzz target `dns-response` and its seeds.
 //! - [`fixture`]: a small server for the tests and the QEMU steps.
 
 pub mod client;
 pub mod dig;
 pub mod fixture;
+pub mod fuzzing;
 pub mod host;
 pub mod name;
 pub mod nslookup;

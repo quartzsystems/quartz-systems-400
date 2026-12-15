@@ -1,0 +1,87 @@
+// Copyright (C), 2026 Quartz Systems. Some rights reserved. This work is
+// licensed under the terms of the MIT license which can be found in the
+// root directory of this project.
+
+//! The fuzz target `dns-response` (tools/fuzz): any bytes as a DNS
+//! message from a name server. What parses is printed as `dig` prints
+//! it, written again and read again; a message that reads back
+//! different is a bug and panics.
+
+use super::dig::{Show, Style, sections, view_of};
+use super::wire::Message;
+
+/// An authoritative answer for `www.example.test A` with an `OPT`.
+pub const ANSWER_A: &[u8] = &[
+    0x12, 0x34, 0x85, 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x03, b'w', b'w', b'w',
+    0x07, b'e', b'x', b'a', b'm', b'p', b'l', b'e', 0x04, b't', b'e', b's', b't', 0x00, 0x00, 0x01,
+    0x00, 0x01, 0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x01, 0x2c, 0x00, 0x04, 0xc0, 0x00,
+    0x02, 0x0a, 0x00, 0x00, 0x29, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+];
+
+/// `alias.example.test`: a `CNAME` to `www` and its address, names
+/// compressed through the `CNAME`'s data.
+pub const ANSWER_CNAME: &[u8] = &[
+    0x00, 0x01, 0x81, 0x80, 0x00, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x05, b'a', b'l', b'i',
+    b'a', b's', 0x07, b'e', b'x', b'a', b'm', b'p', b'l', b'e', 0x04, b't', b'e', b's', b't', 0x00,
+    0x00, 0x01, 0x00, 0x01, 0xc0, 0x0c, 0x00, 0x05, 0x00, 0x01, 0x00, 0x00, 0x01, 0x2c, 0x00, 0x06,
+    0x03, b'w', b'w', b'w', 0xc0, 0x12, 0xc0, 0x30, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x01, 0x2c,
+    0x00, 0x04, 0xc0, 0x00, 0x02, 0x0a,
+];
+
+/// `NXDOMAIN` with the zone's `SOA` in the authority section.
+pub const NXDOMAIN_SOA: &[u8] = &[
+    0x00, 0x02, 0x81, 0x83, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x07, b'n', b'o', b'w',
+    b'h', b'e', b'r', b'e', 0x07, b'e', b'x', b'a', b'm', b'p', b'l', b'e', 0x04, b't', b'e', b's',
+    b't', 0x00, 0x00, 0x01, 0x00, 0x01, 0xc0, 0x14, 0x00, 0x06, 0x00, 0x01, 0x00, 0x00, 0x01, 0x2c,
+    0x00, 0x20, 0x02, b'n', b's', 0xc0, 0x14, 0x04, b'h', b'o', b's', b't', 0xc0, 0x14, 0x00, 0x00,
+    0x00, 0x01, 0x00, 0x00, 0x0e, 0x10, 0x00, 0x00, 0x03, 0x84, 0x00, 0x09, 0x3a, 0x80, 0x00, 0x00,
+    0x01, 0x2c,
+];
+
+/// `big.example.test TXT`: two strings.
+pub const ANSWER_TXT: &[u8] = &[
+    0x00, 0x03, 0x85, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x03, b'b', b'i', b'g',
+    0x07, b'e', b'x', b'a', b'm', b'p', b'l', b'e', 0x04, b't', b'e', b's', b't', 0x00, 0x00, 0x10,
+    0x00, 0x01, 0xc0, 0x0c, 0x00, 0x10, 0x00, 0x01, 0x00, 0x00, 0x01, 0x2c, 0x00, 0x08, 0x03, b'o',
+    b'n', b'e', 0x03, b't', b'w', b'o',
+];
+
+/// Seeds for `dns-response`.
+pub const SEEDS: &[&[u8]] = &[ANSWER_A, ANSWER_CNAME, NXDOMAIN_SOA, ANSWER_TXT];
+
+/// One input.
+///
+/// # Panics
+///
+/// When a message that parsed and was written again reads back
+/// different.
+pub fn response(data: &[u8]) {
+    let _ = Message::parse_best_effort(data);
+    let Ok(m) = Message::parse(data) else {
+        return;
+    };
+    let show = Show::all();
+    let _ = sections(&view_of(&m, false), &show, Style::Columns);
+    let _ = sections(&view_of(&m, true), &show, Style::Fixed);
+    let Ok(again) = m.encode() else {
+        return;
+    };
+    let back = Message::parse(&again).expect("a message written reads back");
+    assert_eq!(back, m, "a message reads back as it was written");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn seeds_parse() {
+        for s in SEEDS {
+            let m = Message::parse(s).expect("a seed parses");
+            assert!(!m.questions.is_empty());
+            response(s);
+        }
+        assert_eq!(Message::parse(ANSWER_CNAME).unwrap().answers.len(), 2);
+        assert_eq!(Message::parse(NXDOMAIN_SOA).unwrap().rcode(), 3);
+    }
+}
