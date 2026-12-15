@@ -24,9 +24,17 @@ pub struct Neighbor {
     pub state: u16,
     /// `NTF_*` flags.
     pub flags: u8,
+    /// Hundredths of a second since the entry last changed state
+    /// (`NDA_CACHEINFO`'s `ndm_updated`).
+    pub updated_cs: Option<u32>,
 }
 
 impl Neighbor {
+    /// The neighbor said it is a router (`NTF_ROUTER`).
+    pub fn is_router(&self) -> bool {
+        self.flags & NTF_ROUTER != 0
+    }
+
     /// The state as one word.
     pub fn state_name(&self) -> &'static str {
         match self.state {
@@ -70,5 +78,6 @@ pub fn parse(payload: &[u8]) -> Result<Option<Neighbor>> {
         lladdr: attrs.get(NDA_LLADDR).map(|a| a.data.to_vec()),
         state: ne_u16(payload, 8).unwrap_or(0),
         flags: payload[10],
+        updated_cs: attrs.get(NDA_CACHEINFO).and_then(|a| ne_u32(a.data, 8)),
     }))
 }

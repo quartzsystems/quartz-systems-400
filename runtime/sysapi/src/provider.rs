@@ -408,6 +408,13 @@ pub trait Provider {
     fn hardware(&mut self) -> Result<hwrsrc::Table, ApiFail> {
         Err(ApiFail::id("CPF9898").text("The hardware resource service is not reachable.", 512))
     }
+    /// The kernel's neighbour cache with each entry's line, for the
+    /// `QTOCNETSTS` lists; `line` is a line description or `*ALL`, one
+    /// not known `TCP9509`. Here, by default, it cannot be read.
+    fn neighbors(&mut self, line: &str) -> Result<Vec<crate::netsts::Neighbor>, ApiFail> {
+        let _ = line;
+        Err(crate::netsts::unreachable())
+    }
     /// The registration facility's questions (`regfac::Query`).
     fn regfac(&mut self, q: regfac::Query) -> Result<regfac::Answer, ApiFail> {
         Err(ApiFail::id("CPF3CDA"))
@@ -654,6 +661,8 @@ pub struct MemProvider {
     pub netsvr: Option<NetsvrAnswers>,
     /// Answers `QZNFRTVE` and `QZNFNFSO`; `CPFA1B4` without it.
     pub nfs: Option<NetsvrAnswers>,
+    /// The neighbour cache; `TCP2640` without it.
+    pub neighbors: Option<Vec<crate::netsts::Neighbor>>,
     catalog: sysval::Catalog,
 }
 
@@ -708,6 +717,7 @@ impl Default for MemProvider {
             signed_on: Vec::new(),
             netsvr: None,
             nfs: None,
+            neighbors: None,
             catalog: sysval::Catalog::builtin().expect("the catalog parses"),
         }
     }
@@ -821,6 +831,13 @@ impl MemProvider {
 }
 
 impl Provider for MemProvider {
+    fn neighbors(&mut self, line: &str) -> Result<Vec<crate::netsts::Neighbor>, ApiFail> {
+        match &self.neighbors {
+            Some(all) => crate::netsts::from_list(all, line),
+            None => Err(crate::netsts::unreachable()),
+        }
+    }
+
     fn signed_on_users(&mut self) -> ApiResult<Vec<String>> {
         Ok(self.signed_on.clone())
     }

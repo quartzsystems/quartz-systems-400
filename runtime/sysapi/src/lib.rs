@@ -48,6 +48,7 @@ pub mod mail;
 mod misc;
 mod msg;
 pub mod net;
+pub mod netsts;
 mod netsvr;
 mod nfs;
 mod obj;
@@ -106,7 +107,7 @@ pub fn registration_procedures() -> Vec<(&'static str, usize)> {
 
 /// Every bound procedure this crate adds (`QLEAWI`'s, then the C-style
 /// socket, descriptor and resolver calls of [`net`], the IFS calls of
-/// [`ifs`], `QtmmSendMail` of [`mail`], the environment and process
+/// [`ifs`], `QtmmSendMail` of [`mail`], the neighbour lists of [`netsts`], the environment and process
 /// calls of [`envproc`] and the C library calls of [`crt`]), by export
 /// name, with its code address.
 #[must_use]
@@ -125,6 +126,7 @@ pub fn c_procedures() -> Vec<(&'static str, usize)> {
     let mut v = net::procedures();
     v.extend(ifs::procedures());
     v.extend(mail::procedures());
+    v.extend(netsts::procedures());
     v.extend(envproc::procedures());
     v.extend(crt::procedures());
     v

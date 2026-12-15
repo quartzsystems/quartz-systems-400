@@ -209,6 +209,10 @@ pub const SYSTEM_SRVPGM_PROCS: &[(&str, &str)] = &[
     ("rename", "QC2IO"),
     // QTMMSNDM: Send MIME Mail (no capture: docs/NET_OPEN_QUESTIONS.md).
     ("QtmmSendMail", "QTMMSNDM"),
+    // QTOCNETSTS: the neighbour lists (apis.txt, netdiag).
+    ("QtocLstPhyIfcARPTbl", "QTOCNETSTS"),
+    ("QtocLstNeighborTbl", "QTOCNETSTS"),
+    ("QtocRmvARPTblE", "QTOCNETSTS"),
     // Environment variables (QP0ZCPA job level, QP0ZSYSE system level).
     ("getenv", "QP0ZCPA"),
     ("putenv", "QP0ZCPA"),
@@ -648,6 +652,16 @@ mod tests {
                 let mut c = l.split('|');
                 Some((c.next()?, c.next()?))
             })
+            .collect();
+        // QTOCNETSTS's exports at V7R5M0 (library|program|export|type).
+        let netdiag = include_str!("../../../../tools/conformance/oracle/netdiag/apis.txt");
+        let exports: std::collections::HashSet<(&str, &str)> = exports
+            .into_iter()
+            .chain(netdiag.lines().filter_map(|l| {
+                let mut c = l.split('|');
+                let (_, s, n, k) = (c.next()?, c.next()?, c.next()?, c.next()?);
+                (k == "*PROCEXP").then_some((s, n))
+            }))
             .collect();
         for (n, s) in SYSTEM_SRVPGM_PROCS {
             if NOT_EXPORTED.contains(n) {

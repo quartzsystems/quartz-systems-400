@@ -369,7 +369,8 @@ fn find_conn<'a>(list: &'a [Conn], key: &str) -> Option<&'a Conn> {
 
 /// The panel data `what` names: `IFC`, `IFC6`, `IFC5 addr`, `RTE`,
 /// `RTE6`, `RTE5 key`, `RTEOF addr` (option 8 on an interface), `CNN`,
-/// `CNN6`, `CNN5 key`, `CNN8 key`, `STS`.
+/// `CNN6`, `CNN5 key`, `CNN8 key`, `STS`, and `NBR line`, the
+/// neighbour cache (`LINEOK` says whether the line is known).
 #[allow(clippy::too_many_lines)]
 pub fn panel(system: &mut System, what: &str, args: &[String]) -> Result<PanelData, String> {
     let (cfg, st) = super::with(system, |_, rt| (rt.cfg.clone(), rt.st.clone()))?;
@@ -477,8 +478,72 @@ pub fn panel(system: &mut System, what: &str, args: &[String]) -> Result<PanelDa
             };
             (netstat::status(&s), Vec::new())
         }
+        "NBR" => {
+            let line = if arg.is_empty() { "*ALL" } else { arg };
+            let all = neighbors(system);
+            let known = line == "*ALL"
+                || all.iter().any(|n| n.line == line)
+                || crate::stgsvc::cmn::lock()
+                    .state
+                    .lines()
+                    .any(|l| l.name == line);
+            (
+                vec![("LINEOK".into(), u8::from(known).to_string())],
+                vec![(
+                    "NBRS".into(),
+                    all.iter().map(sysapi::netsts::Neighbor::to_row).collect(),
+                )],
+            )
+        }
         other => return Err(format!("NETSTAT has no view {other}")),
     })
+}
+
+/// One `neigh` sysctl of a link, 0 when it cannot be read.
+fn neigh_param(v6: bool, ifname: &str, name: &str) -> u32 {
+    let fam = if v6 { "ipv6" } else { "ipv4" };
+    std::fs::read_to_string(format!("/proc/sys/net/{fam}/neigh/{ifname}/{name}"))
+        .ok()
+        .and_then(|t| t.trim().parse().ok())
+        .unwrap_or(0)
+}
+
+/// The kernel's neighbour cache with each entry's line, for the
+/// `QTOCNETSTS` lists (`QtocLstPhyIfcARPTbl`, `QtocLstNeighborTbl`).
+fn neighbors(system: &System) -> Vec<sysapi::netsts::Neighbor> {
+    let names = links();
+    let now = now_unix();
+    let cache = netlink::route::Rtnl::open()
+        .and_then(|mut r| r.neighbors(None))
+        .unwrap_or_default();
+    cache
+        .into_iter()
+        .map(|n| {
+            let ifname = names.get(&n.index).map_or("", |l| l.0.as_str());
+            let v6 = n.addr.is_ipv6();
+            let age = n.updated_cs.map(|c| c / 100);
+            let (date, time) = match age {
+                Some(a) => {
+                    let w = when(system, now.saturating_sub(u64::from(a)));
+                    let (d, t) = w.split_once("  ").unwrap_or((&w, ""));
+                    (d.to_string(), t.to_string())
+                }
+                None => (String::new(), String::new()),
+            };
+            sysapi::netsts::Neighbor {
+                addr: Some(n.addr),
+                lladdr: n.lladdr.clone().unwrap_or_default(),
+                line: line_of(ifname),
+                nud: n.state,
+                router: n.is_router(),
+                changed: (date, time),
+                age,
+                ucast: neigh_param(v6, ifname, "ucast_solicit"),
+                mcast: neigh_param(v6, ifname, "mcast_solicit"),
+                delay: neigh_param(v6, ifname, "delay_first_probe_time"),
+            }
+        })
+        .collect()
 }
 
 /// `QSYS2.NETSTAT_*`: the lists the panels show, and the port names.

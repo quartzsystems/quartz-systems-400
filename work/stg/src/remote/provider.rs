@@ -158,6 +158,31 @@ impl Provider for RemoteProvider {
             .map_err(|(msgid, data)| ApiFail { msgid, data })
     }
 
+    fn neighbors(&mut self, line: &str) -> Result<Vec<sysapi::netsts::Neighbor>, ApiFail> {
+        let op = crate::tcp::TcpOp::Netstat {
+            what: "NBR".into(),
+            args: vec![line.to_string()],
+        };
+        match self.link.borrow_mut().with(|l| l.tcp(op)) {
+            crate::tcp::TcpReply::Panel {
+                data: (vars, lists),
+            } => {
+                if vars.iter().any(|(k, v)| k == "LINEOK" && v == "0") {
+                    return Err(sysapi::netsts::no_line(line));
+                }
+                Ok(lists
+                    .into_iter()
+                    .flat_map(|(_, rows)| rows)
+                    .map(|r| sysapi::netsts::Neighbor::from_row(&r))
+                    .collect())
+            }
+            crate::tcp::TcpReply::Failed { note } => {
+                Err(ApiFail::id("CPF9898").text(&note.line(), 512))
+            }
+            _ => Err(ApiFail::id("TCP2640")),
+        }
+    }
+
     fn hardware(&mut self) -> Result<hwrsrc::Table, ApiFail> {
         self.link
             .borrow_mut()

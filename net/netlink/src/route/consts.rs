@@ -127,6 +127,9 @@ pub const RTN_UNREACHABLE: u8 = 7;
 
 pub const NDA_DST: u16 = 1;
 pub const NDA_LLADDR: u16 = 2;
+pub const NDA_CACHEINFO: u16 = 3;
+
+pub const NTF_ROUTER: u8 = 0x80;
 
 pub const NUD_INCOMPLETE: u16 = 0x01;
 pub const NUD_REACHABLE: u16 = 0x02;
