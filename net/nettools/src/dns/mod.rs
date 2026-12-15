@@ -13,6 +13,7 @@
 //! - [`tsig`]: transaction signatures and key files.
 //! - [`update`]: `nsupdate`'s language and the update it sends.
 //! - [`dig`], [`host`], [`nslookup`]: what each tool prints.
+//! - [`resolve`]: names to addresses and back (the SQL services).
 //! - [`run`]: `dig`, `host`, `nslookup` and `nsupdate` from an argument
 //!   list, as BIND runs them (the CL commands build one, as IBM's do).
 //! - [`fixture`]: a small server for the tests and the QEMU steps.
@@ -23,6 +24,7 @@ pub mod fixture;
 pub mod host;
 pub mod name;
 pub mod nslookup;
+pub mod resolve;
 pub mod run;
 pub mod text;
 pub mod tsig;

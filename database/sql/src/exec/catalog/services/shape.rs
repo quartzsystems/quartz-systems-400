@@ -32,6 +32,10 @@ pub const DTAQ: &str = include_str!("shapes_dtaq.txt");
 /// capture `tools/conformance/oracle/netdiag/sql-services.txt`
 /// (`tests/service_shapes.rs` checks it).
 pub const NET: &str = include_str!("shapes_net.txt");
+/// `DNS_LOOKUP_IP`, from pub400's `SYSPARMS` in
+/// tools/conformance/oracle/netdiag/sql-services.txt (the services
+/// capture `shapes.txt` comes from predates it).
+pub const NETDIAG: &str = include_str!("shapes_netdiag.txt");
 
 /// QS/400's own views, which no release of IBM i has (docs/SQL.md
 /// section 9): written here, not captured.
@@ -257,6 +261,7 @@ fn index() -> &'static Index {
             .chain(parse(PLAN))
             .chain(parse(DTAQ))
             .chain(parse(NET))
+            .chain(parse(NETDIAG))
             .chain(parse(QS400))
         {
             let key = format!("{}.{}", s.schema, s.name);

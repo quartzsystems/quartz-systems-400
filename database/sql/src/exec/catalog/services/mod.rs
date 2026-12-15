@@ -44,7 +44,7 @@ pub mod qaqqini;
 mod secinfo;
 mod security;
 mod spool;
-mod sysconf;
+pub(crate) mod sysconf;
 mod sysres;
 mod sysval;
 mod users;
@@ -1034,6 +1034,7 @@ pub fn builtin_routines() -> &'static [&'static shape::Shape] {
             s.kind == 'S'
                 && s.schema == "QSYS2"
                 && (s.name == "QCMDEXC"
+                    || s.name == "DNS_LOOKUP_IP"
                     || http::method_of(&s.name).is_some()
                     || super::super::func::services::ours(&s.name).is_some())
         };

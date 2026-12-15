@@ -5,7 +5,7 @@
 //! The `QSYS2` scalar services: `BASE64_ENCODE`, `BASE64_DECODE`,
 //! `URL_ENCODE`, `URL_DECODE` as pub400 answers them
 //! (tools/conformance/sql/expected/services/SVCVALS.out), the HTTP
-//! functions through the host, and the `name => value` argument marker
+//! functions and `DNS_LOOKUP_IP` through the host, and the `name => value` argument marker
 //! a named argument parses to.
 
 use std::fmt::Write as _;
@@ -41,6 +41,9 @@ pub(crate) fn call(name: &str, args: &[Value], ctx: &SqlContext) -> Option<Resul
         return Some(Ok(args.first().cloned().unwrap_or(Value::Null)));
     }
     if let Some(r) = super::super::catalog::services::http::scalar(name, args, ctx) {
+        return Some(r);
+    }
+    if let Some(r) = super::super::catalog::services::sysconf::dns_ip(name, args, ctx) {
         return Some(r);
     }
     if matches!(
@@ -205,6 +208,9 @@ pub(crate) fn result_type(
     let bare = name.strip_prefix("QSYS2.").unwrap_or(name);
     if let Some(t) = super::super::catalog::services::http::result_type(bare) {
         return Some(t);
+    }
+    if bare == "DNS_LOOKUP_IP" {
+        return Some(SqlType::new(Kind::Varchar, 255, 0, true));
     }
     if bare == "QCMDEXC" || name.ends_with("GENERATE_SPREADSHEET") {
         return Some(SqlType::new(Kind::Integer, 4, 0, true));

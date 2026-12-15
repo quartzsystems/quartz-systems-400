@@ -282,31 +282,60 @@ pub fn tcpip_function(
     tcpip(txn, ctx, out)
 }
 
-/// `DNS_LOOKUP(SEARCH_NAME, DOMAIN_SERVER)`: the name's addresses. The
-/// resolver answers no authority or authentication flags: null.
+/// `DNS_LOOKUP(SEARCH_NAME, DOMAIN_SERVER)`: the name's addresses, from
+/// the configured name servers or `DOMAIN_SERVER`, with whether the
+/// answers were authoritative and authenticated.
 pub fn dns(txn: &mut Txn<'_>, ctx: &SqlContext, args: &Args, out: &mut Out) -> Result<()> {
     let name = args.text("SEARCH_NAME").unwrap_or_default();
     let server = args.text("DOMAIN_SERVER").filter(|s| !s.trim().is_empty());
-    if server.is_some() {
-        // BLOCKED(rel): the system's resolver answers; asking one server
-        // needs a DNS client of our own.
-        return Err(SqlError::Coded {
-            code: -84,
-            state: "42612",
-            what: "DNS_LOOKUP DOMAIN_SERVER is not supported".into(),
-        });
-    }
-    let addrs = ask(txn, ctx, "the resolver", |h| {
+    let found = ask(txn, ctx, "the resolver", |h| {
         h.dns_lookup(name.trim(), server.as_deref().map(str::trim))
     })?
     .map_err(failed)?;
-    for a in addrs {
+    let yes = |b: bool| if b { "YES" } else { "NO" };
+    for a in found.addrs {
         out.row();
         out.text(
             "ADDRESS_SPACE_TYPE",
             if a.is_ipv4() { "IPV4" } else { "IPV6" },
         );
         out.text("IP_ADDRESS", a.to_string());
+        out.text("AUTHORITATIVE", yes(found.authoritative));
+        out.text("AUTHENTICATED_DATA", yes(found.authenticated));
     }
     Ok(())
+}
+
+/// `DNS_LOOKUP_IP(IP_ADDRESS)`: the address's host name, null when it
+/// has none; `None` for another function.
+pub(crate) fn dns_ip(name: &str, args: &[Value], ctx: &SqlContext) -> Option<Result<Value>> {
+    if name.strip_prefix("QSYS2.").unwrap_or(name) != "DNS_LOOKUP_IP" {
+        return None;
+    }
+    Some((|| {
+        if args.len() != 1 {
+            return Err(SqlError::Coded {
+                code: -440,
+                state: "42884",
+                what: format!("QSYS2.DNS_LOOKUP_IP with {} arguments", args.len()),
+            });
+        }
+        if args[0].is_null() {
+            return Ok(Value::Null);
+        }
+        let text = args[0].as_text();
+        let addr: std::net::IpAddr = text
+            .trim()
+            .parse()
+            .map_err(|_| failed(format!("{}: not an IP address", text.trim())))?;
+        let host = ctx
+            .host
+            .as_deref()
+            .ok_or_else(|| super::unreachable_here("the resolver"))?;
+        let found = host
+            .dns_name(addr)
+            .ok_or_else(|| super::unreachable_here("the resolver"))?
+            .map_err(failed)?;
+        Ok(found.map_or(Value::Null, Value::Str))
+    })())
 }

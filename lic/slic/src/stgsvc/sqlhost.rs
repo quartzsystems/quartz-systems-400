@@ -568,24 +568,17 @@ impl SystemHost for SqlHost {
     fn dns_lookup(
         &self,
         name: &str,
-        _server: Option<&str>,
-    ) -> Option<Result<Vec<std::net::IpAddr>, String>> {
-        use std::net::ToSocketAddrs as _;
-        // DOMAIN_SERVER is refused before the host is asked.
-        // BLOCKED(rel): the lookup holds the service until the resolver
-        // answers; it does not yet take turns.
-        Some(match (name, 0u16).to_socket_addrs() {
-            Ok(addrs) => {
-                let mut v: Vec<std::net::IpAddr> = Vec::new();
-                for a in addrs {
-                    if !v.contains(&a.ip()) {
-                        v.push(a.ip());
-                    }
-                }
-                Ok(v)
-            }
-            Err(e) => Err(format!("{name}: {e}")),
-        })
+        server: Option<&str>,
+    ) -> Option<Result<host::DnsAddresses, String>> {
+        // BLOCKED(netdiag): the lookup holds the service until the name
+        // servers answer; it does not yet take turns.
+        let cfg = resolver_config()?;
+        Some(dns::lookup(&cfg, name, server))
+    }
+
+    fn dns_name(&self, addr: std::net::IpAddr) -> Option<Result<Option<String>, String>> {
+        let cfg = resolver_config()?;
+        Some(dns::name_of(&cfg, addr))
     }
 
     fn ifs_authorities(&self, path: &str) -> Option<Result<host::IfsAuthorities, String>> {
@@ -727,4 +720,105 @@ fn ping(req: &host::PingRequest, turn: host::Turn<'_>) -> Result<host::PingResul
             .map(|t| u32::try_from(*t).unwrap_or(u32::MAX))
             .collect(),
     })
+}
+
+/// `CHGTCPDMN`'s name servers and host table, as the system has them.
+fn resolver_config() -> Option<tcpcfg::resolver::HostConfig> {
+    with_system(|s| {
+        super::tcp::with(s, |_, rt| tcpcfg::resolver::HostConfig::from_config(&rt.cfg)).ok()
+    })
+    .flatten()
+}
+
+/// `DNS_LOOKUP` and `DNS_LOOKUP_IP` over the DNS engine.
+mod dns {
+    use std::net::{IpAddr, SocketAddr};
+    use std::time::Duration;
+
+    use nettools::dns::client::{ClientError, Options};
+    use nettools::dns::resolve;
+    use sql::exec::catalog::services::host::DnsAddresses;
+    use tcpcfg::resolver::HostConfig;
+
+    /// How to ask: the configured servers, or `server` (an address, or
+    /// a name from the host table).
+    fn options(cfg: &HostConfig, server: Option<&str>) -> Result<Options, String> {
+        let servers: Vec<SocketAddr> = match server {
+            None => cfg.dns.iter().map(|a| SocketAddr::new(*a, cfg.port)).collect(),
+            Some(s) => {
+                let addrs: Vec<IpAddr> = match s.parse::<IpAddr>() {
+                    Ok(a) => vec![a],
+                    Err(_) => cfg.lookup(s),
+                };
+                if addrs.is_empty() {
+                    return Err(format!("{s}: {}", ClientError::NoServers));
+                }
+                addrs.into_iter().map(|a| SocketAddr::new(a, 53)).collect()
+            }
+        };
+        Ok(Options {
+            servers,
+            tcp: cfg.tcp,
+            timeout: Duration::from_secs(u64::from(cfg.init_qry_int.max(1))),
+            tries: (cfg.qry_timeout / cfg.init_qry_int.max(1)).max(1),
+            ..Options::default()
+        })
+    }
+
+    /// A name's addresses: the host table first when `CHGTCPDMN`
+    /// searches it first, else the name servers and then the table; none
+    /// when no one knows the name.
+    pub fn lookup(cfg: &HostConfig, name: &str, server: Option<&str>) -> Result<DnsAddresses, String> {
+        let table = || DnsAddresses {
+            addrs: cfg.lookup(name),
+            ..DnsAddresses::default()
+        };
+        if server.is_none() && cfg.host_sch_pty_local {
+            let t = table();
+            if !t.addrs.is_empty() {
+                return Ok(t);
+            }
+        }
+        let o = options(cfg, server)?;
+        let search = if cfg.dmn_sch_list.is_empty() {
+            vec![cfg.dmn_name.clone()]
+        } else {
+            cfg.dmn_sch_list.clone()
+        };
+        let asked = resolve::addresses(name, &search, &o);
+        match asked {
+            Ok(a) if !a.addrs.is_empty() => Ok(DnsAddresses {
+                addrs: a.addrs,
+                authoritative: a.authoritative,
+                authenticated: a.authenticated,
+            }),
+            other if server.is_none() && !table().addrs.is_empty() => {
+                drop(other);
+                Ok(table())
+            }
+            Ok(_) => Ok(DnsAddresses::default()),
+            Err(e) => Err(format!("{name}: {e}")),
+        }
+    }
+
+    /// An address's host name: the name servers, then the host table.
+    pub fn name_of(cfg: &HostConfig, addr: IpAddr) -> Result<Option<String>, String> {
+        let local = || {
+            cfg.hosts
+                .iter()
+                .find(|(a, _)| *a == addr)
+                .and_then(|(_, n)| n.first().cloned())
+        };
+        if cfg.host_sch_pty_local
+            && let Some(n) = local()
+        {
+            return Ok(Some(n));
+        }
+        let o = options(cfg, None)?;
+        match resolve::name_of(addr, &o) {
+            Ok(Some(n)) => Ok(Some(n)),
+            Ok(None) => Ok(local()),
+            Err(e) => local().map(Some).ok_or_else(|| format!("{addr}: {e}")),
+        }
+    }
 }

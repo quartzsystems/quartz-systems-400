@@ -614,6 +614,17 @@ pub struct PtfGroup {
     pub ptfs: Vec<(String, String, String)>,
 }
 
+/// A name's addresses (`DNS_LOOKUP`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DnsAddresses {
+    /// The addresses.
+    pub addrs: Vec<std::net::IpAddr>,
+    /// The answers were authoritative.
+    pub authoritative: bool,
+    /// The answers had the authentic data flag.
+    pub authenticated: bool,
+}
+
 /// The asking job's connection, as `TCPIP_INFO` shows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Connection {
@@ -812,7 +823,12 @@ pub trait SystemHost {
         &self,
         _name: &str,
         _server: Option<&str>,
-    ) -> Option<Result<Vec<std::net::IpAddr>, String>> {
+    ) -> Option<Result<DnsAddresses, String>> {
+        None
+    }
+
+    /// The host name of an address; `None` inside when it has none.
+    fn dns_name(&self, _addr: std::net::IpAddr) -> Option<Result<Option<String>, String>> {
         None
     }
 

@@ -615,12 +615,19 @@ impl SystemHost for Mock {
     fn dns_lookup(
         &self,
         name: &str,
-        _server: Option<&str>,
-    ) -> Option<Result<Vec<std::net::IpAddr>, String>> {
-        Some(if name == "localhost" {
-            Ok(vec!["127.0.0.1".parse().unwrap(), "::1".parse().unwrap()])
-        } else {
-            Err("no such host".into())
+        server: Option<&str>,
+    ) -> Option<Result<host::DnsAddresses, String>> {
+        Some(match (name, server) {
+            ("localhost", None) => Ok(host::DnsAddresses {
+                addrs: vec!["127.0.0.1".parse().unwrap(), "::1".parse().unwrap()],
+                ..host::DnsAddresses::default()
+            }),
+            ("www.example.test", Some("192.0.2.53")) => Ok(host::DnsAddresses {
+                addrs: vec!["192.0.2.10".parse().unwrap()],
+                authoritative: true,
+                authenticated: false,
+            }),
+            _ => Err("no such host".into()),
         })
     }
 
@@ -642,6 +649,10 @@ impl SystemHost for Mock {
                 times: Vec::new(),
             })
         })
+    }
+
+    fn dns_name(&self, addr: std::net::IpAddr) -> Option<Result<Option<String>, String>> {
+        Some(Ok((addr.to_string() == "192.0.2.10").then(|| "www.example.test".to_string())))
     }
 
     fn ifs_authorities(&self, path: &str) -> Option<Result<host::IfsAuthorities, String>> {
@@ -2285,6 +2296,21 @@ fn exits_environment_ptf_groups_and_network() {
         db.code("SELECT * FROM TABLE(SYSTOOLS.PING('localhost', REMOTE_IP_ADDRESS => '::1')) X"),
         -171
     );
+    assert_eq!(
+        db.rows(
+            "SELECT IP_ADDRESS, AUTHORITATIVE, AUTHENTICATED_DATA FROM TABLE(QSYS2.DNS_LOOKUP('www.example.test', '192.0.2.53')) X"
+        ),
+        vec![row(&["192.0.2.10", "YES", "NO"])]
+    );
+    assert_eq!(
+        db.rows("VALUES QSYS2.DNS_LOOKUP_IP('192.0.2.10')"),
+        vec![row(&["www.example.test"])]
+    );
+    assert_eq!(
+        db.rows("VALUES QSYS2.DNS_LOOKUP_IP('192.0.2.99')"),
+        vec![row(&["-"])]
+    );
+    assert_eq!(db.code("VALUES QSYS2.DNS_LOOKUP_IP('not an address')"), -443);
 }
 
 #[test]
