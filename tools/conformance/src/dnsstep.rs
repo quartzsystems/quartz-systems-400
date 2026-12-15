@@ -93,7 +93,8 @@ impl Suite {
         expect(
             s,
             "STRDNSQRY HOSTNAME('www')",
-            &["www.example.test", "192.0.2.10", "2001:db8::10"],
+            // The search list's case is CHGTCPDMN's to keep.
+            &["Name:\twww.", "192.0.2.10", "2001:db8::10"],
         )?;
         let dig = expect(
             s,

@@ -219,9 +219,10 @@ pub fn run(env: &mut dyn Env, args: &[String]) -> Run {
     if o.soa {
         return soa(env, &o, &qname, &opts, r);
     }
-    let types = match (o.qtype, addr) {
-        (Some(t), _) => vec![t],
-        (None, Some(_)) => vec![rtype::PTR],
+    // An address is always asked for its PTR record, as BIND's host does.
+    let types = match (addr, o.qtype) {
+        (Some(_), _) => vec![rtype::PTR],
+        (None, Some(t)) => vec![t],
         (None, None) => vec![rtype::A, rtype::AAAA, rtype::MX],
     };
     // The search list for a relative name.
@@ -422,6 +423,11 @@ mod tests {
         let r = run(&mut e, &words("nosuch.example.test"));
         assert_eq!(r.status, 1);
         assert_eq!(r.out, "Host nosuch.example.test not found: 3(NXDOMAIN)\n");
+        let r = run(&mut e, &words("-t a 192.0.2.10"));
+        assert_eq!(
+            r.out,
+            "10.2.0.192.in-addr.arpa domain name pointer www.example.test.\n"
+        );
         let r = run(&mut e, &words("-t mx www.example.test"));
         assert_eq!(r.out, "www.example.test has no MX record\n");
         let r = run(&mut e, &words("alias"));
