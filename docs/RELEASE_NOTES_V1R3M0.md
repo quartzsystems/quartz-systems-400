@@ -26,9 +26,13 @@ tree (`cargo run -p kcbuild -- notes --update`).
   `RSTUSRPRF`, `SAVSECDTA` and `SAVSYS` media from V1R2M0 or earlier are
   converted as they are restored. V1R2M0's code does not read a version
   3 profile.
-- QAP is at version 14: version 13 a draft giving an `Sql` failure its
-  place in the statement, version 14 a draft adding the `Snmp` service
-  (`QAP.md`).
+- QAP is at version 15: version 13 a draft giving an `Sql` failure its
+  place in the statement, version 14 a draft adding the `Snmp` service,
+  version 15 a draft adding the `NetDiag` service (`QAP.md`).
+- The audit journal's entry layouts are at version 3: `ST` entries
+  (service tools actions, now written by the traces) carry the fields of
+  IBM's `QASYSTJ4`. Entries written before the upgrade keep their
+  layout and are read as before.
 - A program made by V1R2M0 or earlier is translated again from its IR
   when it is activated and at the upgrade: by-reference arguments are
   now 16-byte pointers (code generator version 2, `ABI.md` §3.3).
@@ -229,6 +233,10 @@ as it polls IBM i: `STRTCPSVR SERVER(*SNMP)` starts the agent's jobs in
 - QSI: a standalone system answers base's `Resources` (`0x0009`, bit 28,
   `caps::RESOURCES`), its processors, main storage, ASP, temporary
   storage, jobs and threads as `WRKSYSSTS` counts them.
+- QSI's crates carry device release for a QS/VS host (bit 29,
+  `caps::DEVICE_RELEASE`, `QSI.md`): a paired console can release a
+  physical device to partitions and take it back. A standalone QS/400
+  has no host family and refuses these operations.
 - `CHGTCPSVR` sets NetServer's autostart.
 - `CPYF TOFILE(*PRINT)` spools a listing of the records.
 
@@ -253,6 +261,18 @@ Sent as PTF `QS00006`:
   now comes first.
 - `CPYF`, `CPYTOIMPF`, `CPYTOTAP`, `DSPFD`, `DSPFFD` and `DSPDBR` did
   not find the SQL catalog views.
+
+Not sent as a PTF:
+
+- `DLTDTAQ` and `DLTDTAARA` on an object that does not exist ended with
+  `CPF9898` as a function check; they now send `CPF2105` (object not
+  found) or `CPF2110` (library not found) as IBM does. An unqualified
+  name (`*LIBL`, `*CURLIB`) was refused as an invalid name; it is now
+  found through the library list.
+- The prompter: `F11` shows the keyword column, `F9` names the required
+  parameters and keeps the Additional Parameters title, a `PMTCTL`
+  condition is tested only against values entered, and choices and
+  leader dots are placed as IBM places them.
 
 ## Deliberately not in V1R3M0
 
@@ -672,5 +692,4 @@ Whether `sql-info` may stay re-locked
 without a version bump (its additions are new tags an older system never
 reads).
 
-Then `ci/version.sh prepare 1.3.0`, `V1R3M0` added to `KNOWN` in
-`lic/release/src/lib.rs`, and the `v1.3.0` tag.
+Then the `v1.3.0` tag.
