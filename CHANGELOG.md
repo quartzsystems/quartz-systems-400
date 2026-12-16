@@ -9,8 +9,17 @@ section (see `docs/releasing.md`). The full notes of a release are
 
 ## Unreleased
 
-V1R3M0's full notes are `docs/RELEASE_NOTES_V1R3M0.md`.
+## 1.3.0 (2026-12-16)
 
+### QS/400 V1R3M0
+
+The SNMP agent, network diagnostics, the security review's fixes, most
+of the SQL and RPG gaps V1R2M0 listed, and every fix since V1R2M0. The
+full notes are `docs/RELEASE_NOTES_V1R3M0.md`, also at the root of the
+install media.
+
+- Upgrades in place from V1R2M0 (slip install). The first IPL converts
+  every user profile (`CPI22B0` in `QHST`).
 - SNMP: the agent (v1, v2c, v3 with USM and VACM), IBM's commands and
   `QUSRSYS/QATOSCFG`, the standard MIBs and IBM's where QS/400 has the
   data, traps and the trap manager, logging, `QTOMEAPI`, the QSH
@@ -35,6 +44,28 @@ V1R3M0's full notes are `docs/RELEASE_NOTES_V1R3M0.md`.
   client can put its cursor there. Versions 4 to 12 are unchanged.
 - QAP version 14 (draft): the `Snmp` service, the agent's attributes,
   communities, users, views and trap managers.
+- Security: the fixes of the December 2026 review. Passwords are no
+  longer kept in a recoverable form (user profiles at version 3,
+  converted at the first IPL, `CPI22B0`); remote command parameters
+  bounded; the web consoles' security headers and a CSP with no inline
+  script; constant-time compares; random bytes from the kernel or
+  `CPF2225`; FTP ships `AUTOSTART(*NO)`; the install answers
+  `telnet-alwssl` and `security-audit`; `QSSECCHK`'s exposure checks;
+  procedure pointers checked before a call.
+- Network diagnostics: `NSLOOKUP`, `DIG`, `HOST` and `NSUPDATE` in
+  `QDNS`, the QSH `dig`, `host` and `nslookup`, `QSYS2.DNS_LOOKUP` and
+  `DNS_LOOKUP_IP`; `TRCCNN`, `TRCTCPAPP` and `DMPCMNTRC` (pcap);
+  `WRKTCPSTS`; `TRACEROUTE`'s output options; `QtocLstPhyIfcARPTbl`,
+  `QtocLstNeighborTbl` and `SYSTOOLS.PING`; Navigator's Network >
+  Diagnostics page; audit layouts version 3.
+- QAP version 15 (draft): the `NetDiag` service, the same diagnostics
+  as Navigator's page.
+- NetServer's SMB library is rust-smb-server 0.12.2; delete on close
+  removes only the file the open was on.
+- QSI: device release for a QS/VS host (bit 29).
+- Fixes: those of PTFs `QS00005` and `QS00006`; `DLTDTAQ` and
+  `DLTDTAARA` send `CPF2105` and `CPF2110` and find an unqualified name
+  through the library list; the prompter's layout as IBM's.
 
 ## 1.2.0 (2026-11-22)
 

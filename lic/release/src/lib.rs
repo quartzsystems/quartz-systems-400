@@ -30,6 +30,7 @@ pub const KNOWN: &[Release] = &[
     Release { v: 1, r: 0, m: 0 },
     Release { v: 1, r: 1, m: 0 },
     Release { v: 1, r: 2, m: 0 },
+    Release { v: 1, r: 3, m: 0 },
 ];
 
 /// The operating system's product identifier (`DSPSFWRSC`, `DSPPTF`,
