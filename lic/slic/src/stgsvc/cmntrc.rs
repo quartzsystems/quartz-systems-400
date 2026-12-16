@@ -72,9 +72,12 @@ pub fn start(mut h: Header) -> Result<Msg, Msg> {
     h.started = now_us();
     let (entry, done) = registry().start(h)?;
     let name = format!("cmntrc-{}", entry.lock().header.cfgobj.to_ascii_lowercase());
+    // Opened before the command ends, so frames sent at once are traced.
+    let ifname = entry.lock().header.ifname.clone();
+    let cap = Capture::open(&ifname);
     let spawned = std::thread::Builder::new()
         .name(name)
-        .spawn(move || capture(&entry));
+        .spawn(move || capture(&entry, cap));
     if let Err(e) = spawned {
         return Err(Msg::new(
             msg::TRC_FAILED,
@@ -86,12 +89,12 @@ pub fn start(mut h: Header) -> Result<Msg, Msg> {
 }
 
 /// The capture thread: frames into the trace until it stops.
-fn capture(e: &Entry) {
-    let ifname = e.lock().header.ifname.clone();
-    let mut cap = match Capture::open(&ifname) {
+fn capture(e: &Entry, cap: std::io::Result<Capture>) {
+    let mut cap = match cap {
         Ok(c) => c,
         Err(err) => {
             let mut t = e.lock();
+            let ifname = t.header.ifname.clone();
             t.header.status = Status::Failed;
             t.header.text = format!("{} (link {ifname}: {err})", t.header.text)
                 .trim()

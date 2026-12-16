@@ -63,9 +63,11 @@ pub fn cnn_start(t: Table) -> Result<(String, Msg), Msg> {
     let (entry, done) = cnn_registry().start(t)?;
     let name = entry.lock().name.clone();
     let e = entry.clone();
+    // Opened before the command ends, so frames sent at once are traced.
+    let cap = Capture::open_all();
     if let Err(err) = std::thread::Builder::new()
         .name(format!("trccnn-{}", name.to_ascii_lowercase()))
-        .spawn(move || capture(&e))
+        .spawn(move || capture(&e, cap))
     {
         let _ = cnn_registry().take(&name, now_us());
         return Err(tmsg::cnn_failed(&err.to_string()));
@@ -111,8 +113,8 @@ impl Links {
 
 /// The capture thread: every link's frames into the table until it is
 /// taken out or stops.
-fn capture(e: &Entry) {
-    let mut cap = match Capture::open_all() {
+fn capture(e: &Entry, cap: std::io::Result<Capture>) {
+    let mut cap = match cap {
         Ok(c) => c,
         Err(err) => {
             let mut t = e.lock();
