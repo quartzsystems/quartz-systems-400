@@ -21,6 +21,7 @@ const CMD: Duration = Duration::from_secs(10);
 /// The libraries a fresh system has, in the order `lib ls` must show
 /// them (EBCDIC: letters before digits, blank before everything).
 pub const SYSTEM_LIBRARIES: &[&str] = &[
+    "QDNS",
     "QGPL",
     "QHLPSYS",
     "QHTTPSVR",
