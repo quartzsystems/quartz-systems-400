@@ -1803,10 +1803,10 @@ lic/slic/src/cpp/direct.rs	dtaara get {}/{n}
 lic/slic/src/cpp/direct.rs	dtaara set {}/{n} {value}
 lic/slic/src/cpp/direct.rs	lib ls
 lic/slic/src/cpp/direct.rs	menu {menu} is not available in this release
+lic/slic/src/cpp/direct.rs	not found
 lic/slic/src/cpp/direct.rs	obj crt *LIB QSYS/{lib} {text}
-lic/slic/src/cpp/direct.rs	obj dlt *DTAARA {}/{n}
-lic/slic/src/cpp/direct.rs	obj dlt *DTAQ {}/{n}
 lic/slic/src/cpp/direct.rs	obj dlt *LIB QSYS/{lib}
+lic/slic/src/cpp/direct.rs	obj dlt {ty} QTEMP/{n}
 lic/slic/src/cpp/direct.rs	obj dlt {ty} {}/{n}
 lic/slic/src/cpp/direct.rs	obj dsp {}/{n}
 lic/slic/src/cpp/direct.rs	obj ls {lib}
