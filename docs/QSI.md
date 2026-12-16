@@ -26,7 +26,7 @@ the last of Part A (the tests, the fuzz seeds, the format lock and this
 document).
 
 Device release (bit 29, QS/MC's A1) is in `lic/qsi` from commit
-`5397864db`, with its seeds in `3b676450e`; the format lock and this
+`f759e344c`, with its seeds in `28ef9eee2`; the format lock and this
 document follow it.
 
 ## 1. The transport
