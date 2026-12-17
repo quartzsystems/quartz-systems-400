@@ -21,6 +21,8 @@ pub struct Session {
     stdin: Option<ChildStdin>,
     rx: Receiver<String>,
     buf: String,
+    /// `buf` may hold a log line from another process.
+    logs: bool,
     /// Everything received so far.
     pub log: String,
     started: Instant,
@@ -47,6 +49,7 @@ impl Session {
             stdin,
             rx,
             buf: String::new(),
+            logs: false,
             log: String::new(),
             started: Instant::now(),
         })
@@ -70,11 +73,15 @@ impl Session {
             if let Some(i) = self.buf.find(needle) {
                 let before = self.buf[..i].to_string();
                 self.buf.drain(..i + needle.len());
+                self.logs = self.logs && holds_log(&self.buf);
                 return Ok(before);
             }
-            if let Some((start, end)) = find_around_logs(&self.buf, needle) {
+            if self.logs
+                && let Some((start, end)) = find_around_logs(&self.buf, needle)
+            {
                 let before = self.buf[..start].to_string();
                 self.buf.drain(..end);
+                self.logs = holds_log(&self.buf);
                 return Ok(before);
             }
             let remaining = deadline.saturating_duration_since(Instant::now());
@@ -83,7 +90,13 @@ impl Session {
             }
             match self.rx.recv_timeout(remaining) {
                 Ok(chunk) => {
+                    // Only the new text, and a marker split across chunks.
+                    let mut from = self.buf.len().saturating_sub(LOG_MARK_MAX);
+                    while !self.buf.is_char_boundary(from) {
+                        from -= 1;
+                    }
                     self.buf.push_str(&chunk);
+                    self.logs = self.logs || holds_log(&self.buf[from..]);
                     self.log.push_str(&chunk);
                 }
                 Err(RecvTimeoutError::Timeout) => {
@@ -141,6 +154,7 @@ impl Session {
             self.log.push_str(&chunk);
         }
         self.buf.clear();
+        self.logs = false;
     }
 
     /// Kill the guest and reap it.
@@ -176,12 +190,20 @@ impl Drop for Session {
 /// Who writes log lines to the serial console from another process.
 const LOG_SOURCES: [&str; 3] = ["qsjob: ", "qsstg: ", "slic: "];
 
+/// The longest of them, less one: how far back a split one can start.
+const LOG_MARK_MAX: usize = 6;
+
+/// Whether `text` holds the start of a log line.
+fn holds_log(text: &str) -> bool {
+    LOG_SOURCES.iter().any(|s| text.contains(s))
+}
+
 /// Find `needle` with any whole log line another process wrote into the
 /// middle of an output line left out. Returns the match's start and end in
-/// `buf`. It runs on every chunk while a long output arrives, so it copies
-/// whole pieces and returns at once when `buf` holds no log line.
+/// `buf`. It runs on every chunk while a long output with log lines
+/// arrives, so it copies whole pieces.
 fn find_around_logs(buf: &str, needle: &str) -> Option<(usize, usize)> {
-    if needle.is_empty() || !LOG_SOURCES.iter().any(|s| buf.contains(s)) {
+    if needle.is_empty() {
         return None;
     }
     // The pieces of `buf` kept, as (start in buf, start in kept).
@@ -225,7 +247,7 @@ fn find_around_logs(buf: &str, needle: &str) -> Option<(usize, usize)> {
 
 #[cfg(test)]
 mod tests {
-    use super::find_around_logs;
+    use super::{find_around_logs, holds_log};
 
     #[test]
     fn a_log_line_cut_into_output() {
@@ -253,6 +275,7 @@ mod tests {
     fn two_log_lines_in_a_long_output() {
         let mut buf = "x".repeat(200_000);
         buf.push_str("\nA=1slic: one\n B=2qsstg: two\n C=3\nrest");
+        assert!(holds_log(&buf));
         let started = std::time::Instant::now();
         for _ in 0..1000 {
             assert!(find_around_logs(&buf, "QS400-SVC> ").is_none());
