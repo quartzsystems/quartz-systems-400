@@ -178,31 +178,49 @@ const LOG_SOURCES: [&str; 3] = ["qsjob: ", "qsstg: ", "slic: "];
 
 /// Find `needle` with any whole log line another process wrote into the
 /// middle of an output line left out. Returns the match's start and end in
-/// `buf`.
+/// `buf`. It runs on every chunk while a long output arrives, so it copies
+/// whole pieces and returns at once when `buf` holds no log line.
 fn find_around_logs(buf: &str, needle: &str) -> Option<(usize, usize)> {
+    if needle.is_empty() || !LOG_SOURCES.iter().any(|s| buf.contains(s)) {
+        return None;
+    }
+    // The pieces of `buf` kept, as (start in buf, start in kept).
+    let mut pieces = Vec::new();
     let mut kept = String::with_capacity(buf.len());
-    let mut at = Vec::with_capacity(buf.len() + 1);
+    let mut from = 0;
     let mut i = 0;
-    while i < buf.len() {
-        let rest = &buf[i..];
-        let mid_line = i > 0 && !buf[..i].ends_with('\n');
-        if mid_line
-            && LOG_SOURCES.iter().any(|s| rest.starts_with(s))
-            && let Some(nl) = rest.find('\n')
-        {
-            i += nl + 1;
+    while let Some(off) = buf[i..].find(": ") {
+        let colon = i + off;
+        i = colon + 2;
+        let Some(src) = LOG_SOURCES.iter().find(|s| buf[..colon + 2].ends_with(*s)) else {
+            continue;
+        };
+        let at = colon + 2 - src.len();
+        if at == 0 || at < from || buf[..at].ends_with('\n') {
             continue;
         }
-        let ch = rest.chars().next()?;
-        kept.push(ch);
-        at.extend(std::iter::repeat_n(i, ch.len_utf8()));
-        i += ch.len_utf8();
+        let Some(nl) = buf[at..].find('\n') else {
+            break;
+        };
+        pieces.push((from, kept.len()));
+        kept.push_str(&buf[from..at]);
+        from = at + nl + 1;
+        i = from;
     }
-    at.push(buf.len());
+    pieces.push((from, kept.len()));
+    kept.push_str(&buf[from..]);
     let start = kept.find(needle)?;
-    let last = start + needle.len() - 1;
-    let end = at[last] + buf[at[last]..].chars().next()?.len_utf8();
-    Some((at[start], end))
+    let end = start + needle.len();
+    let to_buf = |k: usize, at_end: bool| {
+        let (b, s) = pieces
+            .iter()
+            .rev()
+            .find(|(_, s)| if at_end { *s < k } else { *s <= k })
+            .copied()
+            .unwrap_or((0, 0));
+        b + (k - s)
+    };
+    Some((to_buf(start, false), to_buf(end, true)))
 }
 
 #[cfg(test)]
@@ -229,5 +247,19 @@ mod tests {
     #[test]
     fn an_unfinished_log_line_is_kept() {
         assert!(find_around_logs("ab qsstg: half", "ab half").is_none());
+    }
+
+    #[test]
+    fn two_log_lines_in_a_long_output() {
+        let mut buf = "x".repeat(200_000);
+        buf.push_str("\nA=1slic: one\n B=2qsstg: two\n C=3\nrest");
+        let started = std::time::Instant::now();
+        for _ in 0..1000 {
+            assert!(find_around_logs(&buf, "QS400-SVC> ").is_none());
+        }
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
+        let (start, end) = find_around_logs(&buf, "A=1 B=2 C=3").unwrap();
+        assert_eq!(start, 200_001);
+        assert_eq!(&buf[end..], "\nrest");
     }
 }
