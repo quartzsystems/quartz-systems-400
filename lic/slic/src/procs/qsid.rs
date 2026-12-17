@@ -34,6 +34,9 @@ pub struct QsidProc {
     /// The last [`Ask::Flushed`] token seen.
     flushed: Arc<AtomicU32>,
     token: u32,
+    /// Killed by `dbgkill JOB(*QSIDHLD)`: not started again until the
+    /// next IPL.
+    held: bool,
 }
 
 /// A copy of the channel for the panic hook, which owns nothing.
@@ -83,6 +86,7 @@ pub fn start(system: &mut System, tx: &Sender<Event>) {
                 chan,
                 flushed,
                 token: 0,
+                held: false,
             });
             // Its first hello needs the state before any code is posted.
             changed(system);
@@ -189,10 +193,37 @@ pub fn emergency(src: &crate::src::Src) {
     std::thread::sleep(Duration::from_secs(1));
 }
 
-/// After a child exited: the daemon again if it was the one.
+/// `dbgkill JOB(*QSID)`: kill the daemon as a crash would; `slic`
+/// starts it again. With `hold` (`*QSIDHLD`) it stays down until the
+/// next IPL: to the host, a system that stopped answering.
+pub fn kill(system: &mut System, hold: bool) -> String {
+    let Some(q) = system.procs.qsid.as_mut() else {
+        return "the partition service channel is not running\n".into();
+    };
+    q.held = hold;
+    let pid = q.pid;
+    match rustix::process::Pid::from_raw(i32::try_from(pid).unwrap_or(0))
+        .map(|p| rustix::process::kill_process(p, rustix::process::Signal::KILL))
+    {
+        Some(Ok(())) if hold => {
+            format!("The partition service channel ({pid}) killed; held until the next IPL.\n")
+        }
+        Some(Ok(())) => format!("The partition service channel ({pid}) killed.\n"),
+        Some(Err(e)) => format!("dbgkill: {e}\n"),
+        None => "dbgkill: no process\n".into(),
+    }
+}
+
+/// After a child exited: the daemon again if it was the one, unless it
+/// is held.
 pub fn reaped(system: &mut System, pid: u32, tx: &Sender<Event>) {
-    if system.procs.qsid.as_ref().is_some_and(|p| p.pid == pid) {
-        system.procs.qsid = None;
+    if let Some(q) = system.procs.qsid.take_if(|p| p.pid == pid) {
+        if q.held {
+            system.out.serial(&format!(
+                "slic: partition service channel ({pid}) ended; held until the next IPL\n"
+            ));
+            return;
+        }
         system.out.serial(&format!(
             "slic: partition service channel ({pid}) ended; starting it again\n"
         ));

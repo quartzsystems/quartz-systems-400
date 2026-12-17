@@ -686,6 +686,8 @@ impl Env<'_> {
         crate::ipl::lic::service_channel()
             .store(&mut record)
             .map_err(fail("Installing the Licensed Internal Code"))?;
+        keep_keylock(self.system, &mut record)
+            .map_err(fail("Installing the Licensed Internal Code"))?;
         keep_answers(&mut record, auto)?;
         record.header.install_stage = stage;
         record.header.auto_install = auto && stage == 1;
@@ -1153,6 +1155,22 @@ fn part_name(disk: &str, n: u32) -> String {
         ""
     };
     format!("{disk}{sep}{n}")
+}
+
+/// The keylock the record read at this IPL had (a QS/VS host writes it
+/// at each activation), into the new disk's: the install's own re-IPL is
+/// attended or not as it said.
+fn keep_keylock(system: &System, record: &mut licpart::Record) -> Result<(), licpart::LicError> {
+    let Some(pos) = system
+        .lic
+        .as_ref()
+        .and_then(|(_, r)| licpart::ipla::IplAttrs::of(r).get("KEYLCKPOS"))
+    else {
+        return Ok(());
+    };
+    let mut attrs = licpart::ipla::IplAttrs::of(record);
+    attrs.set("KEYLCKPOS", pos)?;
+    attrs.store(record)
 }
 
 /// The response file of an automatic install into a new LIC record.

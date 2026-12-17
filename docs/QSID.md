@@ -97,7 +97,7 @@ in the order they come.
 
 | Kind | Name | Body |
 |---|---|---|
-| `0x0001` | `hello` | `version u16`, `caps u64`, `system` (the system name), `release` (`V1R2M0`), `serial` (the serial number), `slot` (`A` or `B`, the side IPLed), `ipl_type` (`A`, `B`, `D`), `keylock u8` (1 normal, 2 manual, as the system read it at IPL) |
+| `0x0001` | `hello` | `version u16`, `caps u64`, `system` (the system name), `release` (`V1R2M0`), `serial` (the serial number), `slot` (`A` or `B`, the side IPLed), `ipl_type` (the IPL source: `A` or `B`, the side, as `slot` says, or `D` from installation media), `keylock u8` (the mode this IPL ran in: 1 normal, unattended; 2 manual, attended; after the one-time override, `KEYLCKPOS` and the command line are read, `docs/PHASE1.md`) |
 | `0x0002` | `refcode` | `code` (eight characters), `words` (list of strings: words 2 to 9 in hexadecimal where the code has them; QS/400's codes have none yet, so empty), `text`, `time_ms u64` (when posted, Unix milliseconds), `current bool` (sent on connection for the code current then) |
 | `0x0003` | `state` | `state u8` (1 `ipl`, 2 `complete`, 3 `ending`, 4 `down`), `fix_level` (the cumulative PTF level, empty until known), `addresses` (list: `address/prefix`, empty until known) |
 | `0x0004` | `ack` | `id u32`: the request was accepted |
@@ -278,6 +278,18 @@ the panic hook holds.
 RTC) and the peer has `TIME`, the daemon sends `time_request` after the
 peer's hello and sets the clock from the `time` that comes back;
 otherwise a `time` is only logged with the difference.
+
+**When the daemon ends.** `slic` starts it again when it exits or is
+killed (it also kills one that does not take a write within two
+seconds). For a host's tests of a system that stops answering, the
+service console's `dbgkill JOB(*QSID)` (dev builds) kills it as a crash
+would, started again, and `dbgkill JOB(*QSIDHLD)` kills it and leaves it
+down until the next IPL; the rest of the system runs on.
+
+**The words of a code.** `refcode`'s `words` stays empty: QS/400's
+codes (`lic/srcdata`) carry no words 2 to 9 yet, so a host's panel
+functions 12 to 19 show zeros. Nothing on the host's side changes when
+they do.
 
 **`QSHWQUAL`** names the ports as the partition's service channel and
 console port, passes them as the agent's channel is passed, and warns

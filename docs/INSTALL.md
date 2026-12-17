@@ -239,7 +239,10 @@ disk holds an operating system, or when the file asks for option 1 or 3 and
 the media's release is not the installed one; otherwise the menu shows,
 so media left in the drive does not install again. The file's text is
 kept in the LIC record (TLV `0x0108`) from the LIC install to the end
-of the operating system's.
+of the operating system's. The new disk's record keeps the keylock the
+record read at this IPL had (`KEYLCKPOS`, which a QS/VS host writes at
+each activation), so the install's own re-IPL is attended or not as
+the host's keylock says.
 
 Text, one `key = value` per line, `#` starts a comment, keys in any case
 and order, an optional first line `QS400-INSTALL-RSP 1`. Every key has

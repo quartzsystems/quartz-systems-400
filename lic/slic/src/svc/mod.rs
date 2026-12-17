@@ -117,13 +117,18 @@ fn vrtout(dev: &str, path: &str) -> Out {
 /// `dbgkill JOB(name|number)`: the debug hook that kills a job's
 /// process as a crash would (`SIGKILL`), for the harness to see the
 /// storage service clean up after it. `JOB(*STG)` kills the storage
-/// service itself: the terminal code `B1001060` and a halt.
+/// service itself: the terminal code `B1001060` and a halt. `JOB(*QSID)`
+/// kills the partition service channel's daemon (started again),
+/// `JOB(*QSIDHLD)` kills it until the next IPL.
 fn dbgkill(system: &mut System, line: &str) -> String {
     let p = wm::cmd::Params::parse(line);
     let Ok(want) = p.pos_or(0, "JOB") else {
-        return "dbgkill JOB(name|number|*STG)\n".into();
+        return "dbgkill JOB(name|number|*STG|*QSID|*QSIDHLD)\n".into();
     };
     let want = want.to_ascii_uppercase();
+    if want == "*QSID" || want == "*QSIDHLD" {
+        return crate::procs::qsid::kill(system, want == "*QSIDHLD");
+    }
     let Some(stg) = system.procs.stg.as_mut() else {
         return "the storage service is not running\n".into();
     };
