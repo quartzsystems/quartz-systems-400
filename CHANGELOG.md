@@ -62,7 +62,12 @@ install media.
   as Navigator's page.
 - NetServer's SMB library is rust-smb-server 0.12.2; delete on close
   removes only the file the open was on.
-- QSI: device release for a QS/VS host (bit 29).
+- QSI: device release for a QS/VS host (bit 29), with a refusal for
+  each reason a host refuses (`QSI1701` to `QSI1714`).
+- Install: the response file's `ip-port`, `ip-line` and `ip-vlan`; the
+  line made on its resource; a QS/VS partition with no `ip` gets an
+  address by DHCP. Telnet listens on IPv6 too. A slow storage service
+  request's log names its steps.
 - Fixes: those of PTFs `QS00005` and `QS00006`; `DLTDTAQ` and
   `DLTDTAARA` send `CPF2105` and `CPF2110` and find an unqualified name
   through the library list; the prompter's layout as IBM's.

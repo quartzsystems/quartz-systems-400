@@ -235,8 +235,26 @@ as it polls IBM i: `STRTCPSVR SERVER(*SNMP)` starts the agent's jobs in
   storage, jobs and threads as `WRKSYSSTS` counts them.
 - QSI's crates carry device release for a QS/VS host (bit 29,
   `caps::DEVICE_RELEASE`, `QSI.md`): a paired console can release a
-  physical device to partitions and take it back. A standalone QS/400
-  has no host family and refuses these operations.
+  physical device to partitions and take it back. Its refusals name
+  every reason a host refuses (`QSI1701` to `QSI1714`: interrupt
+  remapping off, the console's display, a bridge, a device that cannot
+  be reset alone or signals no message interrupts, a device a profile
+  names). A standalone QS/400 has no host family and refuses these
+  operations.
+- The install's response file names the interface's port by resource
+  (`ip-port = CMN02`), its line (`ip-line`, made on the port when
+  missing) and its VLAN (`ip-vlan`); the line follows the resource, so
+  the port is the same whatever order the kernel found the adapters in.
+  In a QS/VS partition an install with no `ip` gets an address by DHCP
+  (`docs/INSTALL.md`).
+- Telnet listens on IPv6 as well as IPv4.
+- In a QS/VS partition: an install keeps the host's keylock for its own
+  re-IPL; the service console's `dbgkill JOB(*QSID)` and `*QSIDHLD`
+  stop the service channel's daemon for a host's tests; `ADPTADR` and
+  aggregate lines are documented as reaching nothing there
+  (`docs/TCPIP.md`).
+- A slow storage service request's log line names the step it is in
+  and each step's time (`docs/STORAGE_SERVICE.md`, "Slow requests").
 - `CHGTCPSVR` sets NetServer's autostart.
 - `CPYF TOFILE(*PRINT)` spools a listing of the records.
 
