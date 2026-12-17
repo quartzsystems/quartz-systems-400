@@ -12,6 +12,7 @@ tls = { path = "../tls", version = "0.1.0" }
 certs = { path = "../certs", version = "0.1.0" }
 qsweb = { path = "../qsweb", version = "0.1.0" }
 release = { path = "../../lic/release", version = "0.1.0" }
+socket2 = "=0.6.5"
 thiserror.workspace = true
 tracing.workspace = true
 

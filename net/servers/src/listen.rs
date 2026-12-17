@@ -93,6 +93,39 @@ pub fn bind(port: u16) -> io::Result<TcpListener> {
     bind_at(SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)), 20)
 }
 
+/// Bind `port` on every IPv6 address, beside [`bind`]'s IPv4 socket:
+/// the socket is IPv6 only (`IPV6_V6ONLY`), so an IPv4 peer still comes
+/// through the IPv4 socket with its own address. Tried as `bind` tries
+/// while the port is held; a system without IPv6 fails at once.
+pub fn bind_v6(port: u16) -> io::Result<TcpListener> {
+    let mut last = None;
+    for i in 0..20 {
+        match v6_only(port) {
+            Ok(l) => return Ok(l),
+            Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
+                last = Some(e);
+                if i + 1 < 20 {
+                    std::thread::sleep(Duration::from_millis(500));
+                }
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Err(last.expect("tried"))
+}
+
+/// A listening IPv6-only socket on `port`, with `SO_REUSEADDR` as the
+/// standard library's own listeners have it.
+fn v6_only(port: u16) -> io::Result<TcpListener> {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let s = Socket::new(Domain::IPV6, Type::STREAM, Some(Protocol::TCP))?;
+    s.set_only_v6(true)?;
+    s.set_reuse_address(true)?;
+    s.bind(&SocketAddr::from((Ipv6Addr::UNSPECIFIED, port)).into())?;
+    s.listen(128)?;
+    Ok(s.into())
+}
+
 /// Bind `addr`, `tries` times half a second apart.
 pub fn bind_at(addr: SocketAddr, tries: u32) -> io::Result<TcpListener> {
     let mut last = None;

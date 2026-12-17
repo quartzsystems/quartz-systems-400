@@ -338,6 +338,7 @@ pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
             Ok(l) => {
                 eprintln!("qsjob: QTVTELNET listening on port {port}");
                 accept_loop(l, None, &ask_tx, &host);
+                v6_loop(port, None, &ask_tx, &host);
             }
             Err(e) => crate::start::end(&mut ctl, &format!("port {port}: {e}")),
         }
@@ -350,7 +351,8 @@ pub fn run(mut ctl: Chan, link: &Shared, start: &Start) -> ! {
         match tls {
             Ok((l, cfg)) => {
                 eprintln!("qsjob: QTVTELNET listening on port {TLS_PORT} (TLS)");
-                accept_loop(l, Some(cfg), &ask_tx, &host);
+                accept_loop(l, Some(Arc::clone(&cfg)), &ask_tx, &host);
+                v6_loop(TLS_PORT, Some(cfg), &ask_tx, &host);
             }
             Err(e) => {
                 super::netsvc::tls_not_started(link, "QTVTELNET", "TELNET", TLS_PORT, &e);
@@ -442,6 +444,18 @@ fn accept_loop(
             });
         }
     });
+}
+
+/// The same port on IPv6 beside the IPv4 socket; a system without IPv6
+/// serves IPv4 only, said on the job's log line.
+fn v6_loop(port: u16, tls: Option<Arc<rustls::ServerConfig>>, ask_tx: &Sender<Ask>, host: &str) {
+    match servers::listen::bind_v6(port) {
+        Ok(l) => {
+            eprintln!("qsjob: QTVTELNET listening on port {port} (IPv6)");
+            accept_loop(l, tls, ask_tx, host);
+        }
+        Err(e) => eprintln!("qsjob: QTVTELNET: port {port} on IPv6: {e}"),
+    }
 }
 
 /// `PORT(n)` in the request data.
