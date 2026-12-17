@@ -72,6 +72,11 @@ impl Session {
                 self.buf.drain(..i + needle.len());
                 return Ok(before);
             }
+            if let Some((start, end)) = find_around_logs(&self.buf, needle) {
+                let before = self.buf[..start].to_string();
+                self.buf.drain(..end);
+                return Ok(before);
+            }
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
                 return Err(format!("`{needle}` did not appear within {timeout:?}"));
@@ -165,5 +170,64 @@ impl Drop for Session {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+/// Who writes log lines to the serial console from another process.
+const LOG_SOURCES: [&str; 3] = ["qsjob: ", "qsstg: ", "slic: "];
+
+/// Find `needle` with any whole log line another process wrote into the
+/// middle of an output line left out. Returns the match's start and end in
+/// `buf`.
+fn find_around_logs(buf: &str, needle: &str) -> Option<(usize, usize)> {
+    let mut kept = String::with_capacity(buf.len());
+    let mut at = Vec::with_capacity(buf.len() + 1);
+    let mut i = 0;
+    while i < buf.len() {
+        let rest = &buf[i..];
+        let mid_line = i > 0 && !buf[..i].ends_with('\n');
+        if mid_line
+            && LOG_SOURCES.iter().any(|s| rest.starts_with(s))
+            && let Some(nl) = rest.find('\n')
+        {
+            i += nl + 1;
+            continue;
+        }
+        let ch = rest.chars().next()?;
+        kept.push(ch);
+        at.extend(std::iter::repeat_n(i, ch.len_utf8()));
+        i += ch.len_utf8();
+    }
+    at.push(buf.len());
+    let start = kept.find(needle)?;
+    let last = start + needle.len() - 1;
+    let end = at[last] + buf[at[last]..].chars().next()?.len_utf8();
+    Some((at[start], end))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::find_around_logs;
+
+    #[test]
+    fn a_log_line_cut_into_output() {
+        let buf = "CHAIN #3 => 00000 ORDNO=1003qsjob: QTCPWRK: TCP1A0B Interface \
+                   10.0.2.15 is now Active.\n AMOUNT=1000.00\nnext";
+        let needle = "CHAIN #3 => 00000 ORDNO=1003 AMOUNT=1000.00";
+        let (start, end) = find_around_logs(buf, needle).unwrap();
+        assert_eq!(start, 0);
+        assert_eq!(&buf[end..], "\nnext");
+    }
+
+    #[test]
+    fn a_log_line_at_a_line_start_is_kept() {
+        let buf = "a\nqsjob: x\nb";
+        assert!(find_around_logs(buf, "a\nb").is_none());
+        assert_eq!(find_around_logs(buf, "qsjob: x"), Some((2, 10)));
+    }
+
+    #[test]
+    fn an_unfinished_log_line_is_kept() {
+        assert!(find_around_logs("ab qsstg: half", "ab half").is_none());
     }
 }
