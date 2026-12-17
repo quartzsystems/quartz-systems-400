@@ -496,7 +496,8 @@ fn an_unknown_enumeration_value_is_kept() {
         assert_eq!(host::PowerOff::from_u8(b).as_u8(), b);
         assert_eq!(host::ReleaseBar::from_u8(b).as_u8(), b);
     }
-    assert_eq!(host::ReleaseBar::from_u8(8), host::ReleaseBar::Other(8));
+    assert_eq!(host::ReleaseBar::from_u8(13), host::ReleaseBar::Named);
+    assert_eq!(host::ReleaseBar::from_u8(14), host::ReleaseBar::Other(14));
     assert_eq!(vres::Protection::from_u8(4), vres::Protection::Raid6);
     assert_eq!(service::Severity::from_u8(9), service::Severity::Other(9));
     assert_eq!(vres::DriveKind::from_u8(3), vres::DriveKind::PhysicalTape);
@@ -818,7 +819,8 @@ fn device_release_refuses_by_name() {
     assert_eq!(
         ids,
         [
-            "QSI1701", "QSI1702", "QSI1703", "QSI1704", "QSI1705", "QSI1706", "QSI1707", "QSI1708"
+            "QSI1701", "QSI1702", "QSI1703", "QSI1704", "QSI1705", "QSI1706", "QSI1707", "QSI1708",
+            "QSI1709", "QSI1710", "QSI1711", "QSI1712", "QSI1713", "QSI1714"
         ]
     );
     for (m, t) in release::TEXTS {
@@ -836,12 +838,18 @@ fn device_release_refuses_by_name() {
         (B::Held, release::HELD),
         (B::Required, release::REQUIRED),
         (B::NoIommu, release::NO_IOMMU),
+        (B::NoInterruptRemap, release::NO_INTERRUPT_REMAP),
+        (B::Display, release::DISPLAY),
+        (B::Bridge, release::BRIDGE),
+        (B::NoReset, release::NO_RESET),
+        (B::NoMsi, release::NO_MSI),
+        (B::Named, release::NAMED),
     ];
     for (n, (b, m)) in bars.iter().enumerate() {
         assert_eq!(b.as_u8(), u8::try_from(n + 1).unwrap());
         assert_eq!(b.msgid(), Some(*m));
     }
-    assert_eq!(B::Other(9).msgid(), None);
+    assert_eq!(B::Other(14).msgid(), None);
 
     // The list's entry round-trips with every reason, and a reason a
     // later version adds is kept.

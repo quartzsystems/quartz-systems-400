@@ -749,7 +749,7 @@ family, each needing bits 8, 17 and 29.
 | Type | Fields |
 |---|---|
 | `Releasable` | `device` (`Device`), `can_release` (it is not released and nothing stops it), `release` (`Vec<Barred>`: every thing that stops a release; empty when nothing does), `can_take_back` (it is released and nothing stops it), `take_back` (`Vec<Barred>`: every thing that stops a take back) |
-| `Barred` | `reason` (open `ReleaseBar`: `Management` 1, the host's management interface; `LoadSource` 2, the controller of its load-source disk; `Uplink` 3, in a switch's uplink; `PoolDisk` 4, a storage pool's disk or its controller; `Held` 5, a partition holds it; `Required` 6, a partition's profile names it as required; `NoIommu` 7, the host's IOMMU is off), `location` (the device it is of: the device itself or one of its group; empty for `NoIommu`), `partition` (the partition that holds or names it; 0 for none), `note` (the host's message) |
+| `Barred` | `reason` (open `ReleaseBar`: `Management` 1, the host's management interface; `LoadSource` 2, the controller of its load-source disk; `Uplink` 3, in a switch's uplink; `PoolDisk` 4, a storage pool's disk or its controller; `Held` 5, a partition holds it; `Required` 6, a partition's profile names it as required; `NoIommu` 7, the host's IOMMU is off; `NoInterruptRemap` 8, its interrupt remapping is off; `Display` 9, the host's console display adapter; `Bridge` 10, a bridge the host's other devices are behind; `NoReset` 11, cannot be reset on its own; `NoMsi` 12, signals no message interrupts; `Named` 13, a partition's profile names it, required or not), `location` (the device it is of: the device itself or one of its group; empty for `NoIommu` and `NoInterruptRemap`), `partition` (the partition that holds or names it; 0 for none), `note` (the host's message) |
 
 The entry is beside `Device`, not in it: a `Device` is in lists and
 events, where a field after the known ones would not be passed over
@@ -776,9 +776,21 @@ side with none of its own may use the texts in `release::TEXTS`:
 | `QSI1706` | `HELD` | `Held` | a take back: a partition holds the device or one of its group |
 | `QSI1707` | `REQUIRED` | `Required` | a take back: a partition's profile names the device or one of its group as required |
 | `QSI1708` | `NO_IOMMU` | `NoIommu` | a release: the host's IOMMU is off |
+| `QSI1709` | `NO_INTERRUPT_REMAP` | `NoInterruptRemap` | a release: the host's interrupt remapping is off |
+| `QSI1710` | `DISPLAY` | `Display` | a release: the device or one of its group is the host's console display |
+| `QSI1711` | `BRIDGE` | `Bridge` | a release: the device is a bridge the host's other devices are behind |
+| `QSI1712` | `NO_RESET` | `NoReset` | a release: the device or one of its group cannot be reset on its own |
+| `QSI1713` | `NO_MSI` | `NoMsi` | a release: the device or one of its group signals no message interrupts (MSI or MSI-X) |
+| `QSI1714` | `NAMED` | `Named` | a take back: a partition's profile names the device or one of its group, required or not |
 
 Each `ReleaseBar` refuses with its own identifier (`ReleaseBar::msgid`),
 so a console that read the list knows each refusal before it asks.
+
+`Required` and `Named` are both kept: a host that refuses a take back
+only of a device a profile requires sends `Required`; one that refuses
+it for any profile that names it sends `Named`. Values 8 to 13 came
+after bit 29 was first frozen; a console that does not know one sees
+`Other(n)` and shows the note's text.
 
 #### Power-on settings (bit 23, `caps::POWER_ON`)
 
@@ -1176,7 +1188,7 @@ host's identifiers (`QVSnnnn`); these are for what QSI itself refuses.
 | `QSI1401`-`QSI1449` | partition version 2 (bit 18) | `QSI1401` to `QSI1405` (`partition::entitlement`, above) |
 | `QSI1501`-`QSI1549` | vres's switches managed (bit 19) | `QSI1501` to `QSI1515` (`vres::switches`, above) |
 | `QSI1601`-`QSI1649` | vres's storage pools managed (bit 20) | `QSI1601` to `QSI1618` (`vres::pools`, above) |
-| `QSI1701`-`QSI1749` | host's device release (bit 29) | `QSI1701` to `QSI1708` (`host::release`, above) |
+| `QSI1701`-`QSI1749` | host's device release (bit 29) | `QSI1701` to `QSI1714` (`host::release`, above) |
 
 ### Left for later versions
 
@@ -1492,7 +1504,7 @@ gives them. QSI's own (`qsi::msgid`, and each family's `msgid`):
 | `QSI1401` to `QSI1449` | a running partition's entitlement: `1401` not running, `1402` dedicated, `1403` outside its profile, `1404` not what its virtual processors need, `1405` the pool has not that much |
 | `QSI1501` to `QSI1549` | switches managed: `1501` to `1515` (section 7, vres) |
 | `QSI1601` to `QSI1649` | storage pools managed: `1601` to `1618` (section 7, vres) |
-| `QSI1701` to `QSI1749` | device release: `1701` no such device, `1702` the management interface, `1703` a load-source disk's controller, `1704` a switch's uplink, `1705` a storage pool's disk, `1706` a partition holds it, `1707` a partition names it as required, `1708` the IOMMU is off (section 7, host) |
+| `QSI1701` to `QSI1749` | device release: `1701` no such device, `1702` the management interface, `1703` a load-source disk's controller, `1704` a switch's uplink, `1705` a storage pool's disk, `1706` a partition holds it, `1707` a partition names it as required, `1708` the IOMMU is off, `1709` interrupt remapping is off, `1710` the console display, `1711` a bridge, `1712` no reset of its own, `1713` no message interrupts, `1714` a partition names it (section 7, host) |
 
 ## 11. A standalone QS/400's listener
 
@@ -1582,7 +1594,7 @@ setting's delay and description, the pools' and switches' names, lists
 and location codes); every new open enumeration kept; a tape
 device that is a volume, a physical drive or empty, and a drive's
 location bounded as a text; device release's location 1 to 256 bytes,
-its refusals `QSI1701` to `QSI1708` each with its text and each
+its refusals `QSI1701` to `QSI1714` each with its text and each
 `ReleaseBar` with its own, `ReleaseBar` open, and the list's entry with
 every reason round-tripped and refused truncated.
 

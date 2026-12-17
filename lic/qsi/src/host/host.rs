@@ -433,6 +433,19 @@ open_enum! {
         /// The host's IOMMU is off: no device can be given to a
         /// partition.
         NoIommu = 7,
+        /// The host's interrupt remapping is off: no device can be given
+        /// to a partition.
+        NoInterruptRemap = 8,
+        /// The host's console display adapter.
+        Display = 9,
+        /// A bridge the host's other devices are behind.
+        Bridge = 10,
+        /// A device that cannot be reset on its own.
+        NoReset = 11,
+        /// A device that signals no message interrupts (MSI or MSI-X).
+        NoMsi = 12,
+        /// A partition's profile names it, required or not (a take back).
+        Named = 13,
     }
 }
 
@@ -449,6 +462,12 @@ impl ReleaseBar {
             Self::Held => release::HELD,
             Self::Required => release::REQUIRED,
             Self::NoIommu => release::NO_IOMMU,
+            Self::NoInterruptRemap => release::NO_INTERRUPT_REMAP,
+            Self::Display => release::DISPLAY,
+            Self::Bridge => release::BRIDGE,
+            Self::NoReset => release::NO_RESET,
+            Self::NoMsi => release::NO_MSI,
+            Self::Named => release::NAMED,
             Self::Other(_) => return None,
         })
     }
@@ -720,10 +739,23 @@ pub mod release {
     pub const REQUIRED: &str = "QSI1707";
     /// The host's IOMMU is off.
     pub const NO_IOMMU: &str = "QSI1708";
+    /// The host's interrupt remapping is off.
+    pub const NO_INTERRUPT_REMAP: &str = "QSI1709";
+    /// It, or a device of its group, is the host's console display.
+    pub const DISPLAY: &str = "QSI1710";
+    /// It is a bridge the host's other devices are behind.
+    pub const BRIDGE: &str = "QSI1711";
+    /// It, or a device of its group, cannot be reset on its own.
+    pub const NO_RESET: &str = "QSI1712";
+    /// It, or a device of its group, signals no message interrupts.
+    pub const NO_MSI: &str = "QSI1713";
+    /// A partition's profile names it or a device of its group, required
+    /// or not.
+    pub const NAMED: &str = "QSI1714";
 
     /// Each refusal with its text, for a host with no identifiers of its
     /// own.
-    pub const TEXTS: [(&str, &str); 8] = [
+    pub const TEXTS: [(&str, &str); 14] = [
         (NO_DEVICE, "No device of the host has that location code."),
         (
             MANAGEMENT,
@@ -752,6 +784,30 @@ pub mod release {
         (
             NO_IOMMU,
             "The host's IOMMU is off: no device can be given to a partition.",
+        ),
+        (
+            NO_INTERRUPT_REMAP,
+            "The host's interrupt remapping is off: no device can be given to a partition.",
+        ),
+        (
+            DISPLAY,
+            "The device or one of its isolation group is the host's console display.",
+        ),
+        (
+            BRIDGE,
+            "The device is a bridge the host's other devices are behind.",
+        ),
+        (
+            NO_RESET,
+            "The device or one of its isolation group cannot be reset on its own.",
+        ),
+        (
+            NO_MSI,
+            "The device or one of its isolation group signals no message interrupts.",
+        ),
+        (
+            NAMED,
+            "A partition profile names the device or one of its isolation group.",
         ),
     ];
 
