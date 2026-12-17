@@ -486,6 +486,8 @@ matrix:
 | 14 restore LIC in place | step 1's disk with a user library: the media's option 1 restores the LIC onto the load source with no prompts (a slip install of the same release), the operating system goes in again from DST, then the disk alone IPLs from the new slot with the library intact and `chkstg` clean |
 | 15 network install | PXE boot of the media UKI over QEMU's TFTP, `INSTALL.RSP` beside it, payload from the CD; QSTRUP starts the `*IP4DHCP` interface (`AUTOSTART(*YES)`) and it gets a lease; again after an IPL from the disk alone |
 | 16 hot spare | four units: RAID 5 with a hot spare started in DST (option 7); disk 4 pulled before an IPL: A6001257, the spare takes its place and is rebuilt, `DPY/Active`, data intact, `chkstg` clean |
+| 17 install port and VLAN | two virtio NICs, a response file with `ip-port = CMN02`, `ip-line = LANTAG`, `ip-vlan = 20`: the install makes `LANTAG` on `CMN02` and the interface on VLAN 20, active on the second NIC's `.20` sub-interface; then the disk alone with the NICs' PCI slots swapped (the kernel finds them the other way round): `CMN02` is still the second NIC and the interface comes up on it again |
+| 18 partition DHCP | an automatic install in a guest dressed as a QS/VS partition (SMBIOS, the service and console ports) with no `ip`: the first IPL adds `*IP4DHCP` on `ETH0`, made on the first port, and it gets a lease |
 
 `--media iso-raw` is the D IPL from the USB image: the hybrid image
 written raw to a disk boots, installs onto a blank disk beside it, and

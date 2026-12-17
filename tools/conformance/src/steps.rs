@@ -305,6 +305,7 @@ impl Suite {
         reports.extend(self.four_disks(&installed)?);
         reports.push(self.restore_in_place(&installed)?);
         reports.push(self.network_install()?);
+        reports.extend(self.network_answers()?);
         Ok(reports)
     }
 

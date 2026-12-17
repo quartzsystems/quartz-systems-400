@@ -147,7 +147,7 @@ impl Suite {
 
 /// TCP/IP active with the `*IP4DHCP` interface holding a lease, within
 /// two minutes of sign-on; the lease line.
-fn leased(s: &mut Session) -> Result<String, String> {
+pub(crate) fn leased(s: &mut Session) -> Result<String, String> {
     let end = Instant::now() + Duration::from_secs(120);
     let ifc = loop {
         let ifc = s.command("svc.tcp ifc", CMD)?;

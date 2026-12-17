@@ -62,6 +62,7 @@ mod navstep;
 mod netauto;
 mod netdiag;
 mod netinst;
+mod netport;
 mod netsvrinterop;
 mod netsvrprobe;
 mod netsvrstep;
