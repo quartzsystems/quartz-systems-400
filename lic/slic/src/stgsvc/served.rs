@@ -174,6 +174,7 @@ fn thread_of(system: &System, conns: &[Conn], number: u32, pid: u32) -> Result<J
 /// Answer one request on connection `i`, then audit what it did.
 pub fn handle(system: &mut System, conns: &mut [Conn], i: usize, req: Request) -> Vec<u8> {
     let reply = answer(system, conns, i, req);
+    super::stall::step("audit");
     let who = conns.get(i).and_then(|c| c.ctx.as_ref()).map(charged);
     super::security::flush(system, who);
     reply
@@ -250,7 +251,9 @@ fn answer(system: &mut System, conns: &mut [Conn], i: usize, req: Request) -> Ve
             .get(&ctx.job.number)
             .map(wm::job::JobAttrs::formats),
     );
+    super::stall::step("session");
     super::security::freshen(system, &session);
+    super::stall::step("serve");
     let mut served = Served { system, ctx };
     if user {
         sec::guard::as_job(&session, || stg::dispatch(&mut served, req))
@@ -314,7 +317,9 @@ pub fn begin_job(system: &mut System, mut job: JobInfo) -> Result<JobCtx, String
     if job.class.is_empty() {
         job.class = "QGPL/QBATCH".into();
     }
+    super::stall::step("qtemp");
     let (qtemp, made) = super::jobs::make_qtemp(system, &job.user)?;
+    super::stall::step("attrs");
     // A submitted job starts as SBMJOB resolved it, with its class's
     // run attributes; any other from its job description.
     let queued = system.pending.remove(&job.number);
@@ -328,12 +333,14 @@ pub fn begin_job(system: &mut System, mut job: JobInfo) -> Result<JobCtx, String
         None => super::jobs::resolve_attrs(system, &job.jobd, &job.class, &job.user.clone()),
     };
     let mut attrs = attrs;
+    super::stall::step("language");
     // A job in a secondary language finds its text first.
     if let Some(lib) = super::jobs::language_library(system, &attrs.langid) {
         attrs.libl.set_language(Some(&lib));
     }
     system.attrs.insert(job.number, attrs);
     system.job_seen.insert(job.name.clone(), 1);
+    super::stall::step("journal");
     jrn::entry::name_job(
         store::obj::JobHandle(job.handle),
         jrn::entry::JobInfo {
@@ -348,16 +355,21 @@ pub fn begin_job(system: &mut System, mut job: JobInfo) -> Result<JobCtx, String
         super::jobqs::hold_started(system, job.number);
     }
     let entered = queued.as_ref().map_or(0, |q| q.submitted / 1_000_000);
+    super::stall::step("accounting");
     super::acg::job_started(system, &job, entered);
+    super::stall::step("notify");
     let jobq = system.queued.get(&job.number).cloned().unwrap_or_default();
     super::jobntfy::started(system, &job, entered, &jobq);
+    super::stall::step("liclog");
     super::liclog::write(
         0x0300,
         0x0001,
         job.number,
         &format!("{}/{}", job.user, job.name),
     );
+    super::stall::step("audit");
     super::security::js("S", (&job.name, &job.user, job.number), job.kind, &job.jobd);
+    super::stall::step("history");
     let who = (job.name.clone(), job.user.clone(), job.number);
     let data = wm::joblog::started_data(
         (&job.name, &job.user, job.number),
@@ -366,7 +378,9 @@ pub fn begin_job(system: &mut System, mut job: JobInfo) -> Result<JobCtx, String
         job.started,
     );
     super::hist::system_message(system, "CPF1124", &data, "04", who);
+    super::stall::step("context");
     let mut ctx = JobCtx::new(system, job);
+    super::stall::step("principal");
     ctx.session = super::security::session(system, &ctx.job.user);
     ctx.qtemp = Some(qtemp);
     ctx.io.set_qtemp(Some(qtemp));
@@ -1999,11 +2013,14 @@ impl Service for Served<'_> {
         specified: Vec<bool>,
         typed: String,
     ) -> stg::proto::CmdReply {
+        super::stall::step("parameters");
         let parms = match command_parms(&name, &segments, &specified) {
             Ok(p) => p,
             Err(r) => return *r,
         };
+        super::stall::step("run");
         let (mut reply, prompt) = self.as_command(|s| crate::cpp::run(s, &name, &parms, &typed));
+        super::stall::step("ending");
         reply.prompt = prompt;
         if matches!(name.as_str(), "OVRDBF" | "DLTOVR" | "OVRMSGF") {
             if let Some(sql) = self.ctx.svc.sql.as_ref() {

@@ -6,7 +6,9 @@
 //! [`SLOW`] is logged with its name and time; one still running after
 //! [`STUCK`] is logged from a watchdog thread with where the loop's
 //! thread waits in the kernel and the page cache's dirty and writeback
-//! sizes, so a stall shows its cause on the console log.
+//! sizes, so a stall shows its cause on the console log. A request marks
+//! its steps ([`step`]): a stuck one is logged with the step it is in, a
+//! slow one with the time of each.
 //!
 //! Nothing here ends a request: a slow one is waited for, however long
 //! (`docs/STORAGE_SERVICE.md`, "Slow requests"). [`arm`] is the fault
@@ -23,8 +25,30 @@ const SLOW: Duration = Duration::from_secs(2);
 /// each time as long again.
 const STUCK: Duration = Duration::from_secs(5);
 
-/// The request in progress: its name and start.
-static CURRENT: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+/// The request in progress.
+static CURRENT: Mutex<Option<Current>> = Mutex::new(None);
+
+/// A request in progress: its name, start and steps.
+struct Current {
+    label: String,
+    at: Instant,
+    /// The step it is in and since when; `None` before its first.
+    step: Option<(&'static str, Instant)>,
+    /// The steps it has finished, with their times.
+    done: Vec<(&'static str, Duration)>,
+}
+
+impl Current {
+    /// End the step it is in.
+    fn close_step(&mut self) {
+        if let Some((name, at)) = self.step.take() {
+            self.done.push((name, at.elapsed()));
+        }
+    }
+}
+
+/// Steps kept for one request; a step past these is timed in the last.
+const MAX_STEPS: usize = 32;
 /// The loop's thread.
 static TID: AtomicU64 = AtomicU64::new(0);
 
@@ -48,8 +72,12 @@ impl std::fmt::Write for Cut {
     }
 }
 
-/// A request's name; an IFS request's operation with it.
+/// A request's name; an IFS request's operation or a command's name
+/// with it.
 fn label(req: &stg::Request) -> String {
+    if let stg::Request::RunCmd { name, .. } | stg::Request::RunCmdCalling { name, .. } = req {
+        return format!("{} {name}", req.name());
+    }
     if let stg::Request::IfsReq { op } = req {
         let mut c = Cut(String::new(), 48);
         let _ = write!(c, "{op:?}");
@@ -65,8 +93,46 @@ pub fn begin(req: &stg::Request) {
     let l = label(req);
     *CURRENT
         .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((l.clone(), Instant::now()));
-    hit(&l);
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Current {
+        label: l.clone(),
+        at: Instant::now(),
+        step: None,
+        done: Vec::new(),
+    });
+    // A command is armed by its request's name.
+    let cmd = matches!(
+        req,
+        stg::Request::RunCmd { .. } | stg::Request::RunCmdCalling { .. }
+    );
+    hit(if cmd { req.name() } else { &l });
+}
+
+/// The request in progress enters step `name`: the step before it ends.
+/// Nothing outside a request.
+pub fn step(name: &'static str) {
+    let mut cur = CURRENT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(c) = cur.as_mut() else {
+        return;
+    };
+    if c.done.len() >= MAX_STEPS {
+        return;
+    }
+    c.close_step();
+    c.step = Some((name, Instant::now()));
+}
+
+/// The steps' times as the log shows them: `name ms, ...`.
+fn steps_line(done: &[(&'static str, Duration)]) -> String {
+    let mut s = String::new();
+    for (i, (name, took)) in done.iter().enumerate() {
+        if i > 0 {
+            s.push_str(", ");
+        }
+        let _ = write!(s, "{name} {} ms", took.as_millis());
+    }
+    s
 }
 
 /// The fault point: what to delay, how long, how many more times.
@@ -118,14 +184,19 @@ pub fn end() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .take();
-    if let Some((l, at)) = done {
-        let took = at.elapsed();
+    if let Some(mut c) = done {
+        let took = c.at.elapsed();
         if took >= SLOW {
             eprintln!(
-                "qsstg: slow request {l}: {} ms; {}",
+                "qsstg: slow request {}: {} ms; {}",
+                c.label,
                 took.as_millis(),
                 memory()
             );
+            c.close_step();
+            if !c.done.is_empty() {
+                eprintln!("qsstg:   steps {}", steps_line(&c.done));
+            }
         }
     }
 }
@@ -190,8 +261,9 @@ pub fn watch() {
                 let cur = CURRENT
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .clone();
-                let Some((l, at)) = cur else {
+                    .as_ref()
+                    .map(|c| (c.label.clone(), c.at, c.step, steps_line(&c.done)));
+                let Some((l, at, step, before)) = cur else {
                     told = None;
                     continue;
                 };
@@ -200,11 +272,17 @@ pub fn watch() {
                     continue;
                 }
                 told = Some(Instant::now());
+                let inside = step.map_or_else(String::new, |(name, since)| {
+                    format!(" in {name} for {} ms", since.elapsed().as_millis())
+                });
                 eprintln!(
-                    "qsstg: request {l} running {} ms; {}",
+                    "qsstg: request {l} running {} ms{inside}; {}",
                     long.as_millis(),
                     memory()
                 );
+                if !before.is_empty() {
+                    eprintln!("qsstg:   steps before {before}");
+                }
                 let me = TID.load(Ordering::Relaxed);
                 if let Ok(d) = std::fs::read_dir("/proc/self/task") {
                     for t in d.flatten() {
@@ -241,5 +319,37 @@ mod tests {
         let t = Instant::now();
         hit("Ping");
         assert!(t.elapsed() < short, "disarmed after its count");
+    }
+
+    #[test]
+    fn steps_are_timed_in_order_and_bounded() {
+        step("outside");
+        assert!(CURRENT.lock().unwrap().is_none(), "no request, no step");
+        begin(&stg::Request::Breaks {});
+        step("one");
+        std::thread::sleep(Duration::from_millis(20));
+        step("two");
+        for _ in 0..MAX_STEPS + 5 {
+            step("more");
+        }
+        let mut c = CURRENT.lock().unwrap().take().unwrap();
+        c.close_step();
+        assert_eq!(c.done.len(), MAX_STEPS + 1);
+        assert_eq!(c.done[0].0, "one");
+        assert!(c.done[0].1 >= Duration::from_millis(20));
+        assert_eq!(c.done[1].0, "two");
+        assert!(steps_line(&c.done[..2]).starts_with("one "));
+        assert!(steps_line(&c.done[..2]).contains(" ms, two "));
+    }
+
+    #[test]
+    fn a_command_is_named_with_its_request() {
+        let r = stg::Request::RunCmdCalling {
+            name: "CHGJOB".into(),
+            segments: Vec::new(),
+            specified: Vec::new(),
+            typed: String::new(),
+        };
+        assert_eq!(label(&r), "RunCmdCalling CHGJOB");
     }
 }

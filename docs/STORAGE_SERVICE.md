@@ -158,6 +158,17 @@ ends a request, a job's link or the service because of time:
   one still running at 5 s and every 5 s after, with where each of the
   service's threads waits in the kernel and the page cache's dirty and
   writeback sizes.
+- A request marks its steps (`stall::step`). A stuck one's line says
+  the step it is in and for how long (`qsstg: request Hello running
+  MS ms in attrs for MS ms`, then `steps before NAME MS ms, ...`); a
+  slow one's is followed by every step's time (`qsstg:   steps qtemp
+  MS ms, attrs MS ms, ...`). A job's start (`Hello`) marks `qtemp`,
+  `attrs`, `language`, `journal`, `accounting`, `notify`, `liclog`,
+  `audit`, `history`, `context` and `principal`; a command's request
+  (named with its command, `RunCmdCalling CHGJOB`) marks `parameters`,
+  `run` and `ending`; any other request `session` (its user's
+  authority reloaded when a profile changed) and `serve`; and every
+  request ends with `audit`.
 - `slic`'s channel to the service and a job's link (`stg::link`) have
   no timeout; a job waits for its answer as long as it takes.
 - The IFS volume's ublk device is a privileged one (no
