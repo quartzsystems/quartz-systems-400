@@ -3021,6 +3021,7 @@ lic/slic/src/stgsvc/sst.rs	use the system service tools
 lic/slic/src/stgsvc/sst.rs	{other} is not a device parity change
 lic/slic/src/stgsvc/sst.rs	{other} is not a disk change
 lic/slic/src/stgsvc/sst.rs	{other} is not a user ID change
+lic/slic/src/stgsvc/stall.rs	 in {name} for {} ms
 lic/slic/src/stgsvc/stats.rs	              Size    %     I/O   Request   Read  Write   Read   Write    %\n
 lic/slic/src/stgsvc/stats.rs	 Pool    Size M    Size M Active  Fault  Pages  Fault  Pages  Wait   Inel  Inel\n
 lic/slic/src/stgsvc/stats.rs	% CPU used . . . . . . . : {:>10.1}    Auxiliary storage:
