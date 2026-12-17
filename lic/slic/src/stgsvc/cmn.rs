@@ -380,6 +380,14 @@ pub(crate) fn line_names(
         .collect())
 }
 
+/// The operational Ethernet ports by resource name (`CMNnn`, PCI order),
+/// each with its kernel interface.
+pub(crate) fn ethernet_ports(system: &mut System) -> Vec<(String, String)> {
+    let mut v = kernel::ports(system);
+    v.sort();
+    v
+}
+
 /// The line descriptions whose resource is `rsrc`, in name order.
 pub(crate) fn lines_on(system: &mut System, rsrc: &str) -> Vec<String> {
     objects::lines(system)

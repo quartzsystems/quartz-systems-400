@@ -87,6 +87,14 @@ pub struct Response {
     pub ip: Option<String>,
     /// The default route.
     pub gateway: Option<String>,
+    /// The port `ip` is on, by resource (`CMN02`); `None` for the first
+    /// Ethernet port.
+    pub ip_port: Option<String>,
+    /// The line description `ip` is on, made on the port when missing;
+    /// `None` for `ETH0`.
+    pub ip_line: Option<String>,
+    /// The interface's 802.1Q VLAN (1 to 4094); `None` untagged.
+    pub ip_vlan: Option<u16>,
     /// `YYYY-MM-DD`, `None` for the clock as it is.
     pub date: Option<String>,
     /// `HH:MM:SS`, `None` for the clock as it is.
@@ -133,6 +141,9 @@ impl Default for Response {
             system_name: None,
             ip: None,
             gateway: None,
+            ip_port: None,
+            ip_line: None,
+            ip_vlan: None,
             date: None,
             time: None,
             qsecofr: QsecofrPolicy::Expired,
@@ -166,6 +177,9 @@ pub const KEYS: &[&str] = &[
     "system-name",
     "ip",
     "gateway",
+    "ip-port",
+    "ip-line",
+    "ip-vlan",
     "date",
     "time",
     "qsecofr-password",
@@ -329,6 +343,31 @@ impl Response {
                 "ip" if v.eq_ignore_ascii_case("*IP4DHCP") => r.ip = Some("*IP4DHCP".into()),
                 "ip" => r.ip = Some(check_ip(n, v, true)?),
                 "gateway" => r.gateway = Some(check_ip(n, v, false)?),
+                "ip-port" => {
+                    let ok = up.strip_prefix("CMN").is_some_and(|d| {
+                        (2..=7).contains(&d.len()) && d.bytes().all(|b| b.is_ascii_digit())
+                    });
+                    if !ok {
+                        return Err(bad(n, format!("ip-port '{v}' is not a resource CMNnn")));
+                    }
+                    r.ip_port = Some(up);
+                }
+                "ip-line" => {
+                    let ok = (1..=10).contains(&up.len())
+                        && up.bytes().next().is_some_and(|b| b.is_ascii_alphabetic())
+                        && up.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+                    if !ok {
+                        return Err(bad(n, format!("ip-line '{v}' is not a line name")));
+                    }
+                    r.ip_line = Some(up);
+                }
+                "ip-vlan" => {
+                    let id = v.parse::<u16>().ok().filter(|i| (1..=4094).contains(i));
+                    let Some(id) = id else {
+                        return Err(bad(n, format!("ip-vlan '{v}' is not 1 to 4094")));
+                    };
+                    r.ip_vlan = Some(id);
+                }
                 "date" => {
                     r.date = if special(v) {
                         None
@@ -441,6 +480,15 @@ impl Response {
         if let Some(g) = &self.gateway {
             let _ = writeln!(s, "gateway = {g}");
         }
+        if let Some(p) = &self.ip_port {
+            let _ = writeln!(s, "ip-port = {p}");
+        }
+        if let Some(l) = &self.ip_line {
+            let _ = writeln!(s, "ip-line = {l}");
+        }
+        if let Some(v) = self.ip_vlan {
+            let _ = writeln!(s, "ip-vlan = {v}");
+        }
         let _ = writeln!(s, "date = {}", opt(&self.date, "*CURRENT"));
         let _ = writeln!(s, "time = {}", opt(&self.time, "*CURRENT"));
         let pw = match &self.qsecofr {
@@ -541,6 +589,9 @@ language = 2924
 system-name = qsys01
 ip = 10.0.2.15/24
 gateway = 10.0.2.2
+ip-port = cmn02
+ip-line = Lan1
+ip-vlan = 20
 date = 2026-10-31
 time = 12:30:00
 qsecofr-password = Quartz1
@@ -563,6 +614,9 @@ security-audit = Y
         assert_eq!(r.units, vec!["DD003".to_string(), "DD004".into()]);
         assert_eq!(r.device, "*OPT");
         assert_eq!(r.system_name.as_deref(), Some("QSYS01"));
+        assert_eq!(r.ip_port.as_deref(), Some("CMN02"));
+        assert_eq!(r.ip_line.as_deref(), Some("LAN1"));
+        assert_eq!(r.ip_vlan, Some(20));
         assert_eq!(r.qsecofr, QsecofrPolicy::Set("Quartz1".into()));
         assert_eq!(
             r.licpgm,
@@ -606,6 +660,10 @@ security-audit = Y
             ("qstrup = MYSTRUP", 1),
             ("telnet-alwssl = *TLS", 1),
             ("\n\nsecurity-audit = maybe", 3),
+            ("ip-port = ETH1", 1),
+            ("ip-line = 9LINE", 1),
+            ("ip-vlan = 4095", 1),
+            ("ip-vlan = 0", 1),
         ] {
             match Response::parse(text) {
                 Err(Error::Response { line: l, .. }) => assert_eq!(l, line, "{text}"),

@@ -370,25 +370,28 @@ fn startup_value(qstrup: &str) -> String {
 }
 
 /// The response file's `ip` and `gateway` as an operator would give
-/// them: `ADDTCPIFC` on the first Ethernet line (a line description,
-/// else the first port's link, `LIND(ETH0)`), `ADDTCPRTE *DFTROUTE`.
-/// The interface starts with TCP/IP, so the system comes up reachable.
+/// them: `ADDTCPIFC` on the line `ip-line` names (`ETH0`), with the
+/// VLAN `ip-vlan` names, the line made on the port `ip-port` names (the
+/// first Ethernet port, `CMNnn` in PCI order) when it is missing, then
+/// `ADDTCPRTE *DFTROUTE`. The line follows its resource, so the port is
+/// the same whatever order the kernel found the adapters in. The
+/// interface starts with TCP/IP, so the system comes up reachable. In a
+/// QS/VS partition with no `ip`, an address by DHCP.
 fn apply_network(system: &mut System, rsp: &instmedia::Response) {
-    let Some(ip) = rsp.ip.as_deref() else {
-        return;
+    let ip = match rsp.ip.as_deref() {
+        Some(ip) => ip,
+        None if system.qsvs => "*IP4DHCP",
+        None => return,
     };
-    let described = crate::stgsvc::cmn::line_names(system, &|_| true)
-        .ok()
-        .and_then(|v| v.into_iter().next());
-    let Some(line) =
-        described.or_else(|| super::first_ethernet(system).map(|(_, n)| n.to_ascii_uppercase()))
-    else {
-        system
-            .out
-            .serial("slic: install: no Ethernet line for the response file's ip\n");
-        return;
+    let line = match install_line(system, rsp) {
+        Ok(l) => l,
+        Err(e) => {
+            system.out.serial(&format!("slic: install: {e}\n"));
+            return;
+        }
     };
-    match crate::stgsvc::tcp::store::install_answers(system, ip, rsp.gateway.as_deref(), &line) {
+    let on = (line.as_str(), rsp.ip_vlan);
+    match crate::stgsvc::tcp::store::install_answers(system, ip, rsp.gateway.as_deref(), on) {
         Ok(cmds) => {
             for c in cmds {
                 system.out.serial(&format!("slic: install: {c}\n"));
@@ -396,6 +399,55 @@ fn apply_network(system: &mut System, rsp: &instmedia::Response) {
         }
         Err(e) => system.out.serial(&format!("slic: install: TCP/IP: {e}\n")),
     }
+}
+
+/// An attended install in a QS/VS partition: no response file gave an
+/// address, so the first Ethernet port gets one by DHCP, as `ip =
+/// *IP4DHCP` would. Elsewhere nothing.
+pub fn partition_network(system: &mut System) {
+    if system.qsvs {
+        apply_network(system, &instmedia::Response::default());
+    }
+}
+
+/// The line the response file's interface is on: a line description on
+/// the port it names (or the first Ethernet port), made when missing,
+/// as `CRTLINETH LIND(name) RSRCNAME(CMNnn) ONLINE(*YES)` would.
+fn install_line(system: &mut System, rsp: &instmedia::Response) -> Result<String, String> {
+    use crate::stgsvc::cmn;
+    let ports = cmn::ethernet_ports(system);
+    let port = match &rsp.ip_port {
+        Some(p) => ports
+            .iter()
+            .find(|(r, _)| r.eq_ignore_ascii_case(p))
+            .map(|(r, _)| r.clone())
+            .ok_or_else(|| format!("no Ethernet port {p} for the response file's ip"))?,
+        None => ports
+            .first()
+            .map(|(r, _)| r.clone())
+            .ok_or("no Ethernet port for the response file's ip")?,
+    };
+    // Unnamed, a line already on the port does.
+    if rsp.ip_line.is_none()
+        && let Some(l) = cmn::lines_on(system, &port).into_iter().next()
+    {
+        return Ok(l);
+    }
+    let name = rsp.ip_line.clone().unwrap_or_else(|| "ETH0".into());
+    if cmn::line_names(system, &|n| n == name).is_ok_and(|v| !v.is_empty()) {
+        return Ok(name);
+    }
+    let mut l = cmncfg::lind::Lind {
+        text: "Install network line".into(),
+        ..cmncfg::lind::Lind::default()
+    };
+    l.set("RSRCNAME", &port)?;
+    l.exchid = crate::cpp::cmncmd::sysgen_exchid(system, &name);
+    cmn::create_line(system, &name, &l)?;
+    system.out.serial(&format!(
+        "slic: install: CRTLINETH LIND({name}) RSRCNAME({port}) ONLINE(*YES)\n"
+    ));
+    Ok(name)
 }
 
 /// The response file's `telnet-alwssl` and `security-audit`, each as

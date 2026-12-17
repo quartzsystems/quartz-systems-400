@@ -551,6 +551,7 @@ fn os_phase(system: &mut System, rx: &mpsc::Receiver<Event>, tx: &mpsc::Sender<E
             install::apply_answers(system);
         } else {
             install::run_options(system, rx);
+            install::partition_network(system);
         }
         install::finish(system);
     } else if system.mode == IplMode::Manual {

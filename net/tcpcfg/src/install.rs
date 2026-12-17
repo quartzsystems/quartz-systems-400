@@ -6,7 +6,8 @@
 //! response file) as the installed system's first IPL applies them: the
 //! `ADDTCPIFC ... AUTOSTART(*YES)` and `ADDTCPRTE *DFTROUTE` an operator
 //! would type, so `STRTCP` in `QSTRUP` starts the interface. `ip`
-//! is `a.b.c.d/n`, or `*IP4DHCP` for an address from a DHCP server.
+//! is `a.b.c.d/n`, or `*IP4DHCP` for an address from a DHCP server; a
+//! VLAN is `LIND`'s second element.
 
 use std::net::{IpAddr, Ipv4Addr};
 
@@ -17,19 +18,26 @@ use crate::model::ifc::Interface;
 use crate::model::rte::{Dest, Route};
 use crate::{Config, Result};
 
-/// The CL an operator would type for `ip` (`a.b.c.d/n`) on `line` and
-/// `gateway`.
-pub fn commands(ip: &str, gateway: Option<&str>, line: &str) -> Result<Vec<String>> {
+/// The CL an operator would type for `ip` (`a.b.c.d/n`) on `line`
+/// (with VLAN `vlan`) and `gateway`.
+pub fn commands(
+    ip: &str,
+    gateway: Option<&str>,
+    line: &str,
+    vlan: Option<u16>,
+) -> Result<Vec<String>> {
+    let target = match vlan {
+        Some(id) => format!("{} {id}", line.to_ascii_uppercase()),
+        None => line.to_ascii_uppercase(),
+    };
     let mut v = if is_dhcp(ip) {
         vec![format!(
-            "ADDTCPIFC INTNETADR(*IP4DHCP) LIND({}) AUTOSTART(*YES)",
-            line.to_ascii_uppercase()
+            "ADDTCPIFC INTNETADR(*IP4DHCP) LIND({target}) AUTOSTART(*YES)"
         )]
     } else {
         let (addr, prefix) = split(ip)?;
         vec![format!(
-            "ADDTCPIFC INTNETADR('{addr}') LIND({}) SUBNETMASK('{}') AUTOSTART(*YES)",
-            line.to_ascii_uppercase(),
+            "ADDTCPIFC INTNETADR('{addr}') LIND({target}) SUBNETMASK('{}') AUTOSTART(*YES)",
             prefix_mask(prefix)
         )]
     };
@@ -43,7 +51,13 @@ pub fn commands(ip: &str, gateway: Option<&str>, line: &str) -> Result<Vec<Strin
 /// Add the interface and the default route to `cfg`, as those commands
 /// do; an entry already there is left alone, so a second IPL changes
 /// nothing. The tables changed.
-pub fn apply(cfg: &mut Config, ip: &str, gateway: Option<&str>, line: &str) -> Result<Vec<Table>> {
+pub fn apply(
+    cfg: &mut Config,
+    ip: &str,
+    gateway: Option<&str>,
+    line: &str,
+    vlan: Option<u16>,
+) -> Result<Vec<Table>> {
     let mut changed = Vec::new();
     let (a, mask) = if is_dhcp(ip) {
         (IfcAddr::Dhcp4, None)
@@ -54,6 +68,7 @@ pub fn apply(cfg: &mut Config, ip: &str, gateway: Option<&str>, line: &str) -> R
     if cfg.ifcs.get(&a).is_none() {
         let mut i = Interface::new(a, LineRef::Line(line.to_ascii_uppercase()));
         i.mask = mask;
+        i.vlan = vlan;
         i.autostart = true;
         cfg.ifcs.add(i)?;
         changed.push(Table::Ifc);
@@ -104,24 +119,26 @@ mod tests {
     #[test]
     fn the_operators_commands() {
         assert_eq!(
-            commands("10.0.2.15/24", Some("10.0.2.2"), "eth0").unwrap(),
+            commands("10.0.2.15/24", Some("10.0.2.2"), "eth0", None).unwrap(),
             [
                 "ADDTCPIFC INTNETADR('10.0.2.15') LIND(ETH0) SUBNETMASK('255.255.255.0') AUTOSTART(*YES)",
                 "ADDTCPRTE RTEDEST(*DFTROUTE) NEXTHOP('10.0.2.2')",
             ]
         );
         assert_eq!(
-            commands("192.168.1.9/16", None, "ETHLINE").unwrap().len(),
+            commands("192.168.1.9/16", None, "ETHLINE", None)
+                .unwrap()
+                .len(),
             1
         );
-        assert!(commands("10.0.2.15", None, "ETH0").is_err());
-        assert!(commands("10.0.2.15/33", None, "ETH0").is_err());
+        assert!(commands("10.0.2.15", None, "ETH0", None).is_err());
+        assert!(commands("10.0.2.15/33", None, "ETH0", None).is_err());
     }
 
     #[test]
     fn interface_and_default_route_once() {
         let mut cfg = Config::default();
-        let t = apply(&mut cfg, "10.0.2.15/24", Some("10.0.2.2"), "eth0").unwrap();
+        let t = apply(&mut cfg, "10.0.2.15/24", Some("10.0.2.2"), "eth0", None).unwrap();
         assert_eq!(t, [Table::Ifc, Table::Rte]);
         let i = cfg
             .ifcs
@@ -139,24 +156,24 @@ mod tests {
         assert_eq!(r.next_hop, IpAddr::V4(Ipv4Addr::new(10, 0, 2, 2)));
         // The next IPL finds them and adds nothing.
         assert!(
-            apply(&mut cfg, "10.0.2.15/24", Some("10.0.2.2"), "eth0")
+            apply(&mut cfg, "10.0.2.15/24", Some("10.0.2.2"), "eth0", None)
                 .unwrap()
                 .is_empty()
         );
         // No gateway, no route.
         let mut cfg = Config::default();
         assert_eq!(
-            apply(&mut cfg, "10.0.2.15/24", None, "ETH0").unwrap(),
+            apply(&mut cfg, "10.0.2.15/24", None, "ETH0", None).unwrap(),
             [Table::Ifc]
         );
         // DHCP.
         let mut cfg = Config::default();
         assert_eq!(
-            commands("*IP4DHCP", None, "eth0").unwrap(),
+            commands("*IP4DHCP", None, "eth0", None).unwrap(),
             ["ADDTCPIFC INTNETADR(*IP4DHCP) LIND(ETH0) AUTOSTART(*YES)"]
         );
         assert_eq!(
-            apply(&mut cfg, "*ip4dhcp", None, "ETH0").unwrap(),
+            apply(&mut cfg, "*ip4dhcp", None, "ETH0", None).unwrap(),
             [Table::Ifc]
         );
         assert!(cfg.ifcs.get(&IfcAddr::Dhcp4).is_some_and(|i| i.autostart));

@@ -107,7 +107,7 @@ fn setter_value(kwd: &str, v: &Value) -> String {
 
 /// An exchange identifier for `EXCHID(*SYSGEN)`: `056` and five hex
 /// digits from the system and line names.
-fn sysgen_exchid(system: &System, line: &str) -> String {
+pub(crate) fn sysgen_exchid(system: &System, line: &str) -> String {
     let mut h: u32 = 0x811c_9dc5;
     for b in system.system_name().bytes().chain(line.bytes()) {
         h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);

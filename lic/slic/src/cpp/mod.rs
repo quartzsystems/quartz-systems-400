@@ -15,7 +15,7 @@
 pub(crate) mod aspcmd;
 pub(crate) mod certcmd;
 pub(crate) mod clpgm;
-mod cmncmd;
+pub(crate) mod cmncmd;
 mod cmntrc;
 pub(crate) mod compdiags;
 pub(crate) mod cstcmd;

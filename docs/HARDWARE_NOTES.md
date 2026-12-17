@@ -86,6 +86,9 @@ The key per kind:
 | processor, main storage | the CPU number; `MS01` | n/a |
 | virtual channel | the virtio-serial port's name, `vsock` | keeps its name |
 
+In a QS/VS partition a MAC set by software reaches nothing: the host
+passes only the address the partition's profile gives its adapter
+(`docs/TCPIP.md`, "In a QS/VS partition").
 A MAC set by software (`ADPTADR`, a bond) does not change a port's key:
 the permanent one comes from netlink, and within an IPL a port keeps the
 key it was named by. A card replaced by another in the same slot is a

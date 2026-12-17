@@ -1886,10 +1886,20 @@ deleted). `CPC2607`/`CPC2608` (line), `CPC2609`/`CPC2610`
 diagnostic (`CPD2645`, `CPD2646`, `CPD26D4`, `CPD2659`, ...) and the
 escape `CPF2640`.
 
-802.1Q: no IBM line parameter names a VLAN; the pub400 interface file
-`QATOFIPF` has a VLAN identifier (`TFVLANID`). TCP/IP configuration
-makes the sub-interface `<parent>.<id>` through
-`stgsvc::cmn::kernel::ensure_vlan` when an interface names one.
+802.1Q: no IBM line parameter names a VLAN; an interface does, as
+`ADDTCPIFC LIND`'s second element, kept in the pub400 interface file
+`QATOFIPF`'s VLAN identifier (`TFVLANID`). Starting the interface
+(`tcpcfg::apply`, `bring_up`) makes the sub-interface `<parent>.<id>`
+on the line's port, and ending it removes it.
+
+**In a QS/VS partition** the host's switch port passes only the MAC
+address the partition's profile gives the adapter: that is the host's
+protection between partitions, and the host records a changed address
+without passing it on. So `ADPTADR` other than `*ADPT`, and an
+aggregate line (`RSRCNAME(*AGG)`, whose bond puts one address on all
+its ports), lose their traffic in a partition: there the adapter's
+address is the one its profile gives. `CRTLINETH` and `CHGLINETH` take
+them as on any system; the line varies on and nothing arrives.
 
 At service start the lines described `ONLINE(*YES)` are varied on with
 `RANGE(*NET)` and no wait. The kernel's boot-time `bond0` (built-in
