@@ -17,11 +17,11 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "=1.0.105"
-thiserror = "=2.0.21"
+thiserror = "=2.0.24"
 # The client: afiffon/smb-rs (MIT), other authors than the server library.
 smb = { version = "=0.12.3", default-features = false, features = ["async", "sign", "encrypt"] }
 futures-util = "=0.3.34"
-tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process"] }
+tokio = { version = "=1.55.0", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process"] }
 
 [dev-dependencies]
 # The vendored server, with its local-directory backend, for the loopback test.
